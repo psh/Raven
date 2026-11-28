@@ -1583,6 +1583,17 @@ Raven prints PDFs only, so compose-raven prints PDFs and writes them with a buil
   `PdfView` where PDFium is, returning early without it) and `printPdf` with `dialog = false` to an
   `output` file; no new harness API. Whether Compose keeps drawing behind macOS's print panel is
   checked by hand when it is built.
+- **Built**: in foundation's `PdfDocument.kt`. Two changes from the plan:
+  - `image` takes straight RGBA pixels with their size, or an image file's bytes decoded by Raven
+    (`Rimage_decode`), rather than an `ImageBitmap`: a bitmap is a texture on the GPU, and Raven
+    can't read its pixels back.
+  - `font` also takes `underline`, as Raven's text styles do.
+
+  Otherwise as planned. `text` gives the x after its widest line and `paragraph` the y under it.
+  `window` captures the active window (ui's internal `activeWindow()`, which `awaitNativeDialog`
+  uses too). `buildPdf` needs Raven running, as every call does. `Rpdf_print` and
+  `Rpdf_document_add_font` take their bytes as pointers (`noStringConversion`). `printPdf` and
+  `PdfViewState.print` print with `dialog = false` and an `output` file headless on macOS.
 
 ### NodeGraph (phase 5)
 

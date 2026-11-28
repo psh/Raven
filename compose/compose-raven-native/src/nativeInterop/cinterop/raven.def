@@ -13,7 +13,7 @@ headerFilter = Raven.h raven/raven_core.h raven/raven_window.h raven/raven_touch
 staticLibraries = libraven.a
 
 # A PDF document's bytes are binary, not text: these take them as a pointer, not a String.
-noStringConversion = Rpdf_view_load_memory
+noStringConversion = Rpdf_view_load_memory Rpdf_print Rpdf_document_add_font
 
 # Keep these in step with RAVEN_LIBRARIES in CMakeLists.txt: :compose-raven-native:checkRavenLinkerOpts
 # fails the build when they drift.

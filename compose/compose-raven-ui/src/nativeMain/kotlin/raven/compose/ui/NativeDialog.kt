@@ -23,7 +23,14 @@ public suspend fun <T> awaitNativeDialog(call: (window: Rid) -> T): T {
     return withContext(host.dispatcher) {
         // A block of its own, even for a caller resumed undispatched inside a callback or an apply.
         yield()
-        val window = host.windows.firstOrNull { Rwindow_is_active(it.window) == R_TRUE }?.window ?: R_INVALID_ID
-        call(window)
+        call(activeWindow())
     }
 }
+
+/**
+ * The running host's active window, else `R_INVALID_ID` (for which Raven takes its first visible
+ * window): the window a dialog, a print or a capture is of.
+ */
+@InternalComposeRavenApi
+public fun activeWindow(): Rid =
+    RavenHost.running?.windows?.firstOrNull { Rwindow_is_active(it.window) == R_TRUE }?.window ?: R_INVALID_ID

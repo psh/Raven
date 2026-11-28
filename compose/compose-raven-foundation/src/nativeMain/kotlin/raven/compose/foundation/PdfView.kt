@@ -184,6 +184,16 @@ public class PdfViewState(initialPage: Int = 0, fit: PdfFit = PdfFit.Width, zoom
         return Rpdf_view_get_page_text(view, page)?.toKString().orEmpty()
     }
 
+    /**
+     * Prints the document shown, its password included, as [printPdf] does: the system's print
+     * dialog unless [dialog] is false, [output] a file to write the job to; false without a document,
+     * cancelled or failed.
+     */
+    public suspend fun print(title: String? = null, printer: String? = null, copies: Int = 1, dialog: Boolean = true, output: String? = null): Boolean {
+        val view = view()?.takeIf { status == PdfStatus.Loaded } ?: return false
+        return printView(view, title, printer, copies, dialog, output)
+    }
+
     internal fun attach(view: Rid): Boolean {
         if (widget != null && widget != view) {
             warnSecondScrollable("PdfViewState")
