@@ -36,5 +36,5 @@ Resolved on 2026-11-27, with the user, in two rounds: designed into
 - Headless tests on the unsupported path; the `web_view` port without port gaps; the XML translator
   covers `<SystemWebView>`.
 
-Filed as [The web: WebView and WebViewState](../0269-the-web-webview-and-webviewstate.md) and
+Filed as [The web: WebView and WebViewState](0269-the-web-webview-and-webviewstate.md) and
 [samples/web-view](../0270-samples-web-view.md).

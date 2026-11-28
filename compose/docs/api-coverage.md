@@ -8,14 +8,14 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-28, when DiffView was bound.*
+*Last updated 2026-11-28, when SystemWebView was bound.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 703 of 1,709 (41%) |
-| Widget types bound | 36 of 51 | 50 of 58 |
+| Functions used | 370 of 1,157 (31%) | 720 of 1,709 (42%) |
+| Widget types bound | 36 of 51 | 51 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
 functions it doesn't call are deliberately unnecessary in a Compose binding. Of the everyday
@@ -36,7 +36,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 
 | Header | Used | Declared | Coverage | Main reason for the rest |
 |---|---:|---:|---:|---|
-| `raven_controls.h` | 264 | 562 | 47% | MapView, SystemWebView unbound; the PDF documents written and printed (batch ten); the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's editing, check and progress columns, cell colours, frozen columns and several rows selected; the tile view's sections, drags and `get_item_at`; the pickers' time zones and instants; getters |
+| `raven_controls.h` | 281 | 562 | 50% | MapView unbound; the web view's native handle; the PDF documents written and printed (batch ten); the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's editing, check and progress columns, cell colours, frozen columns and several rows selected; the tile view's sections, drags and `get_item_at`; the pickers' time zones and instants; getters |
 | `raven_tools.h` | 29 | 231 | 13% | NodeGraph, Timeline, BlockEditor unbound (phase 5 fog); the diff view's rows, folds and scrolling to a row |
 | `raven_window.h` | 46 | 108 | 43% | drag and drop inside the app, window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
 | `raven_text_editor.h` | 40 | 94 | 43% | find bar, folding, spell checking, several cursors, search, the language server; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
@@ -140,7 +140,7 @@ Found while doing them:
 | MapView | 34 | raster slippy-map tiles with markers; compose-raven's vector map becomes `VectorMapView` | designed: [Maps: MapView over upstream's raster map](issues/0274-maps-mapview-over-upstreams-raster-map.md) |
 | DiffView | 32 | two texts or a patch compared | built: [Documents: DiffView](issues/archive/0266-documents-diffview.md), shown in [samples/diff-view](issues/archive/0267-samples-diff-view.md); its rows (`get_row`, `get_row_text`, `expand`, the first visible row, `scroll_to_row`) and `get_change` left out, as are the getters |
 | TileView | 29 | virtualised grid of items. With lazy virtualisation | built: [Lists at scale: TileView](issues/archive/0236-lists-at-scale-tileview.md); sections, drags and `get_item_at` left for drags inside the app |
-| SystemWebView | 19 | the system's web engine in a view | designed: [The web: WebView and WebViewState](issues/0269-the-web-webview-and-webviewstate.md) |
+| SystemWebView | 19 | the system's web engine in a view | built: [The web: WebView and WebViewState](issues/archive/0269-the-web-webview-and-webviewstate.md); the native handle left out, as the spec says |
 | Carousel | 17 | pages swiped one at a time | built: [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md) |
 | TimePicker | 15 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md) |
 | DatePicker | 13 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md) |

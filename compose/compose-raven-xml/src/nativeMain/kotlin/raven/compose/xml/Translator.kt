@@ -54,7 +54,8 @@ private enum class Tag(vararg val names: String) {
     Plot("Plot"),
     Chart("Chart"),
     PdfView("PdfView", "PdfViewer"),
-    DiffView("DiffView");
+    DiffView("DiffView"),
+    WebView("SystemWebView");
 
     companion object {
         // (SizeBox's alias Box is Raven's SizeBox, not Overlay: it isn't in the vocabulary)
@@ -148,6 +149,10 @@ private val imports = mapOf(
     "DiffContent" to "raven.compose.foundation",
     "DiffMode" to "raven.compose.foundation",
     "DiffWhitespace" to "raven.compose.foundation",
+    "WebView" to "raven.compose.foundation",
+    "WebViewState" to "raven.compose.foundation",
+    "rememberWebViewState" to "raven.compose.foundation",
+    "rememberWebViewStateWithHtml" to "raven.compose.foundation",
     "Switch" to "raven.compose.foundation",
     "Text" to "raven.compose.foundation",
     "TextButton" to "raven.compose.foundation",
@@ -635,6 +640,7 @@ internal class Translator(private val context: FileContext? = null) {
             Tag.Chart -> chart(element, attrs, modifier)
             Tag.PdfView -> pdfView(element, attrs, modifier)
             Tag.DiffView -> diffView(element, attrs, modifier)
+            Tag.WebView -> webView(element, attrs, modifier)
             Tag.Window -> error("handled by the caller")
         }
     }
@@ -1343,6 +1349,33 @@ internal class Translator(private val context: FileContext? = null) {
         attrs.truth("LineNumbers")?.let { flag("lineNumbers", it, unless = true)?.let { args += it } }
         attrs.str("Language")?.let { args += "language = $it" }
         leaf(element.copy(children = emptyList()), attrs, "DiffView", args)
+    }
+
+    /**
+     * `<SystemWebView Url Source Html BaseUrl>`: `WebView(state)` over a remembered `WebViewState`
+     * going to the URL, showing the HTML, or loading the file (`Source`) once its view is there.
+     */
+    private fun webView(element: XmlElement, attrs: Attrs, modifier: String?) {
+        val written = attrs.raw("Name", "Id")
+        val name = unique((written?.let(::identifier) ?: "web") + "State", names)
+        val url = attrs.str("Url")
+        val source = attrs.str("Source")
+        val html = attrs.str("Html")
+        val baseUrl = attrs.str("BaseUrl")
+        holder.state += when {
+            html != null -> "val $name = rememberWebViewStateWithHtml($html${baseUrl?.let { ", $it" } ?: ""})".also { use("rememberWebViewStateWithHtml") }
+            source != null -> "val $name = remember { WebViewState(\"about:blank\").apply { loadFile($source) } }".also { use("WebViewState", "remember") }
+            else -> "val $name = rememberWebViewState(${url ?: "\"about:blank\""})".also { use("rememberWebViewState") }
+        }
+        if (html == null && baseUrl != null) attrs.note("BaseUrl", "only HTML given as text has a base URL")
+        listOfNotNull(if (html != null || source != null) url?.let { "Url" } else null, if (html != null) source?.let { "Source" } else null).forEach {
+            attrs.note(it, "the view shows one page: the ${if (html != null) "Html" else "Source"} is used")
+        }
+        action(attrs)?.let { attrs.note("OnChanged", "the address is $name.url, which the composition can follow") }
+        out.line("// raven-xml: what the page sends with window.raven.postMessage comes to onMessage")
+        val args = mutableListOf(name)
+        modifier?.let { args += "modifier = $it" }
+        leaf(element, attrs, "WebView", args)
     }
 
     /** A number of a chart, as written when it is a constant (no float rounding), or computed. */

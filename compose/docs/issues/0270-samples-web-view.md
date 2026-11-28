@@ -6,7 +6,7 @@ status: open
 
 Port Raven's `examples/web_view`. Spec: [10: samples/web-view](../spec.md#samplesweb-view-phase-5). Planned in [The web: SystemWebView](archive/0249-the-web-systemwebview.md).
 
-**Depends on:** [The web: WebView and WebViewState](0269-the-web-webview-and-webviewstate.md).
+**Depends on:** [The web: WebView and WebViewState](archive/0269-the-web-webview-and-webviewstate.md).
 
 ## Deliverables
 

@@ -1505,6 +1505,13 @@ Web pages shown by the system's engine (WKWebView, WebView2) over Raven's System
   as its callbacks; no new harness API.
 - The XML translator turns `<SystemWebView>` into `WebView(rememberWebViewState...)` from its
   source, URL or HTML, with a comment where the app handles the page's messages.
+- **Built**: in foundation's `WebView.kt`, over ui's `WebViewChanged` and `WebViewMessage`. A load
+  asked for before the view is there waits for it. `evaluateJavaScript` gives Raven a number, not
+  a reference: an answer after its coroutine was cancelled finds nothing, and the scripts of a
+  view that goes (Raven forgets them) throw. The tests send Raven's event and message callbacks
+  through ui's internal `onWebViewEvent`, `onWebViewMessage` and `RavenNode.callbackUserData`, the
+  only way to call them headless. A `Source` in the XML becomes `loadFile` of the path as written,
+  which the app resolves from its own folder, where Raven resolves it from the XML file's.
 
 ### Maps (phase 5)
 

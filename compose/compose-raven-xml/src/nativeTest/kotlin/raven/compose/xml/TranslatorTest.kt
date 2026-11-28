@@ -452,6 +452,37 @@ class TranslatorTest {
     }
 
     @Test
+    fun systemWebViewsFromAUrlAFileAndHtml() {
+        val translation = translate(
+            el(
+                "VBox",
+                children = listOf(
+                    el("SystemWebView", "Url" to "https://example.org"),
+                    el("SystemWebView", "Name" to "page", "Source" to "pages/welcome.html", "OnChanged" to "web.navigated"),
+                    el("SystemWebView", "Html" to "<h1>Hello</h1>", "BaseUrl" to "file:///tmp/"),
+                ),
+            ),
+        )
+        assertEquals(
+            """
+            val webState = rememberWebViewState("https://example.org")
+            val pageState = remember { WebViewState("about:blank").apply { loadFile("pages/welcome.html") } }
+            val webState2 = rememberWebViewStateWithHtml("<h1>Hello</h1>", "file:///tmp/")
+            Column {
+                // raven-xml: what the page sends with window.raven.postMessage comes to onMessage
+                WebView(webState, modifier = Modifier.fillMaxWidth())
+                // raven-xml: what the page sends with window.raven.postMessage comes to onMessage
+                WebView(pageState, modifier = Modifier.fillMaxWidth()) // raven-xml: OnChanged: the address is pageState.url, which the composition can follow left out
+                // raven-xml: what the page sends with window.raven.postMessage comes to onMessage
+                WebView(webState2, modifier = Modifier.fillMaxWidth())
+            }
+            """.trimIndent(),
+            body(translation),
+        )
+        assertEquals(1, translation.warnings.size, "${translation.warnings}")
+    }
+
+    @Test
     fun diffViewsOfFilesTextsAndAPatch() {
         val translation = translate(
             el(
