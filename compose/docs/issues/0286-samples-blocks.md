@@ -6,7 +6,7 @@ status: open
 
 A compose-raven sample of its own proving BlockEditor: a turtle. Spec: [10: samples/blocks](../spec.md#samplesblocks-phase-5). Planned in [Specialist widgets: BlockEditor](archive/0278-specialist-widgets-blockeditor.md).
 
-**Depends on:** [Specialist widgets: BlockEditor, the composable](0285-specialist-widgets-blockeditor-the-composable.md).
+**Depends on:** [Specialist widgets: BlockEditor, the composable](archive/0285-specialist-widgets-blockeditor-the-composable.md).
 
 ## Deliverables
 

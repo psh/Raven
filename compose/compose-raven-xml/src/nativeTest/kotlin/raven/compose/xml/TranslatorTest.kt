@@ -524,6 +524,28 @@ class TranslatorTest {
     }
 
     @Test
+    fun aBlockEditorWithKindsAndCategories() {
+        val translation = translate(
+            el(
+                "BlockEditor", "Name" to "turtle", "Palette" to "false",
+                children = listOf(
+                    el("Kind", "Name" to "start", "Label" to "when started", "Shape" to "Hat", "Category" to "Events"),
+                    el("Block", "Name" to "move", "Label" to "move %n{10}", "Category" to "Motion"),
+                    el("Category", "Name" to "Motion", "Color" to "#4C97FF"),
+                ),
+            ),
+        )
+        val body = body(translation)
+        assertTrue("var turtleProgram by remember { mutableStateOf(\"\") }" in body, body)
+        assertTrue(
+            "kinds = listOf(BlockKind(\"start\", \"when started\", shape = BlockShape.Hat, category = \"Events\"), BlockKind(\"move\", \"move %n{10}\", category = \"Motion\"))" in body,
+            body,
+        )
+        assertTrue("categoryColors = mapOf(\"Motion\" to Color(0xFF4C97FF))" in body && "palette = false" in body, body)
+        assertEquals(emptyList(), translation.warnings)
+    }
+
+    @Test
     fun aMapViewWithItsCameraMarkersAndTiles() {
         val translation = translate(
             el(

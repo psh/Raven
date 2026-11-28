@@ -8,14 +8,14 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-28, when Timeline was bound.*
+*Last updated 2026-11-28, when BlockEditor was bound.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 870 of 1,709 (51%) |
-| Widget types bound | 36 of 51 | 54 of 58 |
+| Functions used | 370 of 1,157 (31%) | 894 of 1,709 (52%) |
+| Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
 functions it doesn't call are deliberately unnecessary in a Compose binding. Of the everyday
@@ -37,7 +37,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | Header | Used | Declared | Coverage | Main reason for the rest |
 |---|---:|---:|---:|---|
 | `raven_controls.h` | 329 | 562 | 59% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it), `clear_tiles` and tile states; the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's editing, check and progress columns, cell colours, frozen columns and several rows selected; the tile view's sections, drags and `get_item_at`; the pickers' time zones and instants; getters |
-| `raven_tools.h` | 130 | 231 | 56% | BlockEditor unbound (batch nine); the timeline's track and item styles by name and the getters; NodeGraph's node and pin styles by name, user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row |
+| `raven_tools.h` | 154 | 231 | 67% | the block editor's blocks made, attached and moved one by one (the saved program stands for them), undeletable blocks and the getters; the timeline's track and item styles by name and the getters; NodeGraph's node and pin styles by name, user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row |
 | `raven_window.h` | 46 | 108 | 43% | drag and drop inside the app, window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
 | `raven_text_editor.h` | 40 | 94 | 43% | find bar, folding, spell checking, several cursors, search, the language server; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
 | `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, vsync, actions with parameters |
@@ -136,7 +136,7 @@ Found while doing them:
 | Plot | 55 | charts; `examples/plot`. Needs a design decision first | built: [Charts: Plot and PlotState](issues/archive/0259-charts-plot-and-plotstate.md), shown in [samples/plot](issues/archive/0260-samples-plot.md); appending points, max points, mouse position and series toggles left out |
 | Chart | 48 | dashboard charts: pie, donut, gauge, heatmap, sparkline. With Plot's design decision | built: [Charts: PieChart, Gauge, Heatmap and Sparkline](issues/archive/0261-charts-piechart-gauge-heatmap-and-sparkline.md), shown in [samples/charts](issues/archive/0262-samples-charts.md); `push_value`, `clear` and the hovered item left out, as are the getters |
 | PdfView | 44 | PDF pages shown (PDFium at run time) and PDF documents written | built: [Documents: PdfView](issues/archive/0265-documents-pdfview.md), with the zoom callback of [Raven: PDF view zoom callback](issues/archive/0263-raven-pdf-view-zoom-callback.md); `Rpdf_is_available` is read only by the tests (the status says it); written and printed: [Printing and PDF documents: buildPdf and printPdf](issues/archive/0279-printing-and-pdf-documents-buildpdf-and-printpdf.md), shown in [samples/pdf](issues/archive/0280-samples-pdf.md) |
-| BlockEditor | 36 | specialist, no example | designed: [Specialist widgets: BlockEditor, the composable](issues/0285-specialist-widgets-blockeditor-the-composable.md) |
+| BlockEditor | 36 | specialist, no example | built: [Specialist widgets: BlockEditor, the composable](issues/archive/0285-specialist-widgets-blockeditor-the-composable.md); the blocks made, attached and moved one by one, undeletable blocks and the getters left out |
 | MapView | 34 | raster slippy-map tiles with markers; compose-raven's vector map is `VectorMapView` ([Maps: VectorMapView](issues/archive/0273-maps-vectormapview.md)) | built: [Maps: MapView over upstream's raster map](issues/archive/0274-maps-mapview-over-upstreams-raster-map.md), shown in [samples/map](issues/archive/0275-samples-map.md); `set_tile` (RGBA pixels), `clear_tiles`, the tile states and the getters left out |
 | DiffView | 32 | two texts or a patch compared | built: [Documents: DiffView](issues/archive/0266-documents-diffview.md), shown in [samples/diff-view](issues/archive/0267-samples-diff-view.md); its rows (`get_row`, `get_row_text`, `expand`, the first visible row, `scroll_to_row`) and `get_change` left out, as are the getters |
 | TileView | 29 | virtualised grid of items. With lazy virtualisation | built: [Lists at scale: TileView](issues/archive/0236-lists-at-scale-tileview.md); sections, drags and `get_item_at` left for drags inside the app |

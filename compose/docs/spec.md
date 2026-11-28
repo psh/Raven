@@ -1719,6 +1719,14 @@ not how, so the program is Raven's saved form rather than lists the app keys.
   its callback reaching `onProgramChange`, a refused change loaded back, the snapshot, glow, kinds
   added and relabelled; no new harness API. The XML translator turns `<BlockEditor>` with `<Kind>`
   and `<Category>` into `kinds` and `categoryColors`, with a remembered program.
+- **Built**: in foundation's `BlockEditor.kt`, over ui's `BlockEditorBinding.kt`. The program is a
+  controlled value whose getter is `Rblock_editor_save` and setter `Rblock_editor_load`; Raven
+  reports a change once per edit (a drop, a field closed, a deletion), and the callback passes the
+  saved text on. Kinds are kept by name: added, relabelled, shown and hidden, their slot options
+  set when they change; a kind left out of the list leaves the palette, and a new shape or category
+  is warned about, as Raven fixes both when a kind is made. A category's colour can't be taken back.
+  The state also has `clearSelection()`, and its view is a `BlockEditorView(origin, zoom)`; block
+  ids hold until the program is loaded again.
 
 ### Tabs and grids (phase 3)
 

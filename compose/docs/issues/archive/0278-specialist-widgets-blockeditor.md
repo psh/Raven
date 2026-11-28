@@ -33,5 +33,5 @@ programs made of blocks.
 - **`samples/blocks`**, a turtle of compose-raven's own, proves it with the headless tests;
   undeletable blocks left out.
 
-Filed as [Specialist widgets: BlockEditor, the composable](../0285-specialist-widgets-blockeditor-the-composable.md)
+Filed as [Specialist widgets: BlockEditor, the composable](0285-specialist-widgets-blockeditor-the-composable.md)
 and [samples/blocks](../0286-samples-blocks.md).

@@ -54,6 +54,7 @@ private enum class Tag(vararg val names: String) {
     Plot("Plot"),
     NodeGraph("NodeGraph"),
     Timeline("Timeline"),
+    BlockEditor("BlockEditor"),
     Chart("Chart"),
     PdfView("PdfView", "PdfViewer"),
     DiffView("DiffView"),
@@ -132,6 +133,9 @@ private val imports = mapOf(
     "Plot" to "raven.compose.foundation",
     "NodeGraph" to "raven.compose.foundation",
     "Timeline" to "raven.compose.foundation",
+    "BlockEditor" to "raven.compose.foundation",
+    "BlockKind" to "raven.compose.foundation",
+    "BlockShape" to "raven.compose.foundation",
     "TimelineTrack" to "raven.compose.foundation",
     "TimelineItem" to "raven.compose.foundation",
     "TimelineMarker" to "raven.compose.foundation",
@@ -661,6 +665,7 @@ internal class Translator(private val context: FileContext? = null) {
             Tag.Plot -> plot(element, attrs, modifier)
             Tag.NodeGraph -> nodeGraph(element, attrs, modifier)
             Tag.Timeline -> timeline(element, attrs, modifier)
+            Tag.BlockEditor -> blockEditor(element, attrs, modifier)
             Tag.Chart -> chart(element, attrs, modifier)
             Tag.PdfView -> pdfView(element, attrs, modifier)
             Tag.DiffView -> diffView(element, attrs, modifier)
@@ -1379,6 +1384,56 @@ internal class Translator(private val context: FileContext? = null) {
             attrs.raw(attr)?.trim()?.toFloatOrNull()?.takeIf { it > 0f }?.let { args += "$param = ${number(it)}.dp".also { use("dp") } }
         }
         out.line(call("Timeline", args), attrs.reportUnused("Timeline"))
+    }
+
+    /**
+     * `<BlockEditor>` with `<Kind>` (or `<Block>`) and `<Category>` children: `kinds` and
+     * `categoryColors`, and the program as hoisted text, empty to start with.
+     */
+    private fun blockEditor(element: XmlElement, attrs: Attrs, modifier: String?) {
+        val written = attrs.raw("Name", "Id")
+        val base = written?.let(::identifier) ?: "blocks"
+        val kinds = mutableListOf<String>()
+        val colors = mutableListOf<String>()
+        for (child in element.children) {
+            if (child.isComment) continue
+            val childAttrs = Attrs(child)
+            when (child.tag.lowercase()) {
+                "kind", "block" -> {
+                    val args = mutableListOf(kotlinString(childAttrs.raw("Name") ?: ""), kotlinString(childAttrs.raw("Label") ?: ""))
+                    val shape = when (childAttrs.raw("Shape")?.trim()?.lowercase()) {
+                        null, "statement" -> null
+                        "hat" -> "Hat"
+                        "cap" -> "Cap"
+                        "c", "wrap" -> "C"
+                        "reporter", "value" -> "Reporter"
+                        "boolean", "condition" -> "Boolean"
+                        else -> null.also { childAttrs.invalid("Shape", childAttrs.peek("Shape").orEmpty(), "not one of Statement, Hat, Cap, C, Reporter, Boolean") }
+                    }
+                    shape?.let { args += "shape = BlockShape.$it".also { use("BlockShape") } }
+                    childAttrs.raw("Category")?.let { args += "category = ${kotlinString(it)}" }
+                    childAttrs.reportUnused("BlockKind")?.let { warn(child, it) }
+                    kinds += "BlockKind(${args.joinToString(", ")})"
+                }
+                "category" -> {
+                    val name = childAttrs.raw("Name") ?: ""
+                    childAttrs.raw("Color")?.let { color ->
+                        kotlinColor(color)?.let { colors += "${kotlinString(name)} to $it".also { use("Color") } } ?: childAttrs.invalid("Color", color, "not a #RRGGBB colour")
+                    }
+                    childAttrs.reportUnused("categoryColors")?.let { warn(child, it) }
+                }
+                else -> warn(child, "<${child.tag}> in a <BlockEditor> has no equivalent and is left out")
+            }
+        }
+        use("getValue", "setValue", "mutableStateOf", "remember", "BlockEditor", "BlockKind")
+        val programName = unique("${base}Program", names)
+        holder.state += "var $programName by remember { mutableStateOf(\"\") }"
+        val args = mutableListOf(programName, "{ $programName = it }", "kinds = listOf(${kinds.joinToString(", ")})")
+        modifier?.let { args += "modifier = $it" }
+        if (colors.isNotEmpty()) args += "categoryColors = mapOf(${colors.joinToString(", ")})"
+        attrs.truth("Palette")?.let { flag("palette", it, unless = true)?.let { args += it } }
+        if (attrs.raw("Zoom") != null) attrs.note("Zoom", "the view is a BlockEditorState's: setView")
+        out.line(call("BlockEditor", args), attrs.reportUnused("BlockEditor"))
     }
 
     /** A `PlotAxis(...)` from the attributes of [prefix] (`XLabel`, `XScale`...), or null for Raven's defaults. */
