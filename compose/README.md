@@ -79,7 +79,7 @@ samples/notepad/launch-notepad README.md
 
 The scripts are `launch-hello`, `launch-components`, `launch-notepad`, `launch-notes`, `launch-overlay`,
 `launch-themes`, `launch-animations`, `launch-glass`, `launch-editor`, `launch-workspace`,
-`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
+`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
 an Apple silicon Mac, `linuxX64` on Linux), links the release executable with Gradle and starts it.
 
 `samples/notes` is the list of notes every language's samples have. Started with `RAVEN_MCP=1`, it
@@ -137,6 +137,12 @@ runs the same way: `./gradlew :samples:charts:runReleaseExecutableMacosArm64`, o
 that example where it is, side by side or in one column, with the spaces, the case and the context
 switched, Previous and Next, a review note, and a note added on a clicked line), runs the same way:
 `./gradlew :samples:diff-view:runReleaseExecutableMacosArm64`, or `diff-view.kexe`.
+
+`samples/web-view`, the port of Raven's `examples/web_view` (Raven's `welcome.html`, read from that
+example where it is, in the system's web engine, with Back, Forward, Reload, Home and an address
+bar, a colour picker tinting the page, "Ask the page for its size", and the page's messages;
+without an engine, Raven's message in its place), runs the same way:
+`./gradlew :samples:web-view:runReleaseExecutableMacosArm64`, or `web-view.kexe`.
 
 `samples/effects`, the port of Raven's `examples/effects` (Raven's eight built-in effects as cards,
 and two shaders of the application, one reading what is behind it), runs the same way:

@@ -2320,6 +2320,9 @@ size" and its answer; and a log of the page's messages. The page is read from Ra
 `examples/web_view/pages` at a path the build writes into the sample. Without an engine it shows
 Raven's message. No port gaps; the headless test checks the controls on the unsupported path
 ([The web: SystemWebView](issues/archive/0249-the-web-systemwebview.md)).
+Built: the address bar follows the page only when its address changes, as the C example's does;
+the tint's colour picker is compact, as there, so the harness can't type a colour into it, and the
+test checks the rest.
 
 ### `samples/map` (phase 5)
 

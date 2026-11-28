@@ -37,4 +37,4 @@ Resolved on 2026-11-27, with the user, in two rounds: designed into
   covers `<SystemWebView>`.
 
 Filed as [The web: WebView and WebViewState](0269-the-web-webview-and-webviewstate.md) and
-[samples/web-view](../0270-samples-web-view.md).
+[samples/web-view](0270-samples-web-view.md).

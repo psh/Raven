@@ -8,7 +8,7 @@ Rename the fork's vector map widget's C API so that upstream's map keeps `Map`: 
 `Rvector_map_*`, `R_WIDGET_MAP` to `R_WIDGET_VECTOR_MAP`, `RAVEN_WITH_MAP` to
 `RAVEN_WITH_VECTOR_MAP`. Spec: [11: change 17](../spec.md#11-required-raven-changes). Planned in [Maps: raster tiles beside the vector map](archive/0250-maps-raster-tiles-beside-the-vector-map.md).
 
-**Depends on:** [samples/web-view](0270-samples-web-view.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [samples/web-view](archive/0270-samples-web-view.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 
