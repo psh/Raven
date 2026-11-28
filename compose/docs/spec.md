@@ -1606,7 +1606,9 @@ as `ListView`'s selection is ([Specialist widgets: NodeGraph](issues/archive/027
   PinRef) -> Boolean = { _, _ -> true }, onLink: (from: PinRef, to: PinRef) -> Unit = { _, _ -> },
   onUnlink: (GraphLink) -> Unit = {}, onNodeDelete: ((key: Any) -> Unit)? = null, preset =
   NodeGraphPreset.Auto, pinTypes: Map<String, PinType> = emptyMap(), readOnly = false, grid = true,
-  flow = false, content: (@Composable (GraphNode) -> Unit)? = null)`**, with the events below.
+  flow: Boolean? = null, content: (@Composable (GraphNode) -> Unit)? = null)`**, with the events
+  below. `flow` runs the pulses along the links always (true), never (false), or while the pointer
+  is over the graph (null, Raven's own, which `Rnode_graph_set_flow_visible` can't give back).
   - **`GraphNode(key, title, position: Offset, inputs: List<GraphPin> = emptyList(), outputs:
     List<GraphPin> = emptyList(), color = Color.Unspecified, icon: Painter? = null, badge: String? =
     null, active = false, deletable = true)`**, positions in canvas units; **`GraphPin(key, label =
@@ -1633,6 +1635,14 @@ as `ListView`'s selection is ([Specialist widgets: NodeGraph](issues/archive/027
 - Tests are headless: the user's edits sent as Raven's callbacks, refused edits reverting; no new
   harness API. The XML translator turns `<NodeGraph>` with `<Type>`, `<Node>`, `<Input>`, `<Output>`
   and `<Link>` into the lists, keyed by name. `studio` is ported with Timeline.
+- **Built**: in foundation's `NodeGraph.kt`, over ui's `NodeGraphBinding.kt`. The whole model is
+  one controlled value: each check makes Raven's graph the app's, changing only what differs, and
+  reads back what the user edits (positions, links, the selection, deleted nodes). A node's body is
+  a content node placed in its node by key (a `ChildKind.Placed` widget's `ChildPlacer`); it leaves
+  the node before Raven would destroy it, so a refused delete shows it again. The Delete, context,
+  canvas and pin-click callbacks are registered only while listened to, since their presence
+  changes what Raven does. Pins are named by their keys; a pin's label or type changing makes that
+  side's pins from it again, and a colour taken back makes the node again (Raven can't unset it).
 
 ### Timeline (phase 5)
 

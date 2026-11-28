@@ -67,9 +67,11 @@ internal class RavenApplier(
             }
             ChildKind.Many -> Rwidget_insert_child(parent.widget, instance.widget, ravenIndex(parent, index))
             ChildKind.Docked -> Rwidget_add_child(parent.widget, instance.widget)
+            ChildKind.Placed -> Unit
         }
         parent.children.add(index, instance)
         instance.parent = parent
+        if (parent.childKind == ChildKind.Placed) parent.childPlacer?.place(parent, instance)
         instance.applyLayout()
     }
 
@@ -88,6 +90,7 @@ internal class RavenApplier(
                 ChildKind.Many -> Rwidget_remove_child(parent.widget, child.widget)
                 // A torn-off panel is in a window of its own: it goes when the node is released.
                 ChildKind.Docked -> if (Rwidget_get_parent(child.widget) == parent.widget) Rwidget_remove_child(parent.widget, child.widget)
+                ChildKind.Placed -> parent.childPlacer?.unplace(parent, child, child.slotKey)
                 // A child that an insert has detached since is no longer in Raven's tree.
                 else -> if (child.isAttachedTo(parent)) Rwidget_remove_child(parent.widget, child.widget)
             }

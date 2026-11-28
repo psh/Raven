@@ -200,9 +200,13 @@ public fun interface Property<T> {
 @InternalComposeRavenApi
 public class Event<L : Any> internal constructor(
     internal val marks: ControlledValue<*>? = null,
+    private val unregisterCallback: ((widget: Rid) -> Unit)? = null,
     private val registerCallback: (widget: Rid, userData: COpaquePointer) -> Unit,
 ) {
     internal fun register(node: RavenNode) = registerCallback(node.widget, node.userData)
+
+    /** Takes the widget's callback away again, for a Raven callback whose presence changes what Raven does. */
+    internal fun unregister(node: RavenNode) = checkNotNull(unregisterCallback) { "this event's callback stays registered" }(node.widget)
 }
 
 /**
@@ -261,6 +265,18 @@ public fun <T> Updater<RavenNode>.bind(value: T, property: Property<T>): Unit = 
 /** Points [event] at [handler]: the callback stays registered, and a null handler does nothing. */
 @InternalComposeRavenApi
 public fun <L : Any> Updater<RavenNode>.bind(handler: L?, event: Event<L>): Unit = set(handler) { setHandler(event, it) }
+
+/**
+ * Points [event] at [handler], with Raven's callback registered only while there is one: for a
+ * callback whose presence changes what Raven does (a node graph's Delete key removes nodes only
+ * when it listens). The event isn't among its descriptor's, which register theirs for good.
+ */
+@InternalComposeRavenApi
+public fun <L : Any> Updater<RavenNode>.bindRegistered(handler: L?, event: Event<L>): Unit = set(handler) {
+    val registered = handler(event) != null
+    setHandler(event, it)
+    if (it != null && !registered) event.register(this) else if (it == null && registered) event.unregister(this)
+}
 
 /** Shows [value] as the composed value of [controlled], when it changes. */
 @InternalComposeRavenApi
@@ -330,6 +346,18 @@ public fun RavenWidget(
 public fun RavenContentNode(kind: ContentKind, content: @Composable () -> Unit) {
     val host = LocalRavenHost.current
     ComposeNode<RavenNode, RavenApplier>(factory = { createContentNode(kind, host) }, update = {}, content = content)
+}
+
+/**
+ * Emits a [content node][RavenNode.isContentNode] of [kind] holding [content], known to its
+ * [ChildKind.Placed] parent by [slotKey]: the parent's [ChildPlacer] puts it where the key says (a
+ * node graph's node).
+ */
+@InternalComposeRavenApi
+@Composable
+public fun RavenPlacedContentNode(kind: ContentKind, slotKey: Any, content: @Composable () -> Unit) {
+    val host = LocalRavenHost.current
+    ComposeNode<RavenNode, RavenApplier>(factory = { createContentNode(kind, host) }, update = { set(slotKey) { this.slotKey = it } }, content = content)
 }
 
 private fun createContentNode(kind: ContentKind, host: RavenHost): RavenNode {

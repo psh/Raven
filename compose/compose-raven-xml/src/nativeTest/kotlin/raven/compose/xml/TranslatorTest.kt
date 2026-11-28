@@ -452,6 +452,48 @@ class TranslatorTest {
     }
 
     @Test
+    fun aNodeGraphWithTypesNodesPinsWidgetsAndLinks() {
+        val translation = translate(
+            el(
+                "NodeGraph", "Name" to "graph", "Preset" to "Blueprint", "Flow" to "true",
+                children = listOf(
+                    el("Type", "Name" to "number", "Color" to "#30A46C", "Shape" to "Diamond"),
+                    el(
+                        "Node", "Name" to "noise", "Title" to "Noise", "X" to "40", "Y" to "60", "Color" to "#FF9F0A", "Selected" to "true",
+                        children = listOf(
+                            el("Input", "Name" to "scale", "Label" to "Scale", "Type" to "number"),
+                            el("Output", "Name" to "value", "Label" to "Value", "Type" to "number"),
+                            el("Slider", "Value" to "0.4"),
+                        ),
+                    ),
+                    el(
+                        "Node", "Name" to "blend", "Title" to "Blend", "X" to "320", "Y" to "90", "Badge" to "2",
+                        children = listOf(el("Input", "Name" to "a", "Label" to "A", "Type" to "number", "Multiple" to "true")),
+                    ),
+                    el("Link", "From" to "noise.Value", "To" to "blend.a"),
+                    el("Link", "From" to "noise.nothing", "To" to "blend.a"),
+                ),
+            ),
+        )
+        val body = body(translation)
+        assertTrue(
+            "var graphNodes by remember { mutableStateOf(listOf(GraphNode(\"noise\", \"Noise\", Offset(40f, 60f), inputs = listOf(GraphPin(\"scale\", \"Scale\", type = \"number\")), " +
+                "outputs = listOf(GraphPin(\"value\", \"Value\", type = \"number\")), color = Color(0xFFFF9F0A)), " +
+                "GraphNode(\"blend\", \"Blend\", Offset(320f, 90f), inputs = listOf(GraphPin(\"a\", \"A\", type = \"number\", multiple = true)), badge = \"2\"))) }" in body,
+            body,
+        )
+        assertTrue("var graphLinks by remember { mutableStateOf(listOf(GraphLink(PinRef(\"noise\", \"value\"), PinRef(\"blend\", \"a\")))) }" in body, body)
+        assertTrue("var graphSelection by remember { mutableStateOf(setOf<Any>(\"noise\")) }" in body, body)
+        assertTrue("preset = NodeGraphPreset.Blueprint" in body, body)
+        assertTrue("pinTypes = mapOf(\"number\" to PinType(color = Color(0xFF30A46C), shape = PinShape.Diamond))" in body, body)
+        assertTrue("flow = true" in body, body)
+        assertTrue("onNodeMove = { key, at -> graphNodes = graphNodes.map { if (it.key == key) it.copy(position = at) else it } }" in body, body)
+        assertTrue(") { node ->\n    when (node.key) {\n        \"noise\" -> {\n            Slider(" in body, body)
+        assertEquals(1, translation.warnings.size, translation.warnings.toString())
+        assertTrue("noise.nothing" in translation.warnings.single().toString(), translation.warnings.toString())
+    }
+
+    @Test
     fun aMapViewWithItsCameraMarkersAndTiles() {
         val translation = translate(
             el(

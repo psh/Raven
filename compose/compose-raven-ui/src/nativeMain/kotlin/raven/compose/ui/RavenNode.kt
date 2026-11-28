@@ -65,6 +65,23 @@ public enum class ChildKind {
      * of its own leaves the area's children until it is docked again.
      */
     Docked,
+
+    /**
+     * A widget that holds each child somewhere of its own, by the child's [RavenNode.slotKey]: its
+     * [RavenNode.childPlacer] puts each one there and takes it away, and the order of the children
+     * means nothing.
+     */
+    Placed,
+}
+
+/** Where a [ChildKind.Placed] widget's children go. */
+@InternalComposeRavenApi
+public interface ChildPlacer {
+    /** [child] was inserted into [parent] (or its [slot][RavenNode.slotKey] changed): put its widget in its slot. */
+    public fun place(parent: RavenNode, child: RavenNode)
+
+    /** [child], whose slot was [slotKey], leaves [parent]: take its widget out of the slot, if it's still there. */
+    public fun unplace(parent: RavenNode, child: RavenNode, slotKey: Any?)
 }
 
 /**
@@ -349,6 +366,22 @@ public class RavenNode internal constructor(
     @Suppress("UNCHECKED_CAST")
     private fun <T> composedValue(controlled: ControlledValue<T>): ComposedValue<T> =
         composedValues.getOrPut(controlled) { ComposedValue(widget, controlled) } as ComposedValue<T>
+
+    /** Where a [ChildKind.Placed] node puts its children. */
+    public var childPlacer: ChildPlacer? = null
+
+    /** The slot this node takes in a [ChildKind.Placed] parent. A change once it is placed moves it. */
+    public var slotKey: Any? = null
+        set(value) {
+            if (value == field) return
+            val old = field
+            field = value
+            val parent = parent ?: return
+            parent.childPlacer?.let { placer ->
+                placer.unplace(parent, this, old)
+                placer.place(parent, this)
+            }
+        }
 
     /** What follows the widget once a frame, attached while the node holds it. */
     internal var follower: WidgetFollower? = null

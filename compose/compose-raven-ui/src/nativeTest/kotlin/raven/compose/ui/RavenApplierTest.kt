@@ -50,6 +50,35 @@ class RavenApplierTest {
     }
 
     @Test
+    fun aPlacedParentsPlacerPutsEachChildByItsKey() = withHeadlessRaven {
+        val calls = mutableListOf<String>()
+        val parent = node("graph", ChildKind.Placed)
+        parent.childPlacer = object : ChildPlacer {
+            override fun place(parent: RavenNode, child: RavenNode) {
+                calls += "place ${child.slotKey}"
+            }
+
+            override fun unplace(parent: RavenNode, child: RavenNode, slotKey: Any?) {
+                calls += "unplace $slotKey"
+            }
+        }
+        val applier = RavenApplier(node("root", ChildKind.Many))
+        val (a, b) = listOf("a", "b").map { name -> node(name, ChildKind.Many).also { it.slotKey = name } }
+        applier.insertAll(parent, a, b)
+        assertEquals(listOf("place a", "place b"), calls)
+        assertEquals(emptyList(), ravenChildren(parent.widget), "the placer, not the applier, puts them in Raven")
+        applier.down(parent)
+        applier.move(0, 2, 1)
+        assertEquals(listOf(b, a), parent.children, "a move changes only the mirror list")
+        b.slotKey = "c"
+        applier.remove(0, 1)
+        applier.up()
+        assertEquals(listOf("place a", "place b", "unplace b", "place c", "unplace c"), calls)
+        listOf(a, b).forEach { it.onRelease() }
+        Rwidget_destroy(parent.widget)
+    }
+
+    @Test
     fun aLeafTakesNoChildren() = withHeadlessRaven {
         val label = node("label")
         val applier = RavenApplier(node("root", ChildKind.Many))

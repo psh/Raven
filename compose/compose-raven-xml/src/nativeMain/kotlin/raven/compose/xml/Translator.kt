@@ -52,6 +52,7 @@ private enum class Tag(vararg val names: String) {
     Carousel("Carousel"),
     Toast("Toast"),
     Plot("Plot"),
+    NodeGraph("NodeGraph"),
     Chart("Chart"),
     PdfView("PdfView", "PdfViewer"),
     DiffView("DiffView"),
@@ -128,6 +129,15 @@ private val imports = mapOf(
     "SnackbarDuration" to "raven.compose.foundation",
     "LaunchedEffect" to "androidx.compose.runtime",
     "Plot" to "raven.compose.foundation",
+    "NodeGraph" to "raven.compose.foundation",
+    "NodeGraphPreset" to "raven.compose.foundation",
+    "GraphNode" to "raven.compose.foundation",
+    "GraphPin" to "raven.compose.foundation",
+    "GraphLink" to "raven.compose.foundation",
+    "PinRef" to "raven.compose.foundation",
+    "PinType" to "raven.compose.foundation",
+    "PinShape" to "raven.compose.foundation",
+    "Offset" to "raven.compose.ui.geometry",
     "PlotAxis" to "raven.compose.foundation",
     "PlotAxisId" to "raven.compose.foundation",
     "PlotAxes" to "raven.compose.foundation",
@@ -642,6 +652,7 @@ internal class Translator(private val context: FileContext? = null) {
             Tag.Carousel -> carousel(element, attrs, modifier)
             Tag.Toast -> toast(element, attrs, modifier)
             Tag.Plot -> plot(element, attrs, modifier)
+            Tag.NodeGraph -> nodeGraph(element, attrs, modifier)
             Tag.Chart -> chart(element, attrs, modifier)
             Tag.PdfView -> pdfView(element, attrs, modifier)
             Tag.DiffView -> diffView(element, attrs, modifier)
@@ -1088,6 +1099,154 @@ internal class Translator(private val context: FileContext? = null) {
         } else {
             out.block(header, comment) { lines.forEach { out.line(it) } }
         }
+    }
+
+    /**
+     * `<NodeGraph>` with `<Type>`, `<Node>` (its `<Input>`s, `<Output>`s and widgets) and `<Link>`
+     * children: hoisted lists of `GraphNode` and `GraphLink`, keyed by name, which the user's moves
+     * and links change, a hoisted selection, the types' `pinTypes`, and the nodes' widgets composed
+     * in `content` by node key.
+     */
+    private fun nodeGraph(element: XmlElement, attrs: Attrs, modifier: String?) {
+        val written = attrs.raw("Name", "Id")
+        val base = written?.let(::identifier) ?: "graph"
+        data class XmlPin(val key: String, val label: String, val call: String)
+        class XmlNode(val key: String, val call: String, val pins: List<XmlPin>, val widgets: List<XmlElement>)
+        val types = mutableListOf<String>()
+        val nodes = mutableListOf<XmlNode>()
+        val linkElements = mutableListOf<XmlElement>()
+        val selected = mutableListOf<String>()
+        for (child in element.children) {
+            if (child.isComment) continue
+            val childAttrs = Attrs(child)
+            when (child.tag.lowercase()) {
+                "type" -> {
+                    val name = childAttrs.raw("Name") ?: continue.also { warn(child, "a <Type> without a Name is left out") }
+                    val args = mutableListOf<String>()
+                    childAttrs.raw("Color")?.let { color -> kotlinColor(color)?.let { args += "color = $it" } ?: childAttrs.invalid("Color", color, "not a #RRGGBB colour") }
+                    childAttrs.raw("Shape")?.let { shape ->
+                        PinShape.entries.firstOrNull { it.equals(shape.trim(), ignoreCase = true) }?.takeIf { it != "Circle" }?.let { args += "shape = PinShape.$it".also { use("PinShape") } }
+                            ?: if (!shape.trim().equals("Circle", ignoreCase = true)) childAttrs.invalid("Shape", shape, "not one of ${PinShape.entries.joinToString()}") else Unit
+                    }
+                    childAttrs.reportUnused("PinType")?.let { warn(child, it) }
+                    types += "${kotlinString(name)} to PinType(${args.joinToString(", ")})"
+                    use("PinType")
+                }
+                "node" -> {
+                    val index = nodes.size
+                    val title = childAttrs.raw("Title")
+                    val key = childAttrs.raw("Name") ?: title ?: "node$index"
+                    val x = childAttrs.raw("X")?.trim()?.toFloatOrNull() ?: 0f
+                    val y = childAttrs.raw("Y")?.trim()?.toFloatOrNull() ?: 0f
+                    val args = mutableListOf(kotlinString(key), kotlinString(title ?: key), "Offset(${float(x)}, ${float(y)})")
+                    val pins = mutableListOf<XmlPin>()
+                    val widgets = mutableListOf<XmlElement>()
+                    val inputs = mutableListOf<String>()
+                    val outputs = mutableListOf<String>()
+                    for (pin in child.children) {
+                        if (pin.isComment) continue
+                        val output = pin.tag.equals("Output", ignoreCase = true)
+                        if (!output && !pin.tag.equals("Input", ignoreCase = true)) {
+                            widgets += pin
+                            continue
+                        }
+                        val pinAttrs = Attrs(pin)
+                        val label = pinAttrs.raw("Label") ?: ""
+                        val pinKey = pinAttrs.raw("Name") ?: label.ifEmpty { "${if (output) "out" else "in"}${(if (output) outputs else inputs).size}" }
+                        val pinArgs = mutableListOf(kotlinString(pinKey))
+                        if (label.isNotEmpty()) pinArgs += kotlinString(label)
+                        pinAttrs.raw("Type")?.takeIf { it.isNotEmpty() }?.let { pinArgs += "type = ${kotlinString(it)}" }
+                        pinAttrs.truth("Multiple")?.let { flag("multiple", it, unless = false)?.let { pinArgs += it } }
+                        pinAttrs.reportUnused("GraphPin")?.let { warn(pin, it) }
+                        val call = "GraphPin(${pinArgs.joinToString(", ")})"
+                        pins += XmlPin(pinKey, label, call)
+                        (if (output) outputs else inputs) += call
+                    }
+                    if (inputs.isNotEmpty()) args += "inputs = listOf(${inputs.joinToString(", ")})"
+                    if (outputs.isNotEmpty()) args += "outputs = listOf(${outputs.joinToString(", ")})"
+                    childAttrs.raw("Color")?.let { color -> kotlinColor(color)?.let { args += "color = $it" } ?: childAttrs.invalid("Color", color, "not a #RRGGBB colour") }
+                    childAttrs.str("Badge")?.let { args += "badge = $it" }
+                    childAttrs.truth("Active")?.let { flag("active", it, unless = false)?.let { args += it } }
+                    childAttrs.truth("Deletable")?.let { flag("deletable", it, unless = true)?.let { args += it } }
+                    if (childAttrs.truth("Selected")?.constant == true) selected += key
+                    childAttrs.reportUnused("GraphNode")?.let { warn(child, "$it (a node's look is the theme's: <Style Widget=\"NodeGraph\">)") }
+                    nodes += XmlNode(key, "GraphNode(${args.joinToString(", ")})", pins, widgets)
+                }
+                "link" -> linkElements += child
+                else -> warn(child, "<${child.tag}> in a <NodeGraph> has no equivalent and is left out")
+            }
+        }
+        // "node.pin", the pin by its name or its label.
+        fun pinRef(text: String?, link: XmlElement, end: String): String? {
+            val parts = text?.split('.', limit = 2)
+            val node = parts?.takeIf { it.size == 2 }?.let { (name, _) -> nodes.firstOrNull { it.key == name } }
+            val pin = node?.pins?.firstOrNull { it.key == parts[1] } ?: node?.pins?.firstOrNull { it.label == parts[1] }
+            if (pin == null) warn(link, "<Link $end=\"${text.orEmpty()}\">: no such pin, so the link is left out")
+            return if (node == null || pin == null) null else "PinRef(${kotlinString(node.key)}, ${kotlinString(pin.key)})"
+        }
+        val links = linkElements.mapNotNull { link ->
+            val linkAttrs = Attrs(link)
+            val from = pinRef(linkAttrs.raw("From"), link, "From") ?: return@mapNotNull null
+            val to = pinRef(linkAttrs.raw("To"), link, "To") ?: return@mapNotNull null
+            linkAttrs.reportUnused("GraphLink")?.let { warn(link, it) }
+            "GraphLink($from, $to)"
+        }
+        use("getValue", "setValue", "mutableStateOf", "remember", "GraphNode", "GraphLink", "NodeGraph", "Offset")
+        if (nodes.any { it.call.contains("GraphPin(") }) use("GraphPin")
+        if (links.isNotEmpty()) use("PinRef")
+        val nodesName = unique("${base}Nodes", names)
+        val linksName = unique("${base}Links", names)
+        val selectionName = unique("${base}Selection", names)
+        holder.state += "var $nodesName by remember { mutableStateOf(listOf(${nodes.joinToString(", ") { it.call }})) }"
+        holder.state += "var $linksName by remember { mutableStateOf(${if (links.isEmpty()) "emptyList<GraphLink>()" else "listOf(${links.joinToString(", ")})"}) }"
+        holder.state += "var $selectionName by remember { mutableStateOf(${if (selected.isEmpty()) "emptySet<Any>()" else "setOf<Any>(${selected.joinToString(", ") { kotlinString(it) }})"}) }"
+        val args = mutableListOf(nodesName, linksName)
+        modifier?.let { args += "modifier = $it" }
+        args += "selection = $selectionName"
+        args += "onSelectionChange = { $selectionName = it }"
+        args += "onNodeMove = { key, at -> $nodesName = $nodesName.map { if (it.key == key) it.copy(position = at) else it } }"
+        args += "onLink = { from, to -> $linksName = $linksName + GraphLink(from, to) }"
+        args += "onUnlink = { $linksName = $linksName - it }"
+        attrs.raw("Preset")?.let { preset ->
+            val name = listOf("Auto", "Modern", "Blueprint", "Blender", "Neon").firstOrNull { it.equals(preset.trim(), ignoreCase = true) }
+            if (name == null) attrs.invalid("Preset", preset, "not one of Auto, Modern, Blueprint, Blender, Neon") else if (name != "Auto") args += "preset = NodeGraphPreset.$name".also { use("NodeGraphPreset") }
+        }
+        if (types.isNotEmpty()) args += "pinTypes = mapOf(${types.joinToString(", ")})"
+        attrs.truth("ReadOnly")?.let { flag("readOnly", it, unless = false)?.let { args += it } }
+        attrs.truth("Grid")?.let { flag("grid", it, unless = true)?.let { args += it } }
+        attrs.raw("Flow")?.let { flow ->
+            when (flow.trim().lowercase()) {
+                "auto" -> Unit
+                in trueWords -> args += "flow = true"
+                in falseWords -> args += "flow = false"
+                else -> attrs.invalid("Flow", flow, "not Auto or a boolean")
+            }
+        }
+        for (view in listOf("Zoom", "CenterX", "CenterY", "FrameAll")) if (attrs.raw(view) != null) attrs.note(view, "the view is a NodeGraphState's: setView or frameAll")
+        val comment = attrs.reportUnused("NodeGraph")
+        val header = call("NodeGraph", args)
+        val withWidgets = nodes.filter { it.widgets.isNotEmpty() }
+        if (withWidgets.isEmpty()) {
+            out.line(header, comment)
+            return
+        }
+        out.line("$header { node ->", comment)
+        out.depth++
+        run {
+            out.block("when (node.key)") {
+                for (node in withWidgets) {
+                    if (node.widgets.size == 1) {
+                        out.block("${kotlinString(node.key)} ->") { children(node.widgets, Parent.Box) }
+                    } else {
+                        use("Column")
+                        out.block("${kotlinString(node.key)} -> Column") { children(node.widgets, Parent.Column) }
+                    }
+                }
+                out.line("else -> {}")
+            }
+        }
+        out.depth--
+        out.line("}")
     }
 
     /** A `PlotAxis(...)` from the attributes of [prefix] (`XLabel`, `XScale`...), or null for Raven's defaults. */
@@ -2058,6 +2217,11 @@ private val plotMarkers = linkedMapOf(
     "none" to "None", "circle" to "Circle", "square" to "Square", "diamond" to "Diamond", "triangleup" to "TriangleUp",
     "triangledown" to "TriangleDown", "cross" to "Cross", "plus" to "Plus", "asterisk" to "Asterisk",
 )
+
+/** The shapes of a node graph's pins, as `PinShape` names them. */
+private object PinShape {
+    val entries = listOf("Circle", "Ring", "Square", "Diamond", "Triangle", "Arrow")
+}
 
 private val trueWords = setOf("true", "yes", "1")
 private val falseWords = setOf("false", "no", "0")

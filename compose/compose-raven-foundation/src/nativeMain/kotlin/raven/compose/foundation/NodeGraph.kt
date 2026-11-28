@@ -1,0 +1,585 @@
+@file:OptIn(InternalComposeRavenApi::class)
+
+package raven.compose.foundation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import kotlinx.cinterop.FloatVar
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
+import raven.cinterop.RVisualPreset
+import raven.cinterop.R_FALSE
+import raven.cinterop.R_INVALID_ID
+import raven.cinterop.R_PRESET_AUTO
+import raven.cinterop.R_PRESET_BLENDER
+import raven.cinterop.R_PRESET_BLUEPRINT
+import raven.cinterop.R_PRESET_MODERN
+import raven.cinterop.R_PRESET_NEON
+import raven.cinterop.R_TRUE
+import raven.cinterop.R_WIDGET_NODE_GRAPH
+import raven.cinterop.Rid
+import raven.cinterop.Rnode_graph_add_input
+import raven.cinterop.Rnode_graph_add_node
+import raven.cinterop.Rnode_graph_add_output
+import raven.cinterop.Rnode_graph_clear_selection
+import raven.cinterop.Rnode_graph_connect
+import raven.cinterop.Rnode_graph_disconnect
+import raven.cinterop.Rnode_graph_frame_all
+import raven.cinterop.Rnode_graph_from_canvas
+import raven.cinterop.Rnode_graph_get_link
+import raven.cinterop.Rnode_graph_get_link_count
+import raven.cinterop.Rnode_graph_get_link_input
+import raven.cinterop.Rnode_graph_get_link_output
+import raven.cinterop.Rnode_graph_get_node
+import raven.cinterop.Rnode_graph_get_node_content
+import raven.cinterop.Rnode_graph_get_node_count
+import raven.cinterop.Rnode_graph_get_node_position
+import raven.cinterop.Rnode_graph_get_selected_node
+import raven.cinterop.Rnode_graph_get_selection_count
+import raven.cinterop.Rnode_graph_get_view
+import raven.cinterop.Rnode_graph_remove_node
+import raven.cinterop.Rnode_graph_remove_pin
+import raven.cinterop.Rnode_graph_select_node
+import raven.cinterop.Rnode_graph_set_flow_visible
+import raven.cinterop.Rnode_graph_set_grid_visible
+import raven.cinterop.Rnode_graph_set_node_active
+import raven.cinterop.Rnode_graph_set_node_badge
+import raven.cinterop.Rnode_graph_set_node_color
+import raven.cinterop.Rnode_graph_set_node_content
+import raven.cinterop.Rnode_graph_set_node_deletable
+import raven.cinterop.Rnode_graph_set_node_icon
+import raven.cinterop.Rnode_graph_set_node_position
+import raven.cinterop.Rnode_graph_set_node_title
+import raven.cinterop.Rnode_graph_set_pin_multiple
+import raven.cinterop.Rnode_graph_set_pin_name
+import raven.cinterop.Rnode_graph_set_preset
+import raven.cinterop.Rnode_graph_set_read_only
+import raven.cinterop.Rnode_graph_set_type_color
+import raven.cinterop.Rnode_graph_set_type_style
+import raven.cinterop.Rnode_graph_set_view
+import raven.cinterop.Rnode_graph_to_canvas
+import raven.cinterop.Rwidget_get_parent
+import raven.cinterop.Rwidget_is_valid
+import raven.cinterop.Rwidget_remove_child
+import raven.compose.ui.ChildKind
+import raven.compose.ui.ChildPlacer
+import raven.compose.ui.ContentKind
+import raven.compose.ui.InternalComposeRavenApi
+import raven.compose.ui.Modifier
+import raven.compose.ui.NodeGraphActivated
+import raven.compose.ui.NodeGraphCanLink
+import raven.compose.ui.NodeGraphCanvasActivated
+import raven.compose.ui.NodeGraphContext
+import raven.compose.ui.NodeGraphLinked
+import raven.compose.ui.NodeGraphModel
+import raven.compose.ui.NodeGraphMoved
+import raven.compose.ui.NodeGraphPinClicked
+import raven.compose.ui.NodeGraphRemoved
+import raven.compose.ui.NodeGraphSelectionChanged
+import raven.compose.ui.NodeGraphShown
+import raven.compose.ui.NodeGraphUnlinked
+import raven.compose.ui.NodeGraphWireDropped
+import raven.compose.ui.Property
+import raven.compose.ui.RavenNode
+import raven.compose.ui.RavenPlacedContentNode
+import raven.compose.ui.RavenWidget
+import raven.compose.ui.WidgetDescriptor
+import raven.compose.ui.WidgetFollower
+import raven.compose.ui.bind
+import raven.compose.ui.bindRegistered
+import raven.compose.ui.layoutWarningSink
+import raven.compose.ui.geometry.Offset
+import raven.compose.ui.graphics.Color
+import raven.compose.ui.graphics.isSpecified
+import raven.compose.ui.graphics.painter.Painter
+
+private val NodeGraphWidget = WidgetDescriptor(
+    "NodeGraph", R_WIDGET_NODE_GRAPH, ChildKind.Placed,
+    events = listOf(NodeGraphCanLink, NodeGraphLinked, NodeGraphUnlinked, NodeGraphMoved, NodeGraphSelectionChanged, NodeGraphActivated, NodeGraphWireDropped),
+)
+
+/**
+ * A pin of a [GraphNode], known by its [key] among the node's pins: its [label], and its [type], a
+ * free text ("number", "color"...): an output links only to an input of the same type, or to a pin
+ * of no type (""). An input takes one link, a new one replacing it, unless it takes [multiple].
+ */
+@Immutable
+public data class GraphPin(
+    val key: Any,
+    val label: String = "",
+    val type: String = "",
+    val multiple: Boolean = false,
+)
+
+/** A pin of a [NodeGraph]: the [nodeKey] of its node and its own [pinKey]. */
+@Immutable
+public data class PinRef(val nodeKey: Any, val pinKey: Any)
+
+/** A link of a [NodeGraph] from an output pin to an input pin: the link is its two ends. */
+@Immutable
+public data class GraphLink(val from: PinRef, val to: PinRef)
+
+/**
+ * A node of a [NodeGraph], known by its [key]: its [title], its top-left corner at [position] in
+ * canvas units, its [inputs] (on its left) and [outputs] (on its right). An unspecified [color]
+ * takes the theme's accent; [icon] is shown before the title and [badge] in a pill on its corner.
+ * An [active] node breathes a ring (running, in a live debug); one not [deletable] stays when the
+ * user presses Delete.
+ */
+@Immutable
+public data class GraphNode(
+    val key: Any,
+    val title: String,
+    val position: Offset,
+    val inputs: List<GraphPin> = emptyList(),
+    val outputs: List<GraphPin> = emptyList(),
+    val color: Color = Color.Unspecified,
+    val icon: Painter? = null,
+    val badge: String? = null,
+    val active: Boolean = false,
+    val deletable: Boolean = true,
+)
+
+/** The shape of a type's pins. */
+public enum class PinShape(internal val raven: String) {
+    Circle("Circle"),
+    Ring("Ring"),
+    Square("Square"),
+    Diamond("Diamond"),
+    Triangle("Triangle"),
+    Arrow("Arrow"),
+}
+
+/** How the pins of a type, and the links between them, look: an unspecified [color] is one Raven picks from the type's name. */
+@Immutable
+public data class PinType(val color: Color = Color.Unspecified, val shape: PinShape = PinShape.Circle)
+
+/** The look a [NodeGraph] starts from; the finer parts are the theme's (`<Style Widget="NodeGraph" Part=...>`). */
+public enum class NodeGraphPreset(internal val raven: RVisualPreset) {
+    Auto(R_PRESET_AUTO),
+    Modern(R_PRESET_MODERN),
+    Blueprint(R_PRESET_BLUEPRINT),
+    Blender(R_PRESET_BLENDER),
+    Neon(R_PRESET_NEON),
+}
+
+/** What a [NodeGraph] shows in its middle: a point of the canvas, and how large (1: one canvas unit per dp). */
+@Immutable
+public data class NodeGraphView(val center: Offset, val zoom: Float)
+
+/**
+ * A [NodeGraph]'s view, which stays Raven's (the user pans and zooms it): commands to move it, and
+ * the conversions between the widget's points and the canvas's. Raven reports no change of view, so
+ * [view] reads it when asked. A move asked for before the graph is shown is made once it is.
+ */
+@Stable
+public class NodeGraphState {
+    internal var graph: Rid? = null
+    private val pending = ArrayList<(Rid) -> Unit>()
+
+    private val shown: Rid? get() = graph?.takeIf { Rwidget_is_valid(it) == R_TRUE }
+
+    /** Moves and zooms so that every node shows (`Rnode_graph_frame_all`). */
+    public fun frameAll(): Unit = run { Rnode_graph_frame_all(it) }
+
+    /** Shows the canvas point ([x], [y]) in the middle, at [zoom]. */
+    public fun setView(x: Float, y: Float, zoom: Float): Unit = run { Rnode_graph_set_view(it, x, y, zoom) }
+
+    /** The view as it is now; the canvas origin at zoom 1 before the graph is shown. */
+    public fun view(): NodeGraphView {
+        val graph = shown ?: return NodeGraphView(Offset.Zero, 1f)
+        return memScoped {
+            val x = alloc<FloatVar>()
+            val y = alloc<FloatVar>()
+            val zoom = alloc<FloatVar>()
+            Rnode_graph_get_view(graph, x.ptr, y.ptr, zoom.ptr)
+            NodeGraphView(Offset(x.value, y.value), zoom.value)
+        }
+    }
+
+    /** A point of the widget (from its corner, as a context menu's) on the canvas; the point itself before the graph is shown. */
+    public fun toCanvas(point: Offset): Offset = convert(point, ::canvasOf)
+
+    /** A point of the canvas (a node's position) in the widget; the point itself before the graph is shown. */
+    public fun fromCanvas(point: Offset): Offset = convert(point, ::widgetOf)
+
+    private fun canvasOf(graph: Rid, x: Float, y: Float, outX: kotlinx.cinterop.CPointer<FloatVar>, outY: kotlinx.cinterop.CPointer<FloatVar>) =
+        Rnode_graph_to_canvas(graph, x, y, outX, outY)
+
+    private fun widgetOf(graph: Rid, x: Float, y: Float, outX: kotlinx.cinterop.CPointer<FloatVar>, outY: kotlinx.cinterop.CPointer<FloatVar>) =
+        Rnode_graph_from_canvas(graph, x, y, outX, outY)
+
+    private inline fun convert(
+        point: Offset,
+        call: (Rid, Float, Float, kotlinx.cinterop.CPointer<FloatVar>, kotlinx.cinterop.CPointer<FloatVar>) -> Unit,
+    ): Offset {
+        val graph = shown ?: return point
+        return memScoped {
+            val x = alloc<FloatVar>()
+            val y = alloc<FloatVar>()
+            call(graph, point.x, point.y, x.ptr, y.ptr)
+            Offset(x.value, y.value)
+        }
+    }
+
+    private fun run(move: (Rid) -> Unit) {
+        val graph = shown
+        if (graph == null) pending += move else move(graph)
+    }
+
+    internal fun attached(graph: Rid) {
+        this.graph = graph
+        pending.forEach { it(graph) }
+        pending.clear()
+    }
+}
+
+/** A [NodeGraphState]. */
+@Composable
+public fun rememberNodeGraphState(): NodeGraphState = remember { NodeGraphState() }
+
+/** Points a [NodeGraphState] at its graph while the graph's node holds it. */
+private class NodeGraphFollower : WidgetFollower {
+    private var widget: Rid? = null
+
+    var state: NodeGraphState? = null
+        set(value) {
+            if (value === field) return
+            widget?.let { graph ->
+                if (field?.graph == graph) field?.graph = null
+                value?.attachTo(graph)
+            }
+            field = value
+        }
+
+    private fun NodeGraphState.attachTo(graph: Rid) {
+        if (this.graph != null && this.graph != graph) warnSecondScrollable("NodeGraphState") else attached(graph)
+    }
+
+    override fun attach(widget: Rid) {
+        this.widget = widget
+        state?.attachTo(widget)
+    }
+
+    override fun follow(widget: Rid) = Unit
+
+    override fun detach(widget: Rid) {
+        if (state?.graph == widget) state?.graph = null
+        this.widget = null
+    }
+}
+
+/** What one composition gives the graph: the app's model. */
+internal class GraphModel(
+    val nodes: List<GraphNode>,
+    val links: List<GraphLink>,
+    val selection: Set<Any>,
+    val pinTypes: Map<String, PinType>,
+    val mirror: NodeGraphMirror,
+) : NodeGraphModel {
+    override fun show(graph: Rid) = mirror.sync(graph, this)
+}
+
+/**
+ * Raven's nodes and pins by key, as the last sync made them, and the composed body of each node.
+ * Raven's links, positions and selection, which the user edits, are read back at each sync and
+ * changed where they differ from the app's; a node the user deleted is made again if the app keeps
+ * it. Raven appends pins: from the first pin out of place, a side's pins are made again.
+ */
+internal class NodeGraphMirror : ChildPlacer {
+    private class Pin(val pin: GraphPin, val id: Int)
+
+    private class Node(val key: Any, val id: Int, var node: GraphNode, val inputs: MutableList<Pin> = ArrayList(), val outputs: MutableList<Pin> = ArrayList())
+
+    /** The graph's widget, once its node is made. */
+    var graph: Rid = R_INVALID_ID
+
+    private val nodes = LinkedHashMap<Any, Node>()
+    private val nodeKeys = HashMap<Int, Any>()
+    private val pinRefs = HashMap<Int, PinRef>()
+    private var pinTypes: Map<String, PinType> = emptyMap()
+
+    // The links that couldn't be made, warned about once.
+    private val warnedLinks = HashSet<GraphLink>()
+
+    // Each node's body, by node key, placed in the node while both are there.
+    private val contents = HashMap<Any, RavenNode>()
+
+    fun keyOf(node: Int): Any? = nodeKeys[node]
+
+    fun pinOf(pin: Int): PinRef? = pinRefs[pin]
+
+    fun linkOf(graph: Rid, link: Int): GraphLink? {
+        val from = pinRefs[Rnode_graph_get_link_output(graph, link)] ?: return null
+        val to = pinRefs[Rnode_graph_get_link_input(graph, link)] ?: return null
+        return GraphLink(from, to)
+    }
+
+    fun position(graph: Rid, node: Int): Offset = memScoped {
+        val x = alloc<FloatVar>()
+        val y = alloc<FloatVar>()
+        Rnode_graph_get_node_position(graph, node, x.ptr, y.ptr)
+        Offset(x.value, y.value)
+    }
+
+    fun selection(graph: Rid): Set<Any> =
+        (0 until Rnode_graph_get_selection_count(graph)).mapNotNullTo(LinkedHashSet()) { nodeKeys[Rnode_graph_get_selected_node(graph, it)] }
+
+    /** Before Raven deletes a node the user deleted, which would destroy its body with it: the body leaves it. */
+    fun beforeUserDelete(graph: Rid, node: Int) = detachContent(graph, node)
+
+    fun sync(graph: Rid, model: GraphModel) {
+        if (Rwidget_is_valid(graph) != R_TRUE) return
+        syncTypes(graph, model.pinTypes)
+        forgetDeleted(graph)
+        val wanted = model.nodes.associateBy { it.key }
+        require(wanted.size == model.nodes.size) { "two nodes of a NodeGraph have the same key: keys must be unique" }
+        for (node in nodes.values.toList()) if (node.key !in wanted) remove(graph, node)
+        for (node in model.nodes) {
+            val pinKeys = (node.inputs + node.outputs).map { it.key }
+            require(pinKeys.size == pinKeys.toSet().size) { "two pins of the node ${node.key} have the same key: keys must be unique within a node" }
+            val mirrored = nodes[node.key]
+            if (mirrored == null || (!node.color.isSpecified && mirrored.node.color.isSpecified)) {
+                // (Raven can't take a node's colour back: it is made again)
+                mirrored?.let { remove(graph, it) }
+                add(graph, node)
+            } else {
+                update(graph, mirrored, node)
+            }
+        }
+        syncLinks(graph, model.links)
+        syncSelection(graph, model.selection)
+    }
+
+    private fun syncTypes(graph: Rid, types: Map<String, PinType>) {
+        for ((name, type) in types) {
+            val before = pinTypes[name]
+            if (type.color.isSpecified && type.color != before?.color) Rnode_graph_set_type_color(graph, name, type.color.red, type.color.green, type.color.blue)
+            if (type.shape != (before?.shape ?: PinShape.Circle)) Rnode_graph_set_type_style(graph, name, "Shape", type.shape.raven)
+        }
+        // A type left out goes back to Raven's shape; its colour stays (Raven has no default to give back).
+        for ((name, before) in pinTypes) if (name !in types && before.shape != PinShape.Circle) Rnode_graph_set_type_style(graph, name, "Shape", PinShape.Circle.raven)
+        pinTypes = types
+    }
+
+    /** Drops the nodes Raven no longer has: the user deleted them. */
+    private fun forgetDeleted(graph: Rid) {
+        val live = HashSet<Int>()
+        for (i in 0 until Rnode_graph_get_node_count(graph)) live += Rnode_graph_get_node(graph, i)
+        for (node in nodes.values.toList()) if (node.id !in live) forget(node)
+    }
+
+    private fun forget(node: Node) {
+        nodes.remove(node.key)
+        nodeKeys.remove(node.id)
+        (node.inputs + node.outputs).forEach { pinRefs.remove(it.id) }
+    }
+
+    private fun remove(graph: Rid, node: Node) {
+        detachContent(graph, node.id)
+        Rnode_graph_remove_node(graph, node.id)
+        forget(node)
+    }
+
+    private fun detachContent(graph: Rid, node: Int) {
+        val content = Rnode_graph_get_node_content(graph, node)
+        if (content != R_INVALID_ID) Rwidget_remove_child(graph, content)
+    }
+
+    private fun add(graph: Rid, node: GraphNode) {
+        val id = Rnode_graph_add_node(graph, node.title, node.position.x, node.position.y)
+        val mirrored = Node(node.key, id, node)
+        nodes[node.key] = mirrored
+        nodeKeys[id] = node.key
+        if (node.color.isSpecified) Rnode_graph_set_node_color(graph, id, node.color.red, node.color.green, node.color.blue)
+        node.icon?.let { setIcon(graph, id, it) }
+        node.badge?.let { Rnode_graph_set_node_badge(graph, id, it) }
+        if (node.active) Rnode_graph_set_node_active(graph, id, R_TRUE)
+        if (!node.deletable) Rnode_graph_set_node_deletable(graph, id, R_FALSE)
+        syncPins(graph, mirrored, node.inputs, mirrored.inputs, output = false)
+        syncPins(graph, mirrored, node.outputs, mirrored.outputs, output = true)
+        contents[node.key]?.let { Rnode_graph_set_node_content(graph, id, it.widget) }
+    }
+
+    private fun update(graph: Rid, mirrored: Node, node: GraphNode) {
+        val before = mirrored.node
+        val id = mirrored.id
+        if (node.title != before.title) Rnode_graph_set_node_title(graph, id, node.title)
+        if (node.color.isSpecified && node.color != before.color) Rnode_graph_set_node_color(graph, id, node.color.red, node.color.green, node.color.blue)
+        if (node.icon != before.icon) node.icon?.let { setIcon(graph, id, it) } ?: Rnode_graph_set_node_icon(graph, id, R_INVALID_ID)
+        if (node.badge != before.badge) Rnode_graph_set_node_badge(graph, id, node.badge)
+        if (node.active != before.active) Rnode_graph_set_node_active(graph, id, if (node.active) R_TRUE else R_FALSE)
+        if (node.deletable != before.deletable) Rnode_graph_set_node_deletable(graph, id, if (node.deletable) R_TRUE else R_FALSE)
+        // The user moves nodes: Raven's position is read back.
+        if (position(graph, id) != node.position) Rnode_graph_set_node_position(graph, id, node.position.x, node.position.y)
+        syncPins(graph, mirrored, node.inputs, mirrored.inputs, output = false)
+        syncPins(graph, mirrored, node.outputs, mirrored.outputs, output = true)
+        mirrored.node = node
+    }
+
+    private fun setIcon(graph: Rid, node: Int, icon: Painter) {
+        Rnode_graph_set_node_icon(graph, node, icon.texture)
+        icon.addViewer(graph)
+    }
+
+    private fun syncPins(graph: Rid, node: Node, wanted: List<GraphPin>, pins: MutableList<Pin>, output: Boolean) {
+        var kept = 0
+        while (kept < pins.size && kept < wanted.size && pins[kept].pin == wanted[kept]) kept++
+        if (kept == pins.size && kept == wanted.size) return
+        for (i in pins.indices.reversed()) if (i >= kept) {
+            Rnode_graph_remove_pin(graph, pins[i].id)
+            pinRefs.remove(pins[i].id)
+            pins.removeAt(i)
+        }
+        for (i in kept until wanted.size) {
+            val pin = wanted[i]
+            val type = pin.type.ifEmpty { null }
+            val id = if (output) Rnode_graph_add_output(graph, node.id, pin.label, type) else Rnode_graph_add_input(graph, node.id, pin.label, type)
+            Rnode_graph_set_pin_name(graph, id, pin.key.toString())
+            if (pin.multiple) Rnode_graph_set_pin_multiple(graph, id, R_TRUE)
+            pins += Pin(pin, id)
+            pinRefs[id] = PinRef(node.key, pin.key)
+        }
+    }
+
+    private fun pinId(ref: PinRef, output: Boolean): Int? {
+        val node = nodes[ref.nodeKey] ?: return null
+        return (if (output) node.outputs else node.inputs).firstOrNull { it.pin.key == ref.pinKey }?.id
+    }
+
+    private fun syncLinks(graph: Rid, links: List<GraphLink>) {
+        val wanted = links.toSet()
+        val shown = HashSet<GraphLink>()
+        for (i in Rnode_graph_get_link_count(graph) - 1 downTo 0) {
+            val link = Rnode_graph_get_link(graph, i)
+            val known = linkOf(graph, link)
+            if (known == null || known !in wanted || !shown.add(known)) Rnode_graph_disconnect(graph, link)
+        }
+        for (link in links) {
+            if (link in shown) continue
+            val from = pinId(link.from, output = true)
+            val to = pinId(link.to, output = false)
+            if ((from == null || to == null || Rnode_graph_connect(graph, from, to) == 0) && warnedLinks.add(link)) {
+                layoutWarningSink("NodeGraph: the link from ${link.from} to ${link.to} can't be made (no such pins, or of different types), so it is left out")
+            }
+            shown += link
+        }
+    }
+
+    private fun syncSelection(graph: Rid, selection: Set<Any>) {
+        val wanted = selection.filter { it in nodes }.toSet()
+        if (selection(graph) == wanted) return
+        Rnode_graph_clear_selection(graph)
+        wanted.forEach { Rnode_graph_select_node(graph, nodes.getValue(it).id, R_TRUE) }
+    }
+
+    override fun place(parent: RavenNode, child: RavenNode) {
+        val key = child.slotKey ?: return
+        contents[key] = child
+        nodes[key]?.let { Rnode_graph_set_node_content(parent.widget, it.id, child.widget) }
+    }
+
+    override fun unplace(parent: RavenNode, child: RavenNode, slotKey: Any?) {
+        if (slotKey != null && contents[slotKey] === child) contents.remove(slotKey)
+        if (Rwidget_is_valid(child.widget) == R_TRUE && Rwidget_get_parent(child.widget) == parent.widget) Rwidget_remove_child(parent.widget, child.widget)
+    }
+}
+
+private fun Boolean.toRaven() = if (this) R_TRUE else R_FALSE
+
+private val Preset = Property<NodeGraphPreset> { widget, preset -> Rnode_graph_set_preset(widget, preset.raven) }
+private val ReadOnly = Property<Boolean> { widget, readOnly -> Rnode_graph_set_read_only(widget, readOnly.toRaven()) }
+private val Grid = Property<Boolean> { widget, grid -> Rnode_graph_set_grid_visible(widget, grid.toRaven()) }
+private val Flow = Property<Boolean?> { widget, flow -> if (flow != null) Rnode_graph_set_flow_visible(widget, flow.toRaven()) }
+
+/**
+ * Raven's node graph over the app's [nodes] and [links]: nodes with input and output pins on a
+ * canvas the user pans and zooms, and wires between the pins. The user's edits are proposals the
+ * app takes, as a `ListView`'s selection is: a node moved calls [onNodeMove] on release, a link
+ * made calls [canLink] first and then [onLink], a link pulled away calls [onUnlink], and the Delete
+ * key removes nodes, calling [onNodeDelete], only when it is given (it otherwise removes selected
+ * links only). The [selection] is a set of node keys. An edit the app doesn't take reverts.
+ *
+ * [content] is composed in each node, under its pins. [onNodeActivate] is a double click on a node;
+ * [onContextMenu] a right click on a node (its key) or the canvas (null), at a point of the widget,
+ * which does nothing without it; [onCanvasActivate] a double click on the empty canvas, at a point
+ * of the canvas, which frames every node without it; [onWireDrop] a wire let go on nothing, to add
+ * a node linked to it there; [onPinClick] a click on a pin, which with it neither detaches an
+ * input's wire nor counts as a wire dropped.
+ *
+ * [state] moves the view. The look starts from [preset], and [pinTypes] colour and shape the pins
+ * of each type and their links; the finer parts are the theme's. [readOnly] lets the user look but
+ * not edit; [grid] shows the dots; [flow] runs the pulses along the links always (true), never
+ * (false), or while the pointer is over the graph (null, Raven's).
+ */
+@Composable
+public fun NodeGraph(
+    nodes: List<GraphNode>,
+    links: List<GraphLink>,
+    modifier: Modifier = Modifier,
+    state: NodeGraphState = rememberNodeGraphState(),
+    selection: Set<Any> = emptySet(),
+    onSelectionChange: (Set<Any>) -> Unit = {},
+    onNodeMove: (key: Any, position: Offset) -> Unit = { _, _ -> },
+    canLink: (from: PinRef, to: PinRef) -> Boolean = { _, _ -> true },
+    onLink: (from: PinRef, to: PinRef) -> Unit = { _, _ -> },
+    onUnlink: (GraphLink) -> Unit = {},
+    onNodeDelete: ((key: Any) -> Unit)? = null,
+    onNodeActivate: (key: Any) -> Unit = {},
+    onContextMenu: ((nodeKey: Any?, position: Offset) -> Unit)? = null,
+    onCanvasActivate: ((position: Offset) -> Unit)? = null,
+    onWireDrop: (from: PinRef, position: Offset) -> Unit = { _, _ -> },
+    onPinClick: ((pin: PinRef) -> Unit)? = null,
+    preset: NodeGraphPreset = NodeGraphPreset.Auto,
+    pinTypes: Map<String, PinType> = emptyMap(),
+    readOnly: Boolean = false,
+    grid: Boolean = true,
+    flow: Boolean? = null,
+    content: (@Composable (GraphNode) -> Unit)? = null,
+) {
+    val mirror = remember { NodeGraphMirror() }
+    val follower = remember { NodeGraphFollower() }
+    val model = GraphModel(nodes, links, selection, pinTypes, mirror)
+    RavenWidget(NodeGraphWidget, modifier, {
+        set(mirror) {
+            childPlacer = it
+            it.graph = widget
+        }
+        bind(follower)
+        set(state) { follower.state = it }
+        bind(preset, Preset)
+        bind(readOnly, ReadOnly)
+        bind(grid, Grid)
+        bind(flow, Flow)
+        bind(model, NodeGraphShown) { model }
+        bind({ output: Int, input: Int ->
+            val from = mirror.pinOf(output)
+            val to = mirror.pinOf(input)
+            from != null && to != null && canLink(from, to)
+        }, NodeGraphCanLink)
+        bind({ link: Int -> mirror.linkOf(mirror.graph, link)?.let { onLink(it.from, it.to) } ?: Unit }, NodeGraphLinked)
+        bind({ link: Int -> mirror.linkOf(mirror.graph, link)?.let(onUnlink) ?: Unit }, NodeGraphUnlinked)
+        bind({ node: Int -> mirror.keyOf(node)?.let { onNodeMove(it, mirror.position(mirror.graph, node)) } ?: Unit }, NodeGraphMoved)
+        bind({ _: Int -> onSelectionChange(mirror.selection(mirror.graph)) }, NodeGraphSelectionChanged)
+        bind({ node: Int -> mirror.keyOf(node)?.let(onNodeActivate) ?: Unit }, NodeGraphActivated)
+        bind({ pin: Int, x: Float, y: Float -> mirror.pinOf(pin)?.let { onWireDrop(it, Offset(x, y)) } ?: Unit }, NodeGraphWireDropped)
+        bindRegistered(onNodeDelete?.let { delete ->
+            { node: Int ->
+                mirror.beforeUserDelete(mirror.graph, node)
+                mirror.keyOf(node)?.let(delete) ?: Unit
+            }
+        }, NodeGraphRemoved)
+        bindRegistered(onContextMenu?.let { menu -> { node: Int, x: Float, y: Float -> menu(mirror.keyOf(node), Offset(x, y)) } }, NodeGraphContext)
+        bindRegistered(onCanvasActivate?.let { activate -> { x: Float, y: Float -> activate(Offset(x, y)) } }, NodeGraphCanvasActivated)
+        bindRegistered(onPinClick?.let { click -> { pin: Int, _: Float, _: Float -> mirror.pinOf(pin)?.let(click) ?: Unit } }, NodeGraphPinClicked)
+    }) {
+        if (content != null) {
+            for (node in nodes) key(node.key) { RavenPlacedContentNode(ContentKind.Box, node.key) { content(node) } }
+        }
+    }
+}

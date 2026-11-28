@@ -148,6 +148,7 @@ private fun typeFor(kind: ChildKind): RWidgetType = when (kind) {
     ChildKind.Single -> raven.cinterop.R_WIDGET_BORDER
     ChildKind.Many -> raven.cinterop.R_WIDGET_VBOX
     ChildKind.Docked -> raven.cinterop.R_WIDGET_DOCK_AREA
+    ChildKind.Placed -> raven.cinterop.R_WIDGET_NODE_GRAPH
 }
 
 /** The names of [widget]'s Raven children, in Raven's order. */

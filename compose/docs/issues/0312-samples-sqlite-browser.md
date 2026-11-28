@@ -25,7 +25,7 @@ phase 5's lists at scale against real data? Decide the scope, the shape, and wha
   result in the `Table`, with errors shown.
 - **A table diagram**: a `NodeGraph` with a node for each table (its columns as pins) and an edge
   for each foreign key. This waits on
-  [Specialist widgets: NodeGraph, the composable](0281-specialist-widgets-nodegraph-the-composable.md).
+  [Specialist widgets: NodeGraph, the composable](archive/0281-specialist-widgets-nodegraph-the-composable.md).
 
 Some questions to grill:
 
