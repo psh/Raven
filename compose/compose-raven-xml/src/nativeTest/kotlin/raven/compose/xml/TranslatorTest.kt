@@ -452,6 +452,55 @@ class TranslatorTest {
     }
 
     @Test
+    fun diffViewsOfFilesTextsAndAPatch() {
+        val translation = translate(
+            el(
+                "VBox",
+                children = listOf(
+                    el(
+                        "DiffView", "Mode" to "Split", "LeftSource" to "old/main.c", "RightSource" to "new/main.c", "LeftName" to "v1",
+                        "Context" to "All", "IgnoreWhitespace" to "Trailing",
+                    ),
+                    el(
+                        "DiffView", "LeftName" to "Before", "RightName" to "After", "WordDiff" to "false", "Language" to "None",
+                        children = listOf(el("Left", text = "\n    one\n    two\n"), el("Right", text = "\n    one\n    2\n")),
+                    ),
+                    el("DiffView", "Patch" to "--- a\n+++ b\n@@ -1 +1 @@\n-x\n+y\n", "IgnoreCase" to "true"),
+                ),
+            ),
+        )
+        assertEquals(
+            """
+            Column {
+                DiffView(
+                    DiffContent.Files("old/main.c", "new/main.c", leftName = "v1"),
+                    modifier = Modifier.fillMaxWidth(),
+                    mode = DiffMode.Split,
+                    context = -1,
+                    whitespace = DiffWhitespace.Trailing,
+                )
+                DiffView(
+                    DiffContent.Texts("one\n    two", "one\n    2", leftName = "Before", rightName = "After"),
+                    modifier = Modifier.fillMaxWidth(),
+                    wordDiff = false,
+                    language = "None",
+                )
+                DiffView(
+                    DiffContent.Patch("--- a\n+++ b\n@@ -1 +1 @@\n-x\n+y\n"),
+                    modifier = Modifier.fillMaxWidth(),
+                    ignoreCase = true,
+                )
+            }
+            """.trimIndent(),
+            body(translation),
+        )
+        assertEquals(emptyList(), translation.warnings)
+        val patchFile = translate(el("DiffView", "PatchSource" to "changes.patch"))
+        assertEquals(1, patchFile.warnings.size)
+        assertTrue("// TODO(raven-xml): PatchSource=\"changes.patch\": read the file into the patch" in body(patchFile), body(patchFile))
+    }
+
+    @Test
     fun aPdfViewWithItsPageFitAndPassword() {
         val translation = translate(
             el(

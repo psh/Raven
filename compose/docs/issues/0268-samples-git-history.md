@@ -10,7 +10,7 @@ list on the left, and on the right the diff of the commit selected, in a `DiffVi
 binding's widgets working together on real data, where the ports each show one widget. Start small:
 the history of one branch and one commit's diff, nothing more.
 
-**Depends on:** [Documents: DiffView](0266-documents-diffview.md), for `DiffView` and
+**Depends on:** [Documents: DiffView](archive/0266-documents-diffview.md), for `DiffView` and
 `DiffContent.Patch`.
 
 ## Scope of the first version

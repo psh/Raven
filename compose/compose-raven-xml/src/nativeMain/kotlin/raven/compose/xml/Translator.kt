@@ -53,7 +53,8 @@ private enum class Tag(vararg val names: String) {
     Toast("Toast"),
     Plot("Plot"),
     Chart("Chart"),
-    PdfView("PdfView", "PdfViewer");
+    PdfView("PdfView", "PdfViewer"),
+    DiffView("DiffView");
 
     companion object {
         // (SizeBox's alias Box is Raven's SizeBox, not Overlay: it isn't in the vocabulary)
@@ -143,6 +144,10 @@ private val imports = mapOf(
     "PdfSource" to "raven.compose.foundation",
     "PdfFit" to "raven.compose.foundation",
     "rememberPdfViewState" to "raven.compose.foundation",
+    "DiffView" to "raven.compose.foundation",
+    "DiffContent" to "raven.compose.foundation",
+    "DiffMode" to "raven.compose.foundation",
+    "DiffWhitespace" to "raven.compose.foundation",
     "Switch" to "raven.compose.foundation",
     "Text" to "raven.compose.foundation",
     "TextButton" to "raven.compose.foundation",
@@ -629,6 +634,7 @@ internal class Translator(private val context: FileContext? = null) {
             Tag.Plot -> plot(element, attrs, modifier)
             Tag.Chart -> chart(element, attrs, modifier)
             Tag.PdfView -> pdfView(element, attrs, modifier)
+            Tag.DiffView -> diffView(element, attrs, modifier)
             Tag.Window -> error("handled by the caller")
         }
     }
@@ -1279,6 +1285,64 @@ internal class Translator(private val context: FileContext? = null) {
         }
         attrs.str("Password")?.let { args += "password = $it" }
         leaf(element, attrs, "PdfView", args)
+    }
+
+    /**
+     * `<DiffView>`: `LeftSource` and `RightSource` as `DiffContent.Files`, `Left` and `Right` (or
+     * `<Left>` and `<Right>` children) as `.Texts` with `LeftName` and `RightName`, `Patch` (or a
+     * `<Patch>` child) as `.Patch`; `PatchSource` is a file the app reads. The options are parameters.
+     */
+    private fun diffView(element: XmlElement, attrs: Attrs, modifier: String?) {
+        val children = element.children.filter { !it.isComment }
+        // (the text as Raven reads it: its spaces at both ends gone, the lines inside as written)
+        fun child(tag: String) = children.firstOrNull { it.tag.equals(tag, ignoreCase = true) }?.text?.trim()
+        children.filter { it.tag.lowercase() !in setOf("left", "right", "patch") }.forEach { warn(it, "<${it.tag}> in a <DiffView> has no equivalent and is left out") }
+        use("DiffContent")
+        val leftSource = attrs.str("LeftSource")
+        val rightSource = attrs.str("RightSource")
+        val left = attrs.str("Left") ?: child("Left")?.let(::kotlinString)
+        val right = attrs.str("Right") ?: child("Right")?.let(::kotlinString)
+        val patch = attrs.str("Patch") ?: child("Patch")?.let(::kotlinString)
+        val leftName = attrs.str("LeftName")
+        val rightName = attrs.str("RightName")
+        val content = when {
+            leftSource != null || rightSource != null -> {
+                val names = listOfNotNull(leftName?.let { "leftName = $it" }, rightName?.let { "rightName = $it" })
+                "DiffContent.Files(${(listOf(leftSource ?: "\"\"", rightSource ?: "\"\"") + names).joinToString(", ")})"
+            }
+            patch != null -> "DiffContent.Patch($patch)"
+            attrs.raw("PatchSource") != null -> {
+                val path = attrs.raw("PatchSource")!!
+                out.line("// TODO(raven-xml): PatchSource=\"$path\": read the file into the patch")
+                warn(element, "PatchSource=\"$path\": the app reads the patch, as DiffContent.Patch takes its text")
+                "DiffContent.Patch(\"\")"
+            }
+            else -> {
+                val names = listOfNotNull(leftName?.let { "leftName = $it" }, rightName?.let { "rightName = $it" })
+                if (left == null && right == null) out.line("// raven-xml: the app gives the view its texts")
+                "DiffContent.Texts(${(listOf(left ?: "\"\"", right ?: "\"\"") + names).joinToString(", ")})"
+            }
+        }
+        val args = mutableListOf(content)
+        modifier?.let { args += "modifier = $it" }
+        attrs.choice("Mode", "unified", "inline", "split", "sidebyside")?.takeIf { it == "split" || it == "sidebyside" }?.let { args += "mode = DiffMode.Split".also { use("DiffMode") } }
+        attrs.raw("Context")?.let { text ->
+            val lines = if (text.trim().equals("All", ignoreCase = true)) -1 else text.trim().toIntOrNull()
+            if (lines == null) attrs.invalid("Context", text, "not a number or All") else if (lines != 3) args += "context = $lines"
+        }
+        attrs.raw("IgnoreWhitespace")?.let { text ->
+            when (text.trim().lowercase()) {
+                "trailing" -> args += "whitespace = DiffWhitespace.Trailing".also { use("DiffWhitespace") }
+                "all", "true" -> args += "whitespace = DiffWhitespace.All".also { use("DiffWhitespace") }
+                "none", "false" -> Unit
+                else -> attrs.invalid("IgnoreWhitespace", text, "not one of None, Trailing, All")
+            }
+        }
+        attrs.truth("IgnoreCase")?.let { flag("ignoreCase", it, unless = false)?.let { args += it } }
+        attrs.truth("WordDiff")?.let { flag("wordDiff", it, unless = true)?.let { args += it } }
+        attrs.truth("LineNumbers")?.let { flag("lineNumbers", it, unless = true)?.let { args += it } }
+        attrs.str("Language")?.let { args += "language = $it" }
+        leaf(element.copy(children = emptyList()), attrs, "DiffView", args)
     }
 
     /** A number of a chart, as written when it is a constant (no float rounding), or computed. */

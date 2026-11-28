@@ -1453,7 +1453,8 @@ between the changes ([Documents: DiffView](issues/archive/0248-documents-diffvie
   true, lineNumbers = true, language: String? = null, annotations: List<DiffAnnotation> =
   emptyList(), onLineClick: (side: DiffSide, line: Int, inGutter: Boolean) -> Unit = { _, _, _ ->
   })`**. `DiffContent.Texts(left, right, leftName = "", rightName = "")`, `.Files(leftPath,
-  rightPath)` (the paths as names) or `.Patch(text)` (a unified diff: `git diff`, `diff -u`, each
+  rightPath, leftName = "", rightName = "")` (the paths as names unless names are given, as the
+  `diff_view` example gives them) or `.Patch(text)` (a unified diff: `git diff`, `diff -u`, each
   file under its names); a changed content, compared by value, compares again. `context = -1`
   shows every line; `whitespace` is `None`, `Trailing` or `All`; a null `language` is guessed from
   the names. Raven folds the unchanged lines and opens a fold when it is clicked.
@@ -1468,7 +1469,13 @@ between the changes ([Documents: DiffView](issues/archive/0248-documents-diffvie
   `Rdiff_count_changes`), for a patch without a view.
 - Tests are headless and send line clicks as Raven's callback; no new harness API.
 - The XML translator turns `<DiffView>` into `DiffView(...)`: `LeftSource`/`RightSource` as
-  `DiffContent.Files`, `<Left>`/`<Right>` as `.Texts`, `<Patch>` or `PatchSource` as `.Patch`.
+  `DiffContent.Files`, `<Left>`/`<Right>` as `.Texts`, `<Patch>` as `.Patch`. `PatchSource`, a
+  file, becomes an empty `.Patch` with a TODO and a warning, as the app reads the file.
+- **Built**: in foundation's `DiffView.kt`, over ui's `DiffLineClicked`. The flags are set before
+  the content, then the names, then the texts, the files or the patch; the state reads the count
+  and the current change after each comparison and as each frame settles, so F7 and Shift + F7 are
+  followed. A state held by a second view logs an error. `unifiedDiff`'s empty names are Raven's
+  "a" and "b".
 
 ### WebView (phase 5)
 

@@ -32,5 +32,5 @@ Resolved on 2026-11-27, with the user, in two rounds: designed into
 - Headless tests, no new harness API; the `diff_view` port without port gaps; the XML translator
   covers `<DiffView>`.
 
-Filed as [Documents: DiffView](../0266-documents-diffview.md) and
+Filed as [Documents: DiffView](0266-documents-diffview.md) and
 [samples/diff-view](../0267-samples-diff-view.md).

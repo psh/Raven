@@ -6,7 +6,7 @@ status: open
 
 Port Raven's `examples/diff_view`. Spec: [10: samples/diff-view](../spec.md#samplesdiff-view-phase-5). Planned in [Documents: DiffView](archive/0248-documents-diffview.md).
 
-**Depends on:** [Documents: DiffView](0266-documents-diffview.md).
+**Depends on:** [Documents: DiffView](archive/0266-documents-diffview.md).
 
 ## Deliverables
 
