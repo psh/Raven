@@ -79,7 +79,7 @@ samples/notepad/launch-notepad README.md
 
 The scripts are `launch-hello`, `launch-components`, `launch-notepad`, `launch-notes`, `launch-overlay`,
 `launch-themes`, `launch-animations`, `launch-glass`, `launch-editor`, `launch-workspace`,
-`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-map`, `launch-pdf`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
+`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-map`, `launch-pdf`, `launch-git-history`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
 an Apple silicon Mac, `linuxX64` on Linux), links the release executable with Gradle and starts it.
 
 `samples/notes` is the list of notes every language's samples have. Started with `RAVEN_MCP=1`, it
@@ -154,6 +154,11 @@ files instead), runs the same way: `./gradlew :samples:map:runReleaseExecutableM
 pages it writes with `buildPdf`, or the file given as its argument, with Open..., Save..., Print...,
 Previous and Next, the zoom and the fit; the pages need PDFium, see `RAVEN_PDFIUM`), runs the same
 way: `./gradlew :samples:pdf:runReleaseExecutableMacosArm64`, or `pdf.kexe`.
+
+`samples/git-history`, a sample of compose-raven's own (a small git history viewer: the commits of
+a repository beside the selected one's changes in a `DiffView`, over libgit2, which must be
+installed: see [its README](samples/git-history/README.md)), runs the same way:
+`launch-git-history [folder]`.
 
 `samples/effects`, the port of Raven's `examples/effects` (Raven's eight built-in effects as cards,
 and two shaders of the application, one reading what is behind it), runs the same way:

@@ -1,0 +1,5 @@
+# libgit2's C API (git2.h), for the sample's own reading of a repository. The include and library
+# folders come from build.gradle.kts (libgit2Prefix).
+headers = git2.h
+headerFilter = git2.h git2/**
+package = raven.sample.githistory.git2

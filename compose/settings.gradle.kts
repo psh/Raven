@@ -38,6 +38,7 @@ include(
     ":samples:web-view",
     ":samples:map",
     ":samples:pdf",
+    ":samples:git-history",
     ":samples:music",
     ":samples:components",
     ":samples:editor",
