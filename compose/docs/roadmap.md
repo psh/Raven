@@ -253,7 +253,7 @@ designed there, and built (the last, lists at scale, on 2026-11-27), and the res
 composable yet (overlays and pagers, charts, documents and the web, maps, specialist widgets), are
 designed on [compose-raven phase 5 widgets](issues/maps/0241-compose-raven-phase-5-widgets.md) (closed
 2026-11-27), with printing and PDF documents as batch ten (batch five, overlays and pagers, built
-on 2026-11-27; batch six, charts, batch seven, documents and the web, and batch eight, maps, on 2026-11-28); their implementation tickets run from
+on 2026-11-27; batch six, charts, batch seven, documents and the web, batch eight, maps, and batch ten, printing and PDF documents, on 2026-11-28); their implementation tickets run from
 [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md)
 to [samples/blocks](issues/0286-samples-blocks.md). `browser` is out of scope there, since
 SystemWebView covers its web pages. The fog both maps left is charted on

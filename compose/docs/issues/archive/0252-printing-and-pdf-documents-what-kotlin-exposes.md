@@ -40,4 +40,4 @@ section 10's [samples/pdf](../../spec.md#samplespdf-phase-5) and section 12.
 - Batch ten's tickets go straight after batch eight's; batch nine's follow when filed.
 
 Filed as [Printing and PDF documents: buildPdf and printPdf](0279-printing-and-pdf-documents-buildpdf-and-printpdf.md)
-and [samples/pdf](../0280-samples-pdf.md).
+and [samples/pdf](0280-samples-pdf.md).

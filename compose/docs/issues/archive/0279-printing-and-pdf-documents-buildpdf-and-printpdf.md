@@ -18,7 +18,7 @@ sequence (batch nine's tickets, once filed, follow batch ten's).
 - [x] `suspend printPdf(source, title, printer, copies, dialog, output, password): Boolean` over `Rpdf_print` and `Rpdf_print_file` through `awaitNativeDialog`.
 - [x] `PdfViewState.print(...)` over `Rpdf_view_print`.
 - [x] Headless tests: the bytes of a built document, its text read back where PDFium is, `printPdf` to an `output` file without a dialog.
-- [ ] By hand on macOS, recorded here: whether Compose keeps drawing behind the print panel, and what to do if it doesn't. *Moved to [samples/pdf](../0280-samples-pdf.md), whose Print... opens the panel.*
+- [ ] By hand on macOS, recorded here: whether Compose keeps drawing behind the print panel, and what to do if it doesn't. *Moved to [samples/pdf](0280-samples-pdf.md), whose Print... opens the panel; done there.*
 - [x] The spec's sections checked against what was built; `api-coverage.md` updated (the PdfView row, `raven_controls.h`'s numbers).
 
 ## Resolution

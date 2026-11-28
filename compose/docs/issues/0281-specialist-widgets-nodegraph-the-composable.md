@@ -7,7 +7,7 @@ status: open
 Bind Raven's NodeGraph as `NodeGraph(nodes, links, ...)` with controlled edits and a
 `NodeGraphState`. Spec: [8: NodeGraph](../spec.md#nodegraph-phase-5) and section 12. Planned in [Specialist widgets: NodeGraph](archive/0276-specialist-widgets-nodegraph.md).
 
-**Depends on:** [samples/pdf](0280-samples-pdf.md), the ticket before it in phase 5's implementation sequence (batch nine follows batch ten).
+**Depends on:** [samples/pdf](archive/0280-samples-pdf.md), the ticket before it in phase 5's implementation sequence (batch nine follows batch ten).
 
 ## Deliverables
 
