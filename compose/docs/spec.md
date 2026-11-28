@@ -2554,7 +2554,7 @@ for change 6, which only a real macOS window reaches.
     `Rpdf_view_set_fit`. Raven reported only the page, so the `pdf` example polls the zoom on a
     timer. With a C test in `tests/test_pdf.c`, which runs where PDFium is. Planned in [Documents: PdfView](issues/archive/0247-documents-pdfview.md).
 
-17. **The vector map's own names** (required so that upstream's map keeps `Map`, to be made): the
+17. **The vector map's own names** (required so that upstream's map keeps `Map`, made in `6b6bfdf`): the
     fork's vector map widget, already the class `VectorMap`, has its C API renamed from `Rmap_*` to
     `Rvector_map_*`, `R_WIDGET_MAP` to `R_WIDGET_VECTOR_MAP` and `RAVEN_WITH_MAP` to
     `RAVEN_WITH_VECTOR_MAP`, with `test_vector_map` and `vector_map_benchmark`; upstream's MapView

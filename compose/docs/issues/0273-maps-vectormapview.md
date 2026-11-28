@@ -8,7 +8,7 @@ Rename `compose-raven-map`'s vector `MapView` to `VectorMapView`, with `VectorMa
 `rememberVectorMapViewState`, freeing `MapView` for upstream's raster map. Spec:
 [8: Maps](../spec.md#maps-phase-5). Planned in [Maps: raster tiles beside the vector map](archive/0250-maps-raster-tiles-beside-the-vector-map.md).
 
-**Depends on:** [Raven: the vector map's own names](0272-raven-the-vector-maps-own-names.md).
+**Depends on:** [Raven: the vector map's own names](archive/0272-raven-the-vector-maps-own-names.md).
 
 ## Deliverables
 

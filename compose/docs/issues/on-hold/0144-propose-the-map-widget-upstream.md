@@ -7,7 +7,7 @@ status: on-hold
 > **On hold (2026-11-27).** Nothing is released beyond the local machine for now, and opening a
 > pull request on Raven's `main` publishes it.
 
-Propose Raven's Map widget (`R_WIDGET_VECTOR_MAP`, `Rmap_*`) to Raven's `main`, behind `RAVEN_WITH_VECTOR_MAP`,
+Propose Raven's vector map widget (`R_WIDGET_VECTOR_MAP`, `Rvector_map_*`) to Raven's `main`, behind `RAVEN_WITH_VECTOR_MAP`,
 so every binding can show a vector map. Second of the two proposals the
 [native Map widget](../archive/0140-a-native-map-widget.md) recommends; compose-raven's `MapView`
 follows it onto `compose-raven`.
@@ -17,8 +17,8 @@ follows it onto `compose-raven`.
 > XML tag `<Map>`. The fork's widget draws vector tiles as a MapLibre style says, which `MapView`
 > doesn't. Merging upstream, the fork's widget became the class `VectorMap`, its tile calls
 > `Rvector_map_set_tile_data` / `Rvector_map_set_tile_failed` (beside `Rmap_view_set_tile_data`), and its example
-> `examples/vector_map`. Its C API then becomes `Rvector_map_*` with `R_WIDGET_VECTOR_MAP` and
-> `RAVEN_WITH_VECTOR_MAP` ([Raven: the vector map's own names](../0272-raven-the-vector-maps-own-names.md)),
+> `examples/vector_map`. Its C API then became `Rvector_map_*` with `R_WIDGET_VECTOR_MAP` and
+> `RAVEN_WITH_VECTOR_MAP` in commit `6b6bfdf` ([Raven: the vector map's own names](../archive/0272-raven-the-vector-maps-own-names.md)),
 > so the proposal offers a vector map beside upstream's `Map`. The proposal should say how the two sit side by side, or offer vector tiles
 > as a source for `MapView` instead.
 

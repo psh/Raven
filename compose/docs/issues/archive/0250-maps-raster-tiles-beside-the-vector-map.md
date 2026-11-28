@@ -35,7 +35,7 @@ Resolved on 2026-11-27, with the user, in three rounds: designed into
   [Vector map: features from upstream's MapView](../0271-vector-map-features-from-upstreams-mapview.md),
   outside this map.
 
-Filed as [Raven: the vector map's own names](../0272-raven-the-vector-maps-own-names.md),
+Filed as [Raven: the vector map's own names](0272-raven-the-vector-maps-own-names.md),
 [Maps: VectorMapView](../0273-maps-vectormapview.md),
 [Maps: MapView over upstream's raster map](../0274-maps-mapview-over-upstreams-raster-map.md) and
 [samples/map](../0275-samples-map.md).
