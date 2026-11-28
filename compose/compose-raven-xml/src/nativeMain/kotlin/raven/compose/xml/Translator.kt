@@ -53,6 +53,7 @@ private enum class Tag(vararg val names: String) {
     Toast("Toast"),
     Plot("Plot"),
     NodeGraph("NodeGraph"),
+    Timeline("Timeline"),
     Chart("Chart"),
     PdfView("PdfView", "PdfViewer"),
     DiffView("DiffView"),
@@ -130,6 +131,12 @@ private val imports = mapOf(
     "LaunchedEffect" to "androidx.compose.runtime",
     "Plot" to "raven.compose.foundation",
     "NodeGraph" to "raven.compose.foundation",
+    "Timeline" to "raven.compose.foundation",
+    "TimelineTrack" to "raven.compose.foundation",
+    "TimelineItem" to "raven.compose.foundation",
+    "TimelineMarker" to "raven.compose.foundation",
+    "TimelinePreset" to "raven.compose.foundation",
+    "rememberTimelineState" to "raven.compose.foundation",
     "NodeGraphPreset" to "raven.compose.foundation",
     "GraphNode" to "raven.compose.foundation",
     "GraphPin" to "raven.compose.foundation",
@@ -653,6 +660,7 @@ internal class Translator(private val context: FileContext? = null) {
             Tag.Toast -> toast(element, attrs, modifier)
             Tag.Plot -> plot(element, attrs, modifier)
             Tag.NodeGraph -> nodeGraph(element, attrs, modifier)
+            Tag.Timeline -> timeline(element, attrs, modifier)
             Tag.Chart -> chart(element, attrs, modifier)
             Tag.PdfView -> pdfView(element, attrs, modifier)
             Tag.DiffView -> diffView(element, attrs, modifier)
@@ -1123,7 +1131,7 @@ internal class Translator(private val context: FileContext? = null) {
                 "type" -> {
                     val name = childAttrs.raw("Name") ?: continue.also { warn(child, "a <Type> without a Name is left out") }
                     val args = mutableListOf<String>()
-                    childAttrs.raw("Color")?.let { color -> kotlinColor(color)?.let { args += "color = $it" } ?: childAttrs.invalid("Color", color, "not a #RRGGBB colour") }
+                    childAttrs.raw("Color")?.let { color -> kotlinColor(color)?.let { args += "color = $it".also { use("Color") } } ?: childAttrs.invalid("Color", color, "not a #RRGGBB colour") }
                     childAttrs.raw("Shape")?.let { shape ->
                         PinShape.entries.firstOrNull { it.equals(shape.trim(), ignoreCase = true) }?.takeIf { it != "Circle" }?.let { args += "shape = PinShape.$it".also { use("PinShape") } }
                             ?: if (!shape.trim().equals("Circle", ignoreCase = true)) childAttrs.invalid("Shape", shape, "not one of ${PinShape.entries.joinToString()}") else Unit
@@ -1164,7 +1172,7 @@ internal class Translator(private val context: FileContext? = null) {
                     }
                     if (inputs.isNotEmpty()) args += "inputs = listOf(${inputs.joinToString(", ")})"
                     if (outputs.isNotEmpty()) args += "outputs = listOf(${outputs.joinToString(", ")})"
-                    childAttrs.raw("Color")?.let { color -> kotlinColor(color)?.let { args += "color = $it" } ?: childAttrs.invalid("Color", color, "not a #RRGGBB colour") }
+                    childAttrs.raw("Color")?.let { color -> kotlinColor(color)?.let { args += "color = $it".also { use("Color") } } ?: childAttrs.invalid("Color", color, "not a #RRGGBB colour") }
                     childAttrs.str("Badge")?.let { args += "badge = $it" }
                     childAttrs.truth("Active")?.let { flag("active", it, unless = false)?.let { args += it } }
                     childAttrs.truth("Deletable")?.let { flag("deletable", it, unless = true)?.let { args += it } }
@@ -1247,6 +1255,124 @@ internal class Translator(private val context: FileContext? = null) {
         }
         out.depth--
         out.line("}")
+    }
+
+    /**
+     * `<Timeline>` with `<Track>`s of `<Clip>`s and `<Key>`s, and `<Marker>`s: hoisted lists of
+     * `TimelineTrack` and `TimelineMarker`, keyed by their order, which the user's moves change, a
+     * hoisted selection, and a `TimelineState` for `Time`, `Loop`, `Playing` and the view.
+     */
+    private fun timeline(element: XmlElement, attrs: Attrs, modifier: String?) {
+        val written = attrs.raw("Name", "Id")
+        val base = written?.let(::identifier) ?: "timeline"
+        fun seconds(a: Attrs, name: String): String? = a.raw(name)?.let { text ->
+            text.trim().toDoubleOrNull()?.let(::kotlinDoubleLiteral) ?: null.also { a.invalid(name, text, "not a number") }
+        }
+        fun color(a: Attrs): String? = a.raw("Color")?.let { color -> kotlinColor(color)?.also { use("Color") } ?: null.also { a.invalid("Color", color, "not a #RRGGBB colour") } }
+        val tracks = mutableListOf<String>()
+        val markers = mutableListOf<String>()
+        val selected = mutableListOf<String>()
+        var itemCount = 0
+        for (child in element.children) {
+            if (child.isComment) continue
+            val childAttrs = Attrs(child)
+            when (child.tag.lowercase()) {
+                "track" -> {
+                    val index = tracks.size
+                    val name = childAttrs.raw("Name") ?: ""
+                    val args = mutableListOf("$index", kotlinString(name))
+                    color(childAttrs)?.let { args += "color = $it" }
+                    childAttrs.raw("Height")?.trim()?.toFloatOrNull()?.let { args += "height = ${float(it)}" }
+                    childAttrs.truth("Locked")?.let { flag("locked", it, unless = false)?.let { args += it } }
+                    childAttrs.truth("Muted")?.let { flag("muted", it, unless = false)?.let { args += it } }
+                    val items = mutableListOf<String>()
+                    for (item in child.children) {
+                        if (item.isComment) continue
+                        val itemAttrs = Attrs(item)
+                        val key = "\"item${itemCount++}\""
+                        when (item.tag.lowercase()) {
+                            "clip" -> {
+                                val start = itemAttrs.raw("Start")?.trim()?.toDoubleOrNull() ?: 0.0
+                                val end = itemAttrs.raw("End")?.trim()?.toDoubleOrNull()
+                                val length = itemAttrs.raw("Length")?.trim()?.toDoubleOrNull() ?: end?.let { it - start } ?: 1.0
+                                val clip = mutableListOf(key, kotlinDoubleLiteral(start), kotlinDoubleLiteral(length))
+                                itemAttrs.raw("Label")?.let { clip += "label = ${kotlinString(it)}" }
+                                color(itemAttrs)?.let { clip += "color = $it" }
+                                items += "TimelineItem.Clip(${clip.joinToString(", ")})"
+                            }
+                            "key" -> items += "TimelineItem.Key($key, ${seconds(itemAttrs, "Time") ?: "0.0"})"
+                            else -> {
+                                warn(item, "<${item.tag}> in a <Track> has no equivalent and is left out")
+                                continue
+                            }
+                        }
+                        if (itemAttrs.truth("Selected")?.constant == true) selected += key
+                        itemAttrs.reportUnused("TimelineItem")?.let { warn(item, "$it (an item's look is the theme's: <Style Widget=\"Timeline\">)") }
+                    }
+                    if (items.isNotEmpty()) args += "items = listOf(${items.joinToString(", ")})".also { use("TimelineItem") }
+                    childAttrs.reportUnused("TimelineTrack")?.let { warn(child, "$it (a track's look is the theme's: <Style Widget=\"Timeline\">)") }
+                    tracks += "TimelineTrack(${args.joinToString(", ")})"
+                }
+                "marker" -> {
+                    val key = "\"item${itemCount++}\""
+                    val args = mutableListOf(key, seconds(childAttrs, "Time") ?: "0.0")
+                    childAttrs.raw("Label")?.let { args += kotlinString(it) }
+                    if (childAttrs.truth("Selected")?.constant == true) selected += key
+                    childAttrs.reportUnused("TimelineMarker")?.let { warn(child, it) }
+                    markers += "TimelineMarker(${args.joinToString(", ")})"
+                    use("TimelineMarker")
+                }
+                else -> warn(child, "<${child.tag}> in a <Timeline> has no equivalent and is left out")
+            }
+        }
+        use("getValue", "setValue", "mutableStateOf", "remember", "Timeline", "TimelineTrack")
+        val tracksName = unique("${base}Tracks", names)
+        val selectionName = unique("${base}Selection", names)
+        holder.state += "var $tracksName by remember { mutableStateOf(${if (tracks.isEmpty()) "emptyList<TimelineTrack>()" else "listOf(${tracks.joinToString(", ")})"}) }"
+        val markersName = if (markers.isEmpty()) null else unique("${base}Markers", names).also {
+            holder.state += "var $it by remember { mutableStateOf(listOf(${markers.joinToString(", ")})) }"
+        }
+        holder.state += "var $selectionName by remember { mutableStateOf(${if (selected.isEmpty()) "emptySet<Any>()" else "setOf<Any>(${selected.joinToString(", ")})"}) }"
+        val time = seconds(attrs, "Time")
+        val loop = attrs.truth("Loop")?.constant == true
+        val playing = attrs.truth("Playing")?.constant == true
+        val viewStart = seconds(attrs, "ViewStart")
+        val viewEnd = seconds(attrs, "ViewEnd")
+        val stateName = if (time != null || loop || playing || (viewStart != null && viewEnd != null)) unique("${base}State", names).also { name ->
+            use("rememberTimelineState")
+            holder.state += "val $name = rememberTimelineState(${time.orEmpty()})"
+            val setup = listOfNotNull(
+                "$name.loop = true".takeIf { loop },
+                if (viewStart != null && viewEnd != null) "$name.setView($viewStart, $viewEnd)" else null,
+                "$name.play()".takeIf { playing },
+            )
+            if (setup.isNotEmpty()) {
+                use("LaunchedEffect")
+                holder.state += "LaunchedEffect($name) { ${setup.joinToString("; ")} }"
+            }
+        } else null
+        val args = mutableListOf(tracksName)
+        modifier?.let { args += "modifier = $it" }
+        stateName?.let { args += "state = $it" }
+        markersName?.let { args += "markers = $it" }
+        args += "selection = $selectionName"
+        args += "onSelectionChange = { $selectionName = it }"
+        val moveMarkers = markersName?.let { " else $it = $it.map { m -> if (m.key == key) m.copy(time = start) else m }" }.orEmpty()
+        args += "onItemChange = { key, track, start, length -> if (track != null) $tracksName = $tracksName.map { t -> " +
+            "val item = $tracksName.flatMap { it.items }.first { it.key == key }.let { if (it is TimelineItem.Clip) it.copy(start = start, length = length) else TimelineItem.Key(key, start) }; " +
+            "t.copy(items = t.items.filter { it.key != key } + if (t.key == track) listOf(item) else emptyList()) }$moveMarkers }"
+        use("TimelineItem")
+        args += "duration = ${seconds(attrs, "Duration") ?: "10.0"}"
+        args += "frameRate = ${(attrs.raw("FrameRate", "Fps"))?.trim()?.toDoubleOrNull()?.let(::kotlinDoubleLiteral) ?: "0.0"}"
+        (attrs.truth("Snapping") ?: attrs.truth("Snap"))?.let { flag("snapping", it, unless = true)?.let { args += it } }
+        attrs.raw("Preset")?.let { preset ->
+            val name = listOf("Auto", "Modern", "Blueprint", "Blender", "Neon").firstOrNull { it.equals(preset.trim(), ignoreCase = true) }
+            if (name == null) attrs.invalid("Preset", preset, "not one of Auto, Modern, Blueprint, Blender, Neon") else if (name != "Auto") args += "preset = TimelinePreset.$name".also { use("TimelinePreset") }
+        }
+        for ((attr, param) in listOf("HeaderWidth" to "headerWidth", "RulerHeight" to "rulerHeight", "TrackHeight" to "trackHeight")) {
+            attrs.raw(attr)?.trim()?.toFloatOrNull()?.takeIf { it > 0f }?.let { args += "$param = ${number(it)}.dp".also { use("dp") } }
+        }
+        out.line(call("Timeline", args), attrs.reportUnused("Timeline"))
     }
 
     /** A `PlotAxis(...)` from the attributes of [prefix] (`XLabel`, `XScale`...), or null for Raven's defaults. */

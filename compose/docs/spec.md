@@ -1657,7 +1657,7 @@ and its playhead in a `TimelineState`, as a pager's position is ([Specialist wid
 
 - **`Timeline(tracks: List<TimelineTrack>, modifier = Modifier, state = rememberTimelineState(),
   markers: List<TimelineMarker> = emptyList(), selection: Set<Any> = emptySet(), onSelectionChange:
-  (Set<Any>) -> Unit = {}, onItemChange: (key: Any, trackKey: Any, start: Double, length: Double)
+  (Set<Any>) -> Unit = {}, onItemChange: (key: Any, trackKey: Any?, start: Double, length: Double)
   -> Unit = { _, _, _, _ -> }, onItemDelete: ((key: Any) -> Unit)? = null, onItemActivate: (key:
   Any) -> Unit = {}, duration: Double, frameRate = 24.0, snapping = true, preset =
   TimelinePreset.Auto, headerWidth: Dp? = null, rulerHeight: Dp? = null, trackHeight: Dp? = null)`**.
@@ -1678,6 +1678,16 @@ and its playhead in a `TimelineState`, as a pager's position is ([Specialist wid
 - Tests are headless: edits and the time sent as Raven's callbacks, refused edits reverting; no new
   harness API. The XML translator turns `<Timeline>` with `<Track>`, `<Clip>`, `<Key>` and `<Marker>`
   into the lists, keyed by their order.
+- **Built**: in foundation's `Timeline.kt`, over ui's `TimelineBinding.kt` and the `WidgetModel`
+  `NodeGraph` shares. Raven's changed callback fires as an item is dragged, so the items it names
+  are collected and reported once the gesture ends: on the widget's action, which Raven fires once
+  per gesture and which every timeline is given (`compose-raven.timeline.gesture`). Nothing is
+  synced while a gesture is under way. A marker is moved too, so `onItemChange`'s `trackKey` is
+  null for one. Items are keyed across tracks and moved between them in place; tracks out of order
+  are made again from the first, with their items. `locked` and `muted` are set when the app's value
+  changes: the header's own toggles of them stay Raven's, which reports neither (an action only)
+  and has no getter for the lock. `TimelineState` reads the playhead on the time callback and once
+  a frame, for the end of playing.
 
 ### BlockEditor (phase 5)
 
@@ -2639,7 +2649,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `WebView(state)` with one `WebViewState` for observed values and commands; no progress, interception, replies, native handle or back key; popups go under the view | compose-webview-multiplatform's `WebViewState` and `WebViewNavigator`, loading progress, a request interceptor and a JS bridge with replies | [8](#webview-phase-5) |
 | `MapView` (raster, markers) and `VectorMapView` (a MapLibre style), sharing `TileSource` | no maps | [8](#maps-phase-5) |
 | `NodeGraph` over app-owned nodes and links, edits controlled; its view not observable; no click on a pin's tag | no node graph | [8](#nodegraph-phase-5) |
-| `Timeline` over app-owned tracks and items, edits controlled; the playhead in a `TimelineState` Raven plays; its view not observable | no timeline | [8](#timeline-phase-5) |
+| `Timeline` over app-owned tracks and items, edits controlled; the playhead in a `TimelineState` Raven plays; its view not observable; the header's mute and lock toggles Raven's, not reported | no timeline | [8](#timeline-phase-5) |
 | `BlockEditor` controlled by its program as text, the tree read through a snapshot; undeletable blocks not bound | no block editor | [8](#blockeditor-phase-5) |
 | `SyntaxTheme` and `LocalSyntaxTheme` colour `CodeEditor`'s tokens | no code editor | [8](#phase-2-codeeditors-editing-extras) |
 | `ApplicationScope.sendNotification` beside `TrayState.sendNotification`, each returning whether the system took it | notifications only through a `TrayState` | [8](#tray-notifications-and-taskbar-phase-5) |

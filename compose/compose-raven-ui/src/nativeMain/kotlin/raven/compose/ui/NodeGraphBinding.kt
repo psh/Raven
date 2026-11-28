@@ -21,23 +21,6 @@ import raven.cinterop.Rnode_graph_set_wire_dropped_callback
 
 // The node graph's controlled model and event kinds. Raven names nodes, pins and links by integers.
 
-/** A node graph's whole model as the app composed it: [show] makes Raven's graph show it again. */
-@InternalComposeRavenApi
-public fun interface NodeGraphModel {
-    public fun show(graph: Rid)
-}
-
-/**
- * A node graph's nodes, pins, links, positions and selection, which the user edits: every check
- * shows the composed model again, whose [NodeGraphModel.show] changes only what differs.
- */
-@InternalComposeRavenApi
-public val NodeGraphShown: ControlledValue<NodeGraphModel?> = ControlledValue(
-    read = { null },
-    write = { graph, model -> model?.show(graph) },
-    equals = { _, _ -> false },
-)
-
 /** Asked before the user links an output pin to an input pin: false refuses. */
 @InternalComposeRavenApi
 public val NodeGraphCanLink: Event<(output: Int, input: Int) -> Boolean> = Event { widget, userData ->
@@ -46,32 +29,32 @@ public val NodeGraphCanLink: Event<(output: Int, input: Int) -> Boolean> = Event
 
 /** The user made a link. */
 @InternalComposeRavenApi
-public val NodeGraphLinked: Event<(link: Int) -> Unit> = Event(marks = NodeGraphShown) { widget, userData ->
+public val NodeGraphLinked: Event<(link: Int) -> Unit> = Event(marks = WidgetModelShown) { widget, userData ->
     Rnode_graph_set_linked_callback(widget, onNodeGraphLinked, userData)
 }
 
 /** The user is removing a link, whose pins can still be read. */
 @InternalComposeRavenApi
-public val NodeGraphUnlinked: Event<(link: Int) -> Unit> = Event(marks = NodeGraphShown) { widget, userData ->
+public val NodeGraphUnlinked: Event<(link: Int) -> Unit> = Event(marks = WidgetModelShown) { widget, userData ->
     Rnode_graph_set_unlinked_callback(widget, onNodeGraphUnlinked, userData)
 }
 
 /** The user moved a node, on release. */
 @InternalComposeRavenApi
-public val NodeGraphMoved: Event<(node: Int) -> Unit> = Event(marks = NodeGraphShown) { widget, userData ->
+public val NodeGraphMoved: Event<(node: Int) -> Unit> = Event(marks = WidgetModelShown) { widget, userData ->
     Rnode_graph_set_moved_callback(widget, onNodeGraphMoved, userData)
 }
 
 /** The selection changed: the node just clicked, or 0. */
 @InternalComposeRavenApi
-public val NodeGraphSelectionChanged: Event<(node: Int) -> Unit> = Event(marks = NodeGraphShown) { widget, userData ->
+public val NodeGraphSelectionChanged: Event<(node: Int) -> Unit> = Event(marks = WidgetModelShown) { widget, userData ->
     Rnode_graph_set_selection_callback(widget, onNodeGraphSelection, userData)
 }
 
 /** The user is deleting a node (the Delete key), before Raven removes it. Registered only while listened to. */
 @InternalComposeRavenApi
 public val NodeGraphRemoved: Event<(node: Int) -> Unit> = Event(
-    marks = NodeGraphShown,
+    marks = WidgetModelShown,
     unregisterCallback = { Rnode_graph_set_removed_callback(it, null, null) },
 ) { widget, userData -> Rnode_graph_set_removed_callback(widget, onNodeGraphRemoved, userData) }
 

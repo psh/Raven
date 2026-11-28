@@ -33,5 +33,5 @@ Resolved on 2026-11-27, with the user, in two rounds: designed into
 - Headless tests, the XML translator; the `studio` port without port gaps, its XML live reload
   having no counterpart.
 
-Filed as [Specialist widgets: Timeline, the composable](../0283-specialist-widgets-timeline-the-composable.md)
+Filed as [Specialist widgets: Timeline, the composable](0283-specialist-widgets-timeline-the-composable.md)
 and [samples/studio](../0284-samples-studio.md).

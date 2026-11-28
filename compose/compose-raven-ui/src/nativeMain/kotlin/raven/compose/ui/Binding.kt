@@ -258,6 +258,26 @@ internal class ComposedValue<T>(private val widget: Rid, private val controlled:
     }
 }
 
+/**
+ * A widget's whole model as the app composed it (a node graph's nodes and links, a timeline's
+ * tracks): [show] makes Raven's widget show it again, changing only what differs.
+ */
+@InternalComposeRavenApi
+public fun interface WidgetModel {
+    public fun show(widget: Rid)
+}
+
+/**
+ * The [WidgetModel] of a widget whose model the user edits in many ways: every check shows the
+ * composed model again. An event that marks it has the model shown once the app has answered.
+ */
+@InternalComposeRavenApi
+public val WidgetModelShown: ControlledValue<WidgetModel?> = ControlledValue(
+    read = { null },
+    write = { widget, model -> model?.show(widget) },
+    equals = { _, _ -> false },
+)
+
 /** Sets [property] to [value] when it changes. */
 @InternalComposeRavenApi
 public fun <T> Updater<RavenNode>.bind(value: T, property: Property<T>): Unit = set(value) { property.set(widget, it) }

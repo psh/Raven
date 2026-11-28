@@ -84,12 +84,10 @@ import raven.compose.ui.NodeGraphCanLink
 import raven.compose.ui.NodeGraphCanvasActivated
 import raven.compose.ui.NodeGraphContext
 import raven.compose.ui.NodeGraphLinked
-import raven.compose.ui.NodeGraphModel
 import raven.compose.ui.NodeGraphMoved
 import raven.compose.ui.NodeGraphPinClicked
 import raven.compose.ui.NodeGraphRemoved
 import raven.compose.ui.NodeGraphSelectionChanged
-import raven.compose.ui.NodeGraphShown
 import raven.compose.ui.NodeGraphUnlinked
 import raven.compose.ui.NodeGraphWireDropped
 import raven.compose.ui.Property
@@ -98,6 +96,8 @@ import raven.compose.ui.RavenPlacedContentNode
 import raven.compose.ui.RavenWidget
 import raven.compose.ui.WidgetDescriptor
 import raven.compose.ui.WidgetFollower
+import raven.compose.ui.WidgetModel
+import raven.compose.ui.WidgetModelShown
 import raven.compose.ui.bind
 import raven.compose.ui.bindRegistered
 import raven.compose.ui.layoutWarningSink
@@ -307,15 +307,15 @@ private class NodeGraphFollower : WidgetFollower {
     }
 }
 
-/** What one composition gives the graph: the app's model. */
-internal class GraphModel(
+/** What one composition gives the graph: the app's model, equal to another of the same data, so a recomposition with the same lists changes nothing. */
+internal data class GraphModel(
     val nodes: List<GraphNode>,
     val links: List<GraphLink>,
     val selection: Set<Any>,
     val pinTypes: Map<String, PinType>,
     val mirror: NodeGraphMirror,
-) : NodeGraphModel {
-    override fun show(graph: Rid) = mirror.sync(graph, this)
+) : WidgetModel {
+    override fun show(widget: Rid) = mirror.sync(widget, this)
 }
 
 /**
@@ -639,7 +639,7 @@ public fun NodeGraph(
         bind(grid, Grid)
         bind(flow, Flow)
         bind(pinLabelWidth, PinLabelWidth)
-        bind(model, NodeGraphShown) { model }
+        bind(model, WidgetModelShown) { model }
         bind({ output: Int, input: Int ->
             val from = mirror.pinOf(output)
             val to = mirror.pinOf(input)

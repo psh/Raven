@@ -494,6 +494,36 @@ class TranslatorTest {
     }
 
     @Test
+    fun aTimelineWithTracksClipsKeysAndMarkers() {
+        val translation = translate(
+            el(
+                "Timeline", "Name" to "sequence", "Duration" to "12", "FrameRate" to "24", "Time" to "2", "Loop" to "true", "HeaderWidth" to "120",
+                children = listOf(
+                    el(
+                        "Track", "Name" to "Camera", "Color" to "#0A84FF",
+                        children = listOf(el("Clip", "Start" to "0", "Length" to "3.5", "Label" to "Wide shot"), el("Clip", "Start" to "4", "End" to "6", "Label" to "Close up", "Color" to "#FF9F0A")),
+                    ),
+                    el("Track", "Name" to "Opacity", "Muted" to "true", children = listOf(el("Key", "Time" to "1"), el("Key", "Time" to "2.5"))),
+                    el("Marker", "Time" to "6", "Label" to "Drop"),
+                ),
+            ),
+        )
+        val body = body(translation)
+        assertTrue(
+            "var sequenceTracks by remember { mutableStateOf(listOf(TimelineTrack(0, \"Camera\", color = Color(0xFF0A84FF), items = listOf(" +
+                "TimelineItem.Clip(\"item0\", 0.0, 3.5, label = \"Wide shot\"), TimelineItem.Clip(\"item1\", 4.0, 2.0, label = \"Close up\", color = Color(0xFFFF9F0A)))), " +
+                "TimelineTrack(1, \"Opacity\", muted = true, items = listOf(TimelineItem.Key(\"item2\", 1.0), TimelineItem.Key(\"item3\", 2.5))))) }" in body,
+            body,
+        )
+        assertTrue("var sequenceMarkers by remember { mutableStateOf(listOf(TimelineMarker(\"item4\", 6.0, \"Drop\"))) }" in body, body)
+        assertTrue("val sequenceState = rememberTimelineState(2.0)" in body, body)
+        assertTrue("LaunchedEffect(sequenceState) { sequenceState.loop = true }" in body, body)
+        assertTrue("duration = 12.0" in body && "frameRate = 24.0" in body && "headerWidth = 120.dp" in body, body)
+        assertTrue("state = sequenceState" in body && "markers = sequenceMarkers" in body, body)
+        assertEquals(emptyList(), translation.warnings)
+    }
+
+    @Test
     fun aMapViewWithItsCameraMarkersAndTiles() {
         val translation = translate(
             el(
