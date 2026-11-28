@@ -37,6 +37,7 @@ include(
     ":samples:diff-view",
     ":samples:web-view",
     ":samples:map",
+    ":samples:pdf",
     ":samples:music",
     ":samples:components",
     ":samples:editor",

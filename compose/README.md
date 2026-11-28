@@ -79,7 +79,7 @@ samples/notepad/launch-notepad README.md
 
 The scripts are `launch-hello`, `launch-components`, `launch-notepad`, `launch-notes`, `launch-overlay`,
 `launch-themes`, `launch-animations`, `launch-glass`, `launch-editor`, `launch-workspace`,
-`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-map`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
+`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-map`, `launch-pdf`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
 an Apple silicon Mac, `linuxX64` on Linux), links the release executable with Gradle and starts it.
 
 `samples/notes` is the list of notes every language's samples have. Started with `RAVEN_MCP=1`, it
@@ -149,6 +149,11 @@ the world drawn by the sample from that example's `world.h`, sixteen cities whos
 them, World, Europe, Americas, Asia and the zoom buttons; `RAVEN_MAP_TILE_DIR` reads real tiles from
 files instead), runs the same way: `./gradlew :samples:map:runReleaseExecutableMacosArm64`, or
 `map.kexe`.
+
+`samples/pdf`, the port of Raven's `examples/pdf` (a PDF viewer over `PdfView`: the invoice of three
+pages it writes with `buildPdf`, or the file given as its argument, with Open..., Save..., Print...,
+Previous and Next, the zoom and the fit; the pages need PDFium, see `RAVEN_PDFIUM`), runs the same
+way: `./gradlew :samples:pdf:runReleaseExecutableMacosArm64`, or `pdf.kexe`.
 
 `samples/effects`, the port of Raven's `examples/effects` (Raven's eight built-in effects as cards,
 and two shaders of the application, one reading what is behind it), runs the same way:

@@ -2367,6 +2367,10 @@ start, Open... and Save... through the file dialogs, Print..., Previous and Next
 M", zoom out and in with its percentage (over `PdfViewState`'s observable zoom), the fit, and the
 document's title. No port gaps; the headless test checks each control, those needing PDFium
 returning early without it ([Printing and PDF documents: what Kotlin exposes](issues/archive/0252-printing-and-pdf-documents-what-kotlin-exposes.md)).
+Built: Open reads the file's bytes, as the C example does, so Save writes whatever is shown; the
+file dialogs are compose-raven's own (`openFileDialog`, `saveFileDialog`), which on macOS is the
+file browser Raven's native one shows too. A document that needs a password is told in a
+`messageBox`, as there.
 
 ### `samples/studio` (phase 5)
 
