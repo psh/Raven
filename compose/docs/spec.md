@@ -2343,6 +2343,11 @@ markers, World, Europe, Americas and Asia flying there with `animateTo`, zoom in
 on a marker flying to it, and the place and cache usage in a label. `RAVEN_MAP_DEMO`'s tour, the C
 example faking a drag and the wheel to show itself, isn't ported: the headless test covers the same
 paths through the state. No port gaps ([Maps: raster tiles beside the vector map](issues/archive/0250-maps-raster-tiles-beside-the-vector-map.md)).
+Built: the C example hands Raven each tile's pixels; a `TileSource` gives an image's bytes, so the
+port draws the same tiles in Kotlin and writes each as a PNG (stored, uncompressed), reading the
+outline of the land from Raven's `examples/map/world.h` at a path the build writes in. The
+status's counts come from the source; a click during a flight starts from the zoom shown then, as
+in the C example.
 
 ### `samples/pdf` (phase 5)
 

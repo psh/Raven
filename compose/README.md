@@ -79,7 +79,7 @@ samples/notepad/launch-notepad README.md
 
 The scripts are `launch-hello`, `launch-components`, `launch-notepad`, `launch-notes`, `launch-overlay`,
 `launch-themes`, `launch-animations`, `launch-glass`, `launch-editor`, `launch-workspace`,
-`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
+`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-map`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
 an Apple silicon Mac, `linuxX64` on Linux), links the release executable with Gradle and starts it.
 
 `samples/notes` is the list of notes every language's samples have. Started with `RAVEN_MCP=1`, it
@@ -143,6 +143,12 @@ example where it is, in the system's web engine, with Back, Forward, Reload, Hom
 bar, a colour picker tinting the page, "Ask the page for its size", and the page's messages;
 without an engine, Raven's message in its place), runs the same way:
 `./gradlew :samples:web-view:runReleaseExecutableMacosArm64`, or `web-view.kexe`.
+
+`samples/map`, the port of Raven's `examples/map` (a raster `MapView` that works offline: tiles of
+the world drawn by the sample from that example's `world.h`, sixteen cities whose markers fly to
+them, World, Europe, Americas, Asia and the zoom buttons; `RAVEN_MAP_TILE_DIR` reads real tiles from
+files instead), runs the same way: `./gradlew :samples:map:runReleaseExecutableMacosArm64`, or
+`map.kexe`.
 
 `samples/effects`, the port of Raven's `examples/effects` (Raven's eight built-in effects as cards,
 and two shaders of the application, one reading what is behind it), runs the same way:

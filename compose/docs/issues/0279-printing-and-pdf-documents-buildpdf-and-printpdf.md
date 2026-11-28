@@ -9,7 +9,7 @@ and print a `PdfView` with `PdfViewState.print`. Spec:
 [8: Printing and PDF documents](../spec.md#printing-and-pdf-documents-phase-5) and section 12.
 Planned in [Printing and PDF documents: what Kotlin exposes](archive/0252-printing-and-pdf-documents-what-kotlin-exposes.md).
 
-**Depends on:** [samples/map](0275-samples-map.md), the ticket before it in phase 5's implementation
+**Depends on:** [samples/map](archive/0275-samples-map.md), the ticket before it in phase 5's implementation
 sequence (batch nine's tickets, once filed, follow batch ten's).
 
 ## Deliverables
