@@ -6984,6 +6984,32 @@ public final class R {
     }
 
     /**
+     * Called when the zoom or the fit changes otherwise than by
+     * Rpdf_view_set_zoom or Rpdf_view_set_fit: the user zooms (Ctrl + wheel,
+     * Ctrl + = and Ctrl + -, a pinch; the fit becomes R_PDF_FIT_NONE) or fits
+     * the width again (Ctrl + 0), or a fit gives a new zoom because the view
+     * was resized or a document shown. `zoom` and `fit` are those the view
+     * has now, as Rpdf_view_get_zoom and Rpdf_view_get_fit tell them.
+     */
+    @FunctionalInterface
+    public interface RPdfZoomChangedCallback {
+        void invoke(int view, float zoom, int fit, MemorySegment user_data);
+    }
+
+    private static void RPdfZoomChangedCallback$raw(RPdfZoomChangedCallback f, int view, float zoom, int fit, MemorySegment user_data) {
+        try {
+            f.invoke(view, zoom, fit, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RPdfZoomChangedCallback f) {
+        return stub(f, RPdfZoomChangedCallback.class, "RPdfZoomChangedCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_INT, ADDRESS));
+    }
+
+    /**
      * Called when the user goes to another page (a swipe, the keys, a
      * dot, an arrow) and when the autoplay does. This also fires the action
      * of the widget.
@@ -22020,6 +22046,22 @@ public final class R {
 
     public static void Rpdf_view_set_page_changed_callback(int view, RPdfPageChangedCallback callback) {
         Rpdf_view_set_page_changed_callback(view, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rpdf_view_set_zoom_changed_callback$;
+
+    public static void Rpdf_view_set_zoom_changed_callback(int view, RPdfZoomChangedCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rpdf_view_set_zoom_changed_callback$;
+        if ($h == null) Rpdf_view_set_zoom_changed_callback$ = $h = find("Rpdf_view_set_zoom_changed_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(view, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    public static void Rpdf_view_set_zoom_changed_callback(int view, RPdfZoomChangedCallback callback) {
+        Rpdf_view_set_zoom_changed_callback(view, callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rcarousel_create$;

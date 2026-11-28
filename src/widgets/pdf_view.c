@@ -373,6 +373,13 @@ typedef struct rvn_pdf_view_t {
 	char* password;
 	RPdfPageChangedCallback callback;
 	void* user_data;
+	/* the zoom or the fit as the user, or a fit after a resize, changed them (not the application's own calls) */
+	RPdfZoomChangedCallback zoom_callback;
+	void* zoom_user_data;
+	/** The application set the zoom or the fit: the next layout's zoom is its own, not reported. */
+	int quiet_layout;
+	/** The user asked for a fit (Ctrl + 0): the next layout reports it, its zoom changed or not. */
+	int user_fit;
 } rvn_pdf_view_t;
 
 static void rvn_pdf_view_init(rvn_widget_t* widget) {
@@ -446,6 +453,12 @@ static float rvn_pdf_fit_zoom(const rvn_pdf_view_t* view) {
 		zoom = rvn_minf(avail_w / (view->widest * RVN_PDF_UNITS_PER_POINT), avail_h / (view->tallest * RVN_PDF_UNITS_PER_POINT));
 	}
 	return rvn_clampf(zoom, RVN_PDF_MIN_ZOOM, RVN_PDF_MAX_ZOOM);
+}
+
+/* Tells the application the zoom and the fit the view has now. */
+static void rvn_pdf_report_zoom(rvn_widget_t* widget) {
+	rvn_pdf_view_t* view = (rvn_pdf_view_t*)widget;
+	if (view->zoom_callback) view->zoom_callback(widget->id, view->zoom, view->fit, view->zoom_user_data);
 }
 
 /* Places the pages for the zoom: tops, the length of the content in both directions. */
@@ -557,6 +570,9 @@ static void rvn_pdf_view_arrange(rvn_widget_t* widget) {
 	int page = -1;
 	float u = 0.0f, v = 0.0f;
 	float old_zoom = view->zoom, zoom;
+	int report = view->user_fit, quiet = view->quiet_layout;
+	view->user_fit = R_FALSE;
+	view->quiet_layout = R_FALSE;
 	if (view->page_count == 0) {
 		rvn_pdf_layout(view);
 		return;
@@ -574,6 +590,8 @@ static void rvn_pdf_view_arrange(rvn_widget_t* widget) {
 		rvn_scrollbar_set(&view->bar, view->tops[page] + v * (view->tops[page + 1] - view->tops[page] - RVN_PDF_GAP));
 		rvn_spring_set(&view->bar.shown, view->bar.offset);
 	}
+	/* a fit's new zoom (the view resized, a document shown) or the user's fit; not the application's own zoom or fit */
+	if (report || (zoom != old_zoom && !quiet)) rvn_pdf_report_zoom(widget);
 }
 
 static rvn_rect_t rvn_pdf_track(const rvn_widget_t* widget) {
@@ -733,10 +751,13 @@ static void rvn_pdf_view_paint(rvn_widget_t* widget, RPainter* painter) {
 /* The user zooms: the fit mode is left for a zoom of its own. */
 static void rvn_pdf_user_zoom(rvn_widget_t* widget, float zoom, float x, float y) {
 	rvn_pdf_view_t* view = (rvn_pdf_view_t*)widget;
+	float before = view->zoom;
+	RPdfFit fit = view->fit;
 	view->fit = R_PDF_FIT_NONE;
 	rvn_pdf_zoom_at(view, zoom, x, y);
 	rvn_widget_invalidate_paint(widget);
 	rvn_pdf_track_page(widget);
+	if (rvn_widget_alive(widget) && (view->zoom != before || fit != R_PDF_FIT_NONE)) rvn_pdf_report_zoom(widget);
 }
 
 static int rvn_pdf_view_event(rvn_widget_t* widget, const REvent* event) {
@@ -815,6 +836,7 @@ static int rvn_pdf_view_event(rvn_widget_t* widget, const REvent* event) {
 			}
 			if (zoom_keys && event->key == R_KEY_0) {
 				view->fit = R_PDF_FIT_WIDTH;
+				view->user_fit = R_TRUE;
 				rvn_widget_invalidate_layout(widget);
 				return R_TRUE;
 			}
@@ -1108,6 +1130,7 @@ void Rpdf_view_set_zoom(Rid id, float zoom) {
 		return;
 	}
 	view->fit = R_PDF_FIT_NONE;
+	view->quiet_layout = R_TRUE;
 	rvn_pdf_zoom_at(view, zoom, 0.0f, 0.0f);
 	rvn_widget_invalidate_layout(widget);
 }
@@ -1124,6 +1147,9 @@ void Rpdf_view_set_fit(Rid id, RPdfFit fit) {
 		return;
 	}
 	((rvn_pdf_view_t*)widget)->fit = fit;
+	/* the zoom the fit gives is the application's own, as is the fit */
+	((rvn_pdf_view_t*)widget)->quiet_layout = R_TRUE;
+	((rvn_pdf_view_t*)widget)->user_fit = R_FALSE;
 	rvn_widget_invalidate_layout(widget);
 }
 
@@ -1172,6 +1198,12 @@ void Rpdf_view_set_page_changed_callback(Rid id, RPdfPageChangedCallback callbac
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_PDF_VIEW);
 	((rvn_pdf_view_t*)widget)->callback = callback;
 	((rvn_pdf_view_t*)widget)->user_data = user_data;
+}
+
+void Rpdf_view_set_zoom_changed_callback(Rid id, RPdfZoomChangedCallback callback, void* user_data) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_PDF_VIEW);
+	((rvn_pdf_view_t*)widget)->zoom_callback = callback;
+	((rvn_pdf_view_t*)widget)->zoom_user_data = user_data;
 }
 
 int Rpdf_view_print(Rid id, const RPdfPrintDesc* desc) {

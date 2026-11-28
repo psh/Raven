@@ -63,6 +63,20 @@ static void on_page(Rid view, int page, void* user_data) {
 	g_last_page = page;
 }
 
+/* What the zoom changed callback was told, and how many times. */
+static int g_zooms;
+static float g_zoom;
+static RPdfFit g_fit;
+
+static void on_zoom(Rid view, float zoom, RPdfFit fit, void* user_data) {
+	CHECK(user_data == &g_zooms);
+	CHECK(fabsf(zoom - Rpdf_view_get_zoom(view)) < 1e-6f);
+	CHECK(fit == Rpdf_view_get_fit(view));
+	g_zooms++;
+	g_zoom = zoom;
+	g_fit = fit;
+}
+
 static Rid content(const char* xml) {
 	Rid root = Rwidget_create_from_xml(xml, strlen(xml));
 	Rwindow_set_content(g_window, root);
@@ -227,6 +241,76 @@ static void test_document(void) {
 	Rdraw_frame();
 }
 
+/* The zoom changed callback: the user's zooms and fits and a fit's resize, not the application's own calls. */
+static void test_zoom_callback(void) {
+	Rid root = content("<VerticalBox><PdfView Name='pdf' Width='400' Height='300'/></VerticalBox>");
+	Rid view = Rwidget_find(root, "pdf");
+	float x, y, vw, vh, zoom;
+	Rpdf_view_set_zoom_changed_callback(view, on_zoom, &g_zooms);
+	g_zooms = 0;
+
+	/* a document shown: its fit's zoom is reported */
+	CHECK(Rpdf_view_load_memory(view, g_pdf, g_pdf_size, NULL));
+	Rdraw_frame();
+	CHECK(g_zooms == 1 && g_fit == R_PDF_FIT_WIDTH);
+	zoom = Rpdf_view_get_zoom(view);
+	CHECK(fabsf(g_zoom - zoom) < 1e-6f);
+	Rdraw_frame();
+	CHECK(g_zooms == 1);
+
+	/* the application's own zoom and fit are not reported */
+	Rpdf_view_set_zoom(view, 2.0f);
+	Rdraw_frame();
+	Rpdf_view_set_fit(view, R_PDF_FIT_PAGE);
+	Rdraw_frame();
+	Rpdf_view_set_fit(view, R_PDF_FIT_WIDTH);
+	Rdraw_frame();
+	CHECK(g_zooms == 1);
+	CHECK(fabsf(Rpdf_view_get_zoom(view) - zoom) < 1e-3f);
+
+	/* a resize under Width (the box gives the view the window's width): the new zoom reported */
+	Rwindow_set_size(g_window, 800, 480);
+	Rdraw_frame();
+	CHECK(g_zooms == 2 && g_fit == R_PDF_FIT_WIDTH);
+	CHECK(g_zoom > zoom);
+	zoom = g_zoom;
+
+	/* Ctrl + wheel: the user's zoom, the fit left */
+	Rwidget_get_rect(view, &x, &y, &vw, &vh);
+	Rwindow_inject_mouse_move(g_window, x + vw * 0.5f, y + vh * 0.5f);
+	Rwindow_inject_key(g_window, R_KEY_LEFT_CTRL, R_TRUE, R_MOD_CTRL);
+	Rwindow_inject_mouse_wheel(g_window, 0.0f, 1.0f);
+	Rwindow_inject_key(g_window, R_KEY_LEFT_CTRL, R_FALSE, 0);
+	Rdraw_frame();
+	CHECK(g_zooms == 3 && g_fit == R_PDF_FIT_NONE);
+	CHECK(fabsf(g_zoom - zoom * 1.1f) < 1e-3f);
+	/* under None, a resize changes nothing */
+	Rwindow_set_size(g_window, 700, 480);
+	Rdraw_frame();
+	CHECK(g_zooms == 3);
+
+	/* Ctrl + = zooms in; Ctrl + 0 fits the width again, reported once the layout gives its zoom */
+	Rwidget_focus(view);
+	test_key(g_window, R_KEY_EQUAL, R_MOD_CTRL);
+	CHECK(g_zooms == 4 && fabsf(g_zoom - zoom * 1.1f * 1.25f) < 1e-3f);
+	test_key(g_window, R_KEY_0, R_MOD_CTRL);
+	Rdraw_frame();
+	CHECK(g_zooms == 5 && g_fit == R_PDF_FIT_WIDTH);
+	CHECK(fabsf(g_zoom - Rpdf_view_get_zoom(view)) < 1e-6f);
+	/* Ctrl + 0 again, the zoom the same: the fit is reported all the same */
+	test_key(g_window, R_KEY_0, R_MOD_CTRL);
+	Rdraw_frame();
+	CHECK(g_zooms == 6 && g_fit == R_PDF_FIT_WIDTH);
+
+	/* no callback: nothing called */
+	Rpdf_view_set_zoom_changed_callback(view, NULL, NULL);
+	test_key(g_window, R_KEY_EQUAL, R_MOD_CTRL);
+	Rdraw_frame();
+	CHECK(g_zooms == 6);
+	Rwindow_set_size(g_window, 640, 480);
+	Rdraw_frame();
+}
+
 static void test_xml(void) {
 	char path[512], xml[1024];
 	const char* dir = getenv("TMPDIR");
@@ -272,6 +356,7 @@ int main(void) {
 	available = test_empty();
 	if (available) {
 		RUN(test_document);
+		RUN(test_zoom_callback);
 		RUN(test_xml);
 	} else {
 		printf("PDFium was not found (set RAVEN_PDFIUM): only the view without it was tested\n");

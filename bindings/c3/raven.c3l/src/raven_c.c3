@@ -1880,6 +1880,15 @@ alias RChartCellCallback = fn void(Rid chart, CInt row, CInt column, float value
 <* Called when the current page changes as the user scrolls. This also fires the action of the widget. *>
 alias RPdfPageChangedCallback = fn void(Rid view, CInt page, void* user_data);
 <*
+ Called when the zoom or the fit changes otherwise than by
+ Rpdf_view_set_zoom or Rpdf_view_set_fit: the user zooms (Ctrl + wheel,
+ Ctrl + = and Ctrl + -, a pinch; the fit becomes R_PDF_FIT_NONE) or fits
+ the width again (Ctrl + 0), or a fit gives a new zoom because the view
+ was resized or a document shown. `zoom` and `fit` are those the view
+ has now, as Rpdf_view_get_zoom and Rpdf_view_get_fit tell them.
+*>
+alias RPdfZoomChangedCallback = fn void(Rid view, float zoom, RPdfFit fit, void* user_data);
+<*
  Called when the user goes to another page (a swipe, the keys, a
  dot, an arrow) and when the autoplay does. This also fires the action
  of the widget.
@@ -6436,6 +6445,8 @@ extern fn char* r_pdf_view_get_title(Rid view) @cname("Rpdf_view_get_title");
 extern fn char* r_pdf_view_get_page_text(Rid view, CInt page) @cname("Rpdf_view_get_page_text");
 
 extern fn void r_pdf_view_set_page_changed_callback(Rid view, RPdfPageChangedCallback callback, void* user_data) @cname("Rpdf_view_set_page_changed_callback");
+
+extern fn void r_pdf_view_set_zoom_changed_callback(Rid view, RPdfZoomChangedCallback callback, void* user_data) @cname("Rpdf_view_set_zoom_changed_callback");
 
 extern fn Rid r_carousel_create() @cname("Rcarousel_create");
 

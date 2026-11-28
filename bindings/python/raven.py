@@ -3152,6 +3152,14 @@ def _adapt_RPdfPageChangedCallback(function):
         function(view, page, user_data)
     return call
 
+RPdfZoomChangedCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_float, ctypes.c_int, ctypes.c_void_p)
+
+
+def _adapt_RPdfZoomChangedCallback(function):
+    def call(view, zoom, fit, user_data):
+        function(view, zoom, _e(RPdfFit, fit), user_data)
+    return call
+
 RCarouselPageChangedCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_void_p)
 
 
@@ -11963,6 +11971,14 @@ _lib.Rpdf_view_set_page_changed_callback.restype = None
 
 def Rpdf_view_set_page_changed_callback(view, callback, user_data=None):
     _lib.Rpdf_view_set_page_changed_callback(view, _callback(RPdfPageChangedCallback, _adapt_RPdfPageChangedCallback, callback), user_data)
+
+
+_lib.Rpdf_view_set_zoom_changed_callback.argtypes = [ctypes.c_uint32, RPdfZoomChangedCallback, ctypes.c_void_p]
+_lib.Rpdf_view_set_zoom_changed_callback.restype = None
+
+
+def Rpdf_view_set_zoom_changed_callback(view, callback, user_data=None):
+    _lib.Rpdf_view_set_zoom_changed_callback(view, _callback(RPdfZoomChangedCallback, _adapt_RPdfZoomChangedCallback, callback), user_data)
 
 
 _lib.Rcarousel_create.argtypes = []

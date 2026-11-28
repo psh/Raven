@@ -942,6 +942,152 @@ else it is drawn as <a href="#R_BLUR_FROSTED">R_BLUR_FROSTED</a>. The radius is 
 <div class="d" id="Rpagination_set_siblings"><pre class="sig">void Rpagination_set_siblings(Rid pagination, int siblings);</pre><p>Page numbers shown around the current one (default 1).</p></div>
 <div class="d" id="RPageChangedCallback"><pre class="sig">typedef void (*RPageChangedCallback)(Rid pagination, int page, void* user_data);</pre><p>Called when the user goes to another page. This also fires the action of the widget.</p></div>
 <div class="d" id="Rpagination_set_changed_callback"><pre class="sig">void Rpagination_set_changed_callback(Rid pagination, <a href="#RPageChangedCallback">RPageChangedCallback</a> callback, void* user_data);</pre></div>
+<h3 id="raven_controls_h-pdf-view">PDF View (the pages of a PDF document, scrolled and zoomed)</h3>
+<div class="d" id="RPdfFit"><pre class="sig">typedef enum RPdfFit</pre><p>A neutral message (the accent of the theme). */
+	R_TOAST_INFO = 0x04E0,
+	R_TOAST_SUCCESS,
+	R_TOAST_WARNING,
+	R_TOAST_ERROR
+}<a href="#RToastKind">RToastKind</a>;
+
+/** What a Toast does with a message that comes while another one is shown. */
+typedef enum RToastQueue{
+	/** The new message takes the place of the one shown (the default). */
+	R_TOAST_REPLACE = 0x0500,
+	/** The messages are shown one after the other, each for its own time. */
+	R_TOAST_SEQUENCE,
+	/** Up to Rtoast_set_max_visible messages are shown at once, one above the other; the others wait. */
+	R_TOAST_STACK
+}RToastQueue;
+
+typedef enum <a href="#RButtonStyle">RButtonStyle</a>{
+	/** Filled with R_COLOR_CONTROL. */
+	R_BUTTON_DEFAULT = 0x0290,
+	/** Filled with R_COLOR_ACCENT. */
+	R_BUTTON_PRIMARY,
+	/** No background until hovered (toolbars). */
+	R_BUTTON_FLAT
+}<a href="#RButtonStyle">RButtonStyle</a>;
+
+typedef enum <a href="#RCheckboxStyle">RCheckboxStyle</a>{
+	R_CHECKBOX_CHECK = 0x02A0,
+	/** Round mark. Checking one unchecks the other radio boxes of the same parent. */
+	R_CHECKBOX_RADIO,
+	/** On / off switch. */
+	R_CHECKBOX_SWITCH
+}<a href="#RCheckboxStyle">RCheckboxStyle</a>;
+
+typedef enum <a href="#RStretch">RStretch</a>{
+	/** Stretches the image to the widget, ignoring its aspect ratio. */
+	R_STRETCH_FILL = 0x02B0,
+	/** Largest size that fits entirely, keeping the aspect ratio. */
+	R_STRETCH_FIT,
+	/** Smallest size that covers the widget, keeping the aspect ratio (cropped). */
+	R_STRETCH_COVER,
+	/** Original size, centered. */
+	R_STRETCH_NONE
+}<a href="#RStretch">RStretch</a>;
+
+/** The axes of a Plot. */
+typedef enum RPlotAxis{
+	/** The horizontal axis under the data. */
+	R_PLOT_X = 0x0520,
+	/** The vertical axis on the left. */
+	R_PLOT_Y,
+	/** A second horizontal axis, over the data: shown when a series or a drag line uses it. */
+	R_PLOT_X2,
+	/** A second vertical axis, on the right: shown when a series or a drag line uses it. */
+	R_PLOT_Y2
+}RPlotAxis;
+
+/** How a PdfView sizes its pages.</p><div class="tw"><table class="v"><tr id="R_PDF_FIT_WIDTH"><td><code>R_PDF_FIT_WIDTH</code></td><td>The widest page fills the width of the view (default).</td></tr><tr id="R_PDF_FIT_PAGE"><td><code>R_PDF_FIT_PAGE</code></td><td>The largest page fits whole in the view.</td></tr><tr id="R_PDF_FIT_NONE"><td><code>R_PDF_FIT_NONE</code></td><td>The zoom of <a href="#Rpdf_view_set_zoom">Rpdf_view_set_zoom</a>; zooming with the wheel or the keys switches to it.</td></tr></table></div></div>
+<div class="d" id="RPdfStatus"><pre class="sig">typedef enum RPdfStatus</pre><p>A neutral message (the accent of the theme). */
+	R_TOAST_INFO = 0x04E0,
+	R_TOAST_SUCCESS,
+	R_TOAST_WARNING,
+	R_TOAST_ERROR
+}<a href="#RToastKind">RToastKind</a>;
+
+/** What a Toast does with a message that comes while another one is shown. */
+typedef enum RToastQueue{
+	/** The new message takes the place of the one shown (the default). */
+	R_TOAST_REPLACE = 0x0500,
+	/** The messages are shown one after the other, each for its own time. */
+	R_TOAST_SEQUENCE,
+	/** Up to Rtoast_set_max_visible messages are shown at once, one above the other; the others wait. */
+	R_TOAST_STACK
+}RToastQueue;
+
+typedef enum <a href="#RButtonStyle">RButtonStyle</a>{
+	/** Filled with R_COLOR_CONTROL. */
+	R_BUTTON_DEFAULT = 0x0290,
+	/** Filled with R_COLOR_ACCENT. */
+	R_BUTTON_PRIMARY,
+	/** No background until hovered (toolbars). */
+	R_BUTTON_FLAT
+}<a href="#RButtonStyle">RButtonStyle</a>;
+
+typedef enum <a href="#RCheckboxStyle">RCheckboxStyle</a>{
+	R_CHECKBOX_CHECK = 0x02A0,
+	/** Round mark. Checking one unchecks the other radio boxes of the same parent. */
+	R_CHECKBOX_RADIO,
+	/** On / off switch. */
+	R_CHECKBOX_SWITCH
+}<a href="#RCheckboxStyle">RCheckboxStyle</a>;
+
+typedef enum <a href="#RStretch">RStretch</a>{
+	/** Stretches the image to the widget, ignoring its aspect ratio. */
+	R_STRETCH_FILL = 0x02B0,
+	/** Largest size that fits entirely, keeping the aspect ratio. */
+	R_STRETCH_FIT,
+	/** Smallest size that covers the widget, keeping the aspect ratio (cropped). */
+	R_STRETCH_COVER,
+	/** Original size, centered. */
+	R_STRETCH_NONE
+}<a href="#RStretch">RStretch</a>;
+
+/** The axes of a Plot. */
+typedef enum RPlotAxis{
+	/** The horizontal axis under the data. */
+	R_PLOT_X = 0x0520,
+	/** The vertical axis on the left. */
+	R_PLOT_Y,
+	/** A second horizontal axis, over the data: shown when a series or a drag line uses it. */
+	R_PLOT_X2,
+	/** A second vertical axis, on the right: shown when a series or a drag line uses it. */
+	R_PLOT_Y2
+}RPlotAxis;
+
+/** How a PdfView sizes its pages. */
+typedef enum <a href="#RPdfFit">RPdfFit</a>{
+	/** The widest page fills the width of the view (default). */
+	R_PDF_FIT_WIDTH = 0x05C0,
+	/** The largest page fits whole in the view. */
+	R_PDF_FIT_PAGE,
+	/** The zoom of <a href="#Rpdf_view_set_zoom">Rpdf_view_set_zoom</a>; zooming with the wheel or the keys switches to it. */
+	R_PDF_FIT_NONE
+}<a href="#RPdfFit">RPdfFit</a>;
+
+/** What a PdfView holds.</p><div class="tw"><table class="v"><tr id="R_PDF_EMPTY"><td><code>R_PDF_EMPTY</code></td><td>No document.</td></tr><tr id="R_PDF_LOADED"><td><code>R_PDF_LOADED</code></td><td>A document is shown.</td></tr><tr id="R_PDF_NEEDS_PASSWORD"><td><code>R_PDF_NEEDS_PASSWORD</code></td><td>The document needs a password, or the one given is wrong: load it again with one.</td></tr><tr id="R_PDF_ERROR"><td><code>R_PDF_ERROR</code></td><td>The file could not be read, or is not a PDF document.</td></tr><tr id="R_PDF_UNAVAILABLE"><td><code>R_PDF_UNAVAILABLE</code></td><td>The PDFium library was not found (see <a href="#Rpdf_is_available">Rpdf_is_available</a>).</td></tr></table></div></div>
+<div class="d" id="Rpdf_is_available"><pre class="sig">int Rpdf_is_available(void);</pre></div>
+<div class="d" id="Rpdf_view_load_file"><pre class="sig">int Rpdf_view_load_file(Rid view, const char* path, const char* password);</pre><p>Shows a PDF file. <code>password</code> may be NULL. Returns R_FALSE when it cannot: <a href="#Rpdf_view_get_status">Rpdf_view_get_status</a> tells why (a password is needed, not a PDF, no PDFium). The view then shows that instead of pages.</p></div>
+<div class="d" id="Rpdf_view_load_memory"><pre class="sig">int Rpdf_view_load_memory(Rid view, const char* data, size_t data_size, const char* password);</pre><p>Same as <a href="#Rpdf_view_load_file">Rpdf_view_load_file</a>, from bytes in memory (copied).</p></div>
+<div class="d" id="Rpdf_view_close"><pre class="sig">void Rpdf_view_close(Rid view);</pre><p>Closes the document: the view is empty.</p></div>
+<div class="d" id="Rpdf_view_get_status"><pre class="sig"><a href="#RPdfStatus">RPdfStatus</a> Rpdf_view_get_status(Rid view);</pre></div>
+<div class="d" id="Rpdf_view_get_page_count"><pre class="sig">int Rpdf_view_get_page_count(Rid view);</pre></div>
+<div class="d" id="Rpdf_view_get_page_size"><pre class="sig">void Rpdf_view_get_page_size(Rid view, int page, float* width, float* height);</pre><p>Size of a page in points (1/72 inch), as it is shown (its rotation applied).</p></div>
+<div class="d" id="Rpdf_view_set_page"><pre class="sig">void Rpdf_view_set_page(Rid view, int page);</pre><p>Scrolls to the top of a page; it becomes the current page.</p></div>
+<div class="d" id="Rpdf_view_get_page"><pre class="sig">int Rpdf_view_get_page(Rid view);</pre><p>The current page: the one a third down the view.</p></div>
+<div class="d" id="Rpdf_view_set_zoom"><pre class="sig">void Rpdf_view_set_zoom(Rid view, float zoom);</pre><p>A zoom of its own (1: the printed size): the fit becomes R_PDF_FIT_NONE.</p></div>
+<div class="d" id="Rpdf_view_get_zoom"><pre class="sig">float Rpdf_view_get_zoom(Rid view);</pre><p>The zoom the pages show at, the one a fit gives included.</p></div>
+<div class="d" id="Rpdf_view_set_fit"><pre class="sig">void Rpdf_view_set_fit(Rid view, <a href="#RPdfFit">RPdfFit</a> fit);</pre></div>
+<div class="d" id="Rpdf_view_get_fit"><pre class="sig"><a href="#RPdfFit">RPdfFit</a> Rpdf_view_get_fit(Rid view);</pre></div>
+<div class="d" id="Rpdf_view_get_title"><pre class="sig">const char* Rpdf_view_get_title(Rid view);</pre><p>The title of the document (its information), "" when it has none.</p></div>
+<div class="d" id="Rpdf_view_get_page_text"><pre class="sig">const char* Rpdf_view_get_page_text(Rid view, int page);</pre><p>The text of a page (UTF-8), to search it or copy it. Valid until the next call for this view.</p></div>
+<div class="d" id="RPdfPageChangedCallback"><pre class="sig">typedef void (*RPdfPageChangedCallback)(Rid view, int page, void* user_data);</pre><p>Called when the current page changes as the user scrolls. This also fires the action of the widget.</p></div>
+<div class="d" id="Rpdf_view_set_page_changed_callback"><pre class="sig">void Rpdf_view_set_page_changed_callback(Rid view, <a href="#RPdfPageChangedCallback">RPdfPageChangedCallback</a> callback, void* user_data);</pre></div>
+<div class="d" id="RPdfZoomChangedCallback"><pre class="sig">typedef void (*RPdfZoomChangedCallback)(Rid view, float zoom, <a href="#RPdfFit">RPdfFit</a> fit, void* user_data);</pre><p>Called when the zoom or the fit changes otherwise than by <a href="#Rpdf_view_set_zoom">Rpdf_view_set_zoom</a> or <a href="#Rpdf_view_set_fit">Rpdf_view_set_fit</a>: the user zooms (Ctrl + wheel, Ctrl + = and Ctrl + -, a pinch; the fit becomes R_PDF_FIT_NONE) or fits the width again (Ctrl + 0), or a fit gives a new zoom because the view was resized or a document shown. <code>zoom</code> and <code>fit</code> are those the view has now, as <a href="#Rpdf_view_get_zoom">Rpdf_view_get_zoom</a> and <a href="#Rpdf_view_get_fit">Rpdf_view_get_fit</a> tell them.</p></div>
+<div class="d" id="Rpdf_view_set_zoom_changed_callback"><pre class="sig">void Rpdf_view_set_zoom_changed_callback(Rid view, <a href="#RPdfZoomChangedCallback">RPdfZoomChangedCallback</a> callback, void* user_data);</pre></div>
 <h2 id="raven_text_editor_h">raven_text_editor.h</h2>
 <p><i>Multi-line text editor, and the languages it knows.</i></p>
 <p><a href="#R_WIDGET_TEXT_EDITOR">R_WIDGET_TEXT_EDITOR</a> edits a text of any number of lines: selection with the mouse and the keyboard, clipboard, undo and redo, line numbers, word wrap. It scrolls by itself. In XML:</p>
@@ -1952,7 +2098,7 @@ rectangles). Makes a fragment shader of SPIR-V words usable by the
 <p><b>M</b> &nbsp; <a href="#Rmemory_alloc">Rmemory_alloc</a> &middot; <a href="#Rmemory_check">Rmemory_check</a> &middot; <a href="#Rmemory_free">Rmemory_free</a> &middot; <a href="#Rmemory_get_stats">Rmemory_get_stats</a> &middot; <a href="#Rmemory_realloc">Rmemory_realloc</a> &middot; <a href="#Rmemory_trim">Rmemory_trim</a> &middot; <a href="#Rmenu_add_item">Rmenu_add_item</a> &middot; <a href="#Rmenu_add_menu">Rmenu_add_menu</a> &middot; <a href="#Rmenu_add_separator">Rmenu_add_separator</a> &middot; <a href="#Rmenu_item_get_text">Rmenu_item_get_text</a> &middot; <a href="#Rmenu_item_is_checked">Rmenu_item_is_checked</a> &middot; <a href="#Rmenu_item_set_checkable">Rmenu_item_set_checkable</a> &middot; <a href="#Rmenu_item_set_checked">Rmenu_item_set_checked</a> &middot; <a href="#Rmenu_item_set_clicked_callback">Rmenu_item_set_clicked_callback</a> &middot; <a href="#Rmenu_item_set_icon">Rmenu_item_set_icon</a> &middot; <a href="#Rmenu_item_set_shortcut">Rmenu_item_set_shortcut</a> &middot; <a href="#Rmenu_item_set_text">Rmenu_item_set_text</a> &middot; <a href="#Rmenu_open">Rmenu_open</a> &middot; <a href="#Rmenu_set_title">Rmenu_set_title</a> &middot; <a href="#Rmessage_box">Rmessage_box</a></p>
 <p><b>N</b> &nbsp; <a href="#Rnode_graph_add_input">Rnode_graph_add_input</a> &middot; <a href="#Rnode_graph_add_node">Rnode_graph_add_node</a> &middot; <a href="#Rnode_graph_add_output">Rnode_graph_add_output</a> &middot; <a href="#Rnode_graph_clear">Rnode_graph_clear</a> &middot; <a href="#Rnode_graph_clear_selection">Rnode_graph_clear_selection</a> &middot; <a href="#Rnode_graph_connect">Rnode_graph_connect</a> &middot; <a href="#Rnode_graph_create">Rnode_graph_create</a> &middot; <a href="#Rnode_graph_disconnect">Rnode_graph_disconnect</a> &middot; <a href="#Rnode_graph_find_node">Rnode_graph_find_node</a> &middot; <a href="#Rnode_graph_find_pin">Rnode_graph_find_pin</a> &middot; <a href="#Rnode_graph_frame_all">Rnode_graph_frame_all</a> &middot; <a href="#Rnode_graph_from_canvas">Rnode_graph_from_canvas</a> &middot; <a href="#Rnode_graph_get_input">Rnode_graph_get_input</a> &middot; <a href="#Rnode_graph_get_input_link">Rnode_graph_get_input_link</a> &middot; <a href="#Rnode_graph_get_link">Rnode_graph_get_link</a> &middot; <a href="#Rnode_graph_get_link_count">Rnode_graph_get_link_count</a> &middot; <a href="#Rnode_graph_get_link_input">Rnode_graph_get_link_input</a> &middot; <a href="#Rnode_graph_get_link_output">Rnode_graph_get_link_output</a> &middot; <a href="#Rnode_graph_get_node">Rnode_graph_get_node</a> &middot; <a href="#Rnode_graph_get_node_content">Rnode_graph_get_node_content</a> &middot; <a href="#Rnode_graph_get_node_count">Rnode_graph_get_node_count</a> &middot; <a href="#Rnode_graph_get_node_name">Rnode_graph_get_node_name</a> &middot; <a href="#Rnode_graph_get_node_position">Rnode_graph_get_node_position</a> &middot; <a href="#Rnode_graph_get_node_size">Rnode_graph_get_node_size</a> &middot; <a href="#Rnode_graph_get_node_title">Rnode_graph_get_node_title</a> &middot; <a href="#Rnode_graph_get_node_user_data">Rnode_graph_get_node_user_data</a> &middot; <a href="#Rnode_graph_get_output">Rnode_graph_get_output</a> &middot; <a href="#Rnode_graph_get_pin_label">Rnode_graph_get_pin_label</a> &middot; <a href="#Rnode_graph_get_pin_node">Rnode_graph_get_pin_node</a> &middot; <a href="#Rnode_graph_get_pin_position">Rnode_graph_get_pin_position</a> &middot; <a href="#Rnode_graph_get_pin_type">Rnode_graph_get_pin_type</a> &middot; <a href="#Rnode_graph_get_selected_node">Rnode_graph_get_selected_node</a> &middot; <a href="#Rnode_graph_get_selection_count">Rnode_graph_get_selection_count</a> &middot; <a href="#Rnode_graph_get_view">Rnode_graph_get_view</a> &middot; <a href="#Rnode_graph_is_node_selected">Rnode_graph_is_node_selected</a> &middot; <a href="#Rnode_graph_is_pin_output">Rnode_graph_is_pin_output</a> &middot; <a href="#Rnode_graph_remove_node">Rnode_graph_remove_node</a> &middot; <a href="#Rnode_graph_remove_pin">Rnode_graph_remove_pin</a> &middot; <a href="#Rnode_graph_select_node">Rnode_graph_select_node</a> &middot; <a href="#Rnode_graph_set_activated_callback">Rnode_graph_set_activated_callback</a> &middot; <a href="#Rnode_graph_set_connect_callback">Rnode_graph_set_connect_callback</a> &middot; <a href="#Rnode_graph_set_context_callback">Rnode_graph_set_context_callback</a> &middot; <a href="#Rnode_graph_set_flow_visible">Rnode_graph_set_flow_visible</a> &middot; <a href="#Rnode_graph_set_grid_visible">Rnode_graph_set_grid_visible</a> &middot; <a href="#Rnode_graph_set_linked_callback">Rnode_graph_set_linked_callback</a> &middot; <a href="#Rnode_graph_set_moved_callback">Rnode_graph_set_moved_callback</a> &middot; <a href="#Rnode_graph_set_node_active">Rnode_graph_set_node_active</a> &middot; <a href="#Rnode_graph_set_node_active_color">Rnode_graph_set_node_active_color</a> &middot; <a href="#Rnode_graph_set_node_badge">Rnode_graph_set_node_badge</a> &middot; <a href="#Rnode_graph_set_node_color">Rnode_graph_set_node_color</a> &middot; <a href="#Rnode_graph_set_node_content">Rnode_graph_set_node_content</a> &middot; <a href="#Rnode_graph_set_node_deletable">Rnode_graph_set_node_deletable</a> &middot; <a href="#Rnode_graph_set_node_name">Rnode_graph_set_node_name</a> &middot; <a href="#Rnode_graph_set_node_position">Rnode_graph_set_node_position</a> &middot; <a href="#Rnode_graph_set_node_title">Rnode_graph_set_node_title</a> &middot; <a href="#Rnode_graph_set_node_user_data">Rnode_graph_set_node_user_data</a> &middot; <a href="#Rnode_graph_set_pin_multiple">Rnode_graph_set_pin_multiple</a> &middot; <a href="#Rnode_graph_set_pin_name">Rnode_graph_set_pin_name</a> &middot; <a href="#Rnode_graph_set_read_only">Rnode_graph_set_read_only</a> &middot; <a href="#Rnode_graph_set_removed_callback">Rnode_graph_set_removed_callback</a> &middot; <a href="#Rnode_graph_set_selection_callback">Rnode_graph_set_selection_callback</a> &middot; <a href="#Rnode_graph_set_type_color">Rnode_graph_set_type_color</a> &middot; <a href="#Rnode_graph_set_unlinked_callback">Rnode_graph_set_unlinked_callback</a> &middot; <a href="#Rnode_graph_set_view">Rnode_graph_set_view</a> &middot; <a href="#Rnode_graph_to_canvas">Rnode_graph_to_canvas</a> &middot; <a href="#Rnotification_is_supported">Rnotification_is_supported</a> &middot; <a href="#Rnotification_set_fallback">Rnotification_set_fallback</a> &middot; <a href="#Rnotification_set_clicked_callback">Rnotification_set_clicked_callback</a> &middot; <a href="#Rnotification_show">Rnotification_show</a></p>
 <p><b>O</b> &nbsp; <a href="#Ropen_url">Ropen_url</a></p>
-<p><b>P</b> &nbsp; <a href="#Rpagination_get_page">Rpagination_get_page</a> &middot; <a href="#Rpagination_get_page_count">Rpagination_get_page_count</a> &middot; <a href="#Rpagination_set_changed_callback">Rpagination_set_changed_callback</a> &middot; <a href="#Rpagination_set_page">Rpagination_set_page</a> &middot; <a href="#Rpagination_set_page_count">Rpagination_set_page_count</a> &middot; <a href="#Rpagination_set_siblings">Rpagination_set_siblings</a> &middot; <a href="#Rpanel_get_spacing">Rpanel_get_spacing</a> &middot; <a href="#Rpanel_set_spacing">Rpanel_set_spacing</a> &middot; <a href="#Rparallel_for">Rparallel_for</a> &middot; <a href="#Rpixels_alloc">Rpixels_alloc</a> &middot; <a href="#Rpixels_free">Rpixels_free</a> &middot; <a href="#Rpoll_events">Rpoll_events</a> &middot; <a href="#Rprogress_bar_get_value">Rprogress_bar_get_value</a> &middot; <a href="#Rprogress_bar_set_value">Rprogress_bar_set_value</a></p>
+<p><b>P</b> &nbsp; <a href="#Rpagination_get_page">Rpagination_get_page</a> &middot; <a href="#Rpagination_get_page_count">Rpagination_get_page_count</a> &middot; <a href="#Rpagination_set_changed_callback">Rpagination_set_changed_callback</a> &middot; <a href="#Rpagination_set_page">Rpagination_set_page</a> &middot; <a href="#Rpagination_set_page_count">Rpagination_set_page_count</a> &middot; <a href="#Rpagination_set_siblings">Rpagination_set_siblings</a> &middot; <a href="#Rpanel_get_spacing">Rpanel_get_spacing</a> &middot; <a href="#Rpanel_set_spacing">Rpanel_set_spacing</a> &middot; <a href="#Rparallel_for">Rparallel_for</a> &middot; <a href="#Rpdf_is_available">Rpdf_is_available</a> &middot; <a href="#Rpdf_view_close">Rpdf_view_close</a> &middot; <a href="#Rpdf_view_get_fit">Rpdf_view_get_fit</a> &middot; <a href="#Rpdf_view_get_page">Rpdf_view_get_page</a> &middot; <a href="#Rpdf_view_get_page_count">Rpdf_view_get_page_count</a> &middot; <a href="#Rpdf_view_get_page_size">Rpdf_view_get_page_size</a> &middot; <a href="#Rpdf_view_get_page_text">Rpdf_view_get_page_text</a> &middot; <a href="#Rpdf_view_get_status">Rpdf_view_get_status</a> &middot; <a href="#Rpdf_view_get_title">Rpdf_view_get_title</a> &middot; <a href="#Rpdf_view_get_zoom">Rpdf_view_get_zoom</a> &middot; <a href="#Rpdf_view_load_file">Rpdf_view_load_file</a> &middot; <a href="#Rpdf_view_load_memory">Rpdf_view_load_memory</a> &middot; <a href="#Rpdf_view_set_fit">Rpdf_view_set_fit</a> &middot; <a href="#Rpdf_view_set_page">Rpdf_view_set_page</a> &middot; <a href="#Rpdf_view_set_page_changed_callback">Rpdf_view_set_page_changed_callback</a> &middot; <a href="#Rpdf_view_set_zoom">Rpdf_view_set_zoom</a> &middot; <a href="#Rpdf_view_set_zoom_changed_callback">Rpdf_view_set_zoom_changed_callback</a> &middot; <a href="#Rpixels_alloc">Rpixels_alloc</a> &middot; <a href="#Rpixels_free">Rpixels_free</a> &middot; <a href="#Rpoll_events">Rpoll_events</a> &middot; <a href="#Rprogress_bar_get_value">Rprogress_bar_get_value</a> &middot; <a href="#Rprogress_bar_set_value">Rprogress_bar_set_value</a></p>
 <p><b>Q</b> &nbsp; <a href="#Rquit">Rquit</a></p>
 <p><b>R</b> &nbsp; <a href="#Rrating_get_max">Rrating_get_max</a> &middot; <a href="#Rrating_get_value">Rrating_get_value</a> &middot; <a href="#Rrating_set_allow_half">Rrating_set_allow_half</a> &middot; <a href="#Rrating_set_changed_callback">Rrating_set_changed_callback</a> &middot; <a href="#Rrating_set_max">Rrating_set_max</a> &middot; <a href="#Rrating_set_read_only">Rrating_set_read_only</a> &middot; <a href="#Rrating_set_star_size">Rrating_set_star_size</a> &middot; <a href="#Rrating_set_value">Rrating_set_value</a></p>
 <p><b>S</b> &nbsp; <a href="#Rscroll_box_get_offset">Rscroll_box_get_offset</a> &middot; <a href="#Rscroll_box_scroll_to_end">Rscroll_box_scroll_to_end</a> &middot; <a href="#Rscroll_box_set_offset">Rscroll_box_set_offset</a> &middot; <a href="#Rscroll_box_set_orientation">Rscroll_box_set_orientation</a> &middot; <a href="#Rscroll_box_set_scroll_both">Rscroll_box_set_scroll_both</a> &middot; <a href="#Rseparator_set_orientation">Rseparator_set_orientation</a> &middot; <a href="#Rset_allocator">Rset_allocator</a> &middot; <a href="#Rset_animation_speed">Rset_animation_speed</a> &middot; <a href="#Rset_animation_time_step">Rset_animation_time_step</a> &middot; <a href="#Rset_animations_enabled">Rset_animations_enabled</a> &middot; <a href="#Rset_device_reset_callback">Rset_device_reset_callback</a> &middot; <a href="#Rset_frame_callback">Rset_frame_callback</a> &middot; <a href="#Rset_layout_direction">Rset_layout_direction</a> &middot; <a href="#Rset_ui_scale">Rset_ui_scale</a> &middot; <a href="#Rset_vsync">Rset_vsync</a> &middot; <a href="#Rseverity_to_string">Rseverity_to_string</a> &middot; <a href="#Rshader_create">Rshader_create</a> &middot; <a href="#Rshader_create_from_file">Rshader_create_from_file</a> &middot; <a href="#Rshader_destroy">Rshader_destroy</a> &middot; <a href="#Rshader_get_flags">Rshader_get_flags</a> &middot; <a href="#Rshader_is_valid">Rshader_is_valid</a> &middot; <a href="#Rshader_look_defaults">Rshader_look_defaults</a> &middot; <a href="#Rshader_look_init">Rshader_look_init</a> &middot; <a href="#Rshutdown">Rshutdown</a> &middot; <a href="#Rsize_box_set_aspect_ratio">Rsize_box_set_aspect_ratio</a> &middot; <a href="#Rslider_get_range">Rslider_get_range</a> &middot; <a href="#Rslider_get_value">Rslider_get_value</a> &middot; <a href="#Rslider_set_changed_callback">Rslider_set_changed_callback</a> &middot; <a href="#Rslider_set_orientation">Rslider_set_orientation</a> &middot; <a href="#Rslider_set_range">Rslider_set_range</a> &middot; <a href="#Rslider_set_step">Rslider_set_step</a> &middot; <a href="#Rslider_set_value">Rslider_set_value</a> &middot; <a href="#Rslot_set_alignment">Rslot_set_alignment</a> &middot; <a href="#Rslot_set_anchors">Rslot_set_anchors</a> &middot; <a href="#Rslot_set_auto">Rslot_set_auto</a> &middot; <a href="#Rslot_set_fill">Rslot_set_fill</a> &middot; <a href="#Rslot_set_grid">Rslot_set_grid</a> &middot; <a href="#Rslot_set_grid_span">Rslot_set_grid_span</a> &middot; <a href="#Rslot_set_halign">Rslot_set_halign</a> &middot; <a href="#Rslot_set_max_size">Rslot_set_max_size</a> &middot; <a href="#Rslot_set_padding">Rslot_set_padding</a> &middot; <a href="#Rslot_set_position">Rslot_set_position</a> &middot; <a href="#Rslot_set_size">Rslot_set_size</a> &middot; <a href="#Rslot_set_title">Rslot_set_title</a> &middot; <a href="#Rslot_set_valign">Rslot_set_valign</a> &middot; <a href="#Rspacer_set_size">Rspacer_set_size</a> &middot; <a href="#Rspin_box_get_range">Rspin_box_get_range</a> &middot; <a href="#Rspin_box_get_value">Rspin_box_get_value</a> &middot; <a href="#Rspin_box_set_changed_callback">Rspin_box_set_changed_callback</a> &middot; <a href="#Rspin_box_set_decimals">Rspin_box_set_decimals</a> &middot; <a href="#Rspin_box_set_range">Rspin_box_set_range</a> &middot; <a href="#Rspin_box_set_step">Rspin_box_set_step</a> &middot; <a href="#Rspin_box_set_value">Rspin_box_set_value</a> &middot; <a href="#Rsplitter_set_min_pane_size">Rsplitter_set_min_pane_size</a> &middot; <a href="#Rsplitter_set_orientation">Rsplitter_set_orientation</a> &middot; <a href="#Rspring_kick">Rspring_kick</a> &middot; <a href="#Rspring_set">Rspring_set</a> &middot; <a href="#Rswitcher_get_index">Rswitcher_get_index</a> &middot; <a href="#Rswitcher_set_index">Rswitcher_set_index</a></p>

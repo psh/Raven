@@ -1720,6 +1720,13 @@ RChartSliceCallback :: #type proc "c" (chart: Rid, slice: i32, selected: i32, us
 RChartCellCallback :: #type proc "c" (chart: Rid, row: i32, column: i32, value: f32, user_data: rawptr)
 // Called when the current page changes as the user scrolls. This also fires the action of the widget.
 RPdfPageChangedCallback :: #type proc "c" (view: Rid, page: i32, user_data: rawptr)
+// Called when the zoom or the fit changes otherwise than by
+// Rpdf_view_set_zoom or Rpdf_view_set_fit: the user zooms (Ctrl + wheel,
+// Ctrl + = and Ctrl + -, a pinch; the fit becomes R_PDF_FIT_NONE) or fits
+// the width again (Ctrl + 0), or a fit gives a new zoom because the view
+// was resized or a document shown. `zoom` and `fit` are those the view
+// has now, as Rpdf_view_get_zoom and Rpdf_view_get_fit tell them.
+RPdfZoomChangedCallback :: #type proc "c" (view: Rid, zoom: f32, fit: RPdfFit, user_data: rawptr)
 // Called when the user goes to another page (a swipe, the keys, a
 // dot, an arrow) and when the autoplay does. This also fires the action
 // of the widget.
@@ -4715,6 +4722,7 @@ foreign lib {
 	// the next call for this view.
 	Rpdf_view_get_page_text :: proc(view: Rid, page: i32) -> cstring ---
 	Rpdf_view_set_page_changed_callback :: proc(view: Rid, callback: RPdfPageChangedCallback, user_data: rawptr) ---
+	Rpdf_view_set_zoom_changed_callback :: proc(view: Rid, callback: RPdfZoomChangedCallback, user_data: rawptr) ---
 	Rcarousel_create :: proc() -> Rid ---
 	// Shows a page, gliding to it when `animated` (and the animations
 	// are on), at once otherwise. The page changed callback is not called.

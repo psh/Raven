@@ -439,6 +439,13 @@ type
     ## Called when the user clicks a cell of a heatmap.
   RPdfPageChangedCallback* = proc (view: Rid, page: cint, user_data: pointer) {.cdecl.}
     ## Called when the current page changes as the user scrolls. This also fires the action of the widget.
+  RPdfZoomChangedCallback* = proc (view: Rid, zoom: cfloat, fit: RPdfFit, user_data: pointer) {.cdecl.}
+    ## Called when the zoom or the fit changes otherwise than by
+    ## Rpdf_view_set_zoom or Rpdf_view_set_fit: the user zooms (Ctrl + wheel,
+    ## Ctrl + = and Ctrl + -, a pinch; the fit becomes R_PDF_FIT_NONE) or fits
+    ## the width again (Ctrl + 0), or a fit gives a new zoom because the view
+    ## was resized or a document shown. `zoom` and `fit` are those the view
+    ## has now, as Rpdf_view_get_zoom and Rpdf_view_get_fit tell them.
   RCarouselPageChangedCallback* = proc (carousel: Rid, page: cint, user_data: pointer) {.cdecl.}
     ## Called when the user goes to another page (a swipe, the keys, a
     ## dot, an arrow) and when the autoplay does. This also fires the action
@@ -4733,6 +4740,7 @@ proc Rpdf_view_get_page_text*(view: Rid, page: cint): cstring {.rapi.}
   ## The text of a page (UTF-8), to search it or copy it. Valid until
   ## the next call for this view.
 proc Rpdf_view_set_page_changed_callback*(view: Rid, callback: RPdfPageChangedCallback, user_data: pointer) {.rapi.}
+proc Rpdf_view_set_zoom_changed_callback*(view: Rid, callback: RPdfZoomChangedCallback, user_data: pointer) {.rapi.}
 proc Rcarousel_create*(): Rid {.rapi.}
 proc Rcarousel_set_page*(carousel: Rid, page: cint, animated: cint) {.rapi.}
   ## Shows a page, gliding to it when `animated` (and the animations

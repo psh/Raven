@@ -14,11 +14,11 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1212 of the 1669 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 425 are raw only: call them through the package `raven`, imported as `raw`.
+// 1212 of the 1670 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 426 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
-//   a handle that is not known (184):
+//   a handle that is not known (185):
 //     Rwindow_set_owner Rmenu_add_menu Rmap_set_style_json Rmap_set_sprite Rmap_set_tile_zoom_range
 //     Rmap_set_tile_source Rmap_set_tile_data Rmap_set_tile_failed Rmap_set_tile_capacity Rmap_set_center
 //     Rmap_get_center Rmap_set_zoom Rmap_get_zoom Rmap_set_zoom_range Rmap_set_attribution Rmap_get_stats
@@ -35,36 +35,36 @@
 //     Rchart_set_marker Rpdf_view_load_file Rpdf_view_load_memory Rpdf_view_close Rpdf_view_get_status
 //     Rpdf_view_get_page_count Rpdf_view_get_page_size Rpdf_view_set_page Rpdf_view_get_page
 //     Rpdf_view_set_zoom Rpdf_view_get_zoom Rpdf_view_set_fit Rpdf_view_get_fit Rpdf_view_get_title
-//     Rpdf_view_get_page_text Rpdf_view_set_page_changed_callback Rcarousel_set_page Rcarousel_get_page
-//     Rcarousel_get_page_count Rcarousel_next Rcarousel_prev Rcarousel_set_loop Rcarousel_get_loop
-//     Rcarousel_set_autoplay Rcarousel_get_autoplay Rcarousel_set_indicators_visible
-//     Rcarousel_get_indicators_visible Rcarousel_set_arrows_visible Rcarousel_get_arrows_visible
-//     Rcarousel_set_orientation Rcarousel_get_orientation Rcarousel_set_page_changed_callback
-//     Rpdf_view_print Rmap_view_set_center Rmap_view_get_center Rmap_view_set_zoom Rmap_view_get_zoom
-//     Rmap_view_set_zoom_range Rmap_view_get_zoom_range Rmap_view_animate_to Rmap_view_screen_to_latlon
-//     Rmap_view_latlon_to_screen Rmap_view_set_tile_callback Rmap_view_set_tile_cancel_callback
-//     Rmap_view_set_tile Rmap_view_set_tile_data Rmap_view_set_tile_failed Rmap_view_set_tile_path
-//     Rmap_view_get_tile_path Rmap_view_set_tile_size Rmap_view_get_tile_size Rmap_view_set_cache_size
-//     Rmap_view_get_cache_usage Rmap_view_clear_tiles Rmap_view_get_tile_state Rmap_view_add_marker
-//     Rmap_view_remove_marker Rmap_view_clear_markers Rmap_view_get_marker_count
-//     Rmap_view_set_marker_position Rmap_view_set_marker_label Rmap_view_set_marker_color
-//     Rmap_view_set_marker_clicked_callback Rmap_view_set_view_changed_callback Rmap_view_set_attribution
-//     Rmap_view_get_attribution Rsystem_web_view_load_url Rsystem_web_view_load_file
-//     Rsystem_web_view_load_html Rsystem_web_view_reload Rsystem_web_view_stop Rsystem_web_view_go_back
-//     Rsystem_web_view_go_forward Rsystem_web_view_can_go_back Rsystem_web_view_can_go_forward
-//     Rsystem_web_view_get_url Rsystem_web_view_get_title Rsystem_web_view_is_loading
-//     Rsystem_web_view_get_error Rsystem_web_view_run_javascript Rsystem_web_view_set_message_callback
-//     Rsystem_web_view_set_event_callback Rsystem_web_view_get_native_handle Rdiff_view_set_texts
-//     Rdiff_view_set_names Rdiff_view_load_files Rdiff_view_set_patch Rdiff_view_set_mode
-//     Rdiff_view_get_mode Rdiff_view_set_context Rdiff_view_get_context Rdiff_view_set_flags
-//     Rdiff_view_get_flags Rdiff_view_set_word_diff Rdiff_view_set_line_numbers Rdiff_view_set_language
-//     Rdiff_view_get_change_count Rdiff_view_get_change Rdiff_view_go_to_change
-//     Rdiff_view_get_current_change Rdiff_view_next_change Rdiff_view_prev_change Rdiff_view_get_row_count
-//     Rdiff_view_get_row Rdiff_view_get_row_text Rdiff_view_expand Rdiff_view_get_first_visible_row
-//     Rdiff_view_scroll_to_row Rdiff_view_add_annotation Rdiff_view_clear_annotations
-//     Rdiff_view_get_selected_text Rdiff_view_set_line_clicked_callback Rtest_click_at Rtest_hover_at
-//     Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden Rtest_dump_tree Rtest_save_tree
-//     Rtest_save_png
+//     Rpdf_view_get_page_text Rpdf_view_set_page_changed_callback Rpdf_view_set_zoom_changed_callback
+//     Rcarousel_set_page Rcarousel_get_page Rcarousel_get_page_count Rcarousel_next Rcarousel_prev
+//     Rcarousel_set_loop Rcarousel_get_loop Rcarousel_set_autoplay Rcarousel_get_autoplay
+//     Rcarousel_set_indicators_visible Rcarousel_get_indicators_visible Rcarousel_set_arrows_visible
+//     Rcarousel_get_arrows_visible Rcarousel_set_orientation Rcarousel_get_orientation
+//     Rcarousel_set_page_changed_callback Rpdf_view_print Rmap_view_set_center Rmap_view_get_center
+//     Rmap_view_set_zoom Rmap_view_get_zoom Rmap_view_set_zoom_range Rmap_view_get_zoom_range
+//     Rmap_view_animate_to Rmap_view_screen_to_latlon Rmap_view_latlon_to_screen Rmap_view_set_tile_callback
+//     Rmap_view_set_tile_cancel_callback Rmap_view_set_tile Rmap_view_set_tile_data
+//     Rmap_view_set_tile_failed Rmap_view_set_tile_path Rmap_view_get_tile_path Rmap_view_set_tile_size
+//     Rmap_view_get_tile_size Rmap_view_set_cache_size Rmap_view_get_cache_usage Rmap_view_clear_tiles
+//     Rmap_view_get_tile_state Rmap_view_add_marker Rmap_view_remove_marker Rmap_view_clear_markers
+//     Rmap_view_get_marker_count Rmap_view_set_marker_position Rmap_view_set_marker_label
+//     Rmap_view_set_marker_color Rmap_view_set_marker_clicked_callback Rmap_view_set_view_changed_callback
+//     Rmap_view_set_attribution Rmap_view_get_attribution Rsystem_web_view_load_url
+//     Rsystem_web_view_load_file Rsystem_web_view_load_html Rsystem_web_view_reload Rsystem_web_view_stop
+//     Rsystem_web_view_go_back Rsystem_web_view_go_forward Rsystem_web_view_can_go_back
+//     Rsystem_web_view_can_go_forward Rsystem_web_view_get_url Rsystem_web_view_get_title
+//     Rsystem_web_view_is_loading Rsystem_web_view_get_error Rsystem_web_view_run_javascript
+//     Rsystem_web_view_set_message_callback Rsystem_web_view_set_event_callback
+//     Rsystem_web_view_get_native_handle Rdiff_view_set_texts Rdiff_view_set_names Rdiff_view_load_files
+//     Rdiff_view_set_patch Rdiff_view_set_mode Rdiff_view_get_mode Rdiff_view_set_context
+//     Rdiff_view_get_context Rdiff_view_set_flags Rdiff_view_get_flags Rdiff_view_set_word_diff
+//     Rdiff_view_set_line_numbers Rdiff_view_set_language Rdiff_view_get_change_count Rdiff_view_get_change
+//     Rdiff_view_go_to_change Rdiff_view_get_current_change Rdiff_view_next_change Rdiff_view_prev_change
+//     Rdiff_view_get_row_count Rdiff_view_get_row Rdiff_view_get_row_text Rdiff_view_expand
+//     Rdiff_view_get_first_visible_row Rdiff_view_scroll_to_row Rdiff_view_add_annotation
+//     Rdiff_view_clear_annotations Rdiff_view_get_selected_text Rdiff_view_set_line_clicked_callback
+//     Rtest_click_at Rtest_hover_at Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden
+//     Rtest_dump_tree Rtest_save_tree Rtest_save_png
 //
 //   a callback (117):
 //     Rset_app_event_callback Rtask_post Rtask_run_async Rparallel_for Raction_set_list_callback

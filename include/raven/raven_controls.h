@@ -1831,6 +1831,16 @@ extern "C" {
 	/** @brief Called when the current page changes as the user scrolls. This also fires the action of the widget. */
 	typedef void (*RPdfPageChangedCallback)(Rid view, int page, void* user_data);
 	RAVEN_API void Rpdf_view_set_page_changed_callback(Rid view, RPdfPageChangedCallback callback, void* user_data);
+	/**
+	 * @brief Called when the zoom or the fit changes otherwise than by
+	 * Rpdf_view_set_zoom or Rpdf_view_set_fit: the user zooms (Ctrl + wheel,
+	 * Ctrl + = and Ctrl + -, a pinch; the fit becomes R_PDF_FIT_NONE) or fits
+	 * the width again (Ctrl + 0), or a fit gives a new zoom because the view
+	 * was resized or a document shown. `zoom` and `fit` are those the view
+	 * has now, as Rpdf_view_get_zoom and Rpdf_view_get_fit tell them.
+	 */
+	typedef void (*RPdfZoomChangedCallback)(Rid view, float zoom, RPdfFit fit, void* user_data);
+	RAVEN_API void Rpdf_view_set_zoom_changed_callback(Rid view, RPdfZoomChangedCallback callback, void* user_data);
 
 
 	/* ============================================================================

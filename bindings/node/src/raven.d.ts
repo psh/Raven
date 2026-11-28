@@ -4018,6 +4018,16 @@ export type RChartCellCallback = (chart: Rid, row: number, column: number, value
 export type RPdfPageChangedCallback = (view: Rid, page: number, user_data: Pointer | null) => void;
 
 /**
+ * Called when the zoom or the fit changes otherwise than by
+ * Rpdf_view_set_zoom or Rpdf_view_set_fit: the user zooms (Ctrl + wheel,
+ * Ctrl + = and Ctrl + -, a pinch; the fit becomes R_PDF_FIT_NONE) or fits
+ * the width again (Ctrl + 0), or a fit gives a new zoom because the view
+ * was resized or a document shown. `zoom` and `fit` are those the view
+ * has now, as Rpdf_view_get_zoom and Rpdf_view_get_fit tell them.
+ */
+export type RPdfZoomChangedCallback = (view: Rid, zoom: number, fit: RPdfFit, user_data: Pointer | null) => void;
+
+/**
  * Called when the user goes to another page (a swipe, the keys, a
  * dot, an arrow) and when the autoplay does. This also fires the action
  * of the widget.
@@ -7618,6 +7628,8 @@ export function Rpdf_view_get_title(view: Rid): string | null;
 export function Rpdf_view_get_page_text(view: Rid, page: number): string | null;
 
 export function Rpdf_view_set_page_changed_callback(view: Rid, callback: RPdfPageChangedCallback | Pointer | null, user_data?: RPointer): void;
+
+export function Rpdf_view_set_zoom_changed_callback(view: Rid, callback: RPdfZoomChangedCallback | Pointer | null, user_data?: RPointer): void;
 
 export function Rcarousel_create(): Rid;
 

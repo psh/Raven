@@ -2208,6 +2208,15 @@ alias ChartCellCallback = fn void(Id chart, CInt row, CInt column, float value, 
 <* Called when the current page changes as the user scrolls. This also fires the action of the widget. *>
 alias PdfPageChangedCallback = fn void(Id view, CInt page, void* user_data);
 <*
+ Called when the zoom or the fit changes otherwise than by
+ Rpdf_view_set_zoom or Rpdf_view_set_fit: the user zooms (Ctrl + wheel,
+ Ctrl + = and Ctrl + -, a pinch; the fit becomes R_PDF_FIT_NONE) or fits
+ the width again (Ctrl + 0), or a fit gives a new zoom because the view
+ was resized or a document shown. `zoom` and `fit` are those the view
+ has now, as Rpdf_view_get_zoom and Rpdf_view_get_fit tell them.
+*>
+alias PdfZoomChangedCallback = fn void(Id view, float zoom, PdfFit fit, void* user_data);
+<*
  Called when the user goes to another page (a swipe, the keys, a
  dot, an arrow) and when the autoplay does. This also fires the action
  of the widget.
@@ -6805,6 +6814,8 @@ fn ZString PdfView.get_title(self) @inline => (ZString)c::r_pdf_view_get_title((
 fn ZString PdfView.get_page_text(self, CInt page) @inline => (ZString)c::r_pdf_view_get_page_text((c::Rid)self, page);
 
 fn void PdfView.set_page_changed_callback(self, PdfPageChangedCallback callback, void* user_data) @inline => c::r_pdf_view_set_page_changed_callback((c::Rid)self, (c::RPdfPageChangedCallback)callback, user_data);
+
+fn void PdfView.set_zoom_changed_callback(self, PdfZoomChangedCallback callback, void* user_data) @inline => c::r_pdf_view_set_zoom_changed_callback((c::Rid)self, (c::RPdfZoomChangedCallback)callback, user_data);
 
 <* Prints the document shown (see Rpdf_print); the job is named after its title. *>
 fn CInt PdfView.print(self, PdfPrintDesc* desc) @inline => c::r_pdf_view_print((c::Rid)self, (c::RPdfPrintDesc*)desc);

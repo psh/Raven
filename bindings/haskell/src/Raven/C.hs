@@ -3016,6 +3016,18 @@ type RPdfPageChangedCallback = FunPtr (Rid -> CInt -> Ptr () -> IO ())
 -- no longer calls it.
 foreign import ccall "wrapper" mkRPdfPageChangedCallback :: (Rid -> CInt -> Ptr () -> IO ()) -> IO RPdfPageChangedCallback
 
+-- | Called when the zoom or the fit changes otherwise than by
+-- Rpdf_view_set_zoom or Rpdf_view_set_fit: the user zooms (Ctrl + wheel,
+-- Ctrl + = and Ctrl + -, a pinch; the fit becomes R_PDF_FIT_NONE) or fits
+-- the width again (Ctrl + 0), or a fit gives a new zoom because the view
+-- was resized or a document shown. `zoom` and `fit` are those the view
+-- has now, as Rpdf_view_get_zoom and Rpdf_view_get_fit tell them.
+type RPdfZoomChangedCallback = FunPtr (Rid -> CFloat -> RPdfFit -> Ptr () -> IO ())
+
+-- | Makes a 'RPdfZoomChangedCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRPdfZoomChangedCallback :: (Rid -> CFloat -> RPdfFit -> Ptr () -> IO ()) -> IO RPdfZoomChangedCallback
+
 -- | Called when the user goes to another page (a swipe, the keys, a
 -- dot, an arrow) and when the autoplay does. This also fires the action
 -- of the widget.
@@ -8134,6 +8146,8 @@ foreign import ccall safe "Rpdf_view_get_title" rpdf_view_get_title :: Rid -> IO
 foreign import ccall safe "Rpdf_view_get_page_text" rpdf_view_get_page_text :: Rid -> CInt -> IO CString
 
 foreign import ccall safe "Rpdf_view_set_page_changed_callback" rpdf_view_set_page_changed_callback :: Rid -> RPdfPageChangedCallback -> Ptr () -> IO ()
+
+foreign import ccall safe "Rpdf_view_set_zoom_changed_callback" rpdf_view_set_zoom_changed_callback :: Rid -> RPdfZoomChangedCallback -> Ptr () -> IO ()
 
 foreign import ccall safe "Rcarousel_create" rcarousel_create :: IO Rid
 

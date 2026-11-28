@@ -5164,6 +5164,7 @@ export const Rpdf_view_get_fit = _lib.Rpdf_view_get_fit;
 export const Rpdf_view_get_title = _lib.Rpdf_view_get_title;
 export const Rpdf_view_get_page_text = _lib.Rpdf_view_get_page_text;
 export const Rpdf_view_set_page_changed_callback = _lib.Rpdf_view_set_page_changed_callback;
+export const Rpdf_view_set_zoom_changed_callback = _lib.Rpdf_view_set_zoom_changed_callback;
 export const Rcarousel_create = _lib.Rcarousel_create;
 export const Rcarousel_set_page = _lib.Rcarousel_set_page;
 export const Rcarousel_get_page = _lib.Rcarousel_get_page;

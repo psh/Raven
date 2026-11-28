@@ -4300,6 +4300,17 @@ namespace Raven
     public delegate void RPdfPageChangedCallback(uint view, int page, IntPtr user_data);
 
     /// <summary>
+    /// Called when the zoom or the fit changes otherwise than by
+    /// Rpdf_view_set_zoom or Rpdf_view_set_fit: the user zooms (Ctrl + wheel,
+    /// Ctrl + = and Ctrl + -, a pinch; the fit becomes R_PDF_FIT_NONE) or fits
+    /// the width again (Ctrl + 0), or a fit gives a new zoom because the view
+    /// was resized or a document shown. `zoom` and `fit` are those the view
+    /// has now, as Rpdf_view_get_zoom and Rpdf_view_get_fit tell them.
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void RPdfZoomChangedCallback(uint view, float zoom, RPdfFit fit, IntPtr user_data);
+
+    /// <summary>
     /// Called when the user goes to another page (a swipe, the keys, a
     /// dot, an arrow) and when the autoplay does. This also fires the action
     /// of the widget.
@@ -9779,6 +9790,9 @@ namespace Raven
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rpdf_view_set_page_changed_callback(uint view, RPdfPageChangedCallback callback, IntPtr user_data);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rpdf_view_set_zoom_changed_callback(uint view, RPdfZoomChangedCallback callback, IntPtr user_data);
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern uint Rcarousel_create();

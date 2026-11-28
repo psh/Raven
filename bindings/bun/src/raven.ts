@@ -1040,6 +1040,7 @@ const _symbols = {
 	Rpdf_view_get_title: { args: ["u32"], returns: "cstring" },
 	Rpdf_view_get_page_text: { args: ["u32", "i32"], returns: "cstring" },
 	Rpdf_view_set_page_changed_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rpdf_view_set_zoom_changed_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rcarousel_create: { args: [], returns: "u32" },
 	Rcarousel_set_page: { args: ["u32", "i32", "i32"], returns: "void" },
 	Rcarousel_get_page: { args: ["u32"], returns: "i32" },
@@ -8656,6 +8657,29 @@ function _adapt_RPdfPageChangedCallback(function_: RPdfPageChangedCallback | Poi
 }
 
 /**
+ * Called when the zoom or the fit changes otherwise than by
+ * Rpdf_view_set_zoom or Rpdf_view_set_fit: the user zooms (Ctrl + wheel,
+ * Ctrl + = and Ctrl + -, a pinch; the fit becomes R_PDF_FIT_NONE) or fits
+ * the width again (Ctrl + 0), or a fit gives a new zoom because the view
+ * was resized or a document shown. `zoom` and `fit` are those the view
+ * has now, as Rpdf_view_get_zoom and Rpdf_view_get_fit tell them.
+ */
+export type RPdfZoomChangedCallback = (view: Rid, zoom: number, fit: RPdfFit, user_data: Pointer | null) => void;
+
+function _adapt_RPdfZoomChangedCallback(function_: RPdfZoomChangedCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((view: number, zoom: number, fit: number, user_data: Pointer | null): void => {
+		try {
+			function_(view, zoom, fit as RPdfFit, user_data);
+		} catch (error) {
+			_report(error as Error);
+		}
+	}, { args: ["u32", "f32", "i32", "ptr"], returns: "void", threadsafe }));
+}
+
+/**
  * Called when the user goes to another page (a swipe, the keys, a
  * dot, an arrow) and when the autoplay does. This also fires the action
  * of the widget.
@@ -14765,6 +14789,10 @@ export function Rpdf_view_get_page_text(view: Rid, page: number): string | null 
 
 export function Rpdf_view_set_page_changed_callback(view: Rid, callback: RPdfPageChangedCallback | Pointer | null, user_data: RPointer = null): void {
 	_lib.Rpdf_view_set_page_changed_callback(view, _adapt_RPdfPageChangedCallback(callback), user_data);
+}
+
+export function Rpdf_view_set_zoom_changed_callback(view: Rid, callback: RPdfZoomChangedCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rpdf_view_set_zoom_changed_callback(view, _adapt_RPdfZoomChangedCallback(callback), user_data);
 }
 
 export function Rcarousel_create(): Rid {
