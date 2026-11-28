@@ -1136,9 +1136,9 @@ public final class R {
      */
     public static final int R_WIDGET_DIFF_VIEW = 0x0238;
     /**
-     * A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_MAP).
+     * A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP).
      */
-    public static final int R_WIDGET_MAP = 0x0239;
+    public static final int R_WIDGET_VECTOR_MAP = 0x0239;
 
     // RHAlign
     public static final int R_HALIGN_FILL = 0x0240;
@@ -3776,24 +3776,24 @@ public final class R {
     /**
      * What the last frame drew, and what preparing the tiles cost.
      */
-    public static final class RMapStats {
+    public static final class RVectorMapStats {
         /** The size of the structure in C, in bytes. */
         public static final long SIZE = 128;
         private final MemorySegment s;
         private Arena arena;
 
-        /** A new structure, zeroed (what `RMapStats x = {0};` is in C). */
-        public RMapStats() {
+        /** A new structure, zeroed (what `RVectorMapStats x = {0};` is in C). */
+        public RVectorMapStats() {
             arena = Arena.ofAuto();
             s = arena.allocate(SIZE, 8);
         }
 
         /** The structure at an address (given by the library, or a slice of an array). */
-        public RMapStats(MemorySegment address) {
+        public RVectorMapStats(MemorySegment address) {
             s = address.reinterpret(SIZE);
         }
 
-        private RMapStats(MemorySegment segment, Arena arena) {
+        private RVectorMapStats(MemorySegment segment, Arena arena) {
             this.s = segment;
             this.arena = arena;
         }
@@ -3802,11 +3802,11 @@ public final class R {
         public MemorySegment segment() { return s; }
 
         /** `count` structures side by side, zeroed: an array of C. */
-        public static RMapStats[] array(int count) {
+        public static RVectorMapStats[] array(int count) {
             Arena a = Arena.ofAuto();
             MemorySegment all = a.allocate(SIZE * Math.max(count, 1), 8);
-            RMapStats[] items = new RMapStats[count];
-            for (int i = 0; i < count; i++) items[i] = new RMapStats(all.asSlice(SIZE * i, SIZE), a);
+            RVectorMapStats[] items = new RVectorMapStats[count];
+            for (int i = 0; i < count; i++) items[i] = new RVectorMapStats(all.asSlice(SIZE * i, SIZE), a);
             return items;
         }
 
@@ -3816,97 +3816,97 @@ public final class R {
         }
 
         public int tiles() { return s.get(JAVA_INT, 0); }
-        public RMapStats tiles(int value) { s.set(JAVA_INT, 0, value); return this; }
+        public RVectorMapStats tiles(int value) { s.set(JAVA_INT, 0, value); return this; }
 
         public int triangles() { return s.get(JAVA_INT, 4); }
-        public RMapStats triangles(int value) { s.set(JAVA_INT, 4, value); return this; }
+        public RVectorMapStats triangles(int value) { s.set(JAVA_INT, 4, value); return this; }
 
         public int segments() { return s.get(JAVA_INT, 8); }
-        public RMapStats segments(int value) { s.set(JAVA_INT, 8, value); return this; }
+        public RVectorMapStats segments(int value) { s.set(JAVA_INT, 8, value); return this; }
 
         /**
          * The map's own drawing calls, in milliseconds: all, the fills, the lines.
          */
         public double draw_ms() { return s.get(JAVA_DOUBLE, 16); }
-        public RMapStats draw_ms(double value) { s.set(JAVA_DOUBLE, 16, value); return this; }
+        public RVectorMapStats draw_ms(double value) { s.set(JAVA_DOUBLE, 16, value); return this; }
 
         /**
          * The map's own drawing calls, in milliseconds: all, the fills, the lines.
          */
         public double fill_ms() { return s.get(JAVA_DOUBLE, 24); }
-        public RMapStats fill_ms(double value) { s.set(JAVA_DOUBLE, 24, value); return this; }
+        public RVectorMapStats fill_ms(double value) { s.set(JAVA_DOUBLE, 24, value); return this; }
 
         /**
          * The map's own drawing calls, in milliseconds: all, the fills, the lines.
          */
         public double line_ms() { return s.get(JAVA_DOUBLE, 32); }
-        public RMapStats line_ms(double value) { s.set(JAVA_DOUBLE, 32, value); return this; }
+        public RVectorMapStats line_ms(double value) { s.set(JAVA_DOUBLE, 32, value); return this; }
 
         /**
          * The tiles held, and what decoding and preparing them took in all.
          */
         public int prepared_tiles() { return s.get(JAVA_INT, 40); }
-        public RMapStats prepared_tiles(int value) { s.set(JAVA_INT, 40, value); return this; }
+        public RVectorMapStats prepared_tiles(int value) { s.set(JAVA_INT, 40, value); return this; }
 
         public double decode_ms() { return s.get(JAVA_DOUBLE, 48); }
-        public RMapStats decode_ms(double value) { s.set(JAVA_DOUBLE, 48, value); return this; }
+        public RVectorMapStats decode_ms(double value) { s.set(JAVA_DOUBLE, 48, value); return this; }
 
         public double prepare_ms() { return s.get(JAVA_DOUBLE, 56); }
-        public RMapStats prepare_ms(double value) { s.set(JAVA_DOUBLE, 56, value); return this; }
+        public RVectorMapStats prepare_ms(double value) { s.set(JAVA_DOUBLE, 56, value); return this; }
 
         /**
          * Tiles asked for or handed in and not ready yet; tiles that failed so far; tiles asked for so far.
          */
         public int pending_tiles() { return s.get(JAVA_INT, 64); }
-        public RMapStats pending_tiles(int value) { s.set(JAVA_INT, 64, value); return this; }
+        public RVectorMapStats pending_tiles(int value) { s.set(JAVA_INT, 64, value); return this; }
 
         public int failed_tiles() { return s.get(JAVA_INT, 68); }
-        public RMapStats failed_tiles(int value) { s.set(JAVA_INT, 68, value); return this; }
+        public RVectorMapStats failed_tiles(int value) { s.set(JAVA_INT, 68, value); return this; }
 
         public int requested_tiles() { return s.get(JAVA_INT, 72); }
-        public RMapStats requested_tiles(int value) { s.set(JAVA_INT, 72, value); return this; }
+        public RVectorMapStats requested_tiles(int value) { s.set(JAVA_INT, 72, value); return this; }
 
         /**
          * The memory the prepared tiles hold, in bytes.
          */
         public long memory_bytes() { return s.get(JAVA_LONG, 80); }
-        public RMapStats memory_bytes(long value) { s.set(JAVA_LONG, 80, value); return this; }
+        public RVectorMapStats memory_bytes(long value) { s.set(JAVA_LONG, 80, value); return this; }
 
         /**
          * The labels: placed of the candidates and the icons among them, at the last placement.
          */
         public int labels_placed() { return s.get(JAVA_INT, 88); }
-        public RMapStats labels_placed(int value) { s.set(JAVA_INT, 88, value); return this; }
+        public RVectorMapStats labels_placed(int value) { s.set(JAVA_INT, 88, value); return this; }
 
         /**
          * The labels: placed of the candidates and the icons among them, at the last placement.
          */
         public int label_candidates() { return s.get(JAVA_INT, 92); }
-        public RMapStats label_candidates(int value) { s.set(JAVA_INT, 92, value); return this; }
+        public RVectorMapStats label_candidates(int value) { s.set(JAVA_INT, 92, value); return this; }
 
         /**
          * The labels: placed of the candidates and the icons among them, at the last placement.
          */
         public int icons() { return s.get(JAVA_INT, 96); }
-        public RMapStats icons(int value) { s.set(JAVA_INT, 96, value); return this; }
+        public RVectorMapStats icons(int value) { s.set(JAVA_INT, 96, value); return this; }
 
         /**
          * What the labels cost the last frame, and the last placement, in milliseconds.
          */
         public double labels_ms() { return s.get(JAVA_DOUBLE, 104); }
-        public RMapStats labels_ms(double value) { s.set(JAVA_DOUBLE, 104, value); return this; }
+        public RVectorMapStats labels_ms(double value) { s.set(JAVA_DOUBLE, 104, value); return this; }
 
         /**
          * What the labels cost the last frame, and the last placement, in milliseconds.
          */
         public double place_ms() { return s.get(JAVA_DOUBLE, 112); }
-        public RMapStats place_ms(double value) { s.set(JAVA_DOUBLE, 112, value); return this; }
+        public RVectorMapStats place_ms(double value) { s.set(JAVA_DOUBLE, 112, value); return this; }
 
         /**
          * Whether the last frame drew the placement before it, moved, rather than placing again.
          */
         public int labels_reused() { return s.get(JAVA_INT, 120); }
-        public RMapStats labels_reused(int value) { s.set(JAVA_INT, 120, value); return this; }
+        public RVectorMapStats labels_reused(int value) { s.set(JAVA_INT, 120, value); return this; }
     }
 
     /**
@@ -6864,11 +6864,11 @@ public final class R {
      * Asks for a tile. Called on the thread of the interface, outside painting.
      */
     @FunctionalInterface
-    public interface RMapTileRequestCallback {
+    public interface RVectorMapTileRequestCallback {
         void invoke(int map, int z, int x, int y, MemorySegment user_data);
     }
 
-    private static void RMapTileRequestCallback$raw(RMapTileRequestCallback f, int map, int z, int x, int y, MemorySegment user_data) {
+    private static void RVectorMapTileRequestCallback$raw(RVectorMapTileRequestCallback f, int map, int z, int x, int y, MemorySegment user_data) {
         try {
             f.invoke(map, z, x, y, user_data);
         } catch (Throwable t) {
@@ -6877,19 +6877,19 @@ public final class R {
         }
     }
 
-    private static MemorySegment upcall(RMapTileRequestCallback f) {
-        return stub(f, RMapTileRequestCallback.class, "RMapTileRequestCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+    private static MemorySegment upcall(RVectorMapTileRequestCallback f) {
+        return stub(f, RVectorMapTileRequestCallback.class, "RVectorMapTileRequestCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
     }
 
     /**
      * Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting.
      */
     @FunctionalInterface
-    public interface RMapTileCancelCallback {
+    public interface RVectorMapTileCancelCallback {
         void invoke(int map, int z, int x, int y, MemorySegment user_data);
     }
 
-    private static void RMapTileCancelCallback$raw(RMapTileCancelCallback f, int map, int z, int x, int y, MemorySegment user_data) {
+    private static void RVectorMapTileCancelCallback$raw(RVectorMapTileCancelCallback f, int map, int z, int x, int y, MemorySegment user_data) {
         try {
             f.invoke(map, z, x, y, user_data);
         } catch (Throwable t) {
@@ -6898,16 +6898,16 @@ public final class R {
         }
     }
 
-    private static MemorySegment upcall(RMapTileCancelCallback f) {
-        return stub(f, RMapTileCancelCallback.class, "RMapTileCancelCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+    private static MemorySegment upcall(RVectorMapTileCancelCallback f) {
+        return stub(f, RVectorMapTileCancelCallback.class, "RVectorMapTileCancelCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
     }
 
     @FunctionalInterface
-    public interface RMapCameraCallback {
+    public interface RVectorMapCameraCallback {
         void invoke(int map, MemorySegment user_data);
     }
 
-    private static void RMapCameraCallback$raw(RMapCameraCallback f, int map, MemorySegment user_data) {
+    private static void RVectorMapCameraCallback$raw(RVectorMapCameraCallback f, int map, MemorySegment user_data) {
         try {
             f.invoke(map, user_data);
         } catch (Throwable t) {
@@ -6916,8 +6916,8 @@ public final class R {
         }
     }
 
-    private static MemorySegment upcall(RMapCameraCallback f) {
-        return stub(f, RMapCameraCallback.class, "RMapCameraCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+    private static MemorySegment upcall(RVectorMapCameraCallback f) {
+        return stub(f, RVectorMapCameraCallback.class, "RVectorMapCameraCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
     }
 
     /**
@@ -20834,7 +20834,7 @@ public final class R {
         Rplot_set_series_toggled_callback(plot, callback, (MemorySegment) null);
     }
 
-    private static MethodHandle Rmap_set_style_json$;
+    private static MethodHandle Rvector_map_set_style_json$;
 
     /**
      * Sets the style: MapLibre style JSON, &#64;p length bytes (-1: null-terminated).
@@ -20843,9 +20843,9 @@ public final class R {
      * Forgets the tiles handed in so far: they are prepared for a style.
      * Returns R_FALSE (and keeps the style it had) if the JSON can't be read.
      */
-    public static int Rmap_set_style_json(int map, String json, int length, String source) {
-        MethodHandle $h = Rmap_set_style_json$;
-        if ($h == null) Rmap_set_style_json$ = $h = find("Rmap_set_style_json", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT, ADDRESS));
+    public static int Rvector_map_set_style_json(int map, String json, int length, String source) {
+        MethodHandle $h = Rvector_map_set_style_json$;
+        if ($h == null) Rvector_map_set_style_json$ = $h = find("Rvector_map_set_style_json", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT, ADDRESS));
         try (Arena $a = Arena.ofConfined()) {
             MemorySegment json$ = json == null ? MemorySegment.NULL : utf8($a, json);
             MemorySegment source$ = source == null ? MemorySegment.NULL : utf8($a, source);
@@ -20856,7 +20856,7 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_set_sprite$;
+    private static MethodHandle Rvector_map_set_sprite$;
 
     /**
      * Sets the sprite sheet the style's icons come from: its JSON index
@@ -20864,9 +20864,9 @@ public final class R {
      * the style's "sprite" URL with "&#64;2x.json" and "&#64;2x.png". NULL &#64;p index_json:
      * no icons. Returns R_FALSE (and keeps the sheet it had) if either can't be read.
      */
-    public static int Rmap_set_sprite(int map, String index_json, int index_length, MemorySegment png, long png_length) {
-        MethodHandle $h = Rmap_set_sprite$;
-        if ($h == null) Rmap_set_sprite$ = $h = find("Rmap_set_sprite", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_LONG));
+    public static int Rvector_map_set_sprite(int map, String index_json, int index_length, MemorySegment png, long png_length) {
+        MethodHandle $h = Rvector_map_set_sprite$;
+        if ($h == null) Rvector_map_set_sprite$ = $h = find("Rvector_map_set_sprite", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_LONG));
         try (Arena $a = Arena.ofConfined()) {
             MemorySegment index_json$ = index_json == null ? MemorySegment.NULL : utf8($a, index_json);
             int $r = (int) $h.invokeExact(map, index_json$, index_length, (MemorySegment) (png == null ? MemorySegment.NULL : png), png_length);
@@ -20876,14 +20876,14 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_set_tile_zoom_range$;
+    private static MethodHandle Rvector_map_set_tile_zoom_range$;
 
     /**
      * The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the deepest.
      */
-    public static void Rmap_set_tile_zoom_range(int map, int min_zoom, int max_zoom) {
-        MethodHandle $h = Rmap_set_tile_zoom_range$;
-        if ($h == null) Rmap_set_tile_zoom_range$ = $h = find("Rmap_set_tile_zoom_range", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT));
+    public static void Rvector_map_set_tile_zoom_range(int map, int min_zoom, int max_zoom) {
+        MethodHandle $h = Rvector_map_set_tile_zoom_range$;
+        if ($h == null) Rvector_map_set_tile_zoom_range$ = $h = find("Rvector_map_set_tile_zoom_range", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT));
         try {
             $h.invokeExact(map, min_zoom, max_zoom);
         } catch (Throwable $t) {
@@ -20891,18 +20891,18 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_set_tile_source$;
+    private static MethodHandle Rvector_map_set_tile_source$;
 
     /**
      * Where the tiles come from: the zooms the source has (as
-     * Rmap_set_tile_zoom_range), &#64;p request called for each tile the map
+     * Rvector_map_set_tile_zoom_range), &#64;p request called for each tile the map
      * needs, once until it is answered, and &#64;p cancel (may be NULL) for a tile
      * asked for that the view no longer needs. NULL &#64;p request: the map asks
      * for nothing and draws what it is handed.
      */
-    public static void Rmap_set_tile_source(int map, int min_zoom, int max_zoom, RMapTileRequestCallback request, RMapTileCancelCallback cancel, MemorySegment user_data) {
-        MethodHandle $h = Rmap_set_tile_source$;
-        if ($h == null) Rmap_set_tile_source$ = $h = find("Rmap_set_tile_source", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
+    public static void Rvector_map_set_tile_source(int map, int min_zoom, int max_zoom, RVectorMapTileRequestCallback request, RVectorMapTileCancelCallback cancel, MemorySegment user_data) {
+        MethodHandle $h = Rvector_map_set_tile_source$;
+        if ($h == null) Rvector_map_set_tile_source$ = $h = find("Rvector_map_set_tile_source", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
         try {
             $h.invokeExact(map, min_zoom, max_zoom, upcall(request), upcall(cancel), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
         } catch (Throwable $t) {
@@ -20912,16 +20912,16 @@ public final class R {
 
     /**
      * Where the tiles come from: the zooms the source has (as
-     * Rmap_set_tile_zoom_range), &#64;p request called for each tile the map
+     * Rvector_map_set_tile_zoom_range), &#64;p request called for each tile the map
      * needs, once until it is answered, and &#64;p cancel (may be NULL) for a tile
      * asked for that the view no longer needs. NULL &#64;p request: the map asks
      * for nothing and draws what it is handed.
      */
-    public static void Rmap_set_tile_source(int map, int min_zoom, int max_zoom, RMapTileRequestCallback request, RMapTileCancelCallback cancel) {
-        Rmap_set_tile_source(map, min_zoom, max_zoom, request, cancel, (MemorySegment) null);
+    public static void Rvector_map_set_tile_source(int map, int min_zoom, int max_zoom, RVectorMapTileRequestCallback request, RVectorMapTileCancelCallback cancel) {
+        Rvector_map_set_tile_source(map, min_zoom, max_zoom, request, cancel, (MemorySegment) null);
     }
 
-    private static MethodHandle Rmap_set_tile_data$;
+    private static MethodHandle Rvector_map_set_tile_data$;
 
     /**
      * Hands the map the bytes of tile &#64;p z / &#64;p x / &#64;p y (a Mapbox Vector
@@ -20930,9 +20930,9 @@ public final class R {
      * worker thread. A tile that can't be decoded counts as failed.
      * Returns R_FALSE for a tile outside the world.
      */
-    public static int Rmap_set_tile_data(int map, int z, int x, int y, MemorySegment bytes, long length) {
-        MethodHandle $h = Rmap_set_tile_data$;
-        if ($h == null) Rmap_set_tile_data$ = $h = find("Rmap_set_tile_data", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, JAVA_LONG));
+    public static int Rvector_map_set_tile_data(int map, int z, int x, int y, MemorySegment bytes, long length) {
+        MethodHandle $h = Rvector_map_set_tile_data$;
+        if ($h == null) Rvector_map_set_tile_data$ = $h = find("Rvector_map_set_tile_data", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, JAVA_LONG));
         try {
             int $r = (int) $h.invokeExact(map, z, x, y, (MemorySegment) (bytes == null ? MemorySegment.NULL : bytes), length);
             return $r;
@@ -20941,14 +20941,14 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_set_tile_failed$;
+    private static MethodHandle Rvector_map_set_tile_failed$;
 
     /**
      * Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe.
      */
-    public static void Rmap_set_tile_failed(int map, int z, int x, int y) {
-        MethodHandle $h = Rmap_set_tile_failed$;
-        if ($h == null) Rmap_set_tile_failed$ = $h = find("Rmap_set_tile_failed", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+    public static void Rvector_map_set_tile_failed(int map, int z, int x, int y) {
+        MethodHandle $h = Rvector_map_set_tile_failed$;
+        if ($h == null) Rvector_map_set_tile_failed$ = $h = find("Rvector_map_set_tile_failed", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
         try {
             $h.invokeExact(map, z, x, y);
         } catch (Throwable $t) {
@@ -20956,14 +20956,14 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_set_tile_capacity$;
+    private static MethodHandle Rvector_map_set_tile_capacity$;
 
     /**
      * How many prepared tiles the map keeps (default 160): past it, those used least recently go.
      */
-    public static void Rmap_set_tile_capacity(int map, int capacity) {
-        MethodHandle $h = Rmap_set_tile_capacity$;
-        if ($h == null) Rmap_set_tile_capacity$ = $h = find("Rmap_set_tile_capacity", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+    public static void Rvector_map_set_tile_capacity(int map, int capacity) {
+        MethodHandle $h = Rvector_map_set_tile_capacity$;
+        if ($h == null) Rvector_map_set_tile_capacity$ = $h = find("Rvector_map_set_tile_capacity", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
         try {
             $h.invokeExact(map, capacity);
         } catch (Throwable $t) {
@@ -20971,14 +20971,14 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_set_center$;
+    private static MethodHandle Rvector_map_set_center$;
 
     /**
      * Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
      */
-    public static void Rmap_set_center(int map, double latitude, double longitude) {
-        MethodHandle $h = Rmap_set_center$;
-        if ($h == null) Rmap_set_center$ = $h = find("Rmap_set_center", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_DOUBLE, JAVA_DOUBLE));
+    public static void Rvector_map_set_center(int map, double latitude, double longitude) {
+        MethodHandle $h = Rvector_map_set_center$;
+        if ($h == null) Rvector_map_set_center$ = $h = find("Rvector_map_set_center", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_DOUBLE, JAVA_DOUBLE));
         try {
             $h.invokeExact(map, latitude, longitude);
         } catch (Throwable $t) {
@@ -20986,11 +20986,11 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_get_center$;
+    private static MethodHandle Rvector_map_get_center$;
 
-    public static void Rmap_get_center(int map, double[] latitude, double[] longitude) {
-        MethodHandle $h = Rmap_get_center$;
-        if ($h == null) Rmap_get_center$ = $h = find("Rmap_get_center", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+    public static void Rvector_map_get_center(int map, double[] latitude, double[] longitude) {
+        MethodHandle $h = Rvector_map_get_center$;
+        if ($h == null) Rvector_map_get_center$ = $h = find("Rvector_map_get_center", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
         try (Arena $a = Arena.ofConfined()) {
             MemorySegment latitude$ = latitude == null ? MemorySegment.NULL : $a.allocate(JAVA_DOUBLE);
             MemorySegment longitude$ = longitude == null ? MemorySegment.NULL : $a.allocate(JAVA_DOUBLE);
@@ -21002,11 +21002,11 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_set_zoom$;
+    private static MethodHandle Rvector_map_set_zoom$;
 
-    public static void Rmap_set_zoom(int map, double zoom) {
-        MethodHandle $h = Rmap_set_zoom$;
-        if ($h == null) Rmap_set_zoom$ = $h = find("Rmap_set_zoom", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_DOUBLE));
+    public static void Rvector_map_set_zoom(int map, double zoom) {
+        MethodHandle $h = Rvector_map_set_zoom$;
+        if ($h == null) Rvector_map_set_zoom$ = $h = find("Rvector_map_set_zoom", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_DOUBLE));
         try {
             $h.invokeExact(map, zoom);
         } catch (Throwable $t) {
@@ -21014,11 +21014,11 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_get_zoom$;
+    private static MethodHandle Rvector_map_get_zoom$;
 
-    public static double Rmap_get_zoom(int map) {
-        MethodHandle $h = Rmap_get_zoom$;
-        if ($h == null) Rmap_get_zoom$ = $h = find("Rmap_get_zoom", FunctionDescriptor.of(JAVA_DOUBLE, JAVA_INT));
+    public static double Rvector_map_get_zoom(int map) {
+        MethodHandle $h = Rvector_map_get_zoom$;
+        if ($h == null) Rvector_map_get_zoom$ = $h = find("Rvector_map_get_zoom", FunctionDescriptor.of(JAVA_DOUBLE, JAVA_INT));
         try {
             double $r = (double) $h.invokeExact(map);
             return $r;
@@ -21027,14 +21027,14 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_set_zoom_range$;
+    private static MethodHandle Rvector_map_set_zoom_range$;
 
     /**
      * How far the user can zoom out and in (default 2 to 18).
      */
-    public static void Rmap_set_zoom_range(int map, double min_zoom, double max_zoom) {
-        MethodHandle $h = Rmap_set_zoom_range$;
-        if ($h == null) Rmap_set_zoom_range$ = $h = find("Rmap_set_zoom_range", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_DOUBLE, JAVA_DOUBLE));
+    public static void Rvector_map_set_zoom_range(int map, double min_zoom, double max_zoom) {
+        MethodHandle $h = Rvector_map_set_zoom_range$;
+        if ($h == null) Rvector_map_set_zoom_range$ = $h = find("Rvector_map_set_zoom_range", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_DOUBLE, JAVA_DOUBLE));
         try {
             $h.invokeExact(map, min_zoom, max_zoom);
         } catch (Throwable $t) {
@@ -21042,14 +21042,14 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_set_attribution$;
+    private static MethodHandle Rvector_map_set_attribution$;
 
     /**
      * Text shown in the bottom right corner, such as the data's attribution. NULL: none.
      */
-    public static void Rmap_set_attribution(int map, String text) {
-        MethodHandle $h = Rmap_set_attribution$;
-        if ($h == null) Rmap_set_attribution$ = $h = find("Rmap_set_attribution", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+    public static void Rvector_map_set_attribution(int map, String text) {
+        MethodHandle $h = Rvector_map_set_attribution$;
+        if ($h == null) Rvector_map_set_attribution$ = $h = find("Rvector_map_set_attribution", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
         try (Arena $a = Arena.ofConfined()) {
             MemorySegment text$ = text == null ? MemorySegment.NULL : utf8($a, text);
             $h.invokeExact(map, text$);
@@ -21058,11 +21058,11 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_get_stats$;
+    private static MethodHandle Rvector_map_get_stats$;
 
-    public static void Rmap_get_stats(int map, RMapStats stats) {
-        MethodHandle $h = Rmap_get_stats$;
-        if ($h == null) Rmap_get_stats$ = $h = find("Rmap_get_stats", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+    public static void Rvector_map_get_stats(int map, RVectorMapStats stats) {
+        MethodHandle $h = Rvector_map_get_stats$;
+        if ($h == null) Rvector_map_get_stats$ = $h = find("Rvector_map_get_stats", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
         try {
             $h.invokeExact(map, (MemorySegment) (stats == null ? MemorySegment.NULL : stats.segment()));
         } catch (Throwable $t) {
@@ -21070,14 +21070,14 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rmap_set_camera_changed_callback$;
+    private static MethodHandle Rvector_map_set_camera_changed_callback$;
 
     /**
      * Called when the user moves or zooms the map.
      */
-    public static void Rmap_set_camera_changed_callback(int map, RMapCameraCallback callback, MemorySegment user_data) {
-        MethodHandle $h = Rmap_set_camera_changed_callback$;
-        if ($h == null) Rmap_set_camera_changed_callback$ = $h = find("Rmap_set_camera_changed_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+    public static void Rvector_map_set_camera_changed_callback(int map, RVectorMapCameraCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rvector_map_set_camera_changed_callback$;
+        if ($h == null) Rvector_map_set_camera_changed_callback$ = $h = find("Rvector_map_set_camera_changed_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
         try {
             $h.invokeExact(map, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
         } catch (Throwable $t) {
@@ -21088,8 +21088,8 @@ public final class R {
     /**
      * Called when the user moves or zooms the map.
      */
-    public static void Rmap_set_camera_changed_callback(int map, RMapCameraCallback callback) {
-        Rmap_set_camera_changed_callback(map, callback, (MemorySegment) null);
+    public static void Rvector_map_set_camera_changed_callback(int map, RVectorMapCameraCallback callback) {
+        Rvector_map_set_camera_changed_callback(map, callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rchart_create$;

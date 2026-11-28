@@ -143,8 +143,8 @@ typedef enum RWidgetType{
 	R_WIDGET_SYSTEM_WEB_VIEW,
 	/** The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h). */
 	R_WIDGET_DIFF_VIEW,
-	/** A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_MAP). */
-	R_WIDGET_MAP,
+	/** A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP). */
+	R_WIDGET_VECTOR_MAP,
 
 	R_WIDGET_LAST_
 }RWidgetType;

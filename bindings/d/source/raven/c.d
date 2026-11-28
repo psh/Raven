@@ -836,8 +836,8 @@ enum : RWidgetType
     R_WIDGET_SYSTEM_WEB_VIEW = 0x0237,
     /// The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h).
     R_WIDGET_DIFF_VIEW = 0x0238,
-    /// A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_MAP).
-    R_WIDGET_MAP = 0x0239,
+    /// A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP).
+    R_WIDGET_VECTOR_MAP = 0x0239,
 }
 
 alias RHAlign = int;
@@ -2000,10 +2000,10 @@ alias RPlotDragLineCallback = extern (C) void function(Rid plot, int line, doubl
 /// Called when the user hides or shows a series from the legend.
 alias RPlotSeriesCallback = extern (C) void function(Rid plot, int series, int visible, void* user_data);
 /// Asks for a tile. Called on the thread of the interface, outside painting.
-alias RMapTileRequestCallback = extern (C) void function(Rid map, int z, int x, int y, void* user_data);
+alias RVectorMapTileRequestCallback = extern (C) void function(Rid map, int z, int x, int y, void* user_data);
 /// Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting.
-alias RMapTileCancelCallback = extern (C) void function(Rid map, int z, int x, int y, void* user_data);
-alias RMapCameraCallback = extern (C) void function(Rid map, void* user_data);
+alias RVectorMapTileCancelCallback = extern (C) void function(Rid map, int z, int x, int y, void* user_data);
+alias RVectorMapCameraCallback = extern (C) void function(Rid map, void* user_data);
 /// Called when the user clicks a slice; `selected` tells whether it is now the selected one.
 alias RChartSliceCallback = extern (C) void function(Rid chart, int slice, int selected, void* user_data);
 /// Called when the user clicks a cell of a heatmap.
@@ -2550,7 +2550,7 @@ struct RTileSection
 }
 
 /// What the last frame drew, and what preparing the tiles cost.
-struct RMapStats
+struct RVectorMapStats
 {
     int tiles = 0;
     int triangles = 0;
@@ -4897,42 +4897,42 @@ void Rplot_set_series_toggled_callback(Rid plot, RPlotSeriesCallback callback, v
 ///               "sources"; NULL: the first vector source.
 /// Forgets the tiles handed in so far: they are prepared for a style.
 /// Returns R_FALSE (and keeps the style it had) if the JSON can't be read.
-int Rmap_set_style_json(Rid map, const(char)* json, int length, const(char)* source);
+int Rvector_map_set_style_json(Rid map, const(char)* json, int length, const(char)* source);
 /// Sets the sprite sheet the style's icons come from: its JSON index
 /// (@p index_length bytes, -1: null-terminated) and its PNG image, such as
 /// the style's "sprite" URL with "@2x.json" and "@2x.png". NULL @p index_json:
 /// no icons. Returns R_FALSE (and keeps the sheet it had) if either can't be read.
-int Rmap_set_sprite(Rid map, const(char)* index_json, int index_length, const(void)* png, size_t png_length);
+int Rvector_map_set_sprite(Rid map, const(char)* index_json, int index_length, const(void)* png, size_t png_length);
 /// The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the deepest.
-void Rmap_set_tile_zoom_range(Rid map, int min_zoom, int max_zoom);
+void Rvector_map_set_tile_zoom_range(Rid map, int min_zoom, int max_zoom);
 /// Where the tiles come from: the zooms the source has (as
-/// Rmap_set_tile_zoom_range), @p request called for each tile the map
+/// Rvector_map_set_tile_zoom_range), @p request called for each tile the map
 /// needs, once until it is answered, and @p cancel (may be NULL) for a tile
 /// asked for that the view no longer needs. NULL @p request: the map asks
 /// for nothing and draws what it is handed.
-void Rmap_set_tile_source(Rid map, int min_zoom, int max_zoom, RMapTileRequestCallback request, RMapTileCancelCallback cancel, void* user_data);
+void Rvector_map_set_tile_source(Rid map, int min_zoom, int max_zoom, RVectorMapTileRequestCallback request, RVectorMapTileCancelCallback cancel, void* user_data);
 /// Hands the map the bytes of tile @p z / @p x / @p y (a Mapbox Vector
 /// Tile, gzip or zlib compressed or not; NULL and 0: there is no tile there), asked for or
 /// not. Thread-safe: the bytes are copied, then decoded and prepared on a
 /// worker thread. A tile that can't be decoded counts as failed.
 /// Returns R_FALSE for a tile outside the world.
-int Rmap_set_tile_data(Rid map, int z, int x, int y, const(void)* bytes, size_t length);
+int Rvector_map_set_tile_data(Rid map, int z, int x, int y, const(void)* bytes, size_t length);
 /// Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe.
-void Rmap_set_tile_failed(Rid map, int z, int x, int y);
+void Rvector_map_set_tile_failed(Rid map, int z, int x, int y);
 /// How many prepared tiles the map keeps (default 160): past it, those used least recently go.
-void Rmap_set_tile_capacity(Rid map, int capacity);
+void Rvector_map_set_tile_capacity(Rid map, int capacity);
 /// Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
-void Rmap_set_center(Rid map, double latitude, double longitude);
-void Rmap_get_center(Rid map, double* latitude, double* longitude);
-void Rmap_set_zoom(Rid map, double zoom);
-double Rmap_get_zoom(Rid map);
+void Rvector_map_set_center(Rid map, double latitude, double longitude);
+void Rvector_map_get_center(Rid map, double* latitude, double* longitude);
+void Rvector_map_set_zoom(Rid map, double zoom);
+double Rvector_map_get_zoom(Rid map);
 /// How far the user can zoom out and in (default 2 to 18).
-void Rmap_set_zoom_range(Rid map, double min_zoom, double max_zoom);
+void Rvector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom);
 /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
-void Rmap_set_attribution(Rid map, const(char)* text);
-void Rmap_get_stats(Rid map, RMapStats* stats);
+void Rvector_map_set_attribution(Rid map, const(char)* text);
+void Rvector_map_get_stats(Rid map, RVectorMapStats* stats);
 /// Called when the user moves or zooms the map.
-void Rmap_set_camera_changed_callback(Rid map, RMapCameraCallback callback, void* user_data);
+void Rvector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data);
 /// A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).
 Rid Rchart_create(RChartKind kind);
 void Rchart_set_kind(Rid chart, RChartKind kind);

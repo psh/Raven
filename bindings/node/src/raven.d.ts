@@ -1165,8 +1165,8 @@ export enum RWidgetType {
 	R_WIDGET_SYSTEM_WEB_VIEW = 0x0237,
 	/** The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h). */
 	R_WIDGET_DIFF_VIEW = 0x0238,
-	/** A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_MAP). */
-	R_WIDGET_MAP = 0x0239,
+	/** A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP). */
+	R_WIDGET_VECTOR_MAP = 0x0239,
 }
 export const R_WIDGET_VBOX: RWidgetType.R_WIDGET_VBOX;
 export const R_WIDGET_HBOX: RWidgetType.R_WIDGET_HBOX;
@@ -1225,7 +1225,7 @@ export const R_WIDGET_MAP_VIEW: RWidgetType.R_WIDGET_MAP_VIEW;
 export const R_WIDGET_CAROUSEL: RWidgetType.R_WIDGET_CAROUSEL;
 export const R_WIDGET_SYSTEM_WEB_VIEW: RWidgetType.R_WIDGET_SYSTEM_WEB_VIEW;
 export const R_WIDGET_DIFF_VIEW: RWidgetType.R_WIDGET_DIFF_VIEW;
-export const R_WIDGET_MAP: RWidgetType.R_WIDGET_MAP;
+export const R_WIDGET_VECTOR_MAP: RWidgetType.R_WIDGET_VECTOR_MAP;
 
 export enum RHAlign {
 	R_HALIGN_FILL = 0x0240,
@@ -3047,11 +3047,11 @@ export class RTileSection extends RStruct {
 }
 
 /** What the last frame drew, and what preparing the tiles cost. */
-export class RMapStats extends RStruct {
+export class RVectorMapStats extends RStruct {
 	static readonly SIZE = 128;
 	constructor(pointer?: Pointer);
 	/** The structure at an address of the library, or null. */
-	static from(pointer: Pointer | null): RMapStats | null;
+	static from(pointer: Pointer | null): RVectorMapStats | null;
 	get tiles(): number;
 	set tiles(value: number);
 	get triangles(): number;
@@ -4001,12 +4001,12 @@ export type RPlotDragLineCallback = (plot: Rid, line: number, value: number, use
 export type RPlotSeriesCallback = (plot: Rid, series: number, visible: number, user_data: Pointer | null) => void;
 
 /** Asks for a tile. Called on the thread of the interface, outside painting. */
-export type RMapTileRequestCallback = (map: Rid, z: number, x: number, y: number, user_data: Pointer | null) => void;
+export type RVectorMapTileRequestCallback = (map: Rid, z: number, x: number, y: number, user_data: Pointer | null) => void;
 
 /** Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting. */
-export type RMapTileCancelCallback = (map: Rid, z: number, x: number, y: number, user_data: Pointer | null) => void;
+export type RVectorMapTileCancelCallback = (map: Rid, z: number, x: number, y: number, user_data: Pointer | null) => void;
 
-export type RMapCameraCallback = (map: Rid, user_data: Pointer | null) => void;
+export type RVectorMapCameraCallback = (map: Rid, user_data: Pointer | null) => void;
 
 /** Called when the user clicks a slice; `selected` tells whether it is now the selected one. */
 export type RChartSliceCallback = (chart: Rid, slice: number, selected: number, user_data: Pointer | null) => void;
@@ -7378,7 +7378,7 @@ export function Rplot_set_series_toggled_callback(plot: Rid, callback: RPlotSeri
  * Forgets the tiles handed in so far: they are prepared for a style.
  * Returns R_FALSE (and keeps the style it had) if the JSON can't be read.
  */
-export function Rmap_set_style_json(map: Rid, json: string | null, length: number, source: string | null): number;
+export function Rvector_map_set_style_json(map: Rid, json: string | null, length: number, source: string | null): number;
 
 /**
  * Sets the sprite sheet the style's icons come from: its JSON index
@@ -7386,19 +7386,19 @@ export function Rmap_set_style_json(map: Rid, json: string | null, length: numbe
  * the style's "sprite" URL with "@2x.json" and "@2x.png". NULL @p index_json:
  * no icons. Returns R_FALSE (and keeps the sheet it had) if either can't be read.
  */
-export function Rmap_set_sprite(map: Rid, index_json: string | null, index_length: number, png: RPointer, png_length: number): number;
+export function Rvector_map_set_sprite(map: Rid, index_json: string | null, index_length: number, png: RPointer, png_length: number): number;
 
 /** The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the deepest. */
-export function Rmap_set_tile_zoom_range(map: Rid, min_zoom: number, max_zoom: number): void;
+export function Rvector_map_set_tile_zoom_range(map: Rid, min_zoom: number, max_zoom: number): void;
 
 /**
  * Where the tiles come from: the zooms the source has (as
- * Rmap_set_tile_zoom_range), @p request called for each tile the map
+ * Rvector_map_set_tile_zoom_range), @p request called for each tile the map
  * needs, once until it is answered, and @p cancel (may be NULL) for a tile
  * asked for that the view no longer needs. NULL @p request: the map asks
  * for nothing and draws what it is handed.
  */
-export function Rmap_set_tile_source(map: Rid, min_zoom: number, max_zoom: number, request: RMapTileRequestCallback | Pointer | null, cancel: RMapTileCancelCallback | Pointer | null, user_data?: RPointer): void;
+export function Rvector_map_set_tile_source(map: Rid, min_zoom: number, max_zoom: number, request: RVectorMapTileRequestCallback | Pointer | null, cancel: RVectorMapTileCancelCallback | Pointer | null, user_data?: RPointer): void;
 
 /**
  * Hands the map the bytes of tile @p z / @p x / @p y (a Mapbox Vector
@@ -7407,33 +7407,33 @@ export function Rmap_set_tile_source(map: Rid, min_zoom: number, max_zoom: numbe
  * worker thread. A tile that can't be decoded counts as failed.
  * Returns R_FALSE for a tile outside the world.
  */
-export function Rmap_set_tile_data(map: Rid, z: number, x: number, y: number, bytes: RPointer, length: number): number;
+export function Rvector_map_set_tile_data(map: Rid, z: number, x: number, y: number, bytes: RPointer, length: number): number;
 
 /** Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe. */
-export function Rmap_set_tile_failed(map: Rid, z: number, x: number, y: number): void;
+export function Rvector_map_set_tile_failed(map: Rid, z: number, x: number, y: number): void;
 
 /** How many prepared tiles the map keeps (default 160): past it, those used least recently go. */
-export function Rmap_set_tile_capacity(map: Rid, capacity: number): void;
+export function Rvector_map_set_tile_capacity(map: Rid, capacity: number): void;
 
 /** Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units). */
-export function Rmap_set_center(map: Rid, latitude: number, longitude: number): void;
+export function Rvector_map_set_center(map: Rid, latitude: number, longitude: number): void;
 
-export function Rmap_get_center(map: Rid): [latitude: number, longitude: number];
+export function Rvector_map_get_center(map: Rid): [latitude: number, longitude: number];
 
-export function Rmap_set_zoom(map: Rid, zoom: number): void;
+export function Rvector_map_set_zoom(map: Rid, zoom: number): void;
 
-export function Rmap_get_zoom(map: Rid): number;
+export function Rvector_map_get_zoom(map: Rid): number;
 
 /** How far the user can zoom out and in (default 2 to 18). */
-export function Rmap_set_zoom_range(map: Rid, min_zoom: number, max_zoom: number): void;
+export function Rvector_map_set_zoom_range(map: Rid, min_zoom: number, max_zoom: number): void;
 
 /** Text shown in the bottom right corner, such as the data's attribution. NULL: none. */
-export function Rmap_set_attribution(map: Rid, text: string | null): void;
+export function Rvector_map_set_attribution(map: Rid, text: string | null): void;
 
-export function Rmap_get_stats(map: Rid, stats: RMapStats | null): void;
+export function Rvector_map_get_stats(map: Rid, stats: RVectorMapStats | null): void;
 
 /** Called when the user moves or zooms the map. */
-export function Rmap_set_camera_changed_callback(map: Rid, callback: RMapCameraCallback | Pointer | null, user_data?: RPointer): void;
+export function Rvector_map_set_camera_changed_callback(map: Rid, callback: RVectorMapCameraCallback | Pointer | null, user_data?: RPointer): void;
 
 /** A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie). */
 export function Rchart_create(kind: RChartKind): Rid;

@@ -711,7 +711,7 @@ const (
 	R_WIDGET_CAROUSEL        RWidgetType = 0x0236
 	R_WIDGET_SYSTEM_WEB_VIEW RWidgetType = 0x0237
 	R_WIDGET_DIFF_VIEW       RWidgetType = 0x0238
-	R_WIDGET_MAP             RWidgetType = 0x0239
+	R_WIDGET_VECTOR_MAP      RWidgetType = 0x0239
 )
 
 type RHAlign int32
@@ -5475,68 +5475,69 @@ func PlotSetDragLineColor(plot ID, line int, r float32, g float32, b float32, a 
 	C.Rplot_set_drag_line_color(C.Rid(plot), C.int(line), C.float(r), C.float(g), C.float(b), C.float(a))
 }
 
-// MapSetStyleJson: Sets the style: MapLibre style JSON, @p length bytes (-1: null-terminated). source The
-// vector source the map draws, by its name in the style's "sources"; NULL: the first vector source. Forgets
-// the tiles handed in so far: they are prepared for a style. Returns R_FALSE (and keeps the style it had) if
-// the JSON can't be read.
-func MapSetStyleJson(map_ ID, json string, length int, source string) int {
+// VectorMapSetStyleJson: Sets the style: MapLibre style JSON, @p length bytes (-1: null-terminated). source
+// The vector source the map draws, by its name in the style's "sources"; NULL: the first vector source.
+// Forgets the tiles handed in so far: they are prepared for a style. Returns R_FALSE (and keeps the style it
+// had) if the JSON can't be read.
+func VectorMapSetStyleJson(map_ ID, json string, length int, source string) int {
 	json_ := C.CString(json)
 	defer C.free(unsafe.Pointer(json_))
 	source_ := C.CString(source)
 	defer C.free(unsafe.Pointer(source_))
-	return int(C.Rmap_set_style_json(C.Rid(map_), json_, C.int(length), source_))
+	return int(C.Rvector_map_set_style_json(C.Rid(map_), json_, C.int(length), source_))
 }
 
-// MapSetTileZoomRange: The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the
-// deepest.
-func MapSetTileZoomRange(map_ ID, min_zoom int, max_zoom int) {
-	C.Rmap_set_tile_zoom_range(C.Rid(map_), C.int(min_zoom), C.int(max_zoom))
+// VectorMapSetTileZoomRange: The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn
+// from the deepest.
+func VectorMapSetTileZoomRange(map_ ID, min_zoom int, max_zoom int) {
+	C.Rvector_map_set_tile_zoom_range(C.Rid(map_), C.int(min_zoom), C.int(max_zoom))
 }
 
-// MapSetTileFailed: Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe.
-func MapSetTileFailed(map_ ID, z int, x int, y int) {
-	C.Rmap_set_tile_failed(C.Rid(map_), C.int(z), C.int(x), C.int(y))
+// VectorMapSetTileFailed: Says a tile asked for could not be had: asked for again after 10 seconds.
+// Thread-safe.
+func VectorMapSetTileFailed(map_ ID, z int, x int, y int) {
+	C.Rvector_map_set_tile_failed(C.Rid(map_), C.int(z), C.int(x), C.int(y))
 }
 
-// MapSetTileCapacity: How many prepared tiles the map keeps (default 160): past it, those used least recently
-// go.
-func MapSetTileCapacity(map_ ID, capacity int) {
-	C.Rmap_set_tile_capacity(C.Rid(map_), C.int(capacity))
+// VectorMapSetTileCapacity: How many prepared tiles the map keeps (default 160): past it, those used least
+// recently go.
+func VectorMapSetTileCapacity(map_ ID, capacity int) {
+	C.Rvector_map_set_tile_capacity(C.Rid(map_), C.int(capacity))
 }
 
-// MapSetCenter: Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512
-// units).
-func MapSetCenter(map_ ID, latitude float64, longitude float64) {
-	C.Rmap_set_center(C.Rid(map_), C.double(latitude), C.double(longitude))
+// VectorMapSetCenter: Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on
+// 512 units).
+func VectorMapSetCenter(map_ ID, latitude float64, longitude float64) {
+	C.Rvector_map_set_center(C.Rid(map_), C.double(latitude), C.double(longitude))
 }
 
-func MapGetCenter(map_ ID) (latitude float64, longitude float64) {
+func VectorMapGetCenter(map_ ID) (latitude float64, longitude float64) {
 	var latitude_ C.double
 	var longitude_ C.double
-	C.Rmap_get_center(C.Rid(map_), &latitude_, &longitude_)
+	C.Rvector_map_get_center(C.Rid(map_), &latitude_, &longitude_)
 	latitude = float64(latitude_)
 	longitude = float64(longitude_)
 	return
 }
 
-func MapSetZoom(map_ ID, zoom float64) {
-	C.Rmap_set_zoom(C.Rid(map_), C.double(zoom))
+func VectorMapSetZoom(map_ ID, zoom float64) {
+	C.Rvector_map_set_zoom(C.Rid(map_), C.double(zoom))
 }
 
-func MapGetZoom(map_ ID) float64 {
-	return float64(C.Rmap_get_zoom(C.Rid(map_)))
+func VectorMapGetZoom(map_ ID) float64 {
+	return float64(C.Rvector_map_get_zoom(C.Rid(map_)))
 }
 
-// MapSetZoomRange: How far the user can zoom out and in (default 2 to 18).
-func MapSetZoomRange(map_ ID, min_zoom float64, max_zoom float64) {
-	C.Rmap_set_zoom_range(C.Rid(map_), C.double(min_zoom), C.double(max_zoom))
+// VectorMapSetZoomRange: How far the user can zoom out and in (default 2 to 18).
+func VectorMapSetZoomRange(map_ ID, min_zoom float64, max_zoom float64) {
+	C.Rvector_map_set_zoom_range(C.Rid(map_), C.double(min_zoom), C.double(max_zoom))
 }
 
-// MapSetAttribution: Text shown in the bottom right corner, such as the data's attribution. NULL: none.
-func MapSetAttribution(map_ ID, text string) {
+// VectorMapSetAttribution: Text shown in the bottom right corner, such as the data's attribution. NULL: none.
+func VectorMapSetAttribution(map_ ID, text string) {
 	text_ := C.CString(text)
 	defer C.free(unsafe.Pointer(text_))
-	C.Rmap_set_attribution(C.Rid(map_), text_)
+	C.Rvector_map_set_attribution(C.Rid(map_), text_)
 }
 
 // ChartCreate: A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).
@@ -9975,8 +9976,9 @@ func TestGetScriptError() string {
 // Rtable_set_cell_edited_callback, Rdate_picker_set_changed_callback, Rtime_picker_set_changed_callback
 // Rtoast_set_action_callback, Rtoast_set_message_ended_callback, Rbreadcrumb_set_clicked_callback
 // Rrating_set_changed_callback, Rpagination_set_changed_callback, Rplot_set_view_changed_callback
-// Rplot_set_drag_line_callback, Rplot_set_series_toggled_callback, Rmap_set_sprite, Rmap_set_tile_source
-// Rmap_set_tile_data, Rmap_get_stats, Rmap_set_camera_changed_callback, Rchart_set_slice_clicked_callback
+// Rplot_set_drag_line_callback, Rplot_set_series_toggled_callback, Rvector_map_set_sprite
+// Rvector_map_set_tile_source, Rvector_map_set_tile_data, Rvector_map_get_stats
+// Rvector_map_set_camera_changed_callback, Rchart_set_slice_clicked_callback
 // Rchart_set_cell_clicked_callback, Rpdf_view_set_page_changed_callback, Rpdf_view_set_zoom_changed_callback
 // Rcarousel_set_page_changed_callback, Rpdf_view_print, Rmap_view_set_tile_callback
 // Rmap_view_set_tile_cancel_callback, Rmap_view_set_tile, Rmap_view_set_marker_clicked_callback

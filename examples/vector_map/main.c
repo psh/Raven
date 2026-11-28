@@ -52,7 +52,7 @@ static void request_tile(Rid map, int z, int x, int y, void* user_data) {
 	char* bytes;
 	snprintf(path, sizeof(path), "%s/tiles/%d-%d-%d.pbf", folder, z, x, y);
 	bytes = read_file(path, &size);
-	Rmap_set_tile_data(map, z, x, y, bytes, bytes ? size : 0);
+	Rvector_map_set_tile_data(map, z, x, y, bytes, bytes ? size : 0);
 	free(bytes);
 }
 
@@ -76,12 +76,12 @@ static void zoom_range(const char* folder, int* min_zoom, int* max_zoom) {
 }
 
 static void show_stats(Rid timer, void* user_data) {
-	RMapStats stats;
+	RVectorMapStats stats;
 	RFrameStats frame;
 	char text[512];
 	(void)timer;
 	(void)user_data;
-	Rmap_get_stats(app.map, &stats);
+	Rvector_map_get_stats(app.map, &stats);
 	Rwindow_get_frame_stats(app.window, &frame);
 	snprintf(text, sizeof(text),
 		"zoom %.2f, %d tiles\n"
@@ -91,7 +91,7 @@ static void show_stats(Rid timer, void* user_data) {
 		"%d tiles prepared (%.1f MB): decode %.1f ms, style + triangulate %.1f ms\n"
 		"%d asked for, %d loading, %d failed\n"
 		"%d labels placed of %d, %d icons: %.1f ms, placing %.1f ms%s",
-		Rmap_get_zoom(app.map), stats.tiles, stats.triangles, stats.segments, stats.draw_ms, stats.fill_ms, stats.line_ms,
+		Rvector_map_get_zoom(app.map), stats.tiles, stats.triangles, stats.segments, stats.draw_ms, stats.fill_ms, stats.line_ms,
 		frame.paint_ms, frame.render_ms, frame.instance_count, frame.draw_call_count,
 		stats.prepared_tiles, (double)stats.memory_bytes / (1024.0 * 1024.0), stats.decode_ms, stats.prepare_ms,
 		stats.requested_tiles, stats.pending_tiles, stats.failed_tiles,
@@ -123,8 +123,8 @@ int main(int argc, char** argv) {
 
 	overlay = Rwidget_create(R_WIDGET_OVERLAY);
 	Rwindow_set_content(app.window, overlay);
-	app.map = Rwidget_add_child(overlay, Rwidget_create(R_WIDGET_MAP));
-	if (!Rmap_set_style_json(app.map, style, -1, NULL)) return 1;
+	app.map = Rwidget_add_child(overlay, Rwidget_create(R_WIDGET_VECTOR_MAP));
+	if (!Rvector_map_set_style_json(app.map, style, -1, NULL)) return 1;
 	free(style);
 	/* the icons, from the style's sprite sheet at twice the pixels */
 	{
@@ -135,15 +135,15 @@ int main(int argc, char** argv) {
 		index = read_file(path, &index_size);
 		snprintf(path, sizeof(path), "%s/sprite@2x.png", folder);
 		png = read_file(path, &png_size);
-		if (index && png) Rmap_set_sprite(app.map, index, (int)index_size, png, png_size);
+		if (index && png) Rvector_map_set_sprite(app.map, index, (int)index_size, png, png_size);
 		free(index);
 		free(png);
 	}
-	Rmap_set_attribution(app.map, "\xc2\xa9 OpenFreeMap \xc2\xa9 OpenMapTiles Data from OpenStreetMap");
+	Rvector_map_set_attribution(app.map, "\xc2\xa9 OpenFreeMap \xc2\xa9 OpenMapTiles Data from OpenStreetMap");
 	zoom_range(folder, &min_zoom, &max_zoom);
-	Rmap_set_tile_source(app.map, min_zoom, max_zoom, request_tile, NULL, (void*)folder);
-	Rmap_set_center(app.map, env_number("MAPS_LAT", 41.882), env_number("MAPS_LON", -87.630));
-	Rmap_set_zoom(app.map, env_number("MAPS_ZOOM", 14.0));
+	Rvector_map_set_tile_source(app.map, min_zoom, max_zoom, request_tile, NULL, (void*)folder);
+	Rvector_map_set_center(app.map, env_number("MAPS_LAT", 41.882), env_number("MAPS_LON", -87.630));
+	Rvector_map_set_zoom(app.map, env_number("MAPS_ZOOM", 14.0));
 
 	/* what the frame costs, top left */
 	panel = Rwidget_add_child(overlay, Rwidget_create(R_WIDGET_BORDER));

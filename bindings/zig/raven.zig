@@ -744,8 +744,8 @@ pub const R_WIDGET_CAROUSEL: RWidgetType = 0x0236;
 pub const R_WIDGET_SYSTEM_WEB_VIEW: RWidgetType = 0x0237;
 /// The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h).
 pub const R_WIDGET_DIFF_VIEW: RWidgetType = 0x0238;
-/// A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_MAP).
-pub const R_WIDGET_MAP: RWidgetType = 0x0239;
+/// A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP).
+pub const R_WIDGET_VECTOR_MAP: RWidgetType = 0x0239;
 
 pub const RHAlign = c_int;
 pub const R_HALIGN_FILL: RHAlign = 0x0240;
@@ -1700,10 +1700,10 @@ pub const RPlotDragLineCallback = ?*const fn (plot: Rid, line: c_int, value: f64
 /// Called when the user hides or shows a series from the legend.
 pub const RPlotSeriesCallback = ?*const fn (plot: Rid, series: c_int, visible: c_int, user_data: ?*anyopaque) callconv(.c) void;
 /// Asks for a tile. Called on the thread of the interface, outside painting.
-pub const RMapTileRequestCallback = ?*const fn (map: Rid, z: c_int, x: c_int, y: c_int, user_data: ?*anyopaque) callconv(.c) void;
+pub const RVectorMapTileRequestCallback = ?*const fn (map: Rid, z: c_int, x: c_int, y: c_int, user_data: ?*anyopaque) callconv(.c) void;
 /// Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting.
-pub const RMapTileCancelCallback = ?*const fn (map: Rid, z: c_int, x: c_int, y: c_int, user_data: ?*anyopaque) callconv(.c) void;
-pub const RMapCameraCallback = ?*const fn (map: Rid, user_data: ?*anyopaque) callconv(.c) void;
+pub const RVectorMapTileCancelCallback = ?*const fn (map: Rid, z: c_int, x: c_int, y: c_int, user_data: ?*anyopaque) callconv(.c) void;
+pub const RVectorMapCameraCallback = ?*const fn (map: Rid, user_data: ?*anyopaque) callconv(.c) void;
 /// Called when the user clicks a slice; `selected` tells whether it is now the selected one.
 pub const RChartSliceCallback = ?*const fn (chart: Rid, slice: c_int, selected: c_int, user_data: ?*anyopaque) callconv(.c) void;
 /// Called when the user clicks a cell of a heatmap.
@@ -2233,7 +2233,7 @@ pub const RTileSection = extern struct {
 };
 
 /// What the last frame drew, and what preparing the tiles cost.
-pub const RMapStats = extern struct {
+pub const RVectorMapStats = extern struct {
     tiles: c_int = 0,
     triangles: c_int = 0,
     segments: c_int = 0,
@@ -4560,42 +4560,42 @@ pub extern fn Rplot_set_series_toggled_callback(plot: Rid, callback: RPlotSeries
 ///               "sources"; NULL: the first vector source.
 /// Forgets the tiles handed in so far: they are prepared for a style.
 /// Returns R_FALSE (and keeps the style it had) if the JSON can't be read.
-pub extern fn Rmap_set_style_json(map: Rid, json: ?[*:0]const u8, length: c_int, source: ?[*:0]const u8) c_int;
+pub extern fn Rvector_map_set_style_json(map: Rid, json: ?[*:0]const u8, length: c_int, source: ?[*:0]const u8) c_int;
 /// Sets the sprite sheet the style's icons come from: its JSON index
 /// (@p index_length bytes, -1: null-terminated) and its PNG image, such as
 /// the style's "sprite" URL with "@2x.json" and "@2x.png". NULL @p index_json:
 /// no icons. Returns R_FALSE (and keeps the sheet it had) if either can't be read.
-pub extern fn Rmap_set_sprite(map: Rid, index_json: ?[*:0]const u8, index_length: c_int, png: ?*const anyopaque, png_length: usize) c_int;
+pub extern fn Rvector_map_set_sprite(map: Rid, index_json: ?[*:0]const u8, index_length: c_int, png: ?*const anyopaque, png_length: usize) c_int;
 /// The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the deepest.
-pub extern fn Rmap_set_tile_zoom_range(map: Rid, min_zoom: c_int, max_zoom: c_int) void;
+pub extern fn Rvector_map_set_tile_zoom_range(map: Rid, min_zoom: c_int, max_zoom: c_int) void;
 /// Where the tiles come from: the zooms the source has (as
-/// Rmap_set_tile_zoom_range), @p request called for each tile the map
+/// Rvector_map_set_tile_zoom_range), @p request called for each tile the map
 /// needs, once until it is answered, and @p cancel (may be NULL) for a tile
 /// asked for that the view no longer needs. NULL @p request: the map asks
 /// for nothing and draws what it is handed.
-pub extern fn Rmap_set_tile_source(map: Rid, min_zoom: c_int, max_zoom: c_int, request: RMapTileRequestCallback, cancel: RMapTileCancelCallback, user_data: ?*anyopaque) void;
+pub extern fn Rvector_map_set_tile_source(map: Rid, min_zoom: c_int, max_zoom: c_int, request: RVectorMapTileRequestCallback, cancel: RVectorMapTileCancelCallback, user_data: ?*anyopaque) void;
 /// Hands the map the bytes of tile @p z / @p x / @p y (a Mapbox Vector
 /// Tile, gzip or zlib compressed or not; NULL and 0: there is no tile there), asked for or
 /// not. Thread-safe: the bytes are copied, then decoded and prepared on a
 /// worker thread. A tile that can't be decoded counts as failed.
 /// Returns R_FALSE for a tile outside the world.
-pub extern fn Rmap_set_tile_data(map: Rid, z: c_int, x: c_int, y: c_int, bytes: ?*const anyopaque, length: usize) c_int;
+pub extern fn Rvector_map_set_tile_data(map: Rid, z: c_int, x: c_int, y: c_int, bytes: ?*const anyopaque, length: usize) c_int;
 /// Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe.
-pub extern fn Rmap_set_tile_failed(map: Rid, z: c_int, x: c_int, y: c_int) void;
+pub extern fn Rvector_map_set_tile_failed(map: Rid, z: c_int, x: c_int, y: c_int) void;
 /// How many prepared tiles the map keeps (default 160): past it, those used least recently go.
-pub extern fn Rmap_set_tile_capacity(map: Rid, capacity: c_int) void;
+pub extern fn Rvector_map_set_tile_capacity(map: Rid, capacity: c_int) void;
 /// Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
-pub extern fn Rmap_set_center(map: Rid, latitude: f64, longitude: f64) void;
-pub extern fn Rmap_get_center(map: Rid, latitude: ?*f64, longitude: ?*f64) void;
-pub extern fn Rmap_set_zoom(map: Rid, zoom: f64) void;
-pub extern fn Rmap_get_zoom(map: Rid) f64;
+pub extern fn Rvector_map_set_center(map: Rid, latitude: f64, longitude: f64) void;
+pub extern fn Rvector_map_get_center(map: Rid, latitude: ?*f64, longitude: ?*f64) void;
+pub extern fn Rvector_map_set_zoom(map: Rid, zoom: f64) void;
+pub extern fn Rvector_map_get_zoom(map: Rid) f64;
 /// How far the user can zoom out and in (default 2 to 18).
-pub extern fn Rmap_set_zoom_range(map: Rid, min_zoom: f64, max_zoom: f64) void;
+pub extern fn Rvector_map_set_zoom_range(map: Rid, min_zoom: f64, max_zoom: f64) void;
 /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
-pub extern fn Rmap_set_attribution(map: Rid, text: ?[*:0]const u8) void;
-pub extern fn Rmap_get_stats(map: Rid, stats: ?*RMapStats) void;
+pub extern fn Rvector_map_set_attribution(map: Rid, text: ?[*:0]const u8) void;
+pub extern fn Rvector_map_get_stats(map: Rid, stats: ?*RVectorMapStats) void;
 /// Called when the user moves or zooms the map.
-pub extern fn Rmap_set_camera_changed_callback(map: Rid, callback: RMapCameraCallback, user_data: ?*anyopaque) void;
+pub extern fn Rvector_map_set_camera_changed_callback(map: Rid, callback: RVectorMapCameraCallback, user_data: ?*anyopaque) void;
 /// A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).
 pub extern fn Rchart_create(kind: RChartKind) Rid;
 pub extern fn Rchart_set_kind(chart: Rid, kind: RChartKind) void;

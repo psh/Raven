@@ -837,21 +837,21 @@ static struct {
 	void (*Rplot_set_view_changed_callback)(Rid, RPlotViewCallback, void*);
 	void (*Rplot_set_drag_line_callback)(Rid, RPlotDragLineCallback, void*);
 	void (*Rplot_set_series_toggled_callback)(Rid, RPlotSeriesCallback, void*);
-	int (*Rmap_set_style_json)(Rid, const char*, int, const char*);
-	int (*Rmap_set_sprite)(Rid, const char*, int, const void*, size_t);
-	void (*Rmap_set_tile_zoom_range)(Rid, int, int);
-	void (*Rmap_set_tile_source)(Rid, int, int, RMapTileRequestCallback, RMapTileCancelCallback, void*);
-	int (*Rmap_set_tile_data)(Rid, int, int, int, const void*, size_t);
-	void (*Rmap_set_tile_failed)(Rid, int, int, int);
-	void (*Rmap_set_tile_capacity)(Rid, int);
-	void (*Rmap_set_center)(Rid, double, double);
-	void (*Rmap_get_center)(Rid, double*, double*);
-	void (*Rmap_set_zoom)(Rid, double);
-	double (*Rmap_get_zoom)(Rid);
-	void (*Rmap_set_zoom_range)(Rid, double, double);
-	void (*Rmap_set_attribution)(Rid, const char*);
-	void (*Rmap_get_stats)(Rid, RMapStats*);
-	void (*Rmap_set_camera_changed_callback)(Rid, RMapCameraCallback, void*);
+	int (*Rvector_map_set_style_json)(Rid, const char*, int, const char*);
+	int (*Rvector_map_set_sprite)(Rid, const char*, int, const void*, size_t);
+	void (*Rvector_map_set_tile_zoom_range)(Rid, int, int);
+	void (*Rvector_map_set_tile_source)(Rid, int, int, RVectorMapTileRequestCallback, RVectorMapTileCancelCallback, void*);
+	int (*Rvector_map_set_tile_data)(Rid, int, int, int, const void*, size_t);
+	void (*Rvector_map_set_tile_failed)(Rid, int, int, int);
+	void (*Rvector_map_set_tile_capacity)(Rid, int);
+	void (*Rvector_map_set_center)(Rid, double, double);
+	void (*Rvector_map_get_center)(Rid, double*, double*);
+	void (*Rvector_map_set_zoom)(Rid, double);
+	double (*Rvector_map_get_zoom)(Rid);
+	void (*Rvector_map_set_zoom_range)(Rid, double, double);
+	void (*Rvector_map_set_attribution)(Rid, const char*);
+	void (*Rvector_map_get_stats)(Rid, RVectorMapStats*);
+	void (*Rvector_map_set_camera_changed_callback)(Rid, RVectorMapCameraCallback, void*);
 	Rid (*Rchart_create)(RChartKind);
 	void (*Rchart_set_kind)(Rid, RChartKind);
 	RChartKind (*Rchart_get_kind)(Rid);
@@ -2513,21 +2513,21 @@ static const struct {
 	{"Rplot_set_view_changed_callback", offsetof(__typeof__(rn), Rplot_set_view_changed_callback)},
 	{"Rplot_set_drag_line_callback", offsetof(__typeof__(rn), Rplot_set_drag_line_callback)},
 	{"Rplot_set_series_toggled_callback", offsetof(__typeof__(rn), Rplot_set_series_toggled_callback)},
-	{"Rmap_set_style_json", offsetof(__typeof__(rn), Rmap_set_style_json)},
-	{"Rmap_set_sprite", offsetof(__typeof__(rn), Rmap_set_sprite)},
-	{"Rmap_set_tile_zoom_range", offsetof(__typeof__(rn), Rmap_set_tile_zoom_range)},
-	{"Rmap_set_tile_source", offsetof(__typeof__(rn), Rmap_set_tile_source)},
-	{"Rmap_set_tile_data", offsetof(__typeof__(rn), Rmap_set_tile_data)},
-	{"Rmap_set_tile_failed", offsetof(__typeof__(rn), Rmap_set_tile_failed)},
-	{"Rmap_set_tile_capacity", offsetof(__typeof__(rn), Rmap_set_tile_capacity)},
-	{"Rmap_set_center", offsetof(__typeof__(rn), Rmap_set_center)},
-	{"Rmap_get_center", offsetof(__typeof__(rn), Rmap_get_center)},
-	{"Rmap_set_zoom", offsetof(__typeof__(rn), Rmap_set_zoom)},
-	{"Rmap_get_zoom", offsetof(__typeof__(rn), Rmap_get_zoom)},
-	{"Rmap_set_zoom_range", offsetof(__typeof__(rn), Rmap_set_zoom_range)},
-	{"Rmap_set_attribution", offsetof(__typeof__(rn), Rmap_set_attribution)},
-	{"Rmap_get_stats", offsetof(__typeof__(rn), Rmap_get_stats)},
-	{"Rmap_set_camera_changed_callback", offsetof(__typeof__(rn), Rmap_set_camera_changed_callback)},
+	{"Rvector_map_set_style_json", offsetof(__typeof__(rn), Rvector_map_set_style_json)},
+	{"Rvector_map_set_sprite", offsetof(__typeof__(rn), Rvector_map_set_sprite)},
+	{"Rvector_map_set_tile_zoom_range", offsetof(__typeof__(rn), Rvector_map_set_tile_zoom_range)},
+	{"Rvector_map_set_tile_source", offsetof(__typeof__(rn), Rvector_map_set_tile_source)},
+	{"Rvector_map_set_tile_data", offsetof(__typeof__(rn), Rvector_map_set_tile_data)},
+	{"Rvector_map_set_tile_failed", offsetof(__typeof__(rn), Rvector_map_set_tile_failed)},
+	{"Rvector_map_set_tile_capacity", offsetof(__typeof__(rn), Rvector_map_set_tile_capacity)},
+	{"Rvector_map_set_center", offsetof(__typeof__(rn), Rvector_map_set_center)},
+	{"Rvector_map_get_center", offsetof(__typeof__(rn), Rvector_map_get_center)},
+	{"Rvector_map_set_zoom", offsetof(__typeof__(rn), Rvector_map_set_zoom)},
+	{"Rvector_map_get_zoom", offsetof(__typeof__(rn), Rvector_map_get_zoom)},
+	{"Rvector_map_set_zoom_range", offsetof(__typeof__(rn), Rvector_map_set_zoom_range)},
+	{"Rvector_map_set_attribution", offsetof(__typeof__(rn), Rvector_map_set_attribution)},
+	{"Rvector_map_get_stats", offsetof(__typeof__(rn), Rvector_map_get_stats)},
+	{"Rvector_map_set_camera_changed_callback", offsetof(__typeof__(rn), Rvector_map_set_camera_changed_callback)},
 	{"Rchart_create", offsetof(__typeof__(rn), Rchart_create)},
 	{"Rchart_set_kind", offsetof(__typeof__(rn), Rchart_set_kind)},
 	{"Rchart_get_kind", offsetof(__typeof__(rn), Rchart_get_kind)},
@@ -4278,9 +4278,9 @@ static void rn_t_RPageChangedCallback(Rid, int, void*);
 static void rn_t_RPlotViewCallback(Rid, void*);
 static void rn_t_RPlotDragLineCallback(Rid, int, double, void*);
 static void rn_t_RPlotSeriesCallback(Rid, int, int, void*);
-static void rn_t_RMapTileRequestCallback(Rid, int, int, int, void*);
-static void rn_t_RMapTileCancelCallback(Rid, int, int, int, void*);
-static void rn_t_RMapCameraCallback(Rid, void*);
+static void rn_t_RVectorMapTileRequestCallback(Rid, int, int, int, void*);
+static void rn_t_RVectorMapTileCancelCallback(Rid, int, int, int, void*);
+static void rn_t_RVectorMapCameraCallback(Rid, void*);
 static void rn_t_RChartSliceCallback(Rid, int, int, void*);
 static void rn_t_RChartCellCallback(Rid, int, int, float, void*);
 static void rn_t_RPdfPageChangedCallback(Rid, int, void*);
@@ -5275,7 +5275,7 @@ static void rn_t_RPlotSeriesCallback(Rid a0, int a1, int a2, void* a3) {
 	rn_cb_leave(cb);
 }
 
-static void rn_t_RMapTileRequestCallback(Rid a0, int a1, int a2, int a3, void* a4) {
+static void rn_t_RVectorMapTileRequestCallback(Rid a0, int a1, int a2, int a3, void* a4) {
 	rn_cb* cb = (rn_cb*)a4;
 	napi_env env = cb->env;
 	napi_handle_scope scope;
@@ -5292,7 +5292,7 @@ static void rn_t_RMapTileRequestCallback(Rid a0, int a1, int a2, int a3, void* a
 	rn_cb_leave(cb);
 }
 
-static void rn_t_RMapTileCancelCallback(Rid a0, int a1, int a2, int a3, void* a4) {
+static void rn_t_RVectorMapTileCancelCallback(Rid a0, int a1, int a2, int a3, void* a4) {
 	rn_cb* cb = (rn_cb*)a4;
 	napi_env env = cb->env;
 	napi_handle_scope scope;
@@ -5309,7 +5309,7 @@ static void rn_t_RMapTileCancelCallback(Rid a0, int a1, int a2, int a3, void* a4
 	rn_cb_leave(cb);
 }
 
-static void rn_t_RMapCameraCallback(Rid a0, void* a1) {
+static void rn_t_RVectorMapCameraCallback(Rid a0, void* a1) {
 	rn_cb* cb = (rn_cb*)a1;
 	napi_env env = cb->env;
 	napi_handle_scope scope;
@@ -19093,7 +19093,7 @@ static napi_value rn_w_Rplot_set_series_toggled_callback(napi_env env, napi_call
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_style_json(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_style_json(napi_env env, napi_callback_info info) {
 	size_t argc = 4;
 	napi_value argv[4];
 	napi_value result_ = NULL;
@@ -19109,7 +19109,7 @@ static napi_value rn_w_Rmap_set_style_json(napi_env env, napi_callback_info info
 	if (!rn_str_get(env, argv[1], &a1)) goto done;
 	if (!rn_get_int(env, argv[2], &a2)) goto done;
 	if (!rn_str_get(env, argv[3], &a3)) goto done;
-	int value_ = rn.Rmap_set_style_json((Rid)a0, a1.p, (int)a2, a3.p);
+	int value_ = rn.Rvector_map_set_style_json((Rid)a0, a1.p, (int)a2, a3.p);
 	napi_create_int32(env, (int32_t)value_, &result_);
 done:
 	free(a1.heap);
@@ -19117,7 +19117,7 @@ done:
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_sprite(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_sprite(napi_env env, napi_callback_info info) {
 	size_t argc = 5;
 	napi_value argv[5];
 	napi_value result_ = NULL;
@@ -19134,14 +19134,14 @@ static napi_value rn_w_Rmap_set_sprite(napi_env env, napi_callback_info info) {
 	if (!rn_get_int(env, argv[2], &a2)) goto done;
 	if (!rn_get_ptr(env, argv[3], &a3)) goto done;
 	if (!rn_get_uint64(env, argv[4], &a4)) goto done;
-	int value_ = rn.Rmap_set_sprite((Rid)a0, a1.p, (int)a2, (const void*)a3, (size_t)a4);
+	int value_ = rn.Rvector_map_set_sprite((Rid)a0, a1.p, (int)a2, (const void*)a3, (size_t)a4);
 	napi_create_int32(env, (int32_t)value_, &result_);
 done:
 	free(a1.heap);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_tile_zoom_range(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_tile_zoom_range(napi_env env, napi_callback_info info) {
 	size_t argc = 3;
 	napi_value argv[3];
 	napi_value result_ = NULL;
@@ -19153,11 +19153,11 @@ static napi_value rn_w_Rmap_set_tile_zoom_range(napi_env env, napi_callback_info
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	if (!rn_get_int(env, argv[1], &a1)) return NULL;
 	if (!rn_get_int(env, argv[2], &a2)) return NULL;
-	rn.Rmap_set_tile_zoom_range((Rid)a0, (int)a1, (int)a2);
+	rn.Rvector_map_set_tile_zoom_range((Rid)a0, (int)a1, (int)a2);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_tile_source(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_tile_source(napi_env env, napi_callback_info info) {
 	size_t argc = 6;
 	napi_value argv[6];
 	napi_value result_ = NULL;
@@ -19193,12 +19193,12 @@ static napi_value rn_w_Rmap_set_tile_source(napi_env env, napi_callback_info inf
 		cb_ = rn_cb_new(env, fns_, 2, a5);
 		if (!cb_) return NULL;
 	}
-	rn.Rmap_set_tile_source((Rid)a0, (int)a1, (int)a2, cb_ ? (RMapTileRequestCallback)rn_t_RMapTileRequestCallback : (RMapTileRequestCallback)n0_, cb_ ? (RMapTileCancelCallback)rn_t_RMapTileCancelCallback : (RMapTileCancelCallback)n1_, cb_ ? (void*)cb_ : a5);
+	rn.Rvector_map_set_tile_source((Rid)a0, (int)a1, (int)a2, cb_ ? (RVectorMapTileRequestCallback)rn_t_RVectorMapTileRequestCallback : (RVectorMapTileRequestCallback)n0_, cb_ ? (RVectorMapTileCancelCallback)rn_t_RVectorMapTileCancelCallback : (RVectorMapTileCancelCallback)n1_, cb_ ? (void*)cb_ : a5);
 	rn_bind(a0, RN_OWNER_WIDGET, 71, NULL, cb_);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_tile_data(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_tile_data(napi_env env, napi_callback_info info) {
 	size_t argc = 6;
 	napi_value argv[6];
 	napi_value result_ = NULL;
@@ -19216,12 +19216,12 @@ static napi_value rn_w_Rmap_set_tile_data(napi_env env, napi_callback_info info)
 	if (!rn_get_int(env, argv[3], &a3)) return NULL;
 	if (!rn_get_ptr(env, argv[4], &a4)) return NULL;
 	if (!rn_get_uint64(env, argv[5], &a5)) return NULL;
-	int value_ = rn.Rmap_set_tile_data((Rid)a0, (int)a1, (int)a2, (int)a3, (const void*)a4, (size_t)a5);
+	int value_ = rn.Rvector_map_set_tile_data((Rid)a0, (int)a1, (int)a2, (int)a3, (const void*)a4, (size_t)a5);
 	napi_create_int32(env, (int32_t)value_, &result_);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_tile_failed(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_tile_failed(napi_env env, napi_callback_info info) {
 	size_t argc = 4;
 	napi_value argv[4];
 	napi_value result_ = NULL;
@@ -19235,11 +19235,11 @@ static napi_value rn_w_Rmap_set_tile_failed(napi_env env, napi_callback_info inf
 	if (!rn_get_int(env, argv[1], &a1)) return NULL;
 	if (!rn_get_int(env, argv[2], &a2)) return NULL;
 	if (!rn_get_int(env, argv[3], &a3)) return NULL;
-	rn.Rmap_set_tile_failed((Rid)a0, (int)a1, (int)a2, (int)a3);
+	rn.Rvector_map_set_tile_failed((Rid)a0, (int)a1, (int)a2, (int)a3);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_tile_capacity(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_tile_capacity(napi_env env, napi_callback_info info) {
 	size_t argc = 2;
 	napi_value argv[2];
 	napi_value result_ = NULL;
@@ -19249,11 +19249,11 @@ static napi_value rn_w_Rmap_set_tile_capacity(napi_env env, napi_callback_info i
 	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	if (!rn_get_int(env, argv[1], &a1)) return NULL;
-	rn.Rmap_set_tile_capacity((Rid)a0, (int)a1);
+	rn.Rvector_map_set_tile_capacity((Rid)a0, (int)a1);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_center(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_center(napi_env env, napi_callback_info info) {
 	size_t argc = 3;
 	napi_value argv[3];
 	napi_value result_ = NULL;
@@ -19265,11 +19265,11 @@ static napi_value rn_w_Rmap_set_center(napi_env env, napi_callback_info info) {
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	if (!rn_get_double(env, argv[1], &a1)) return NULL;
 	if (!rn_get_double(env, argv[2], &a2)) return NULL;
-	rn.Rmap_set_center((Rid)a0, (double)a1, (double)a2);
+	rn.Rvector_map_set_center((Rid)a0, (double)a1, (double)a2);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_get_center(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_get_center(napi_env env, napi_callback_info info) {
 	size_t argc = 1;
 	napi_value argv[1];
 	napi_value result_ = NULL;
@@ -19279,7 +19279,7 @@ static napi_value rn_w_Rmap_get_center(napi_env env, napi_callback_info info) {
 	double a2 = 0;
 	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
-	rn.Rmap_get_center((Rid)a0, &a1, &a2);
+	rn.Rvector_map_get_center((Rid)a0, &a1, &a2);
 	{
 		napi_value o0_;
 		napi_create_double(env, a1, &o0_);
@@ -19293,7 +19293,7 @@ static napi_value rn_w_Rmap_get_center(napi_env env, napi_callback_info info) {
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_zoom(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_zoom(napi_env env, napi_callback_info info) {
 	size_t argc = 2;
 	napi_value argv[2];
 	napi_value result_ = NULL;
@@ -19303,11 +19303,11 @@ static napi_value rn_w_Rmap_set_zoom(napi_env env, napi_callback_info info) {
 	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	if (!rn_get_double(env, argv[1], &a1)) return NULL;
-	rn.Rmap_set_zoom((Rid)a0, (double)a1);
+	rn.Rvector_map_set_zoom((Rid)a0, (double)a1);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_get_zoom(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_get_zoom(napi_env env, napi_callback_info info) {
 	size_t argc = 1;
 	napi_value argv[1];
 	napi_value result_ = NULL;
@@ -19315,12 +19315,12 @@ static napi_value rn_w_Rmap_get_zoom(napi_env env, napi_callback_info info) {
 	uint32_t a0;
 	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
-	double value_ = rn.Rmap_get_zoom((Rid)a0);
+	double value_ = rn.Rvector_map_get_zoom((Rid)a0);
 	napi_create_double(env, value_, &result_);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_zoom_range(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_zoom_range(napi_env env, napi_callback_info info) {
 	size_t argc = 3;
 	napi_value argv[3];
 	napi_value result_ = NULL;
@@ -19332,11 +19332,11 @@ static napi_value rn_w_Rmap_set_zoom_range(napi_env env, napi_callback_info info
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	if (!rn_get_double(env, argv[1], &a1)) return NULL;
 	if (!rn_get_double(env, argv[2], &a2)) return NULL;
-	rn.Rmap_set_zoom_range((Rid)a0, (double)a1, (double)a2);
+	rn.Rvector_map_set_zoom_range((Rid)a0, (double)a1, (double)a2);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_attribution(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_attribution(napi_env env, napi_callback_info info) {
 	size_t argc = 2;
 	napi_value argv[2];
 	napi_value result_ = NULL;
@@ -19347,13 +19347,13 @@ static napi_value rn_w_Rmap_set_attribution(napi_env env, napi_callback_info inf
 	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
 	if (!rn_get_uint32(env, argv[0], &a0)) goto done;
 	if (!rn_str_get(env, argv[1], &a1)) goto done;
-	rn.Rmap_set_attribution((Rid)a0, a1.p);
+	rn.Rvector_map_set_attribution((Rid)a0, a1.p);
 done:
 	free(a1.heap);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_get_stats(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_get_stats(napi_env env, napi_callback_info info) {
 	size_t argc = 2;
 	napi_value argv[2];
 	napi_value result_ = NULL;
@@ -19363,11 +19363,11 @@ static napi_value rn_w_Rmap_get_stats(napi_env env, napi_callback_info info) {
 	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	if (!rn_get_ptr(env, argv[1], &a1)) return NULL;
-	rn.Rmap_get_stats((Rid)a0, (RMapStats*)a1);
+	rn.Rvector_map_get_stats((Rid)a0, (RVectorMapStats*)a1);
 	return result_;
 }
 
-static napi_value rn_w_Rmap_set_camera_changed_callback(napi_env env, napi_callback_info info) {
+static napi_value rn_w_Rvector_map_set_camera_changed_callback(napi_env env, napi_callback_info info) {
 	size_t argc = 3;
 	napi_value argv[3];
 	napi_value result_ = NULL;
@@ -19387,7 +19387,7 @@ static napi_value rn_w_Rmap_set_camera_changed_callback(napi_env env, napi_callb
 		cb_ = rn_cb_new(env, &argv[1], 1, a2);
 		if (!cb_) return NULL;
 	}
-	rn.Rmap_set_camera_changed_callback((Rid)a0, cb_ ? (RMapCameraCallback)rn_t_RMapCameraCallback : (RMapCameraCallback)n0_, cb_ ? (void*)cb_ : a2);
+	rn.Rvector_map_set_camera_changed_callback((Rid)a0, cb_ ? (RVectorMapCameraCallback)rn_t_RVectorMapCameraCallback : (RVectorMapCameraCallback)n0_, cb_ ? (void*)cb_ : a2);
 	rn_bind(a0, RN_OWNER_WIDGET, 72, NULL, cb_);
 	return result_;
 }
@@ -34611,21 +34611,21 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rplot_set_view_changed_callback", NULL, rn_w_Rplot_set_view_changed_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rplot_set_drag_line_callback", NULL, rn_w_Rplot_set_drag_line_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rplot_set_series_toggled_callback", NULL, rn_w_Rplot_set_series_toggled_callback, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_style_json", NULL, rn_w_Rmap_set_style_json, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_sprite", NULL, rn_w_Rmap_set_sprite, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_tile_zoom_range", NULL, rn_w_Rmap_set_tile_zoom_range, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_tile_source", NULL, rn_w_Rmap_set_tile_source, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_tile_data", NULL, rn_w_Rmap_set_tile_data, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_tile_failed", NULL, rn_w_Rmap_set_tile_failed, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_tile_capacity", NULL, rn_w_Rmap_set_tile_capacity, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_center", NULL, rn_w_Rmap_set_center, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_get_center", NULL, rn_w_Rmap_get_center, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_zoom", NULL, rn_w_Rmap_set_zoom, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_get_zoom", NULL, rn_w_Rmap_get_zoom, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_zoom_range", NULL, rn_w_Rmap_set_zoom_range, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_attribution", NULL, rn_w_Rmap_set_attribution, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_get_stats", NULL, rn_w_Rmap_get_stats, NULL, NULL, NULL, napi_enumerable, NULL},
-	{"Rmap_set_camera_changed_callback", NULL, rn_w_Rmap_set_camera_changed_callback, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_style_json", NULL, rn_w_Rvector_map_set_style_json, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_sprite", NULL, rn_w_Rvector_map_set_sprite, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_tile_zoom_range", NULL, rn_w_Rvector_map_set_tile_zoom_range, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_tile_source", NULL, rn_w_Rvector_map_set_tile_source, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_tile_data", NULL, rn_w_Rvector_map_set_tile_data, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_tile_failed", NULL, rn_w_Rvector_map_set_tile_failed, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_tile_capacity", NULL, rn_w_Rvector_map_set_tile_capacity, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_center", NULL, rn_w_Rvector_map_set_center, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_get_center", NULL, rn_w_Rvector_map_get_center, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_zoom", NULL, rn_w_Rvector_map_set_zoom, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_get_zoom", NULL, rn_w_Rvector_map_get_zoom, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_zoom_range", NULL, rn_w_Rvector_map_set_zoom_range, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_attribution", NULL, rn_w_Rvector_map_set_attribution, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_get_stats", NULL, rn_w_Rvector_map_get_stats, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_camera_changed_callback", NULL, rn_w_Rvector_map_set_camera_changed_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rchart_create", NULL, rn_w_Rchart_create, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rchart_set_kind", NULL, rn_w_Rchart_set_kind, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rchart_get_kind", NULL, rn_w_Rchart_get_kind, NULL, NULL, NULL, napi_enumerable, NULL},

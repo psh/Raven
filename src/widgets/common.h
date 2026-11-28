@@ -71,7 +71,7 @@ extern const rvn_widget_class_t rvn_class_map_view;
 extern const rvn_widget_class_t rvn_class_carousel;
 extern const rvn_widget_class_t rvn_class_system_web_view;
 extern const rvn_widget_class_t rvn_class_diff_view;
-#ifdef RAVEN_WITH_MAP
+#ifdef RAVEN_WITH_VECTOR_MAP
 extern const rvn_widget_class_t rvn_class_map;
 #endif
 

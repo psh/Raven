@@ -581,11 +581,11 @@ static void tile_center(int z, int x, int y, double* latitude, double* longitude
 
 /* Draws frames until no tile handed in or asked for is still being prepared (at most two seconds). */
 static void wait_for_tiles(Rid map) {
-	RMapStats stats;
+	RVectorMapStats stats;
 	int i;
 	for (i = 0; i < 400; i++) {
 		Rdraw_frame();
-		Rmap_get_stats(map, &stats);
+		Rvector_map_get_stats(map, &stats);
 		if (stats.pending_tiles == 0) return;
 		Rwait_frame(0.005);
 	}
@@ -594,42 +594,42 @@ static void wait_for_tiles(Rid map) {
 static void test_map_widget(void) {
 	uint8_t bytes[1024];
 	size_t length = water_tile(bytes, sizeof(bytes));
-	Rid map = Rwidget_create(R_WIDGET_MAP);
-	RMapStats stats;
+	Rid map = Rwidget_create(R_WIDGET_VECTOR_MAP);
+	RVectorMapStats stats;
 	double latitude, longitude, lat2, lon2;
-	CHECK(Rwidget_get_type(map) == R_WIDGET_MAP);
+	CHECK(Rwidget_get_type(map) == R_WIDGET_VECTOR_MAP);
 	Rwindow_set_content(g_window, map);
-	Rmap_set_camera_changed_callback(map, on_camera, NULL);
+	Rvector_map_set_camera_changed_callback(map, on_camera, NULL);
 
 	/* a tile before a style is dropped as it lands; a style that isn't JSON is refused */
-	CHECK(Rmap_set_tile_data(map, 14, 4203, 6089, bytes, length));
+	CHECK(Rvector_map_set_tile_data(map, 14, 4203, 6089, bytes, length));
 	wait_for_tiles(map);
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.prepared_tiles == 0);
 	EXPECT_ERRORS_BEGIN();
-	CHECK(!Rmap_set_style_json(map, "{\"layers\": [", -1, NULL));
+	CHECK(!Rvector_map_set_style_json(map, "{\"layers\": [", -1, NULL));
 	EXPECT_ERRORS_END(1);
 
-	CHECK(Rmap_set_style_json(map, g_style, -1, NULL));
-	CHECK(Rmap_set_tile_data(map, 14, 4203, 6089, bytes, length));
+	CHECK(Rvector_map_set_style_json(map, g_style, -1, NULL));
+	CHECK(Rvector_map_set_tile_data(map, 14, 4203, 6089, bytes, length));
 	EXPECT_ERRORS_BEGIN();
-	CHECK(!Rmap_set_tile_data(map, 14, 1 << 14, 0, bytes, length));
+	CHECK(!Rvector_map_set_tile_data(map, 14, 1 << 14, 0, bytes, length));
 	EXPECT_ERRORS_END(1);
 	/* a tile that can't be decoded counts as failed when it lands */
-	CHECK(Rmap_set_tile_data(map, 14, 4203, 6090, bytes, length - 3));
+	CHECK(Rvector_map_set_tile_data(map, 14, 4203, 6090, bytes, length - 3));
 	wait_for_tiles(map);
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.failed_tiles == 1);
 	CHECK(stats.prepared_tiles == 1);
 
 	tile_center(14, 4203, 6089, &latitude, &longitude);
-	Rmap_set_center(map, latitude, longitude);
-	Rmap_set_zoom(map, 14.5);
-	Rmap_get_center(map, &lat2, &lon2);
+	Rvector_map_set_center(map, latitude, longitude);
+	Rvector_map_set_zoom(map, 14.5);
+	Rvector_map_get_center(map, &lat2, &lon2);
 	CHECK(fabs(lat2 - latitude) < 1e-9 && fabs(lon2 - longitude) < 1e-9);
-	CHECK(Rmap_get_zoom(map) == 14.5);
+	CHECK(Rvector_map_get_zoom(map) == 14.5);
 	Rdraw_frame();
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	/* the lake (two triangles) and the road (one segment; fills' outlines aren't counted) */
 	CHECK(stats.tiles == 1);
 	CHECK(stats.triangles == 2);
@@ -637,40 +637,40 @@ static void test_map_widget(void) {
 	CHECK(stats.prepared_tiles == 1);
 
 	/* a tile not held is drawn from its nearest ancestor that is (handed in gzipped, as servers send them) */
-	CHECK(Rmap_set_tile_data(map, 13, 4203 / 2, 6089 / 2, g_water_gzip, sizeof(g_water_gzip)));
+	CHECK(Rvector_map_set_tile_data(map, 13, 4203 / 2, 6089 / 2, g_water_gzip, sizeof(g_water_gzip)));
 	wait_for_tiles(map);
 	tile_center(14, 4202, 6089, &latitude, &longitude);
-	Rmap_set_center(map, latitude, longitude);
+	Rvector_map_set_center(map, latitude, longitude);
 	Rdraw_frame();
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.tiles >= 1);
 	CHECK(stats.prepared_tiles == 2);
 
 	/* dragged, the map follows the pointer; scrolled, it zooms around it */
 	g_camera_calls = 0;
-	Rmap_get_center(map, &latitude, &longitude);
+	Rvector_map_get_center(map, &latitude, &longitude);
 	Rwindow_inject_mouse_move(g_window, 250.0f, 200.0f);
 	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
 	Rwindow_inject_mouse_move(g_window, 350.0f, 200.0f);
 	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
-	Rmap_get_center(map, &lat2, &lon2);
+	Rvector_map_get_center(map, &lat2, &lon2);
 	CHECK(lon2 < longitude && fabs(lat2 - latitude) < 1e-9);
 	/* 100 units at zoom 14.5: 100 / (512 * 2^14.5) of the world's 360 degrees */
 	CHECK(fabs((longitude - lon2) - 100.0 / (512.0 * pow(2.0, 14.5)) * 360.0) < 1e-9);
 	CHECK(g_camera_calls == 1);
 	Rwindow_inject_mouse_wheel(g_window, 0.0f, 2.0f);
-	CHECK(fabs(Rmap_get_zoom(map) - 15.0) < 1e-9);
+	CHECK(fabs(Rvector_map_get_zoom(map) - 15.0) < 1e-9);
 	CHECK(g_camera_calls == 2);
 	/* the zoom stops at its range */
-	Rmap_set_zoom_range(map, 2.0, 15.0);
+	Rvector_map_set_zoom_range(map, 2.0, 15.0);
 	Rwindow_inject_mouse_wheel(g_window, 0.0f, 2.0f);
-	CHECK(fabs(Rmap_get_zoom(map) - 15.0) < 1e-9);
+	CHECK(fabs(Rvector_map_get_zoom(map) - 15.0) < 1e-9);
 
 	/* a new style forgets the tiles prepared for the old one */
-	CHECK(Rmap_set_style_json(map, g_style, -1, "openmaptiles"));
-	Rmap_get_stats(map, &stats);
+	CHECK(Rvector_map_set_style_json(map, g_style, -1, "openmaptiles"));
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.prepared_tiles == 0);
-	Rmap_set_attribution(map, "\xc2\xa9 test");
+	Rvector_map_set_attribution(map, "\xc2\xa9 test");
 	Rdraw_frame();
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
@@ -719,29 +719,29 @@ static int was_asked(int list[][3], int count, int z, int x, int y) {
 
 /* A map of the test style looking at the middle of tile 14/x/y: a 500 by 400 view at zoom 14 wants it alone. */
 static Rid source_map(int min_zoom, int x, int y) {
-	Rid map = Rwidget_create(R_WIDGET_MAP);
+	Rid map = Rwidget_create(R_WIDGET_VECTOR_MAP);
 	double latitude, longitude;
 	memset(&g_source, 0, sizeof(g_source));
 	Rwindow_set_content(g_window, map);
-	CHECK(Rmap_set_style_json(map, g_style, -1, NULL));
-	Rmap_set_tile_source(map, min_zoom, 14, on_request, on_cancel, NULL);
+	CHECK(Rvector_map_set_style_json(map, g_style, -1, NULL));
+	Rvector_map_set_tile_source(map, min_zoom, 14, on_request, on_cancel, NULL);
 	tile_center(14, x, y, &latitude, &longitude);
-	Rmap_set_center(map, latitude, longitude);
-	Rmap_set_zoom(map, 14.0);
+	Rvector_map_set_center(map, latitude, longitude);
+	Rvector_map_set_zoom(map, 14.0);
 	return map;
 }
 
 static void look_at(Rid map, int x, int y) {
 	double latitude, longitude;
 	tile_center(14, x, y, &latitude, &longitude);
-	Rmap_set_center(map, latitude, longitude);
+	Rvector_map_set_center(map, latitude, longitude);
 }
 
 static void test_tile_asked_for_once(void) {
 	uint8_t bytes[1024];
 	size_t length = water_tile(bytes, sizeof(bytes));
 	Rid map = source_map(12, 4203, 6089);
-	RMapStats stats;
+	RVectorMapStats stats;
 	/* the tile and its ancestors down to the source's lowest zoom, asked for once, outside painting */
 	Rdraw_frame();
 	Rdraw_frame();
@@ -751,17 +751,17 @@ static void test_tile_asked_for_once(void) {
 	CHECK(was_asked(g_source.requested, g_source.requests, 14, 4203, 6089));
 	CHECK(was_asked(g_source.requested, g_source.requests, 13, 2101, 3044));
 	CHECK(was_asked(g_source.requested, g_source.requests, 12, 1050, 1522));
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.pending_tiles == 3 && stats.requested_tiles == 3 && stats.tiles == 0);
 	/* the ancestor lands first, and stands in */
-	CHECK(Rmap_set_tile_data(map, 12, 1050, 1522, bytes, length));
+	CHECK(Rvector_map_set_tile_data(map, 12, 1050, 1522, bytes, length));
 	wait_for_tiles(map);
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.prepared_tiles == 1 && stats.tiles == 1);
-	CHECK(Rmap_set_tile_data(map, 14, 4203, 6089, bytes, length));
-	CHECK(Rmap_set_tile_data(map, 13, 2101, 3044, NULL, 0));
+	CHECK(Rvector_map_set_tile_data(map, 14, 4203, 6089, bytes, length));
+	CHECK(Rvector_map_set_tile_data(map, 13, 2101, 3044, NULL, 0));
 	wait_for_tiles(map);
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.prepared_tiles == 3 && stats.pending_tiles == 0);
 	CHECK(stats.tiles == 1 && stats.triangles == 2);
 	CHECK(g_source.requests == 3 && g_source.cancels == 0);
@@ -771,7 +771,7 @@ static void test_tile_asked_for_once(void) {
 
 static void test_tile_no_longer_wanted(void) {
 	Rid map = source_map(14, 4203, 6089);
-	RMapStats stats;
+	RVectorMapStats stats;
 	Rdraw_frame();
 	Rdraw_frame();
 	CHECK(g_source.requests == 1);
@@ -781,7 +781,7 @@ static void test_tile_no_longer_wanted(void) {
 	Rdraw_frame();
 	CHECK(g_source.cancels == 1 && was_asked(g_source.cancelled, g_source.cancels, 14, 4203, 6089));
 	CHECK(g_source.requests == 2 && was_asked(g_source.requested, g_source.requests, 14, 4300, 6089));
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.pending_tiles == 1);
 	/* a cancelled tile is no failure, and is asked for again from the start */
 	CHECK(stats.failed_tiles == 0);
@@ -790,11 +790,11 @@ static void test_tile_no_longer_wanted(void) {
 	Rdraw_frame();
 	CHECK(g_source.requests == 3);
 	/* zoomed out past the source's lowest zoom: nothing is drawn or asked for, and what loads stops */
-	Rmap_set_zoom(map, 3.0);
+	Rvector_map_set_zoom(map, 3.0);
 	Rdraw_frame();
 	Rdraw_frame();
 	CHECK(g_source.requests == 3 && g_source.cancels == 3);
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.pending_tiles == 0 && stats.tiles == 0);
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
@@ -803,35 +803,35 @@ static void test_world_repeats_past_the_antimeridian(void) {
 	uint8_t bytes[1024];
 	size_t length = water_tile(bytes, sizeof(bytes));
 	Rid map = source_map(14, 16383, 200);
-	RMapStats stats;
+	RVectorMapStats stats;
 	double latitude, longitude;
 	/* a few units west of the antimeridian: the world's last column, and its first again east of it */
-	Rmap_get_center(map, &latitude, &longitude);
-	Rmap_set_center(map, latitude, 179.9999);
+	Rvector_map_get_center(map, &latitude, &longitude);
+	Rvector_map_set_center(map, latitude, 179.9999);
 	Rdraw_frame();
 	Rdraw_frame();
 	CHECK(g_source.requests == 2);
 	CHECK(was_asked(g_source.requested, g_source.requests, 14, 16383, 200));
 	CHECK(was_asked(g_source.requested, g_source.requests, 14, 0, 200));
-	CHECK(Rmap_set_tile_data(map, 14, 16383, 200, bytes, length));
-	CHECK(Rmap_set_tile_data(map, 14, 0, 200, bytes, length));
+	CHECK(Rvector_map_set_tile_data(map, 14, 16383, 200, bytes, length));
+	CHECK(Rvector_map_set_tile_data(map, 14, 0, 200, bytes, length));
 	wait_for_tiles(map);
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.tiles == 2 && stats.triangles == 4);
 	/* dragged east across the line, the centre comes round to the far west, and both still draw */
 	Rwindow_inject_mouse_move(g_window, 300.0f, 200.0f);
 	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
 	Rwindow_inject_mouse_move(g_window, 200.0f, 200.0f);
 	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
-	Rmap_get_center(map, &latitude, &longitude);
+	Rvector_map_get_center(map, &latitude, &longitude);
 	CHECK(longitude > -180.0 && longitude < -179.99);
 	Rdraw_frame();
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.tiles == 2 && stats.triangles == 4);
 	CHECK(g_source.requests == 2 && g_source.cancels == 0);
 	/* a centre set past the antimeridian is the same meridian */
-	Rmap_set_center(map, latitude, 190.0);
-	Rmap_get_center(map, &latitude, &longitude);
+	Rvector_map_set_center(map, latitude, 190.0);
+	Rvector_map_get_center(map, &latitude, &longitude);
 	CHECK(fabs(longitude + 170.0) < 1e-9);
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
@@ -840,20 +840,20 @@ static void test_tiles_used_least_recently_go(void) {
 	uint8_t bytes[1024];
 	size_t length = water_tile(bytes, sizeof(bytes));
 	Rid map = source_map(14, 100, 200);
-	RMapStats stats;
+	RVectorMapStats stats;
 	int i, requests;
-	Rmap_set_tile_capacity(map, 2);
+	Rvector_map_set_tile_capacity(map, 2);
 	for (i = 0; i < 4; i++) {
 		/* frames wanting this tile alone, until it is ready */
 		look_at(map, 100 + i * 4, 200);
 		Rdraw_frame();
 		Rdraw_frame();
-		CHECK(Rmap_set_tile_data(map, 14, 100 + i * 4, 200, bytes, length));
+		CHECK(Rvector_map_set_tile_data(map, 14, 100 + i * 4, 200, bytes, length));
 		wait_for_tiles(map);
 		Rwidget_invalidate(map);
 		Rdraw_frame();
 	}
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.prepared_tiles == 2);
 	/* the last two stayed: looking at them asks for nothing; the first two went */
 	requests = g_source.requests;
@@ -872,16 +872,16 @@ static void test_tiles_used_least_recently_go(void) {
 
 static void test_tile_failed_waits(void) {
 	Rid map = source_map(14, 4203, 6089);
-	RMapStats stats;
+	RVectorMapStats stats;
 	Rdraw_frame();
 	Rdraw_frame();
 	CHECK(g_source.requests == 1);
-	Rmap_set_tile_failed(map, 14, 4203, 6089);
+	Rvector_map_set_tile_failed(map, 14, 4203, 6089);
 	wait_for_tiles(map);
 	Rwidget_invalidate(map);
 	Rdraw_frame();
 	Rdraw_frame();
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.failed_tiles == 1 && stats.pending_tiles == 0);
 	/* not asked for again at once */
 	CHECK(g_source.requests == 1);
@@ -892,16 +892,16 @@ static void test_tile_for_an_old_style(void) {
 	uint8_t bytes[1024];
 	size_t length = water_tile(bytes, sizeof(bytes));
 	Rid map = source_map(14, 4203, 6089);
-	RMapStats stats;
+	RVectorMapStats stats;
 	/* handed in, then the style changes before it lands: it is dropped, and the map destroyed
 	   with a tile on its way frees it as it lands */
-	CHECK(Rmap_set_tile_data(map, 14, 4203, 6089, bytes, length));
+	CHECK(Rvector_map_set_tile_data(map, 14, 4203, 6089, bytes, length));
 	Rdraw_frame();
-	CHECK(Rmap_set_style_json(map, g_style, -1, NULL));
+	CHECK(Rvector_map_set_style_json(map, g_style, -1, NULL));
 	wait_for_tiles(map);
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.prepared_tiles == 0);
-	CHECK(Rmap_set_tile_data(map, 14, 4203, 6089, bytes, length));
+	CHECK(Rvector_map_set_tile_data(map, 14, 4203, 6089, bytes, length));
 	Rwindow_set_content(g_window, R_INVALID_ID);
 	Rdraw_frame();
 }
@@ -1043,20 +1043,20 @@ static void test_labels(void) {
 	uint8_t bytes[1024], png[512];
 	size_t length = label_tile(bytes, sizeof(bytes));
 	const char* index = "{\"dot\": {\"x\": 0, \"y\": 0, \"width\": 4, \"height\": 4, \"pixelRatio\": 2}}";
-	Rid map = Rwidget_create(R_WIDGET_MAP);
-	RMapStats stats;
+	Rid map = Rwidget_create(R_WIDGET_VECTOR_MAP);
+	RVectorMapStats stats;
 	double latitude, longitude;
 	Rwindow_set_content(g_window, map);
-	CHECK(Rmap_set_style_json(map, g_label_style, -1, NULL));
-	Rmap_set_tile_zoom_range(map, 14, 14);
+	CHECK(Rvector_map_set_style_json(map, g_label_style, -1, NULL));
+	Rvector_map_set_tile_zoom_range(map, 14, 14);
 	tile_center(14, 4203, 6089, &latitude, &longitude);
-	Rmap_set_center(map, latitude, longitude);
-	Rmap_set_zoom(map, 14.0);
-	CHECK(Rmap_set_tile_data(map, 14, 4203, 6089, bytes, length));
+	Rvector_map_set_center(map, latitude, longitude);
+	Rvector_map_set_zoom(map, 14.0);
+	CHECK(Rvector_map_set_tile_data(map, 14, 4203, 6089, bytes, length));
 	wait_for_tiles(map);
 	Rwidget_invalidate(map);
 	Rdraw_frame();
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	/* Chicago, then Evanston kept off it by collision; Main Street along its line */
 	CHECK(stats.label_candidates == 3);
 	CHECK(stats.labels_placed == 2);
@@ -1065,9 +1065,9 @@ static void test_labels(void) {
 	CHECK(stats.labels_reused);
 
 	/* a pan of a few units moves the placement rather than placing again... */
-	Rmap_set_center(map, latitude, longitude + 4.0 / (512.0 * 16384.0) * 360.0);
+	Rvector_map_set_center(map, latitude, longitude + 4.0 / (512.0 * 16384.0) * 360.0);
 	Rdraw_frame();
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(stats.labels_reused);
 	/* ...until the camera has rested there a moment */
 	{
@@ -1075,20 +1075,20 @@ static void test_labels(void) {
 		while (Rget_time() - start < 0.3) Rwait_frame(0.05);
 	}
 	Rdraw_frame();
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(!stats.labels_reused);
 	CHECK(stats.labels_placed == 2);
 	/* a new sprite places again, with the icon */
 #if !defined(RAVEN_TEST_NO_IMAGE_DECODER)
 	EXPECT_ERRORS_BEGIN();
-	CHECK(!Rmap_set_sprite(map, "{", -1, png, red_png(png, sizeof(png))));
+	CHECK(!Rvector_map_set_sprite(map, "{", -1, png, red_png(png, sizeof(png))));
 	EXPECT_ERRORS_END(1);
-	CHECK(Rmap_set_sprite(map, index, -1, png, red_png(png, sizeof(png))));
+	CHECK(Rvector_map_set_sprite(map, index, -1, png, red_png(png, sizeof(png))));
 	Rdraw_frame();
-	Rmap_get_stats(map, &stats);
+	Rvector_map_get_stats(map, &stats);
 	CHECK(!stats.labels_reused);
 	CHECK(stats.labels_placed == 2 && stats.icons == 1);
-	CHECK(Rmap_set_sprite(map, NULL, 0, NULL, 0));
+	CHECK(Rvector_map_set_sprite(map, NULL, 0, NULL, 0));
 #endif
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
@@ -1170,5 +1170,5 @@ int main(void) {
 
 	Rdraw_frame();
 	Rshutdown();
-	return test_report("test_map");
+	return test_report("test_vector_map");
 }

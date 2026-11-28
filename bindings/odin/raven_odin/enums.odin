@@ -747,8 +747,8 @@ Widget_Type :: enum i32 {
 	System_Web_View = 0x0237,
 	// The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h).
 	Diff_View = 0x0238,
-	// A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_MAP).
-	Map = 0x0239,
+	// A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP).
+	Vector_Map = 0x0239,
 }
 
 H_Align :: enum i32 {

@@ -945,8 +945,8 @@ constset WidgetType : CInt
 	SYSTEM_WEB_VIEW = 0x0237,
 	<* The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h). *>
 	DIFF_VIEW = 0x0238,
-	<* A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_MAP). *>
-	MAP = 0x0239,
+	<* A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP). *>
+	VECTOR_MAP = 0x0239,
 }
 
 constset HAlign : CInt
@@ -2197,10 +2197,10 @@ alias PlotDragLineCallback = fn void(Id plot, CInt line, double value, void* use
 <* Called when the user hides or shows a series from the legend. *>
 alias PlotSeriesCallback = fn void(Id plot, CInt series, CInt visible, void* user_data);
 <* Asks for a tile. Called on the thread of the interface, outside painting. *>
-alias MapTileRequestCallback = fn void(Id map, CInt z, CInt x, CInt y, void* user_data);
+alias VectorMapTileRequestCallback = fn void(Id map, CInt z, CInt x, CInt y, void* user_data);
 <* Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting. *>
-alias MapTileCancelCallback = fn void(Id map, CInt z, CInt x, CInt y, void* user_data);
-alias MapCameraCallback = fn void(Id map, void* user_data);
+alias VectorMapTileCancelCallback = fn void(Id map, CInt z, CInt x, CInt y, void* user_data);
+alias VectorMapCameraCallback = fn void(Id map, void* user_data);
 <* Called when the user clicks a slice; `selected` tells whether it is now the selected one. *>
 alias ChartSliceCallback = fn void(Id chart, CInt slice, CInt selected, void* user_data);
 <* Called when the user clicks a cell of a heatmap. *>
@@ -2823,7 +2823,7 @@ struct TileSection
 }
 
 <* What the last frame drew, and what preparing the tiles cost. *>
-struct MapStats
+struct VectorMapStats
 {
 	CInt tiles;
 	CInt triangles;
@@ -7316,15 +7316,15 @@ fn ZString DiffView.get_selected_text(self) @inline => (ZString)c::r_diff_view_g
 <* Called when a line or its number is clicked (the action of the widget is fired too). *>
 fn void DiffView.set_line_clicked_callback(self, DiffViewLineCallback callback, void* user_data) @inline => c::r_diff_view_set_line_clicked_callback((c::Rid)self, (c::RDiffViewLineCallback)callback, user_data);
 
-// ---- Map
+// ---- VectorMap
 
-typedef Map = inline Widget;
+typedef VectorMap = inline Widget;
 
-<* A new Map (widget_create(WidgetType.MAP)). *>
-fn Map map_create() @inline => (Map)c::r_widget_create(c::R_WIDGET_MAP);
+<* A new VectorMap (widget_create(WidgetType.VECTOR_MAP)). *>
+fn VectorMap vector_map_create() @inline => (VectorMap)c::r_widget_create(c::R_WIDGET_VECTOR_MAP);
 
 <* Sets the style: MapLibre style JSON, @p length bytes (-1: null-terminated). *>
-fn CInt Map.set_style_json(self, ZString json, CInt length, ZString source) @inline => c::r_map_set_style_json((c::Rid)self, (char*)json, length, (char*)source);
+fn CInt VectorMap.set_style_json(self, ZString json, CInt length, ZString source) @inline => c::r_vector_map_set_style_json((c::Rid)self, (char*)json, length, (char*)source);
 
 <*
  Sets the sprite sheet the style's icons come from: its JSON index
@@ -7332,19 +7332,19 @@ fn CInt Map.set_style_json(self, ZString json, CInt length, ZString source) @inl
  the style's "sprite" URL with "@2x.json" and "@2x.png". NULL @p index_json:
  no icons. Returns R_FALSE (and keeps the sheet it had) if either can't be read.
 *>
-fn CInt Map.set_sprite(self, ZString index_json, CInt index_length, void* png, usz png_length) @inline => c::r_map_set_sprite((c::Rid)self, (char*)index_json, index_length, png, png_length);
+fn CInt VectorMap.set_sprite(self, ZString index_json, CInt index_length, void* png, usz png_length) @inline => c::r_vector_map_set_sprite((c::Rid)self, (char*)index_json, index_length, png, png_length);
 
 <* The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the deepest. *>
-fn void Map.set_tile_zoom_range(self, CInt min_zoom, CInt max_zoom) @inline => c::r_map_set_tile_zoom_range((c::Rid)self, min_zoom, max_zoom);
+fn void VectorMap.set_tile_zoom_range(self, CInt min_zoom, CInt max_zoom) @inline => c::r_vector_map_set_tile_zoom_range((c::Rid)self, min_zoom, max_zoom);
 
 <*
  Where the tiles come from: the zooms the source has (as
- Rmap_set_tile_zoom_range), @p request called for each tile the map
+ Rvector_map_set_tile_zoom_range), @p request called for each tile the map
  needs, once until it is answered, and @p cancel (may be NULL) for a tile
  asked for that the view no longer needs. NULL @p request: the map asks
  for nothing and draws what it is handed.
 *>
-fn void Map.set_tile_source(self, CInt min_zoom, CInt max_zoom, MapTileRequestCallback request, MapTileCancelCallback cancel, void* user_data) @inline => c::r_map_set_tile_source((c::Rid)self, min_zoom, max_zoom, (c::RMapTileRequestCallback)request, (c::RMapTileCancelCallback)cancel, user_data);
+fn void VectorMap.set_tile_source(self, CInt min_zoom, CInt max_zoom, VectorMapTileRequestCallback request, VectorMapTileCancelCallback cancel, void* user_data) @inline => c::r_vector_map_set_tile_source((c::Rid)self, min_zoom, max_zoom, (c::RVectorMapTileRequestCallback)request, (c::RVectorMapTileCancelCallback)cancel, user_data);
 
 <*
  Hands the map the bytes of tile @p z / @p x / @p y (a Mapbox Vector
@@ -7353,33 +7353,33 @@ fn void Map.set_tile_source(self, CInt min_zoom, CInt max_zoom, MapTileRequestCa
  worker thread. A tile that can't be decoded counts as failed.
  Returns R_FALSE for a tile outside the world.
 *>
-fn CInt Map.set_tile_data(self, CInt z, CInt x, CInt y, void* bytes, usz length) @inline => c::r_map_set_tile_data((c::Rid)self, z, x, y, bytes, length);
+fn CInt VectorMap.set_tile_data(self, CInt z, CInt x, CInt y, void* bytes, usz length) @inline => c::r_vector_map_set_tile_data((c::Rid)self, z, x, y, bytes, length);
 
 <* Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe. *>
-fn void Map.set_tile_failed(self, CInt z, CInt x, CInt y) @inline => c::r_map_set_tile_failed((c::Rid)self, z, x, y);
+fn void VectorMap.set_tile_failed(self, CInt z, CInt x, CInt y) @inline => c::r_vector_map_set_tile_failed((c::Rid)self, z, x, y);
 
 <* How many prepared tiles the map keeps (default 160): past it, those used least recently go. *>
-fn void Map.set_tile_capacity(self, CInt capacity) @inline => c::r_map_set_tile_capacity((c::Rid)self, capacity);
+fn void VectorMap.set_tile_capacity(self, CInt capacity) @inline => c::r_vector_map_set_tile_capacity((c::Rid)self, capacity);
 
 <* Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units). *>
-fn void Map.set_center(self, double latitude, double longitude) @inline => c::r_map_set_center((c::Rid)self, latitude, longitude);
+fn void VectorMap.set_center(self, double latitude, double longitude) @inline => c::r_vector_map_set_center((c::Rid)self, latitude, longitude);
 
-fn void Map.get_center(self, double* latitude, double* longitude) @inline => c::r_map_get_center((c::Rid)self, latitude, longitude);
+fn void VectorMap.get_center(self, double* latitude, double* longitude) @inline => c::r_vector_map_get_center((c::Rid)self, latitude, longitude);
 
-fn void Map.set_zoom(self, double zoom) @inline => c::r_map_set_zoom((c::Rid)self, zoom);
+fn void VectorMap.set_zoom(self, double zoom) @inline => c::r_vector_map_set_zoom((c::Rid)self, zoom);
 
-fn double Map.get_zoom(self) @inline => c::r_map_get_zoom((c::Rid)self);
+fn double VectorMap.get_zoom(self) @inline => c::r_vector_map_get_zoom((c::Rid)self);
 
 <* How far the user can zoom out and in (default 2 to 18). *>
-fn void Map.set_zoom_range(self, double min_zoom, double max_zoom) @inline => c::r_map_set_zoom_range((c::Rid)self, min_zoom, max_zoom);
+fn void VectorMap.set_zoom_range(self, double min_zoom, double max_zoom) @inline => c::r_vector_map_set_zoom_range((c::Rid)self, min_zoom, max_zoom);
 
 <* Text shown in the bottom right corner, such as the data's attribution. NULL: none. *>
-fn void Map.set_attribution(self, ZString text) @inline => c::r_map_set_attribution((c::Rid)self, (char*)text);
+fn void VectorMap.set_attribution(self, ZString text) @inline => c::r_vector_map_set_attribution((c::Rid)self, (char*)text);
 
-fn void Map.get_stats(self, MapStats* stats) @inline => c::r_map_get_stats((c::Rid)self, (c::RMapStats*)stats);
+fn void VectorMap.get_stats(self, VectorMapStats* stats) @inline => c::r_vector_map_get_stats((c::Rid)self, (c::RVectorMapStats*)stats);
 
 <* Called when the user moves or zooms the map. *>
-fn void Map.set_camera_changed_callback(self, MapCameraCallback callback, void* user_data) @inline => c::r_map_set_camera_changed_callback((c::Rid)self, (c::RMapCameraCallback)callback, user_data);
+fn void VectorMap.set_camera_changed_callback(self, VectorMapCameraCallback callback, void* user_data) @inline => c::r_vector_map_set_camera_changed_callback((c::Rid)self, (c::RVectorMapCameraCallback)callback, user_data);
 
 // ---- Window
 

@@ -40,7 +40,7 @@ option(RAVEN_BACKEND_VULKAN "Compile the Vulkan backend" ON)
 option(RAVEN_BACKEND_METAL "Compile the Metal backend (macOS, iOS)" ${APPLE})
 option(RAVEN_WITH_STB_IMAGE "Decode PNG / JPEG / BMP / TGA textures with stb_image" ON)
 option(RAVEN_WITH_SVG "Draw SVG images (icons) with nanosvg" ON)
-option(RAVEN_WITH_MAP "The Map widget: vector tiles drawn as a MapLibre style says" ON)
+option(RAVEN_WITH_VECTOR_MAP "The VectorMap widget: vector tiles drawn as a MapLibre style says" ON)
 option(RAVEN_FETCH_VULKAN_HEADERS "Download the Vulkan headers when no Vulkan SDK is found" ON)
 option(RAVEN_REBUILD_SHADERS "Recompile the GLSL shaders (needs glslangValidator or glslc)" OFF)
 option(RAVEN_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
@@ -299,7 +299,7 @@ set(RAVEN_WIDGETS_SOURCES
 )
 
 set(RAVEN_MAP_SOURCES "")
-if(RAVEN_WITH_MAP)
+if(RAVEN_WITH_VECTOR_MAP)
 	set(RAVEN_MAP_SOURCES
 		src/map/map.h
 		src/map/json.c
@@ -532,8 +532,8 @@ if(RAVEN_BACKEND_VULKAN)
 	endif()
 endif()
 
-if(RAVEN_WITH_MAP)
-	list(APPEND RAVEN_DEFINITIONS RAVEN_WITH_MAP)
+if(RAVEN_WITH_VECTOR_MAP)
+	list(APPEND RAVEN_DEFINITIONS RAVEN_WITH_VECTOR_MAP)
 endif()
 # Metal backend: nothing to install, the shaders are compiled at run time from their sources
 if(RAVEN_BACKEND_METAL)

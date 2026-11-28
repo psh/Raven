@@ -19,7 +19,7 @@
  * those of the last two frames; a tile that failed is asked for again after
  * a while.
  *
- * A tile's bytes go through two tasks: from any thread, Rmap_set_tile_data
+ * A tile's bytes go through two tasks: from any thread, Rvector_map_set_tile_data
  * posts them to the thread of the interface, which starts their preparation
  * on a worker with the style of the moment (held by a reference); the
  * worker posts the prepared tile back. Either task finds the map by its
@@ -28,7 +28,7 @@
 
 #include "common.h"
 
-#ifdef RAVEN_WITH_MAP
+#ifdef RAVEN_WITH_VECTOR_MAP
 
 #include "../map/map.h"
 #include "../core/thread.h"
@@ -78,8 +78,8 @@ typedef struct rvn_map_t {
 	int tile_min, tile_max;
 	int capacity;
 	uint64_t clock;
-	RMapTileRequestCallback request;
-	RMapTileCancelCallback cancel;
+	RVectorMapTileRequestCallback request;
+	RVectorMapTileCancelCallback cancel;
 	void* source_user;
 	rvn_map_message_t* messages;
 	uint32_t message_count, message_cap;
@@ -91,8 +91,8 @@ typedef struct rvn_map_t {
 	int dragging;
 	float drag_x, drag_y;
 	char* attribution;
-	RMapStats stats;
-	RMapCameraCallback camera_callback;
+	RVectorMapStats stats;
+	RVectorMapCameraCallback camera_callback;
 	void* camera_user;
 	/** The tiles of a frame, reused: indices into entries, the copy of the world each is drawn in, then the tiles themselves for the labels. */
 	uint32_t* drawn;
@@ -150,7 +150,7 @@ static double rvn_map_world(const rvn_map_t* map) {
 /** The map behind a handle, or NULL if it is gone (tasks hold handles, never pointers). */
 static rvn_map_t* rvn_map_from(Rid id) {
 	rvn_widget_t* widget = rvn_widget_get(id);
-	return widget && widget->cls && widget->cls->type == R_WIDGET_MAP ? (rvn_map_t*)widget : NULL;
+	return widget && widget->cls && widget->cls->type == R_WIDGET_VECTOR_MAP ? (rvn_map_t*)widget : NULL;
 }
 
 /* ---------------------------------------------------------------------------
@@ -206,8 +206,8 @@ static void rvn_map_dispatch(void* user_data) {
 	Rid id = (Rid)(uintptr_t)user_data;
 	rvn_map_t* map = rvn_map_from(id);
 	rvn_map_message_t* messages;
-	RMapTileRequestCallback request;
-	RMapTileCancelCallback cancel;
+	RVectorMapTileRequestCallback request;
+	RVectorMapTileCancelCallback cancel;
 	void* user;
 	uint32_t count, i;
 	if (!map) return;
@@ -746,7 +746,7 @@ static int rvn_map_zoom(rvn_widget_t* widget, float factor, float x, float y) {
 }
 
 const rvn_widget_class_t rvn_class_map = {
-	.type = R_WIDGET_MAP,
+	.type = R_WIDGET_VECTOR_MAP,
 	.name = "VectorMap",
 	.size = sizeof(rvn_map_t),
 	/* (the paint asks for tiles and cuts lines: on the thread of the interface) */
@@ -764,18 +764,18 @@ const rvn_widget_class_t rvn_class_map = {
  *  Public API
  * ------------------------------------------------------------------------- */
 
-int Rmap_set_style_json(Rid id, const char* json, int length, const char* source) {
+int Rvector_map_set_style_json(Rid id, const char* json, int length, const char* source) {
 	rvn_map_t* map;
 	rvn_map_style_t* style;
-	RVN_WIDGET(widget, id, R_WIDGET_MAP, R_FALSE);
+	RVN_WIDGET(widget, id, R_WIDGET_VECTOR_MAP, R_FALSE);
 	map = (rvn_map_t*)widget;
 	if (!json) {
-		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rmap_set_style_json: no JSON");
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rvector_map_set_style_json: no JSON");
 		return R_FALSE;
 	}
 	style = rvn_map_style_create(json, length < 0 ? strlen(json) : (size_t)length, source);
 	if (!style) {
-		rvn_error(R_ERROR_INVALID_FILE_FORMAT, R_SEVERITY_ERROR, "Rmap_set_style_json: the style is not valid JSON");
+		rvn_error(R_ERROR_INVALID_FILE_FORMAT, R_SEVERITY_ERROR, "Rvector_map_set_style_json: the style is not valid JSON");
 		return R_FALSE;
 	}
 	rvn_map_forget_tiles(map);
@@ -787,19 +787,19 @@ int Rmap_set_style_json(Rid id, const char* json, int length, const char* source
 	return R_TRUE;
 }
 
-int Rmap_set_sprite(Rid id, const char* index_json, int index_length, const void* png, size_t png_length) {
+int Rvector_map_set_sprite(Rid id, const char* index_json, int index_length, const void* png, size_t png_length) {
 	rvn_map_t* map;
 	rvn_map_sprite_t* sprite = NULL;
-	RVN_WIDGET(widget, id, R_WIDGET_MAP, R_FALSE);
+	RVN_WIDGET(widget, id, R_WIDGET_VECTOR_MAP, R_FALSE);
 	map = (rvn_map_t*)widget;
 	if (index_json) {
 		if (!png || !png_length) {
-			rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rmap_set_sprite: no PNG");
+			rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rvector_map_set_sprite: no PNG");
 			return R_FALSE;
 		}
 		sprite = rvn_map_sprite_create(index_json, index_length < 0 ? strlen(index_json) : (size_t)index_length, png, png_length);
 		if (!sprite) {
-			rvn_error(R_ERROR_INVALID_FILE_FORMAT, R_SEVERITY_ERROR, "Rmap_set_sprite: the index or the image can't be read");
+			rvn_error(R_ERROR_INVALID_FILE_FORMAT, R_SEVERITY_ERROR, "Rvector_map_set_sprite: the index or the image can't be read");
 			return R_FALSE;
 		}
 	}
@@ -818,17 +818,17 @@ static int rvn_map_check_range(const char* function, int min_zoom, int max_zoom)
 	return R_TRUE;
 }
 
-void Rmap_set_tile_zoom_range(Rid id, int min_zoom, int max_zoom) {
-	RVN_WIDGET_VOID(widget, id, R_WIDGET_MAP);
+void Rvector_map_set_tile_zoom_range(Rid id, int min_zoom, int max_zoom) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	if (!rvn_map_check_range(__func__, min_zoom, max_zoom)) return;
 	((rvn_map_t*)widget)->tile_min = min_zoom;
 	((rvn_map_t*)widget)->tile_max = max_zoom;
 	rvn_widget_invalidate_paint(widget);
 }
 
-void Rmap_set_tile_source(Rid id, int min_zoom, int max_zoom, RMapTileRequestCallback request, RMapTileCancelCallback cancel, void* user_data) {
+void Rvector_map_set_tile_source(Rid id, int min_zoom, int max_zoom, RVectorMapTileRequestCallback request, RVectorMapTileCancelCallback cancel, void* user_data) {
 	rvn_map_t* map;
-	RVN_WIDGET_VOID(widget, id, R_WIDGET_MAP);
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	if (!rvn_map_check_range(__func__, min_zoom, max_zoom)) return;
 	map = (rvn_map_t*)widget;
 	map->tile_min = min_zoom;
@@ -861,28 +861,28 @@ static int rvn_map_post_arrival(const char* function, Rid id, int z, int x, int 
 	return R_TRUE;
 }
 
-int Rmap_set_tile_data(Rid id, int z, int x, int y, const void* bytes, size_t length) {
+int Rvector_map_set_tile_data(Rid id, int z, int x, int y, const void* bytes, size_t length) {
 	return rvn_map_post_arrival(__func__, id, z, x, y, bytes, length, R_FALSE);
 }
 
-void Rmap_set_tile_failed(Rid id, int z, int x, int y) {
+void Rvector_map_set_tile_failed(Rid id, int z, int x, int y) {
 	rvn_map_post_arrival(__func__, id, z, x, y, NULL, 0, R_TRUE);
 }
 
-void Rmap_set_tile_capacity(Rid id, int capacity) {
-	RVN_WIDGET_VOID(widget, id, R_WIDGET_MAP);
+void Rvector_map_set_tile_capacity(Rid id, int capacity) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	if (capacity < 1) {
-		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rmap_set_tile_capacity: %d", capacity);
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rvector_map_set_tile_capacity: %d", capacity);
 		return;
 	}
 	((rvn_map_t*)widget)->capacity = capacity;
 	rvn_map_evict((rvn_map_t*)widget);
 }
 
-void Rmap_set_center(Rid id, double latitude, double longitude) {
+void Rvector_map_set_center(Rid id, double latitude, double longitude) {
 	rvn_map_t* map;
 	const double pi = 3.14159265358979323846;
-	RVN_WIDGET_VOID(widget, id, R_WIDGET_MAP);
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	map = (rvn_map_t*)widget;
 	latitude = rvn_map_clampd(latitude, -85.0511287798, 85.0511287798);
 	map->center_x = rvn_map_wrap((longitude + 180.0) / 360.0);
@@ -890,31 +890,31 @@ void Rmap_set_center(Rid id, double latitude, double longitude) {
 	rvn_map_moved(map);
 }
 
-void Rmap_get_center(Rid id, double* latitude, double* longitude) {
+void Rvector_map_get_center(Rid id, double* latitude, double* longitude) {
 	rvn_map_t* map;
 	const double pi = 3.14159265358979323846;
-	RVN_WIDGET_VOID(widget, id, R_WIDGET_MAP);
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	map = (rvn_map_t*)widget;
 	if (longitude) *longitude = map->center_x * 360.0 - 180.0;
 	if (latitude) *latitude = atan(sinh(pi * (1.0 - 2.0 * map->center_y))) * 180.0 / pi;
 }
 
-void Rmap_set_zoom(Rid id, double zoom) {
-	RVN_WIDGET_VOID(widget, id, R_WIDGET_MAP);
+void Rvector_map_set_zoom(Rid id, double zoom) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	((rvn_map_t*)widget)->zoom = rvn_map_clampd(zoom, 0.0, 30.0);
 	rvn_map_moved((rvn_map_t*)widget);
 }
 
-double Rmap_get_zoom(Rid id) {
-	RVN_WIDGET(widget, id, R_WIDGET_MAP, 0.0);
+double Rvector_map_get_zoom(Rid id) {
+	RVN_WIDGET(widget, id, R_WIDGET_VECTOR_MAP, 0.0);
 	return ((rvn_map_t*)widget)->zoom;
 }
 
-void Rmap_set_zoom_range(Rid id, double min_zoom, double max_zoom) {
+void Rvector_map_set_zoom_range(Rid id, double min_zoom, double max_zoom) {
 	rvn_map_t* map;
-	RVN_WIDGET_VOID(widget, id, R_WIDGET_MAP);
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	if (!(min_zoom >= 0.0) || !(max_zoom >= min_zoom) || max_zoom > 30.0) {
-		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rmap_set_zoom_range: invalid range");
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rvector_map_set_zoom_range: invalid range");
 		return;
 	}
 	map = (rvn_map_t*)widget;
@@ -922,15 +922,15 @@ void Rmap_set_zoom_range(Rid id, double min_zoom, double max_zoom) {
 	map->max_zoom = max_zoom;
 }
 
-void Rmap_set_attribution(Rid id, const char* text) {
-	RVN_WIDGET_VOID(widget, id, R_WIDGET_MAP);
+void Rvector_map_set_attribution(Rid id, const char* text) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	if (rvn_str_set(&((rvn_map_t*)widget)->attribution, text)) rvn_widget_invalidate_paint(widget);
 }
 
-void Rmap_get_stats(Rid id, RMapStats* stats) {
+void Rvector_map_get_stats(Rid id, RVectorMapStats* stats) {
 	rvn_map_t* map;
 	uint32_t i;
-	RVN_WIDGET_VOID(widget, id, R_WIDGET_MAP);
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	if (!stats) return;
 	map = (rvn_map_t*)widget;
 	*stats = map->stats;
@@ -950,82 +950,82 @@ void Rmap_get_stats(Rid id, RMapStats* stats) {
 	stats->requested_tiles = map->requests;
 }
 
-void Rmap_set_camera_changed_callback(Rid id, RMapCameraCallback callback, void* user_data) {
-	RVN_WIDGET_VOID(widget, id, R_WIDGET_MAP);
+void Rvector_map_set_camera_changed_callback(Rid id, RVectorMapCameraCallback callback, void* user_data) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	((rvn_map_t*)widget)->camera_callback = callback;
 	((rvn_map_t*)widget)->camera_user = user_data;
 }
 
-#else /* RAVEN_WITH_MAP */
+#else /* RAVEN_WITH_VECTOR_MAP */
 
 /* A library built without the map: the functions are there, and say so. */
 static void rvn_map_missing(const char* function) {
-	rvn_error(R_ERROR_INVALID_OPERATION, R_SEVERITY_ERROR, "%s: Raven was built without RAVEN_WITH_MAP", function);
+	rvn_error(R_ERROR_INVALID_OPERATION, R_SEVERITY_ERROR, "%s: Raven was built without RAVEN_WITH_VECTOR_MAP", function);
 }
 
-int Rmap_set_style_json(Rid id, const char* json, int length, const char* source) {
+int Rvector_map_set_style_json(Rid id, const char* json, int length, const char* source) {
 	RVN_UNUSED(id); RVN_UNUSED(json); RVN_UNUSED(length); RVN_UNUSED(source);
 	rvn_map_missing(__func__);
 	return R_FALSE;
 }
-int Rmap_set_sprite(Rid id, const char* index_json, int index_length, const void* png, size_t png_length) {
+int Rvector_map_set_sprite(Rid id, const char* index_json, int index_length, const void* png, size_t png_length) {
 	RVN_UNUSED(id); RVN_UNUSED(index_json); RVN_UNUSED(index_length); RVN_UNUSED(png); RVN_UNUSED(png_length);
 	rvn_map_missing(__func__);
 	return R_FALSE;
 }
-void Rmap_set_tile_zoom_range(Rid id, int min_zoom, int max_zoom) {
+void Rvector_map_set_tile_zoom_range(Rid id, int min_zoom, int max_zoom) {
 	RVN_UNUSED(id); RVN_UNUSED(min_zoom); RVN_UNUSED(max_zoom);
 	rvn_map_missing(__func__);
 }
-void Rmap_set_tile_source(Rid id, int min_zoom, int max_zoom, RMapTileRequestCallback request, RMapTileCancelCallback cancel, void* user_data) {
+void Rvector_map_set_tile_source(Rid id, int min_zoom, int max_zoom, RVectorMapTileRequestCallback request, RVectorMapTileCancelCallback cancel, void* user_data) {
 	RVN_UNUSED(id); RVN_UNUSED(min_zoom); RVN_UNUSED(max_zoom); RVN_UNUSED(request); RVN_UNUSED(cancel); RVN_UNUSED(user_data);
 	rvn_map_missing(__func__);
 }
-int Rmap_set_tile_data(Rid id, int z, int x, int y, const void* bytes, size_t length) {
+int Rvector_map_set_tile_data(Rid id, int z, int x, int y, const void* bytes, size_t length) {
 	RVN_UNUSED(id); RVN_UNUSED(z); RVN_UNUSED(x); RVN_UNUSED(y); RVN_UNUSED(bytes); RVN_UNUSED(length);
 	rvn_map_missing(__func__);
 	return R_FALSE;
 }
-void Rmap_set_tile_failed(Rid id, int z, int x, int y) {
+void Rvector_map_set_tile_failed(Rid id, int z, int x, int y) {
 	RVN_UNUSED(id); RVN_UNUSED(z); RVN_UNUSED(x); RVN_UNUSED(y);
 	rvn_map_missing(__func__);
 }
-void Rmap_set_tile_capacity(Rid id, int capacity) {
+void Rvector_map_set_tile_capacity(Rid id, int capacity) {
 	RVN_UNUSED(id); RVN_UNUSED(capacity);
 	rvn_map_missing(__func__);
 }
-void Rmap_set_center(Rid id, double latitude, double longitude) {
+void Rvector_map_set_center(Rid id, double latitude, double longitude) {
 	RVN_UNUSED(id); RVN_UNUSED(latitude); RVN_UNUSED(longitude);
 	rvn_map_missing(__func__);
 }
-void Rmap_get_center(Rid id, double* latitude, double* longitude) {
+void Rvector_map_get_center(Rid id, double* latitude, double* longitude) {
 	RVN_UNUSED(id); RVN_UNUSED(latitude); RVN_UNUSED(longitude);
 	rvn_map_missing(__func__);
 }
-void Rmap_set_zoom(Rid id, double zoom) {
+void Rvector_map_set_zoom(Rid id, double zoom) {
 	RVN_UNUSED(id); RVN_UNUSED(zoom);
 	rvn_map_missing(__func__);
 }
-double Rmap_get_zoom(Rid id) {
+double Rvector_map_get_zoom(Rid id) {
 	RVN_UNUSED(id);
 	rvn_map_missing(__func__);
 	return 0.0;
 }
-void Rmap_set_zoom_range(Rid id, double min_zoom, double max_zoom) {
+void Rvector_map_set_zoom_range(Rid id, double min_zoom, double max_zoom) {
 	RVN_UNUSED(id); RVN_UNUSED(min_zoom); RVN_UNUSED(max_zoom);
 	rvn_map_missing(__func__);
 }
-void Rmap_set_attribution(Rid id, const char* text) {
+void Rvector_map_set_attribution(Rid id, const char* text) {
 	RVN_UNUSED(id); RVN_UNUSED(text);
 	rvn_map_missing(__func__);
 }
-void Rmap_get_stats(Rid id, RMapStats* stats) {
+void Rvector_map_get_stats(Rid id, RVectorMapStats* stats) {
 	RVN_UNUSED(id); RVN_UNUSED(stats);
 	rvn_map_missing(__func__);
 }
-void Rmap_set_camera_changed_callback(Rid id, RMapCameraCallback callback, void* user_data) {
+void Rvector_map_set_camera_changed_callback(Rid id, RVectorMapCameraCallback callback, void* user_data) {
 	RVN_UNUSED(id); RVN_UNUSED(callback); RVN_UNUSED(user_data);
 	rvn_map_missing(__func__);
 }
 
-#endif /* RAVEN_WITH_MAP */
+#endif /* RAVEN_WITH_VECTOR_MAP */

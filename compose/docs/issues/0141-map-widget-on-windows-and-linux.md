@@ -13,7 +13,7 @@ tested and measured on Apple Silicon alone. Both upstream proposals wait for thi
 
 ## Deliverables
 
-- [ ] `RAVEN_WITH_MAP` builds with MSVC on Windows and with GCC on Linux, without warnings: `src/map/`, `src/widgets/map.c`, `rvn_inflate` in `render/image_decode.c`, `tests/test_map.c` and `tests/map_benchmark.c`.
+- [ ] `RAVEN_WITH_VECTOR_MAP` builds with MSVC on Windows and with GCC on Linux, without warnings: `src/map/`, `src/widgets/map.c`, `rvn_inflate` in `render/image_decode.c`, `tests/test_map.c` and `tests/map_benchmark.c`.
 - [ ] `test_map` passes on both, with `MAPS_DATA` set to the spike's Chicago data; the drawing additions' tests too.
 - [ ] `examples/vector_map` draws Chicago on both, checked by a capture against the macOS one, under each renderer the platform has.
 - [ ] `bindings/python/map_example.py --test` passes on both (the `binding_python_map` CTest).

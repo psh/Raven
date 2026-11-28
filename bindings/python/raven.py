@@ -998,7 +998,7 @@ class RWidgetType(enum.IntEnum):
     R_WIDGET_CAROUSEL = 0x0236
     R_WIDGET_SYSTEM_WEB_VIEW = 0x0237
     R_WIDGET_DIFF_VIEW = 0x0238
-    R_WIDGET_MAP = 0x0239
+    R_WIDGET_VECTOR_MAP = 0x0239
 
 R_WIDGET_VBOX = RWidgetType.R_WIDGET_VBOX
 R_WIDGET_HBOX = RWidgetType.R_WIDGET_HBOX
@@ -1057,7 +1057,7 @@ R_WIDGET_MAP_VIEW = RWidgetType.R_WIDGET_MAP_VIEW
 R_WIDGET_CAROUSEL = RWidgetType.R_WIDGET_CAROUSEL
 R_WIDGET_SYSTEM_WEB_VIEW = RWidgetType.R_WIDGET_SYSTEM_WEB_VIEW
 R_WIDGET_DIFF_VIEW = RWidgetType.R_WIDGET_DIFF_VIEW
-R_WIDGET_MAP = RWidgetType.R_WIDGET_MAP
+R_WIDGET_VECTOR_MAP = RWidgetType.R_WIDGET_VECTOR_MAP
 
 class RHAlign(enum.IntEnum):
     R_HALIGN_FILL = 0x0240
@@ -2317,7 +2317,7 @@ class RTileSection(ctypes.Structure):
     ]
 
 
-class RMapStats(ctypes.Structure):
+class RVectorMapStats(ctypes.Structure):
     """What the last frame drew, and what preparing the tiles cost."""
     _fields_ = [
         ("tiles", ctypes.c_int),
@@ -3104,26 +3104,26 @@ def _adapt_RPlotSeriesCallback(function):
         function(plot, series, visible, user_data)
     return call
 
-RMapTileRequestCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)
+RVectorMapTileRequestCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)
 
 
-def _adapt_RMapTileRequestCallback(function):
+def _adapt_RVectorMapTileRequestCallback(function):
     def call(map, z, x, y, user_data):
         function(map, z, x, y, user_data)
     return call
 
-RMapTileCancelCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)
+RVectorMapTileCancelCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)
 
 
-def _adapt_RMapTileCancelCallback(function):
+def _adapt_RVectorMapTileCancelCallback(function):
     def call(map, z, x, y, user_data):
         function(map, z, x, y, user_data)
     return call
 
-RMapCameraCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_void_p)
+RVectorMapCameraCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_void_p)
 
 
-def _adapt_RMapCameraCallback(function):
+def _adapt_RVectorMapCameraCallback(function):
     def call(map, user_data):
         function(map, user_data)
     return call
@@ -11255,153 +11255,153 @@ def Rplot_set_series_toggled_callback(plot, callback, user_data=None):
     _lib.Rplot_set_series_toggled_callback(plot, _callback(RPlotSeriesCallback, _adapt_RPlotSeriesCallback, callback), user_data)
 
 
-_lib.Rmap_set_style_json.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p]
-_lib.Rmap_set_style_json.restype = ctypes.c_int
+_lib.Rvector_map_set_style_json.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p]
+_lib.Rvector_map_set_style_json.restype = ctypes.c_int
 
 
-def Rmap_set_style_json(map, json, length, source):
+def Rvector_map_set_style_json(map, json, length, source):
     """Sets the style: MapLibre style JSON, @p length bytes (-1: null-terminated).
     source The vector source the map draws, by its name in the style's
                   "sources"; NULL: the first vector source.
     Forgets the tiles handed in so far: they are prepared for a style.
     Returns R_FALSE (and keeps the style it had) if the JSON can't be read."""
-    return _lib.Rmap_set_style_json(map, _s(json), length, _s(source))
+    return _lib.Rvector_map_set_style_json(map, _s(json), length, _s(source))
 
 
-_lib.Rmap_set_sprite.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t]
-_lib.Rmap_set_sprite.restype = ctypes.c_int
+_lib.Rvector_map_set_sprite.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t]
+_lib.Rvector_map_set_sprite.restype = ctypes.c_int
 
 
-def Rmap_set_sprite(map, index_json, index_length, png, png_length):
+def Rvector_map_set_sprite(map, index_json, index_length, png, png_length):
     """Sets the sprite sheet the style's icons come from: its JSON index
     (@p index_length bytes, -1: null-terminated) and its PNG image, such as
     the style's "sprite" URL with "@2x.json" and "@2x.png". NULL @p index_json:
     no icons. Returns R_FALSE (and keeps the sheet it had) if either can't be read."""
-    return _lib.Rmap_set_sprite(map, _s(index_json), index_length, png, png_length)
+    return _lib.Rvector_map_set_sprite(map, _s(index_json), index_length, png, png_length)
 
 
-_lib.Rmap_set_tile_zoom_range.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int]
-_lib.Rmap_set_tile_zoom_range.restype = None
+_lib.Rvector_map_set_tile_zoom_range.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int]
+_lib.Rvector_map_set_tile_zoom_range.restype = None
 
 
-def Rmap_set_tile_zoom_range(map, min_zoom, max_zoom):
+def Rvector_map_set_tile_zoom_range(map, min_zoom, max_zoom):
     """The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the deepest."""
-    _lib.Rmap_set_tile_zoom_range(map, min_zoom, max_zoom)
+    _lib.Rvector_map_set_tile_zoom_range(map, min_zoom, max_zoom)
 
 
-_lib.Rmap_set_tile_source.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, RMapTileRequestCallback, RMapTileCancelCallback, ctypes.c_void_p]
-_lib.Rmap_set_tile_source.restype = None
+_lib.Rvector_map_set_tile_source.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, RVectorMapTileRequestCallback, RVectorMapTileCancelCallback, ctypes.c_void_p]
+_lib.Rvector_map_set_tile_source.restype = None
 
 
-def Rmap_set_tile_source(map, min_zoom, max_zoom, request, cancel, user_data=None):
+def Rvector_map_set_tile_source(map, min_zoom, max_zoom, request, cancel, user_data=None):
     """Where the tiles come from: the zooms the source has (as
-    Rmap_set_tile_zoom_range), @p request called for each tile the map
+    Rvector_map_set_tile_zoom_range), @p request called for each tile the map
     needs, once until it is answered, and @p cancel (may be NULL) for a tile
     asked for that the view no longer needs. NULL @p request: the map asks
     for nothing and draws what it is handed."""
-    _lib.Rmap_set_tile_source(map, min_zoom, max_zoom, _callback(RMapTileRequestCallback, _adapt_RMapTileRequestCallback, request), _callback(RMapTileCancelCallback, _adapt_RMapTileCancelCallback, cancel), user_data)
+    _lib.Rvector_map_set_tile_source(map, min_zoom, max_zoom, _callback(RVectorMapTileRequestCallback, _adapt_RVectorMapTileRequestCallback, request), _callback(RVectorMapTileCancelCallback, _adapt_RVectorMapTileCancelCallback, cancel), user_data)
 
 
-_lib.Rmap_set_tile_data.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t]
-_lib.Rmap_set_tile_data.restype = ctypes.c_int
+_lib.Rvector_map_set_tile_data.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t]
+_lib.Rvector_map_set_tile_data.restype = ctypes.c_int
 
 
-def Rmap_set_tile_data(map, z, x, y, bytes, length):
+def Rvector_map_set_tile_data(map, z, x, y, bytes, length):
     """Hands the map the bytes of tile @p z / @p x / @p y (a Mapbox Vector
     Tile, gzip or zlib compressed or not; NULL and 0: there is no tile there), asked for or
     not. Thread-safe: the bytes are copied, then decoded and prepared on a
     worker thread. A tile that can't be decoded counts as failed.
     Returns R_FALSE for a tile outside the world."""
-    return _lib.Rmap_set_tile_data(map, z, x, y, bytes, length)
+    return _lib.Rvector_map_set_tile_data(map, z, x, y, bytes, length)
 
 
-_lib.Rmap_set_tile_failed.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int]
-_lib.Rmap_set_tile_failed.restype = None
+_lib.Rvector_map_set_tile_failed.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+_lib.Rvector_map_set_tile_failed.restype = None
 
 
-def Rmap_set_tile_failed(map, z, x, y):
+def Rvector_map_set_tile_failed(map, z, x, y):
     """Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe."""
-    _lib.Rmap_set_tile_failed(map, z, x, y)
+    _lib.Rvector_map_set_tile_failed(map, z, x, y)
 
 
-_lib.Rmap_set_tile_capacity.argtypes = [ctypes.c_uint32, ctypes.c_int]
-_lib.Rmap_set_tile_capacity.restype = None
+_lib.Rvector_map_set_tile_capacity.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rvector_map_set_tile_capacity.restype = None
 
 
-def Rmap_set_tile_capacity(map, capacity):
+def Rvector_map_set_tile_capacity(map, capacity):
     """How many prepared tiles the map keeps (default 160): past it, those used least recently go."""
-    _lib.Rmap_set_tile_capacity(map, capacity)
+    _lib.Rvector_map_set_tile_capacity(map, capacity)
 
 
-_lib.Rmap_set_center.argtypes = [ctypes.c_uint32, ctypes.c_double, ctypes.c_double]
-_lib.Rmap_set_center.restype = None
+_lib.Rvector_map_set_center.argtypes = [ctypes.c_uint32, ctypes.c_double, ctypes.c_double]
+_lib.Rvector_map_set_center.restype = None
 
 
-def Rmap_set_center(map, latitude, longitude):
+def Rvector_map_set_center(map, latitude, longitude):
     """Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units)."""
-    _lib.Rmap_set_center(map, latitude, longitude)
+    _lib.Rvector_map_set_center(map, latitude, longitude)
 
 
-_lib.Rmap_get_center.argtypes = [ctypes.c_uint32, ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_double)]
-_lib.Rmap_get_center.restype = None
+_lib.Rvector_map_get_center.argtypes = [ctypes.c_uint32, ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_double)]
+_lib.Rvector_map_get_center.restype = None
 
 
-def Rmap_get_center(map):
+def Rvector_map_get_center(map):
     latitude_ = ctypes.c_double()
     longitude_ = ctypes.c_double()
-    _lib.Rmap_get_center(map, ctypes.byref(latitude_), ctypes.byref(longitude_))
+    _lib.Rvector_map_get_center(map, ctypes.byref(latitude_), ctypes.byref(longitude_))
     return (latitude_.value, longitude_.value)
 
 
-_lib.Rmap_set_zoom.argtypes = [ctypes.c_uint32, ctypes.c_double]
-_lib.Rmap_set_zoom.restype = None
+_lib.Rvector_map_set_zoom.argtypes = [ctypes.c_uint32, ctypes.c_double]
+_lib.Rvector_map_set_zoom.restype = None
 
 
-def Rmap_set_zoom(map, zoom):
-    _lib.Rmap_set_zoom(map, zoom)
+def Rvector_map_set_zoom(map, zoom):
+    _lib.Rvector_map_set_zoom(map, zoom)
 
 
-_lib.Rmap_get_zoom.argtypes = [ctypes.c_uint32]
-_lib.Rmap_get_zoom.restype = ctypes.c_double
+_lib.Rvector_map_get_zoom.argtypes = [ctypes.c_uint32]
+_lib.Rvector_map_get_zoom.restype = ctypes.c_double
 
 
-def Rmap_get_zoom(map):
-    return _lib.Rmap_get_zoom(map)
+def Rvector_map_get_zoom(map):
+    return _lib.Rvector_map_get_zoom(map)
 
 
-_lib.Rmap_set_zoom_range.argtypes = [ctypes.c_uint32, ctypes.c_double, ctypes.c_double]
-_lib.Rmap_set_zoom_range.restype = None
+_lib.Rvector_map_set_zoom_range.argtypes = [ctypes.c_uint32, ctypes.c_double, ctypes.c_double]
+_lib.Rvector_map_set_zoom_range.restype = None
 
 
-def Rmap_set_zoom_range(map, min_zoom, max_zoom):
+def Rvector_map_set_zoom_range(map, min_zoom, max_zoom):
     """How far the user can zoom out and in (default 2 to 18)."""
-    _lib.Rmap_set_zoom_range(map, min_zoom, max_zoom)
+    _lib.Rvector_map_set_zoom_range(map, min_zoom, max_zoom)
 
 
-_lib.Rmap_set_attribution.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
-_lib.Rmap_set_attribution.restype = None
+_lib.Rvector_map_set_attribution.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.Rvector_map_set_attribution.restype = None
 
 
-def Rmap_set_attribution(map, text):
+def Rvector_map_set_attribution(map, text):
     """Text shown in the bottom right corner, such as the data's attribution. NULL: none."""
-    _lib.Rmap_set_attribution(map, _s(text))
+    _lib.Rvector_map_set_attribution(map, _s(text))
 
 
-_lib.Rmap_get_stats.argtypes = [ctypes.c_uint32, ctypes.POINTER(RMapStats)]
-_lib.Rmap_get_stats.restype = None
+_lib.Rvector_map_get_stats.argtypes = [ctypes.c_uint32, ctypes.POINTER(RVectorMapStats)]
+_lib.Rvector_map_get_stats.restype = None
 
 
-def Rmap_get_stats(map, stats):
-    _lib.Rmap_get_stats(map, _p(stats))
+def Rvector_map_get_stats(map, stats):
+    _lib.Rvector_map_get_stats(map, _p(stats))
 
 
-_lib.Rmap_set_camera_changed_callback.argtypes = [ctypes.c_uint32, RMapCameraCallback, ctypes.c_void_p]
-_lib.Rmap_set_camera_changed_callback.restype = None
+_lib.Rvector_map_set_camera_changed_callback.argtypes = [ctypes.c_uint32, RVectorMapCameraCallback, ctypes.c_void_p]
+_lib.Rvector_map_set_camera_changed_callback.restype = None
 
 
-def Rmap_set_camera_changed_callback(map, callback, user_data=None):
+def Rvector_map_set_camera_changed_callback(map, callback, user_data=None):
     """Called when the user moves or zooms the map."""
-    _lib.Rmap_set_camera_changed_callback(map, _callback(RMapCameraCallback, _adapt_RMapCameraCallback, callback), user_data)
+    _lib.Rvector_map_set_camera_changed_callback(map, _callback(RVectorMapCameraCallback, _adapt_RVectorMapCameraCallback, callback), user_data)
 
 
 _lib.Rchart_create.argtypes = [ctypes.c_int]

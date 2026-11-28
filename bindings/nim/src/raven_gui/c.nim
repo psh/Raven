@@ -428,11 +428,11 @@ type
     ## Called while the user drags a drag line. This also fires the action of the widget.
   RPlotSeriesCallback* = proc (plot: Rid, series: cint, visible: cint, user_data: pointer) {.cdecl.}
     ## Called when the user hides or shows a series from the legend.
-  RMapTileRequestCallback* = proc (map: Rid, z: cint, x: cint, y: cint, user_data: pointer) {.cdecl.}
+  RVectorMapTileRequestCallback* = proc (map: Rid, z: cint, x: cint, y: cint, user_data: pointer) {.cdecl.}
     ## Asks for a tile. Called on the thread of the interface, outside painting.
-  RMapTileCancelCallback* = proc (map: Rid, z: cint, x: cint, y: cint, user_data: pointer) {.cdecl.}
+  RVectorMapTileCancelCallback* = proc (map: Rid, z: cint, x: cint, y: cint, user_data: pointer) {.cdecl.}
     ## Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting.
-  RMapCameraCallback* = proc (map: Rid, user_data: pointer) {.cdecl.}
+  RVectorMapCameraCallback* = proc (map: Rid, user_data: pointer) {.cdecl.}
   RChartSliceCallback* = proc (chart: Rid, slice: cint, selected: cint, user_data: pointer) {.cdecl.}
     ## Called when the user clicks a slice; `selected` tells whether it is now the selected one.
   RChartCellCallback* = proc (chart: Rid, row: cint, column: cint, value: cfloat, user_data: pointer) {.cdecl.}
@@ -926,7 +926,7 @@ type
       ## Title of the header (valid until the callback returns).
     detail*: cstring
       ## Dimmer text after the title (a count...), or NULL.
-  RMapStats* {.bycopy.} = object
+  RVectorMapStats* {.bycopy.} = object
     ## What the last frame drew, and what preparing the tiles cost.
     tiles*: cint
     triangles*: cint
@@ -1934,8 +1934,8 @@ const
     ## A web page shown by the engine of the system (WKWebView, WebView2) in a view kept over the widget.
   R_WIDGET_DIFF_VIEW*: RWidgetType = 0x0238
     ## The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h).
-  R_WIDGET_MAP*: RWidgetType = 0x0239
-    ## A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_MAP).
+  R_WIDGET_VECTOR_MAP*: RWidgetType = 0x0239
+    ## A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP).
 
   # RHAlign
   R_HALIGN_FILL*: RHAlign = 0x0240
@@ -4585,46 +4585,46 @@ proc Rplot_set_drag_line_color*(plot: Rid, line: cint, r: cfloat, g: cfloat, b: 
 proc Rplot_set_view_changed_callback*(plot: Rid, callback: RPlotViewCallback, user_data: pointer) {.rapi.}
 proc Rplot_set_drag_line_callback*(plot: Rid, callback: RPlotDragLineCallback, user_data: pointer) {.rapi.}
 proc Rplot_set_series_toggled_callback*(plot: Rid, callback: RPlotSeriesCallback, user_data: pointer) {.rapi.}
-proc Rmap_set_style_json*(map: Rid, json: cstring, length: cint, source: cstring): cint {.rapi.}
+proc Rvector_map_set_style_json*(map: Rid, json: cstring, length: cint, source: cstring): cint {.rapi.}
   ## Sets the style: MapLibre style JSON, @p length bytes (-1: null-terminated).
   ## source The vector source the map draws, by its name in the style's
   ##               "sources"; NULL: the first vector source.
   ## Forgets the tiles handed in so far: they are prepared for a style.
   ## Returns R_FALSE (and keeps the style it had) if the JSON can't be read.
-proc Rmap_set_sprite*(map: Rid, index_json: cstring, index_length: cint, png: pointer, png_length: csize_t): cint {.rapi.}
+proc Rvector_map_set_sprite*(map: Rid, index_json: cstring, index_length: cint, png: pointer, png_length: csize_t): cint {.rapi.}
   ## Sets the sprite sheet the style's icons come from: its JSON index
   ## (@p index_length bytes, -1: null-terminated) and its PNG image, such as
   ## the style's "sprite" URL with "@2x.json" and "@2x.png". NULL @p index_json:
   ## no icons. Returns R_FALSE (and keeps the sheet it had) if either can't be read.
-proc Rmap_set_tile_zoom_range*(map: Rid, min_zoom: cint, max_zoom: cint) {.rapi.}
+proc Rvector_map_set_tile_zoom_range*(map: Rid, min_zoom: cint, max_zoom: cint) {.rapi.}
   ## The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the deepest.
-proc Rmap_set_tile_source*(map: Rid, min_zoom: cint, max_zoom: cint, request: RMapTileRequestCallback, cancel: RMapTileCancelCallback, user_data: pointer) {.rapi.}
+proc Rvector_map_set_tile_source*(map: Rid, min_zoom: cint, max_zoom: cint, request: RVectorMapTileRequestCallback, cancel: RVectorMapTileCancelCallback, user_data: pointer) {.rapi.}
   ## Where the tiles come from: the zooms the source has (as
-  ## Rmap_set_tile_zoom_range), @p request called for each tile the map
+  ## Rvector_map_set_tile_zoom_range), @p request called for each tile the map
   ## needs, once until it is answered, and @p cancel (may be NULL) for a tile
   ## asked for that the view no longer needs. NULL @p request: the map asks
   ## for nothing and draws what it is handed.
-proc Rmap_set_tile_data*(map: Rid, z: cint, x: cint, y: cint, bytes: pointer, length: csize_t): cint {.rapi.}
+proc Rvector_map_set_tile_data*(map: Rid, z: cint, x: cint, y: cint, bytes: pointer, length: csize_t): cint {.rapi.}
   ## Hands the map the bytes of tile @p z / @p x / @p y (a Mapbox Vector
   ## Tile, gzip or zlib compressed or not; NULL and 0: there is no tile there), asked for or
   ## not. Thread-safe: the bytes are copied, then decoded and prepared on a
   ## worker thread. A tile that can't be decoded counts as failed.
   ## Returns R_FALSE for a tile outside the world.
-proc Rmap_set_tile_failed*(map: Rid, z: cint, x: cint, y: cint) {.rapi.}
+proc Rvector_map_set_tile_failed*(map: Rid, z: cint, x: cint, y: cint) {.rapi.}
   ## Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe.
-proc Rmap_set_tile_capacity*(map: Rid, capacity: cint) {.rapi.}
+proc Rvector_map_set_tile_capacity*(map: Rid, capacity: cint) {.rapi.}
   ## How many prepared tiles the map keeps (default 160): past it, those used least recently go.
-proc Rmap_set_center*(map: Rid, latitude: cdouble, longitude: cdouble) {.rapi.}
+proc Rvector_map_set_center*(map: Rid, latitude: cdouble, longitude: cdouble) {.rapi.}
   ## Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
-proc Rmap_get_center*(map: Rid, latitude: ptr cdouble, longitude: ptr cdouble) {.rapi.}
-proc Rmap_set_zoom*(map: Rid, zoom: cdouble) {.rapi.}
-proc Rmap_get_zoom*(map: Rid): cdouble {.rapi.}
-proc Rmap_set_zoom_range*(map: Rid, min_zoom: cdouble, max_zoom: cdouble) {.rapi.}
+proc Rvector_map_get_center*(map: Rid, latitude: ptr cdouble, longitude: ptr cdouble) {.rapi.}
+proc Rvector_map_set_zoom*(map: Rid, zoom: cdouble) {.rapi.}
+proc Rvector_map_get_zoom*(map: Rid): cdouble {.rapi.}
+proc Rvector_map_set_zoom_range*(map: Rid, min_zoom: cdouble, max_zoom: cdouble) {.rapi.}
   ## How far the user can zoom out and in (default 2 to 18).
-proc Rmap_set_attribution*(map: Rid, text: cstring) {.rapi.}
+proc Rvector_map_set_attribution*(map: Rid, text: cstring) {.rapi.}
   ## Text shown in the bottom right corner, such as the data's attribution. NULL: none.
-proc Rmap_get_stats*(map: Rid, stats: ptr RMapStats) {.rapi.}
-proc Rmap_set_camera_changed_callback*(map: Rid, callback: RMapCameraCallback, user_data: pointer) {.rapi.}
+proc Rvector_map_get_stats*(map: Rid, stats: ptr RVectorMapStats) {.rapi.}
+proc Rvector_map_set_camera_changed_callback*(map: Rid, callback: RVectorMapCameraCallback, user_data: pointer) {.rapi.}
   ## Called when the user moves or zooms the map.
 proc Rchart_create*(kind: RChartKind): Rid {.rapi.}
   ## A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).

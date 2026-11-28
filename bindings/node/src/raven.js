@@ -672,9 +672,9 @@ export const RWidgetType = _enum({
 	R_WIDGET_CAROUSEL: 566,
 	R_WIDGET_SYSTEM_WEB_VIEW: 567,
 	R_WIDGET_DIFF_VIEW: 568,
-	R_WIDGET_MAP: 569,
+	R_WIDGET_VECTOR_MAP: 569,
 });
-export const { R_WIDGET_VBOX, R_WIDGET_HBOX, R_WIDGET_GRID, R_WIDGET_UNIFORM_GRID, R_WIDGET_OVERLAY, R_WIDGET_BORDER, R_WIDGET_SIZE_BOX, R_WIDGET_SPACER, R_WIDGET_SCROLL_BOX, R_WIDGET_SPLITTER, R_WIDGET_WRAP_BOX, R_WIDGET_CANVAS, R_WIDGET_SWITCHER, R_WIDGET_TAB_VIEW, R_WIDGET_EXPANDER, R_WIDGET_LABEL, R_WIDGET_BUTTON, R_WIDGET_CHECKBOX, R_WIDGET_SLIDER, R_WIDGET_PROGRESSBAR, R_WIDGET_IMAGE, R_WIDGET_TEXT_INPUT, R_WIDGET_SPIN_BOX, R_WIDGET_COMBO_BOX, R_WIDGET_SEPARATOR, R_WIDGET_LIST_VIEW, R_WIDGET_TREE_VIEW, R_WIDGET_MENU_BAR, R_WIDGET_MENU, R_WIDGET_MENU_ITEM, R_WIDGET_VIEWPORT, R_WIDGET_CUSTOM, R_WIDGET_TEXT_EDITOR, R_WIDGET_HEADER_BAR, R_WIDGET_DOCK_AREA, R_WIDGET_ISLAND, R_WIDGET_FILE_BROWSER, R_WIDGET_BACKGROUND_BLUR, R_WIDGET_COLOR_PICKER, R_WIDGET_TIMELINE, R_WIDGET_NODE_GRAPH, R_WIDGET_TILE_VIEW, R_WIDGET_BLOCK_EDITOR, R_WIDGET_TABLE, R_WIDGET_DATE_PICKER, R_WIDGET_TIME_PICKER, R_WIDGET_TOAST, R_WIDGET_BREADCRUMB, R_WIDGET_RATING, R_WIDGET_PAGINATION, R_WIDGET_PLOT, R_WIDGET_PDF_VIEW, R_WIDGET_CHART, R_WIDGET_MAP_VIEW, R_WIDGET_CAROUSEL, R_WIDGET_SYSTEM_WEB_VIEW, R_WIDGET_DIFF_VIEW, R_WIDGET_MAP } = RWidgetType;
+export const { R_WIDGET_VBOX, R_WIDGET_HBOX, R_WIDGET_GRID, R_WIDGET_UNIFORM_GRID, R_WIDGET_OVERLAY, R_WIDGET_BORDER, R_WIDGET_SIZE_BOX, R_WIDGET_SPACER, R_WIDGET_SCROLL_BOX, R_WIDGET_SPLITTER, R_WIDGET_WRAP_BOX, R_WIDGET_CANVAS, R_WIDGET_SWITCHER, R_WIDGET_TAB_VIEW, R_WIDGET_EXPANDER, R_WIDGET_LABEL, R_WIDGET_BUTTON, R_WIDGET_CHECKBOX, R_WIDGET_SLIDER, R_WIDGET_PROGRESSBAR, R_WIDGET_IMAGE, R_WIDGET_TEXT_INPUT, R_WIDGET_SPIN_BOX, R_WIDGET_COMBO_BOX, R_WIDGET_SEPARATOR, R_WIDGET_LIST_VIEW, R_WIDGET_TREE_VIEW, R_WIDGET_MENU_BAR, R_WIDGET_MENU, R_WIDGET_MENU_ITEM, R_WIDGET_VIEWPORT, R_WIDGET_CUSTOM, R_WIDGET_TEXT_EDITOR, R_WIDGET_HEADER_BAR, R_WIDGET_DOCK_AREA, R_WIDGET_ISLAND, R_WIDGET_FILE_BROWSER, R_WIDGET_BACKGROUND_BLUR, R_WIDGET_COLOR_PICKER, R_WIDGET_TIMELINE, R_WIDGET_NODE_GRAPH, R_WIDGET_TILE_VIEW, R_WIDGET_BLOCK_EDITOR, R_WIDGET_TABLE, R_WIDGET_DATE_PICKER, R_WIDGET_TIME_PICKER, R_WIDGET_TOAST, R_WIDGET_BREADCRUMB, R_WIDGET_RATING, R_WIDGET_PAGINATION, R_WIDGET_PLOT, R_WIDGET_PDF_VIEW, R_WIDGET_CHART, R_WIDGET_MAP_VIEW, R_WIDGET_CAROUSEL, R_WIDGET_SYSTEM_WEB_VIEW, R_WIDGET_DIFF_VIEW, R_WIDGET_VECTOR_MAP } = RWidgetType;
 
 export const RHAlign = _enum({
 	R_HALIGN_FILL: 576,
@@ -2603,16 +2603,16 @@ export class RTileSection extends RStruct {
 	}
 }
 
-export class RMapStats extends RStruct {
+export class RVectorMapStats extends RStruct {
 	static SIZE = 128;
 
 	constructor(pointer) {
-		super(RMapStats.SIZE, pointer);
+		super(RVectorMapStats.SIZE, pointer);
 	}
 
 	/** The structure at an address of the library, or null. */
 	static from(pointer) {
-		return pointer ? new RMapStats(pointer) : null;
+		return pointer ? new RVectorMapStats(pointer) : null;
 	}
 
 	get tiles() {
@@ -5083,23 +5083,23 @@ export const Rplot_set_drag_line_color = _lib.Rplot_set_drag_line_color;
 export const Rplot_set_view_changed_callback = _lib.Rplot_set_view_changed_callback;
 export const Rplot_set_drag_line_callback = _lib.Rplot_set_drag_line_callback;
 export const Rplot_set_series_toggled_callback = _lib.Rplot_set_series_toggled_callback;
-export const Rmap_set_style_json = _lib.Rmap_set_style_json;
-export const Rmap_set_sprite = _lib.Rmap_set_sprite;
-export const Rmap_set_tile_zoom_range = _lib.Rmap_set_tile_zoom_range;
-export const Rmap_set_tile_source = _lib.Rmap_set_tile_source;
-export const Rmap_set_tile_data = _lib.Rmap_set_tile_data;
-export const Rmap_set_tile_failed = _lib.Rmap_set_tile_failed;
-export const Rmap_set_tile_capacity = _lib.Rmap_set_tile_capacity;
-export const Rmap_set_center = _lib.Rmap_set_center;
-export const Rmap_get_center = _lib.Rmap_get_center;
-export const Rmap_set_zoom = _lib.Rmap_set_zoom;
-export const Rmap_get_zoom = _lib.Rmap_get_zoom;
-export const Rmap_set_zoom_range = _lib.Rmap_set_zoom_range;
-export const Rmap_set_attribution = _lib.Rmap_set_attribution;
-export function Rmap_get_stats(map, stats) {
-	return _lib.Rmap_get_stats(map, _p(stats));
+export const Rvector_map_set_style_json = _lib.Rvector_map_set_style_json;
+export const Rvector_map_set_sprite = _lib.Rvector_map_set_sprite;
+export const Rvector_map_set_tile_zoom_range = _lib.Rvector_map_set_tile_zoom_range;
+export const Rvector_map_set_tile_source = _lib.Rvector_map_set_tile_source;
+export const Rvector_map_set_tile_data = _lib.Rvector_map_set_tile_data;
+export const Rvector_map_set_tile_failed = _lib.Rvector_map_set_tile_failed;
+export const Rvector_map_set_tile_capacity = _lib.Rvector_map_set_tile_capacity;
+export const Rvector_map_set_center = _lib.Rvector_map_set_center;
+export const Rvector_map_get_center = _lib.Rvector_map_get_center;
+export const Rvector_map_set_zoom = _lib.Rvector_map_set_zoom;
+export const Rvector_map_get_zoom = _lib.Rvector_map_get_zoom;
+export const Rvector_map_set_zoom_range = _lib.Rvector_map_set_zoom_range;
+export const Rvector_map_set_attribution = _lib.Rvector_map_set_attribution;
+export function Rvector_map_get_stats(map, stats) {
+	return _lib.Rvector_map_get_stats(map, _p(stats));
 }
-export const Rmap_set_camera_changed_callback = _lib.Rmap_set_camera_changed_callback;
+export const Rvector_map_set_camera_changed_callback = _lib.Rvector_map_set_camera_changed_callback;
 export const Rchart_create = _lib.Rchart_create;
 export const Rchart_set_kind = _lib.Rchart_set_kind;
 export const Rchart_get_kind = _lib.Rchart_get_kind;

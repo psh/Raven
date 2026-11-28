@@ -14,8 +14,8 @@ import platform.posix.usleep
 import raven.cinterop.R_MOUSE_LEFT
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_TRUE
-import raven.cinterop.Rmap_get_center
-import raven.cinterop.Rmap_get_zoom
+import raven.cinterop.Rvector_map_get_center
+import raven.cinterop.Rvector_map_get_zoom
 import raven.cinterop.Rwidget_get_rect
 import raven.cinterop.Rwidget_get_window
 import raven.cinterop.Rwindow_inject_mouse_button
@@ -102,7 +102,7 @@ class MapViewTest {
         // written by the app
         state.zoom = 15.0
         waitForIdle()
-        assertEquals(15.0, Rmap_get_zoom(widget), 1e-9)
+        assertEquals(15.0, Rvector_map_get_zoom(widget), 1e-9)
         // dragged by the user: the state follows, and the widget isn't moved back
         val (x, y) = memScoped {
             val rx = alloc<kotlinx.cinterop.FloatVar>()
@@ -120,7 +120,7 @@ class MapViewTest {
         val widgetLongitude = memScoped {
             val a = alloc<DoubleVar>()
             val b = alloc<DoubleVar>()
-            Rmap_get_center(widget, a.ptr, b.ptr)
+            Rvector_map_get_center(widget, a.ptr, b.ptr)
             b.value
         }
         assertEquals(state.longitude, widgetLongitude, 1e-9)
@@ -151,7 +151,7 @@ class MapViewTest {
         setContent { MapView(MapStyle(STYLE), FakeSource(failing = true), Modifier.size(500.dp, 400.dp), state) }
         waitUntil("the failure") { state.stats()?.failedTiles == 1 }
         assertEquals(0, state.stats()?.preparedTiles)
-        assertTrue(abs(Rmap_get_zoom(state.widget) - 14.0) < 1e-9)
+        assertTrue(abs(Rvector_map_get_zoom(state.widget) - 14.0) < 1e-9)
     }
 
     @Test

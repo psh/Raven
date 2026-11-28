@@ -1136,9 +1136,9 @@ namespace Raven
         /// </summary>
         R_WIDGET_DIFF_VIEW = 0x0238,
         /// <summary>
-        /// A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_MAP).
+        /// A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP).
         /// </summary>
-        R_WIDGET_MAP = 0x0239,
+        R_WIDGET_VECTOR_MAP = 0x0239,
     }
 
     public enum RHAlign : int
@@ -3162,7 +3162,7 @@ namespace Raven
     /// What the last frame drew, and what preparing the tiles cost.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
-    public struct RMapStats
+    public struct RVectorMapStats
     {
         public int tiles;
         public int triangles;
@@ -4270,16 +4270,16 @@ namespace Raven
     /// Asks for a tile. Called on the thread of the interface, outside painting.
     /// </summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    public delegate void RMapTileRequestCallback(uint map, int z, int x, int y, IntPtr user_data);
+    public delegate void RVectorMapTileRequestCallback(uint map, int z, int x, int y, IntPtr user_data);
 
     /// <summary>
     /// Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting.
     /// </summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    public delegate void RMapTileCancelCallback(uint map, int z, int x, int y, IntPtr user_data);
+    public delegate void RVectorMapTileCancelCallback(uint map, int z, int x, int y, IntPtr user_data);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    public delegate void RMapCameraCallback(uint map, IntPtr user_data);
+    public delegate void RVectorMapCameraCallback(uint map, IntPtr user_data);
 
     /// <summary>
     /// Called when the user clicks a slice; `selected` tells whether it is now the selected one.
@@ -9381,7 +9381,7 @@ namespace Raven
         /// Returns R_FALSE (and keeps the style it had) if the JSON can't be read.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern int Rmap_set_style_json(uint map, [MarshalAs(Utf8.Str)] string json, int length, [MarshalAs(Utf8.Str)] string source);
+        public static extern int Rvector_map_set_style_json(uint map, [MarshalAs(Utf8.Str)] string json, int length, [MarshalAs(Utf8.Str)] string source);
 
         /// <summary>
         /// Sets the sprite sheet the style's icons come from: its JSON index
@@ -9390,23 +9390,23 @@ namespace Raven
         /// no icons. Returns R_FALSE (and keeps the sheet it had) if either can't be read.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern int Rmap_set_sprite(uint map, [MarshalAs(Utf8.Str)] string index_json, int index_length, byte[] png, UIntPtr png_length);
+        public static extern int Rvector_map_set_sprite(uint map, [MarshalAs(Utf8.Str)] string index_json, int index_length, byte[] png, UIntPtr png_length);
 
         /// <summary>
         /// The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the deepest.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_set_tile_zoom_range(uint map, int min_zoom, int max_zoom);
+        public static extern void Rvector_map_set_tile_zoom_range(uint map, int min_zoom, int max_zoom);
 
         /// <summary>
         /// Where the tiles come from: the zooms the source has (as
-        /// Rmap_set_tile_zoom_range), @p request called for each tile the map
+        /// Rvector_map_set_tile_zoom_range), @p request called for each tile the map
         /// needs, once until it is answered, and @p cancel (may be NULL) for a tile
         /// asked for that the view no longer needs. NULL @p request: the map asks
         /// for nothing and draws what it is handed.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_set_tile_source(uint map, int min_zoom, int max_zoom, RMapTileRequestCallback request, RMapTileCancelCallback cancel, IntPtr user_data);
+        public static extern void Rvector_map_set_tile_source(uint map, int min_zoom, int max_zoom, RVectorMapTileRequestCallback request, RVectorMapTileCancelCallback cancel, IntPtr user_data);
 
         /// <summary>
         /// Hands the map the bytes of tile @p z / @p x / @p y (a Mapbox Vector
@@ -9416,58 +9416,58 @@ namespace Raven
         /// Returns R_FALSE for a tile outside the world.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern int Rmap_set_tile_data(uint map, int z, int x, int y, byte[] bytes, UIntPtr length);
+        public static extern int Rvector_map_set_tile_data(uint map, int z, int x, int y, byte[] bytes, UIntPtr length);
 
         /// <summary>
         /// Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_set_tile_failed(uint map, int z, int x, int y);
+        public static extern void Rvector_map_set_tile_failed(uint map, int z, int x, int y);
 
         /// <summary>
         /// How many prepared tiles the map keeps (default 160): past it, those used least recently go.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_set_tile_capacity(uint map, int capacity);
+        public static extern void Rvector_map_set_tile_capacity(uint map, int capacity);
 
         /// <summary>
         /// Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_set_center(uint map, double latitude, double longitude);
+        public static extern void Rvector_map_set_center(uint map, double latitude, double longitude);
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_get_center(uint map, out double latitude, out double longitude);
+        public static extern void Rvector_map_get_center(uint map, out double latitude, out double longitude);
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_set_zoom(uint map, double zoom);
+        public static extern void Rvector_map_set_zoom(uint map, double zoom);
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern double Rmap_get_zoom(uint map);
+        public static extern double Rvector_map_get_zoom(uint map);
 
         /// <summary>
         /// How far the user can zoom out and in (default 2 to 18).
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_set_zoom_range(uint map, double min_zoom, double max_zoom);
+        public static extern void Rvector_map_set_zoom_range(uint map, double min_zoom, double max_zoom);
 
         /// <summary>
         /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_set_attribution(uint map, [MarshalAs(Utf8.Str)] string text);
+        public static extern void Rvector_map_set_attribution(uint map, [MarshalAs(Utf8.Str)] string text);
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_get_stats(uint map, ref RMapStats stats);
+        public static extern void Rvector_map_get_stats(uint map, ref RVectorMapStats stats);
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_get_stats(uint map, IntPtr stats);
+        public static extern void Rvector_map_get_stats(uint map, IntPtr stats);
 
         /// <summary>
         /// Called when the user moves or zooms the map.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Rmap_set_camera_changed_callback(uint map, RMapCameraCallback callback, IntPtr user_data);
+        public static extern void Rvector_map_set_camera_changed_callback(uint map, RVectorMapCameraCallback callback, IntPtr user_data);
 
         /// <summary>
         /// A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).

@@ -1525,13 +1525,13 @@ extern "C" {
 	 * labels and icons, at points and along lines, kept apart by collision,
 	 * in Raven's default font and the bold and italic faces it derives (the
 	 * style's own fonts are not loaded), with icons from the style's sprite
-	 * sheet (Rmap_set_sprite). The map knows nothing
+	 * sheet (Rvector_map_set_sprite). The map knows nothing
 	 * of the network: the application hands it the style and each tile's
 	 * bytes, from wherever it gets them.
 	 *
-	 * Tiles come from a tile source (Rmap_set_tile_source): as the view moves,
+	 * Tiles come from a tile source (Rvector_map_set_tile_source): as the view moves,
 	 * the map asks for the tiles it needs, and the application answers with
-	 * Rmap_set_tile_data or Rmap_set_tile_failed whenever it can, from any thread.
+	 * Rvector_map_set_tile_data or Rvector_map_set_tile_failed whenever it can, from any thread.
 	 * Each tile is decoded and prepared on a worker thread; until it is ready,
 	 * the nearest ancestor ready stands in. A tile the view has moved past is
 	 * cancelled; past the capacity, the tiles used least recently go; a tile
@@ -1541,7 +1541,7 @@ extern "C" {
 	 * the wheel; a trackpad moves it, with Ctrl it zooms. Fingers move and
 	 * pinch it.
 	 *
-	 * Only in a library built with RAVEN_WITH_MAP; without it, creating a map
+	 * Only in a library built with RAVEN_WITH_VECTOR_MAP; without it, creating a map
 	 * fails and these functions report an error.
 	 * ============================================================================ */
 
@@ -1552,7 +1552,7 @@ extern "C" {
 	 * Forgets the tiles handed in so far: they are prepared for a style.
 	 * Returns R_FALSE (and keeps the style it had) if the JSON can't be read.
 	 */
-	RAVEN_API int Rmap_set_style_json(Rid map, const char* json, int length, const char* source);
+	RAVEN_API int Rvector_map_set_style_json(Rid map, const char* json, int length, const char* source);
 
 	/**
 	 * @brief Sets the sprite sheet the style's icons come from: its JSON index
@@ -1560,24 +1560,24 @@ extern "C" {
 	 * the style's "sprite" URL with "@2x.json" and "@2x.png". NULL @p index_json:
 	 * no icons. Returns R_FALSE (and keeps the sheet it had) if either can't be read.
 	 */
-	RAVEN_API int Rmap_set_sprite(Rid map, const char* index_json, int index_length, const void* png, size_t png_length);
+	RAVEN_API int Rvector_map_set_sprite(Rid map, const char* index_json, int index_length, const void* png, size_t png_length);
 
 	/** @brief The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the deepest. */
-	RAVEN_API void Rmap_set_tile_zoom_range(Rid map, int min_zoom, int max_zoom);
+	RAVEN_API void Rvector_map_set_tile_zoom_range(Rid map, int min_zoom, int max_zoom);
 
 	/** Asks for a tile. Called on the thread of the interface, outside painting. */
-	typedef void (*RMapTileRequestCallback)(Rid map, int z, int x, int y, void* user_data);
+	typedef void (*RVectorMapTileRequestCallback)(Rid map, int z, int x, int y, void* user_data);
 	/** Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting. */
-	typedef void (*RMapTileCancelCallback)(Rid map, int z, int x, int y, void* user_data);
+	typedef void (*RVectorMapTileCancelCallback)(Rid map, int z, int x, int y, void* user_data);
 	/**
 	 * @brief Where the tiles come from: the zooms the source has (as
-	 * Rmap_set_tile_zoom_range), @p request called for each tile the map
+	 * Rvector_map_set_tile_zoom_range), @p request called for each tile the map
 	 * needs, once until it is answered, and @p cancel (may be NULL) for a tile
 	 * asked for that the view no longer needs. NULL @p request: the map asks
 	 * for nothing and draws what it is handed.
 	 */
-	RAVEN_API void Rmap_set_tile_source(Rid map, int min_zoom, int max_zoom,
-		RMapTileRequestCallback request, RMapTileCancelCallback cancel, void* user_data);
+	RAVEN_API void Rvector_map_set_tile_source(Rid map, int min_zoom, int max_zoom,
+		RVectorMapTileRequestCallback request, RVectorMapTileCancelCallback cancel, void* user_data);
 
 	/**
 	 * @brief Hands the map the bytes of tile @p z / @p x / @p y (a Mapbox Vector
@@ -1586,25 +1586,25 @@ extern "C" {
 	 * worker thread. A tile that can't be decoded counts as failed.
 	 * Returns R_FALSE for a tile outside the world.
 	 */
-	RAVEN_API int Rmap_set_tile_data(Rid map, int z, int x, int y, const void* bytes, size_t length);
+	RAVEN_API int Rvector_map_set_tile_data(Rid map, int z, int x, int y, const void* bytes, size_t length);
 	/** @brief Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe. */
-	RAVEN_API void Rmap_set_tile_failed(Rid map, int z, int x, int y);
+	RAVEN_API void Rvector_map_set_tile_failed(Rid map, int z, int x, int y);
 	/** @brief How many prepared tiles the map keeps (default 160): past it, those used least recently go. */
-	RAVEN_API void Rmap_set_tile_capacity(Rid map, int capacity);
+	RAVEN_API void Rvector_map_set_tile_capacity(Rid map, int capacity);
 
 	/** @brief Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units). */
-	RAVEN_API void Rmap_set_center(Rid map, double latitude, double longitude);
-	RAVEN_API void Rmap_get_center(Rid map, double* latitude, double* longitude);
-	RAVEN_API void Rmap_set_zoom(Rid map, double zoom);
-	RAVEN_API double Rmap_get_zoom(Rid map);
+	RAVEN_API void Rvector_map_set_center(Rid map, double latitude, double longitude);
+	RAVEN_API void Rvector_map_get_center(Rid map, double* latitude, double* longitude);
+	RAVEN_API void Rvector_map_set_zoom(Rid map, double zoom);
+	RAVEN_API double Rvector_map_get_zoom(Rid map);
 	/** @brief How far the user can zoom out and in (default 2 to 18). */
-	RAVEN_API void Rmap_set_zoom_range(Rid map, double min_zoom, double max_zoom);
+	RAVEN_API void Rvector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom);
 
 	/** @brief Text shown in the bottom right corner, such as the data's attribution. NULL: none. */
-	RAVEN_API void Rmap_set_attribution(Rid map, const char* text);
+	RAVEN_API void Rvector_map_set_attribution(Rid map, const char* text);
 
 	/** What the last frame drew, and what preparing the tiles cost. */
-	typedef struct RMapStats {
+	typedef struct RVectorMapStats {
 		int tiles;
 		int triangles;
 		int segments;
@@ -1625,12 +1625,12 @@ extern "C" {
 		double labels_ms, place_ms;
 		/** Whether the last frame drew the placement before it, moved, rather than placing again. */
 		int labels_reused;
-	} RMapStats;
-	RAVEN_API void Rmap_get_stats(Rid map, RMapStats* stats);
+	} RVectorMapStats;
+	RAVEN_API void Rvector_map_get_stats(Rid map, RVectorMapStats* stats);
 
-	typedef void (*RMapCameraCallback)(Rid map, void* user_data);
+	typedef void (*RVectorMapCameraCallback)(Rid map, void* user_data);
 	/** @brief Called when the user moves or zooms the map. */
-	RAVEN_API void Rmap_set_camera_changed_callback(Rid map, RMapCameraCallback callback, void* user_data);
+	RAVEN_API void Rvector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data);
 
 
 	/* ============================================================================

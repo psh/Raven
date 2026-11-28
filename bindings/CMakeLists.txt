@@ -100,7 +100,7 @@ if(RAVEN_BUILD_SHARED AND NOT WIN32)
 				COMMAND ${CMAKE_COMMAND} -E env ${_python_ui_env} ${Python3_EXECUTABLE} -m pytest -p raven_testing -p no:cacheprovider -q test_notes.py
 				WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/examples/notes)
 		endif()
-		if(RAVEN_WITH_MAP)
+		if(RAVEN_WITH_VECTOR_MAP)
 			add_test(NAME binding_python_map
 				COMMAND ${CMAKE_COMMAND} -E env ${RAVEN_BINDING_ENV} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/python/map_example.py --test)
 		endif()

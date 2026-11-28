@@ -26,24 +26,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import raven.cinterop.RMapStats
+import raven.cinterop.RVectorMapStats
 import raven.cinterop.R_INVALID_ID
 import raven.cinterop.R_TRUE
-import raven.cinterop.R_WIDGET_MAP
+import raven.cinterop.R_WIDGET_VECTOR_MAP
 import raven.cinterop.Rid
-import raven.cinterop.Rmap_get_center
-import raven.cinterop.Rmap_get_stats
-import raven.cinterop.Rmap_get_zoom
-import raven.cinterop.Rmap_set_attribution
-import raven.cinterop.Rmap_set_center
-import raven.cinterop.Rmap_set_sprite
-import raven.cinterop.Rmap_set_style_json
-import raven.cinterop.Rmap_set_tile_capacity
-import raven.cinterop.Rmap_set_tile_source
-import raven.cinterop.Rmap_set_zoom
-import raven.cinterop.Rmap_set_zoom_range
-import raven.cinterop.Rmap_set_tile_failed
-import raven.cinterop.Rmap_set_tile_data
+import raven.cinterop.Rvector_map_get_center
+import raven.cinterop.Rvector_map_get_stats
+import raven.cinterop.Rvector_map_get_zoom
+import raven.cinterop.Rvector_map_set_attribution
+import raven.cinterop.Rvector_map_set_center
+import raven.cinterop.Rvector_map_set_sprite
+import raven.cinterop.Rvector_map_set_style_json
+import raven.cinterop.Rvector_map_set_tile_capacity
+import raven.cinterop.Rvector_map_set_tile_source
+import raven.cinterop.Rvector_map_set_zoom
+import raven.cinterop.Rvector_map_set_zoom_range
+import raven.cinterop.Rvector_map_set_tile_failed
+import raven.cinterop.Rvector_map_set_tile_data
 import raven.cinterop.Rwidget_is_valid
 import raven.compose.ui.MapCameraChanged
 import raven.compose.ui.Modifier
@@ -79,7 +79,7 @@ public interface TileSource {
     public suspend fun tile(z: Int, x: Int, y: Int): ByteArray?
 }
 
-/** What a map's last frame drew, and what its tiles and labels cost (Raven's `RMapStats`). */
+/** What a map's last frame drew, and what its tiles and labels cost (Raven's `RVectorMapStats`). */
 public data class MapStats(
     val tiles: Int,
     val triangles: Int,
@@ -116,8 +116,8 @@ public class MapViewState(latitude: Double, longitude: Double, zoom: Double) {
     public fun stats(): MapStats? {
         if (widget == R_INVALID_ID || Rwidget_is_valid(widget) != R_TRUE) return null
         return memScoped {
-            val s = alloc<RMapStats>()
-            Rmap_get_stats(widget, s.ptr)
+            val s = alloc<RVectorMapStats>()
+            Rvector_map_get_stats(widget, s.ptr)
             MapStats(
                 s.tiles, s.triangles, s.segments, s.draw_ms, s.prepared_tiles, s.pending_tiles, s.failed_tiles, s.requested_tiles,
                 s.memory_bytes.toLong(), s.decode_ms, s.prepare_ms, s.labels_placed, s.label_candidates, s.icons, s.labels_ms, s.place_ms,
@@ -132,26 +132,26 @@ public class MapViewState(latitude: Double, longitude: Double, zoom: Double) {
 public fun rememberMapViewState(latitude: Double, longitude: Double, zoom: Double): MapViewState =
     remember { MapViewState(latitude, longitude, zoom) }
 
-private val MapWidget = WidgetDescriptor("MapView", R_WIDGET_MAP, events = listOf(MapCameraChanged))
+private val MapWidget = WidgetDescriptor("MapView", R_WIDGET_VECTOR_MAP, events = listOf(MapCameraChanged))
 
 private val StyleProperty = Property<MapStyle> { widget, style ->
-    Rmap_set_style_json(widget, style.json, -1, style.source)
+    Rvector_map_set_style_json(widget, style.json, -1, style.source)
     val index = style.spriteIndex
     val png = style.spritePng
     if (index != null && png != null && png.isNotEmpty()) {
-        png.usePinned { Rmap_set_sprite(widget, index, -1, it.addressOf(0), png.size.convert()) }
+        png.usePinned { Rvector_map_set_sprite(widget, index, -1, it.addressOf(0), png.size.convert()) }
     } else {
-        Rmap_set_sprite(widget, null, 0, null, 0u)
+        Rvector_map_set_sprite(widget, null, 0, null, 0u)
     }
 }
 
-private val AttributionProperty = Property<String?> { widget, text -> Rmap_set_attribution(widget, text) }
+private val AttributionProperty = Property<String?> { widget, text -> Rvector_map_set_attribution(widget, text) }
 
 private val ZoomRangeProperty = Property<ClosedFloatingPointRange<Double>> { widget, range ->
-    Rmap_set_zoom_range(widget, range.start, range.endInclusive)
+    Rvector_map_set_zoom_range(widget, range.start, range.endInclusive)
 }
 
-private val CapacityProperty = Property<Int> { widget, capacity -> Rmap_set_tile_capacity(widget, capacity) }
+private val CapacityProperty = Property<Int> { widget, capacity -> Rvector_map_set_tile_capacity(widget, capacity) }
 
 /** Moves the widget to where the state says, unless it is there already (the user's own move, read back). */
 @OptIn(ExperimentalForeignApi::class)
@@ -159,10 +159,10 @@ private fun moveWidget(widget: Rid, latitude: Double, longitude: Double, zoom: D
     memScoped {
         val lat = alloc<DoubleVar>()
         val lon = alloc<DoubleVar>()
-        Rmap_get_center(widget, lat.ptr, lon.ptr)
-        if (abs(lat.value - latitude) > 1e-9 || abs(lon.value - longitude) > 1e-9) Rmap_set_center(widget, latitude, longitude)
+        Rvector_map_get_center(widget, lat.ptr, lon.ptr)
+        if (abs(lat.value - latitude) > 1e-9 || abs(lon.value - longitude) > 1e-9) Rvector_map_set_center(widget, latitude, longitude)
     }
-    if (abs(Rmap_get_zoom(widget) - zoom) > 1e-9) Rmap_set_zoom(widget, zoom)
+    if (abs(Rvector_map_get_zoom(widget) - zoom) > 1e-9) Rvector_map_set_zoom(widget, zoom)
 }
 
 /**
@@ -185,7 +185,7 @@ private class TileLoader(val scope: CoroutineScope) {
         jobs.values.forEach { it.cancel() }
         jobs.clear()
         val ref = ref ?: StableRef.create(this).also { ref = it }
-        Rmap_set_tile_source(widget, source.minZoom, source.maxZoom, onRequest, onCancel, ref.asCPointer())
+        Rvector_map_set_tile_source(widget, source.minZoom, source.maxZoom, onRequest, onCancel, ref.asCPointer())
     }
 
     fun request(z: Int, x: Int, y: Int) {
@@ -200,7 +200,7 @@ private class TileLoader(val scope: CoroutineScope) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Rmap_set_tile_failed(widget, z, x, y)
+                    Rvector_map_set_tile_failed(widget, z, x, y)
                     return@launch
                 }
                 loaded(widget, z, x, y, bytes)
@@ -216,7 +216,7 @@ private class TileLoader(val scope: CoroutineScope) {
 
     @OptIn(ExperimentalForeignApi::class)
     fun dispose() {
-        if (widget != R_INVALID_ID && Rwidget_is_valid(widget) == R_TRUE) Rmap_set_tile_source(widget, 0, 14, null, null, null)
+        if (widget != R_INVALID_ID && Rwidget_is_valid(widget) == R_TRUE) Rvector_map_set_tile_source(widget, 0, 14, null, null, null)
         jobs.values.forEach { it.cancel() }
         jobs.clear()
         ref?.dispose()
@@ -227,9 +227,9 @@ private class TileLoader(val scope: CoroutineScope) {
 @OptIn(ExperimentalForeignApi::class)
 private fun loaded(widget: Rid, z: Int, x: Int, y: Int, bytes: ByteArray?) {
     if (bytes == null || bytes.isEmpty()) {
-        Rmap_set_tile_data(widget, z, x, y, null, 0u)
+        Rvector_map_set_tile_data(widget, z, x, y, null, 0u)
     } else {
-        bytes.usePinned { Rmap_set_tile_data(widget, z, x, y, it.addressOf(0), bytes.size.convert()) }
+        bytes.usePinned { Rvector_map_set_tile_data(widget, z, x, y, it.addressOf(0), bytes.size.convert()) }
     }
 }
 
@@ -284,11 +284,11 @@ public fun MapView(
             memScoped {
                 val lat = alloc<DoubleVar>()
                 val lon = alloc<DoubleVar>()
-                Rmap_get_center(state.widget, lat.ptr, lon.ptr)
+                Rvector_map_get_center(state.widget, lat.ptr, lon.ptr)
                 state.latitude = lat.value
                 state.longitude = lon.value
             }
-            state.zoom = Rmap_get_zoom(state.widget)
+            state.zoom = Rvector_map_get_zoom(state.widget)
         }
     }
     RavenWidget(MapWidget, modifier, {

@@ -493,7 +493,7 @@ typedef enum RWidgetType {
 	R_WIDGET_CAROUSEL = 566,
 	R_WIDGET_SYSTEM_WEB_VIEW = 567,
 	R_WIDGET_DIFF_VIEW = 568,
-	R_WIDGET_MAP = 569,
+	R_WIDGET_VECTOR_MAP = 569,
 } RWidgetType;
 typedef enum RHAlign {
 	R_HALIGN_FILL = 576,
@@ -1009,7 +1009,7 @@ typedef struct RGestureEvent RGestureEvent;
 typedef struct RPdfPrintDesc RPdfPrintDesc;
 typedef struct RTileItem RTileItem;
 typedef struct RTileSection RTileSection;
-typedef struct RMapStats RMapStats;
+typedef struct RVectorMapStats RVectorMapStats;
 typedef struct RLanguageDesc RLanguageDesc;
 typedef struct RJumpTask RJumpTask;
 typedef struct RNotificationAction RNotificationAction;
@@ -1090,9 +1090,9 @@ typedef void (*RPageChangedCallback)(Rid pagination, int page, void* user_data);
 typedef void (*RPlotViewCallback)(Rid plot, void* user_data);
 typedef void (*RPlotDragLineCallback)(Rid plot, int line, double value, void* user_data);
 typedef void (*RPlotSeriesCallback)(Rid plot, int series, int visible, void* user_data);
-typedef void (*RMapTileRequestCallback)(Rid map, int z, int x, int y, void* user_data);
-typedef void (*RMapTileCancelCallback)(Rid map, int z, int x, int y, void* user_data);
-typedef void (*RMapCameraCallback)(Rid map, void* user_data);
+typedef void (*RVectorMapTileRequestCallback)(Rid map, int z, int x, int y, void* user_data);
+typedef void (*RVectorMapTileCancelCallback)(Rid map, int z, int x, int y, void* user_data);
+typedef void (*RVectorMapCameraCallback)(Rid map, void* user_data);
 typedef void (*RChartSliceCallback)(Rid chart, int slice, int selected, void* user_data);
 typedef void (*RChartCellCallback)(Rid chart, int row, int column, float value, void* user_data);
 typedef void (*RPdfPageChangedCallback)(Rid view, int page, void* user_data);
@@ -1329,7 +1329,7 @@ struct RTileSection {
 	const char* text;
 	const char* detail;
 };
-struct RMapStats {
+struct RVectorMapStats {
 	int tiles;
 	int triangles;
 	int segments;
@@ -2346,21 +2346,21 @@ void Rplot_set_drag_line_color(Rid plot, int line, float r, float g, float b, fl
 void Rplot_set_view_changed_callback(Rid plot, RPlotViewCallback callback, void* user_data);
 void Rplot_set_drag_line_callback(Rid plot, RPlotDragLineCallback callback, void* user_data);
 void Rplot_set_series_toggled_callback(Rid plot, RPlotSeriesCallback callback, void* user_data);
-int Rmap_set_style_json(Rid map, const char* json, int length, const char* source);
-int Rmap_set_sprite(Rid map, const char* index_json, int index_length, const void* png, size_t png_length);
-void Rmap_set_tile_zoom_range(Rid map, int min_zoom, int max_zoom);
-void Rmap_set_tile_source(Rid map, int min_zoom, int max_zoom, RMapTileRequestCallback request, RMapTileCancelCallback cancel, void* user_data);
-int Rmap_set_tile_data(Rid map, int z, int x, int y, const void* bytes, size_t length);
-void Rmap_set_tile_failed(Rid map, int z, int x, int y);
-void Rmap_set_tile_capacity(Rid map, int capacity);
-void Rmap_set_center(Rid map, double latitude, double longitude);
-void Rmap_get_center(Rid map, double* latitude, double* longitude);
-void Rmap_set_zoom(Rid map, double zoom);
-double Rmap_get_zoom(Rid map);
-void Rmap_set_zoom_range(Rid map, double min_zoom, double max_zoom);
-void Rmap_set_attribution(Rid map, const char* text);
-void Rmap_get_stats(Rid map, RMapStats* stats);
-void Rmap_set_camera_changed_callback(Rid map, RMapCameraCallback callback, void* user_data);
+int Rvector_map_set_style_json(Rid map, const char* json, int length, const char* source);
+int Rvector_map_set_sprite(Rid map, const char* index_json, int index_length, const void* png, size_t png_length);
+void Rvector_map_set_tile_zoom_range(Rid map, int min_zoom, int max_zoom);
+void Rvector_map_set_tile_source(Rid map, int min_zoom, int max_zoom, RVectorMapTileRequestCallback request, RVectorMapTileCancelCallback cancel, void* user_data);
+int Rvector_map_set_tile_data(Rid map, int z, int x, int y, const void* bytes, size_t length);
+void Rvector_map_set_tile_failed(Rid map, int z, int x, int y);
+void Rvector_map_set_tile_capacity(Rid map, int capacity);
+void Rvector_map_set_center(Rid map, double latitude, double longitude);
+void Rvector_map_get_center(Rid map, double* latitude, double* longitude);
+void Rvector_map_set_zoom(Rid map, double zoom);
+double Rvector_map_get_zoom(Rid map);
+void Rvector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom);
+void Rvector_map_set_attribution(Rid map, const char* text);
+void Rvector_map_get_stats(Rid map, RVectorMapStats* stats);
+void Rvector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data);
 Rid Rchart_create(RChartKind kind);
 void Rchart_set_kind(Rid chart, RChartKind kind);
 RChartKind Rchart_get_kind(Rid chart);

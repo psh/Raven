@@ -134,7 +134,7 @@ raven_add_example(icons icons/main.c icons/icons.xml)
 raven_add_example(notifications notifications/main.c notifications/notifications.xml notifications/chat.svg)
 raven_add_example(animated_images animated_images/main.c animated_images/animated_images.xml)
 raven_add_example(diff_view diff_view/main.c diff_view/diff_view.xml)
-if(RAVEN_WITH_MAP)
+if(RAVEN_WITH_VECTOR_MAP)
 	raven_add_example(vector_map vector_map/main.c)
 endif()
 raven_add_example(music music/main.c music/library.c music/tags.c music/music.h

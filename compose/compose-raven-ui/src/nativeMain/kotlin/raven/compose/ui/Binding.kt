@@ -41,7 +41,7 @@ import raven.cinterop.Rcheckbox_set_checked
 import raven.cinterop.Rcolor_picker_get_color
 import raven.cinterop.Rcolor_picker_set_changed_callback
 import raven.cinterop.Rcolor_picker_set_color
-import raven.cinterop.Rmap_set_camera_changed_callback
+import raven.cinterop.Rvector_map_set_camera_changed_callback
 import raven.cinterop.R_KEY_UNKNOWN
 import raven.cinterop.R_MOD_ALT
 import raven.cinterop.R_MOD_CTRL
@@ -793,7 +793,7 @@ private val onBreadcrumbClicked = staticCFunction { _: Rid, index: Int, userData
 /** A map moved or zoomed by the user (compose-raven-map reads where it now looks). */
 @InternalComposeRavenApi
 public val MapCameraChanged: Event<() -> Unit> = Event { widget, userData ->
-    Rmap_set_camera_changed_callback(widget, onMapCameraChanged, userData)
+    Rvector_map_set_camera_changed_callback(widget, onMapCameraChanged, userData)
 }
 
 private val onMapCameraChanged = staticCFunction { _: Rid, userData: COpaquePointer? ->

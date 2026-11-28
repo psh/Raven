@@ -790,8 +790,8 @@ const RWidgetType R_WIDGET_CAROUSEL = 0x0236;
 const RWidgetType R_WIDGET_SYSTEM_WEB_VIEW = 0x0237;
 <* The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h). *>
 const RWidgetType R_WIDGET_DIFF_VIEW = 0x0238;
-<* A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_MAP). *>
-const RWidgetType R_WIDGET_MAP = 0x0239;
+<* A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP). *>
+const RWidgetType R_WIDGET_VECTOR_MAP = 0x0239;
 
 alias RHAlign = CInt;
 const RHAlign R_HALIGN_FILL = 0x0240;
@@ -1869,10 +1869,10 @@ alias RPlotDragLineCallback = fn void(Rid plot, CInt line, double value, void* u
 <* Called when the user hides or shows a series from the legend. *>
 alias RPlotSeriesCallback = fn void(Rid plot, CInt series, CInt visible, void* user_data);
 <* Asks for a tile. Called on the thread of the interface, outside painting. *>
-alias RMapTileRequestCallback = fn void(Rid map, CInt z, CInt x, CInt y, void* user_data);
+alias RVectorMapTileRequestCallback = fn void(Rid map, CInt z, CInt x, CInt y, void* user_data);
 <* Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting. *>
-alias RMapTileCancelCallback = fn void(Rid map, CInt z, CInt x, CInt y, void* user_data);
-alias RMapCameraCallback = fn void(Rid map, void* user_data);
+alias RVectorMapTileCancelCallback = fn void(Rid map, CInt z, CInt x, CInt y, void* user_data);
+alias RVectorMapCameraCallback = fn void(Rid map, void* user_data);
 <* Called when the user clicks a slice; `selected` tells whether it is now the selected one. *>
 alias RChartSliceCallback = fn void(Rid chart, CInt slice, CInt selected, void* user_data);
 <* Called when the user clicks a cell of a heatmap. *>
@@ -2495,7 +2495,7 @@ struct RTileSection
 }
 
 <* What the last frame drew, and what preparing the tiles cost. *>
-struct RMapStats
+struct RVectorMapStats
 {
 	CInt tiles;
 	CInt triangles;
@@ -6195,7 +6195,7 @@ extern fn void r_plot_set_drag_line_callback(Rid plot, RPlotDragLineCallback cal
 extern fn void r_plot_set_series_toggled_callback(Rid plot, RPlotSeriesCallback callback, void* user_data) @cname("Rplot_set_series_toggled_callback");
 
 <* Sets the style: MapLibre style JSON, @p length bytes (-1: null-terminated). *>
-extern fn CInt r_map_set_style_json(Rid map, char* json, CInt length, char* source) @cname("Rmap_set_style_json");
+extern fn CInt r_vector_map_set_style_json(Rid map, char* json, CInt length, char* source) @cname("Rvector_map_set_style_json");
 
 <*
  Sets the sprite sheet the style's icons come from: its JSON index
@@ -6203,19 +6203,19 @@ extern fn CInt r_map_set_style_json(Rid map, char* json, CInt length, char* sour
  the style's "sprite" URL with "@2x.json" and "@2x.png". NULL @p index_json:
  no icons. Returns R_FALSE (and keeps the sheet it had) if either can't be read.
 *>
-extern fn CInt r_map_set_sprite(Rid map, char* index_json, CInt index_length, void* png, usz png_length) @cname("Rmap_set_sprite");
+extern fn CInt r_vector_map_set_sprite(Rid map, char* index_json, CInt index_length, void* png, usz png_length) @cname("Rvector_map_set_sprite");
 
 <* The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the deepest. *>
-extern fn void r_map_set_tile_zoom_range(Rid map, CInt min_zoom, CInt max_zoom) @cname("Rmap_set_tile_zoom_range");
+extern fn void r_vector_map_set_tile_zoom_range(Rid map, CInt min_zoom, CInt max_zoom) @cname("Rvector_map_set_tile_zoom_range");
 
 <*
  Where the tiles come from: the zooms the source has (as
- Rmap_set_tile_zoom_range), @p request called for each tile the map
+ Rvector_map_set_tile_zoom_range), @p request called for each tile the map
  needs, once until it is answered, and @p cancel (may be NULL) for a tile
  asked for that the view no longer needs. NULL @p request: the map asks
  for nothing and draws what it is handed.
 *>
-extern fn void r_map_set_tile_source(Rid map, CInt min_zoom, CInt max_zoom, RMapTileRequestCallback request, RMapTileCancelCallback cancel, void* user_data) @cname("Rmap_set_tile_source");
+extern fn void r_vector_map_set_tile_source(Rid map, CInt min_zoom, CInt max_zoom, RVectorMapTileRequestCallback request, RVectorMapTileCancelCallback cancel, void* user_data) @cname("Rvector_map_set_tile_source");
 
 <*
  Hands the map the bytes of tile @p z / @p x / @p y (a Mapbox Vector
@@ -6224,33 +6224,33 @@ extern fn void r_map_set_tile_source(Rid map, CInt min_zoom, CInt max_zoom, RMap
  worker thread. A tile that can't be decoded counts as failed.
  Returns R_FALSE for a tile outside the world.
 *>
-extern fn CInt r_map_set_tile_data(Rid map, CInt z, CInt x, CInt y, void* bytes, usz length) @cname("Rmap_set_tile_data");
+extern fn CInt r_vector_map_set_tile_data(Rid map, CInt z, CInt x, CInt y, void* bytes, usz length) @cname("Rvector_map_set_tile_data");
 
 <* Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe. *>
-extern fn void r_map_set_tile_failed(Rid map, CInt z, CInt x, CInt y) @cname("Rmap_set_tile_failed");
+extern fn void r_vector_map_set_tile_failed(Rid map, CInt z, CInt x, CInt y) @cname("Rvector_map_set_tile_failed");
 
 <* How many prepared tiles the map keeps (default 160): past it, those used least recently go. *>
-extern fn void r_map_set_tile_capacity(Rid map, CInt capacity) @cname("Rmap_set_tile_capacity");
+extern fn void r_vector_map_set_tile_capacity(Rid map, CInt capacity) @cname("Rvector_map_set_tile_capacity");
 
 <* Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units). *>
-extern fn void r_map_set_center(Rid map, double latitude, double longitude) @cname("Rmap_set_center");
+extern fn void r_vector_map_set_center(Rid map, double latitude, double longitude) @cname("Rvector_map_set_center");
 
-extern fn void r_map_get_center(Rid map, double* latitude, double* longitude) @cname("Rmap_get_center");
+extern fn void r_vector_map_get_center(Rid map, double* latitude, double* longitude) @cname("Rvector_map_get_center");
 
-extern fn void r_map_set_zoom(Rid map, double zoom) @cname("Rmap_set_zoom");
+extern fn void r_vector_map_set_zoom(Rid map, double zoom) @cname("Rvector_map_set_zoom");
 
-extern fn double r_map_get_zoom(Rid map) @cname("Rmap_get_zoom");
+extern fn double r_vector_map_get_zoom(Rid map) @cname("Rvector_map_get_zoom");
 
 <* How far the user can zoom out and in (default 2 to 18). *>
-extern fn void r_map_set_zoom_range(Rid map, double min_zoom, double max_zoom) @cname("Rmap_set_zoom_range");
+extern fn void r_vector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom) @cname("Rvector_map_set_zoom_range");
 
 <* Text shown in the bottom right corner, such as the data's attribution. NULL: none. *>
-extern fn void r_map_set_attribution(Rid map, char* text) @cname("Rmap_set_attribution");
+extern fn void r_vector_map_set_attribution(Rid map, char* text) @cname("Rvector_map_set_attribution");
 
-extern fn void r_map_get_stats(Rid map, RMapStats* stats) @cname("Rmap_get_stats");
+extern fn void r_vector_map_get_stats(Rid map, RVectorMapStats* stats) @cname("Rvector_map_get_stats");
 
 <* Called when the user moves or zooms the map. *>
-extern fn void r_map_set_camera_changed_callback(Rid map, RMapCameraCallback callback, void* user_data) @cname("Rmap_set_camera_changed_callback");
+extern fn void r_vector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data) @cname("Rvector_map_set_camera_changed_callback");
 
 <* A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie). *>
 extern fn Rid r_chart_create(RChartKind kind) @cname("Rchart_create");

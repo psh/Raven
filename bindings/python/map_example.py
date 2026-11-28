@@ -44,16 +44,16 @@ class FolderTiles:
     def request(self, map_, z, x, y, user_data):
         self.asked += 1
         data = read(os.path.join(self.folder, "tiles", "%d-%d-%d.pbf" % (z, x, y)))
-        r.Rmap_set_tile_data(map_, z, x, y, data, len(data) if data else 0)
+        r.Rvector_map_set_tile_data(map_, z, x, y, data, len(data) if data else 0)
 
 
 def wait_for_tiles(map_, seconds=5.0):
     """Draws frames until no tile asked for or handed in is still being prepared."""
-    stats = r.RMapStats()
+    stats = r.RVectorMapStats()
     start = r.Rget_time()
     while r.Rget_time() - start < seconds:
         r.Rdraw_frame()
-        r.Rmap_get_stats(map_, stats)
+        r.Rvector_map_get_stats(map_, stats)
         if stats.requested_tiles and not stats.pending_tiles:
             return stats
         r.Rwait_frame(0.01)
@@ -131,25 +131,25 @@ def run_test():
     errors = []
     r.Rerror_set_callback(lambda code, severity, detail: errors.append((code, detail)))
     window = r.Rwindow_create("map", 500, 400, r.R_WINDOW_DEFAULT)
-    map_ = r.Rwidget_create(r.R_WIDGET_MAP)
+    map_ = r.Rwidget_create(r.R_WIDGET_VECTOR_MAP)
     r.Rwindow_set_content(window, map_)
     tile = test_tile()
     asked = []
 
     def request(m, z, x, y, user_data):
         asked.append((z, x, y))
-        r.Rmap_set_tile_data(m, z, x, y, tile, len(tile))
+        r.Rvector_map_set_tile_data(m, z, x, y, tile, len(tile))
 
-    checks = [r.Rmap_set_style_json(map_, TEST_STYLE, -1, None) == 1]
-    r.Rmap_set_tile_source(map_, 14, 14, request, None)
+    checks = [r.Rvector_map_set_style_json(map_, TEST_STYLE, -1, None) == 1]
+    r.Rvector_map_set_tile_source(map_, 14, 14, request, None)
     # the middle of tile 14/4203/6089, central Chicago
     n = 2.0 ** 14
-    r.Rmap_set_center(map_, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * 6089.5 / n)))), 4203.5 / n * 360.0 - 180.0)
-    r.Rmap_set_zoom(map_, 14.0)
+    r.Rvector_map_set_center(map_, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * 6089.5 / n)))), 4203.5 / n * 360.0 - 180.0)
+    r.Rvector_map_set_zoom(map_, 14.0)
     stats = wait_for_tiles(map_)
     r.Rwidget_invalidate(map_)
     r.Rdraw_frame()
-    r.Rmap_get_stats(map_, stats)
+    r.Rvector_map_get_stats(map_, stats)
     checks += [
         asked == [(14, 4203, 6089)],
         stats.prepared_tiles == 1,
@@ -187,24 +187,24 @@ def main():
         print("cannot start Raven")
         return 1
     window = r.Rwindow_create("Map from Python", 1200, 800, r.R_WINDOW_DEFAULT)
-    map_ = r.Rwidget_create(r.R_WIDGET_MAP)
+    map_ = r.Rwidget_create(r.R_WIDGET_VECTOR_MAP)
     r.Rwindow_set_content(window, map_)
-    r.Rmap_set_style_json(map_, style, len(style), None)
+    r.Rvector_map_set_style_json(map_, style, len(style), None)
     index = read(os.path.join(folder, "sprite@2x.json"))
     png = read(os.path.join(folder, "sprite@2x.png"))
     if index and png:
-        r.Rmap_set_sprite(map_, index, len(index), png, len(png))
-    r.Rmap_set_attribution(map_, ATTRIBUTION)
+        r.Rvector_map_set_sprite(map_, index, len(index), png, len(png))
+    r.Rvector_map_set_attribution(map_, ATTRIBUTION)
     tiles = FolderTiles(folder)
-    r.Rmap_set_tile_source(map_, min(zooms or [0]), max(zooms or [14]), tiles.request, None)
-    r.Rmap_set_center(map_, float(os.environ.get("MAPS_LAT", 41.882)), float(os.environ.get("MAPS_LON", -87.630)))
-    r.Rmap_set_zoom(map_, float(os.environ.get("MAPS_ZOOM", 15.0)))
+    r.Rvector_map_set_tile_source(map_, min(zooms or [0]), max(zooms or [14]), tiles.request, None)
+    r.Rvector_map_set_center(map_, float(os.environ.get("MAPS_LAT", 41.882)), float(os.environ.get("MAPS_LON", -87.630)))
+    r.Rvector_map_set_zoom(map_, float(os.environ.get("MAPS_ZOOM", 15.0)))
 
     if capture_path:
         stats = wait_for_tiles(map_)
         r.Rwidget_invalidate(map_)
         r.Rdraw_frame()
-        r.Rmap_get_stats(map_, stats)
+        r.Rvector_map_get_stats(map_, stats)
         print("%d tiles asked for, %d prepared, %d labels placed of %d, %d icons" % (
             tiles.asked, stats.prepared_tiles, stats.labels_placed, stats.label_candidates, stats.icons))
         capture(window, capture_path)

@@ -65,7 +65,7 @@ static const rvn_widget_class_t* const g_classes[] = {
 	&rvn_class_carousel,
 	&rvn_class_system_web_view,
 	&rvn_class_diff_view
-#ifdef RAVEN_WITH_MAP
+#ifdef RAVEN_WITH_VECTOR_MAP
 	, &rvn_class_map
 #endif
 };

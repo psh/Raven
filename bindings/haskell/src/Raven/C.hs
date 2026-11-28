@@ -1217,9 +1217,9 @@ pattern R_WIDGET_SYSTEM_WEB_VIEW = RWidgetType 567
 -- | The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h).
 pattern R_WIDGET_DIFF_VIEW :: RWidgetType
 pattern R_WIDGET_DIFF_VIEW = RWidgetType 568
--- | A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_MAP).
-pattern R_WIDGET_MAP :: RWidgetType
-pattern R_WIDGET_MAP = RWidgetType 569
+-- | A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP).
+pattern R_WIDGET_VECTOR_MAP :: RWidgetType
+pattern R_WIDGET_VECTOR_MAP = RWidgetType 569
 
 newtype RHAlign = RHAlign CInt
     deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
@@ -2976,24 +2976,24 @@ type RPlotSeriesCallback = FunPtr (Rid -> CInt -> CInt -> Ptr () -> IO ())
 foreign import ccall "wrapper" mkRPlotSeriesCallback :: (Rid -> CInt -> CInt -> Ptr () -> IO ()) -> IO RPlotSeriesCallback
 
 -- | Asks for a tile. Called on the thread of the interface, outside painting.
-type RMapTileRequestCallback = FunPtr (Rid -> CInt -> CInt -> CInt -> Ptr () -> IO ())
+type RVectorMapTileRequestCallback = FunPtr (Rid -> CInt -> CInt -> CInt -> Ptr () -> IO ())
 
--- | Makes a 'RMapTileRequestCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- | Makes a 'RVectorMapTileRequestCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
 -- no longer calls it.
-foreign import ccall "wrapper" mkRMapTileRequestCallback :: (Rid -> CInt -> CInt -> CInt -> Ptr () -> IO ()) -> IO RMapTileRequestCallback
+foreign import ccall "wrapper" mkRVectorMapTileRequestCallback :: (Rid -> CInt -> CInt -> CInt -> Ptr () -> IO ()) -> IO RVectorMapTileRequestCallback
 
 -- | Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting.
-type RMapTileCancelCallback = FunPtr (Rid -> CInt -> CInt -> CInt -> Ptr () -> IO ())
+type RVectorMapTileCancelCallback = FunPtr (Rid -> CInt -> CInt -> CInt -> Ptr () -> IO ())
 
--- | Makes a 'RMapTileCancelCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- | Makes a 'RVectorMapTileCancelCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
 -- no longer calls it.
-foreign import ccall "wrapper" mkRMapTileCancelCallback :: (Rid -> CInt -> CInt -> CInt -> Ptr () -> IO ()) -> IO RMapTileCancelCallback
+foreign import ccall "wrapper" mkRVectorMapTileCancelCallback :: (Rid -> CInt -> CInt -> CInt -> Ptr () -> IO ()) -> IO RVectorMapTileCancelCallback
 
-type RMapCameraCallback = FunPtr (Rid -> Ptr () -> IO ())
+type RVectorMapCameraCallback = FunPtr (Rid -> Ptr () -> IO ())
 
--- | Makes a 'RMapCameraCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- | Makes a 'RVectorMapCameraCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
 -- no longer calls it.
-foreign import ccall "wrapper" mkRMapCameraCallback :: (Rid -> Ptr () -> IO ()) -> IO RMapCameraCallback
+foreign import ccall "wrapper" mkRVectorMapCameraCallback :: (Rid -> Ptr () -> IO ()) -> IO RVectorMapCameraCallback
 
 -- | Called when the user clicks a slice; `selected` tells whether it is now the selected one.
 type RChartSliceCallback = FunPtr (Rid -> CInt -> CInt -> Ptr () -> IO ())
@@ -4244,48 +4244,48 @@ instance Storable RTileSection where
         pokeByteOff p 16 (rTileSection_detail v)
 
 -- | What the last frame drew, and what preparing the tiles cost.
-data RMapStats = RMapStats
-    { rMapStats_tiles :: CInt
-    , rMapStats_triangles :: CInt
-    , rMapStats_segments :: CInt
-    , rMapStats_draw_ms :: CDouble
+data RVectorMapStats = RVectorMapStats
+    { rVectorMapStats_tiles :: CInt
+    , rVectorMapStats_triangles :: CInt
+    , rVectorMapStats_segments :: CInt
+    , rVectorMapStats_draw_ms :: CDouble
       -- ^ The map's own drawing calls, in milliseconds: all, the fills, the lines.
-    , rMapStats_fill_ms :: CDouble
+    , rVectorMapStats_fill_ms :: CDouble
       -- ^ The map's own drawing calls, in milliseconds: all, the fills, the lines.
-    , rMapStats_line_ms :: CDouble
+    , rVectorMapStats_line_ms :: CDouble
       -- ^ The map's own drawing calls, in milliseconds: all, the fills, the lines.
-    , rMapStats_prepared_tiles :: CInt
+    , rVectorMapStats_prepared_tiles :: CInt
       -- ^ The tiles held, and what decoding and preparing them took in all.
-    , rMapStats_decode_ms :: CDouble
-    , rMapStats_prepare_ms :: CDouble
-    , rMapStats_pending_tiles :: CInt
+    , rVectorMapStats_decode_ms :: CDouble
+    , rVectorMapStats_prepare_ms :: CDouble
+    , rVectorMapStats_pending_tiles :: CInt
       -- ^ Tiles asked for or handed in and not ready yet; tiles that failed so far; tiles asked for so far.
-    , rMapStats_failed_tiles :: CInt
-    , rMapStats_requested_tiles :: CInt
-    , rMapStats_memory_bytes :: CSize
+    , rVectorMapStats_failed_tiles :: CInt
+    , rVectorMapStats_requested_tiles :: CInt
+    , rVectorMapStats_memory_bytes :: CSize
       -- ^ The memory the prepared tiles hold, in bytes.
-    , rMapStats_labels_placed :: CInt
+    , rVectorMapStats_labels_placed :: CInt
       -- ^ The labels: placed of the candidates and the icons among them, at the last placement.
-    , rMapStats_label_candidates :: CInt
+    , rVectorMapStats_label_candidates :: CInt
       -- ^ The labels: placed of the candidates and the icons among them, at the last placement.
-    , rMapStats_icons :: CInt
+    , rVectorMapStats_icons :: CInt
       -- ^ The labels: placed of the candidates and the icons among them, at the last placement.
-    , rMapStats_labels_ms :: CDouble
+    , rVectorMapStats_labels_ms :: CDouble
       -- ^ What the labels cost the last frame, and the last placement, in milliseconds.
-    , rMapStats_place_ms :: CDouble
+    , rVectorMapStats_place_ms :: CDouble
       -- ^ What the labels cost the last frame, and the last placement, in milliseconds.
-    , rMapStats_labels_reused :: CInt
+    , rVectorMapStats_labels_reused :: CInt
       -- ^ Whether the last frame drew the placement before it, moved, rather than placing again.
     } deriving (Eq, Show)
 
--- | The zeroed structure (what @RMapStats x = {0};@ is in C).
-rMapStats :: RMapStats
-rMapStats = RMapStats (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0)
+-- | The zeroed structure (what @RVectorMapStats x = {0};@ is in C).
+rVectorMapStats :: RVectorMapStats
+rVectorMapStats = RVectorMapStats (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0)
 
-instance Storable RMapStats where
+instance Storable RVectorMapStats where
     sizeOf _ = 128
     alignment _ = 8
-    peek p = RMapStats
+    peek p = RVectorMapStats
         <$> peekByteOff p 0
         <*> peekByteOff p 4
         <*> peekByteOff p 8
@@ -4306,25 +4306,25 @@ instance Storable RMapStats where
         <*> peekByteOff p 112
         <*> peekByteOff p 120
     poke p v = do
-        pokeByteOff p 0 (rMapStats_tiles v)
-        pokeByteOff p 4 (rMapStats_triangles v)
-        pokeByteOff p 8 (rMapStats_segments v)
-        pokeByteOff p 16 (rMapStats_draw_ms v)
-        pokeByteOff p 24 (rMapStats_fill_ms v)
-        pokeByteOff p 32 (rMapStats_line_ms v)
-        pokeByteOff p 40 (rMapStats_prepared_tiles v)
-        pokeByteOff p 48 (rMapStats_decode_ms v)
-        pokeByteOff p 56 (rMapStats_prepare_ms v)
-        pokeByteOff p 64 (rMapStats_pending_tiles v)
-        pokeByteOff p 68 (rMapStats_failed_tiles v)
-        pokeByteOff p 72 (rMapStats_requested_tiles v)
-        pokeByteOff p 80 (rMapStats_memory_bytes v)
-        pokeByteOff p 88 (rMapStats_labels_placed v)
-        pokeByteOff p 92 (rMapStats_label_candidates v)
-        pokeByteOff p 96 (rMapStats_icons v)
-        pokeByteOff p 104 (rMapStats_labels_ms v)
-        pokeByteOff p 112 (rMapStats_place_ms v)
-        pokeByteOff p 120 (rMapStats_labels_reused v)
+        pokeByteOff p 0 (rVectorMapStats_tiles v)
+        pokeByteOff p 4 (rVectorMapStats_triangles v)
+        pokeByteOff p 8 (rVectorMapStats_segments v)
+        pokeByteOff p 16 (rVectorMapStats_draw_ms v)
+        pokeByteOff p 24 (rVectorMapStats_fill_ms v)
+        pokeByteOff p 32 (rVectorMapStats_line_ms v)
+        pokeByteOff p 40 (rVectorMapStats_prepared_tiles v)
+        pokeByteOff p 48 (rVectorMapStats_decode_ms v)
+        pokeByteOff p 56 (rVectorMapStats_prepare_ms v)
+        pokeByteOff p 64 (rVectorMapStats_pending_tiles v)
+        pokeByteOff p 68 (rVectorMapStats_failed_tiles v)
+        pokeByteOff p 72 (rVectorMapStats_requested_tiles v)
+        pokeByteOff p 80 (rVectorMapStats_memory_bytes v)
+        pokeByteOff p 88 (rVectorMapStats_labels_placed v)
+        pokeByteOff p 92 (rVectorMapStats_label_candidates v)
+        pokeByteOff p 96 (rVectorMapStats_icons v)
+        pokeByteOff p 104 (rVectorMapStats_labels_ms v)
+        pokeByteOff p 112 (rVectorMapStats_place_ms v)
+        pokeByteOff p 120 (rVectorMapStats_labels_reused v)
 
 -- | What the editor knows of a language. Every field but the name may be NULL.
 -- Lists of words are separated by spaces.
@@ -7918,56 +7918,56 @@ foreign import ccall safe "Rplot_set_series_toggled_callback" rplot_set_series_t
 --               "sources"; NULL: the first vector source.
 -- Forgets the tiles handed in so far: they are prepared for a style.
 -- Returns R_FALSE (and keeps the style it had) if the JSON can't be read.
-foreign import ccall safe "Rmap_set_style_json" rmap_set_style_json :: Rid -> CString -> CInt -> CString -> IO CInt
+foreign import ccall safe "Rvector_map_set_style_json" rvector_map_set_style_json :: Rid -> CString -> CInt -> CString -> IO CInt
 
 -- | Sets the sprite sheet the style's icons come from: its JSON index
 -- (@p index_length bytes, -1: null-terminated) and its PNG image, such as
 -- the style's "sprite" URL with "@2x.json" and "@2x.png". NULL @p index_json:
 -- no icons. Returns R_FALSE (and keeps the sheet it had) if either can't be read.
-foreign import ccall safe "Rmap_set_sprite" rmap_set_sprite :: Rid -> CString -> CInt -> Ptr () -> CSize -> IO CInt
+foreign import ccall safe "Rvector_map_set_sprite" rvector_map_set_sprite :: Rid -> CString -> CInt -> Ptr () -> CSize -> IO CInt
 
 -- | The zooms the source has tiles for (default 0 to 14): deeper zooms are drawn from the deepest.
-foreign import ccall safe "Rmap_set_tile_zoom_range" rmap_set_tile_zoom_range :: Rid -> CInt -> CInt -> IO ()
+foreign import ccall safe "Rvector_map_set_tile_zoom_range" rvector_map_set_tile_zoom_range :: Rid -> CInt -> CInt -> IO ()
 
 -- | Where the tiles come from: the zooms the source has (as
--- Rmap_set_tile_zoom_range), @p request called for each tile the map
+-- Rvector_map_set_tile_zoom_range), @p request called for each tile the map
 -- needs, once until it is answered, and @p cancel (may be NULL) for a tile
 -- asked for that the view no longer needs. NULL @p request: the map asks
 -- for nothing and draws what it is handed.
-foreign import ccall safe "Rmap_set_tile_source" rmap_set_tile_source :: Rid -> CInt -> CInt -> RMapTileRequestCallback -> RMapTileCancelCallback -> Ptr () -> IO ()
+foreign import ccall safe "Rvector_map_set_tile_source" rvector_map_set_tile_source :: Rid -> CInt -> CInt -> RVectorMapTileRequestCallback -> RVectorMapTileCancelCallback -> Ptr () -> IO ()
 
 -- | Hands the map the bytes of tile @p z / @p x / @p y (a Mapbox Vector
 -- Tile, gzip or zlib compressed or not; NULL and 0: there is no tile there), asked for or
 -- not. Thread-safe: the bytes are copied, then decoded and prepared on a
 -- worker thread. A tile that can't be decoded counts as failed.
 -- Returns R_FALSE for a tile outside the world.
-foreign import ccall safe "Rmap_set_tile_data" rmap_set_tile_data :: Rid -> CInt -> CInt -> CInt -> Ptr () -> CSize -> IO CInt
+foreign import ccall safe "Rvector_map_set_tile_data" rvector_map_set_tile_data :: Rid -> CInt -> CInt -> CInt -> Ptr () -> CSize -> IO CInt
 
 -- | Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe.
-foreign import ccall safe "Rmap_set_tile_failed" rmap_set_tile_failed :: Rid -> CInt -> CInt -> CInt -> IO ()
+foreign import ccall safe "Rvector_map_set_tile_failed" rvector_map_set_tile_failed :: Rid -> CInt -> CInt -> CInt -> IO ()
 
 -- | How many prepared tiles the map keeps (default 160): past it, those used least recently go.
-foreign import ccall safe "Rmap_set_tile_capacity" rmap_set_tile_capacity :: Rid -> CInt -> IO ()
+foreign import ccall safe "Rvector_map_set_tile_capacity" rvector_map_set_tile_capacity :: Rid -> CInt -> IO ()
 
 -- | Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
-foreign import ccall safe "Rmap_set_center" rmap_set_center :: Rid -> CDouble -> CDouble -> IO ()
+foreign import ccall safe "Rvector_map_set_center" rvector_map_set_center :: Rid -> CDouble -> CDouble -> IO ()
 
-foreign import ccall safe "Rmap_get_center" rmap_get_center :: Rid -> Ptr CDouble -> Ptr CDouble -> IO ()
+foreign import ccall safe "Rvector_map_get_center" rvector_map_get_center :: Rid -> Ptr CDouble -> Ptr CDouble -> IO ()
 
-foreign import ccall safe "Rmap_set_zoom" rmap_set_zoom :: Rid -> CDouble -> IO ()
+foreign import ccall safe "Rvector_map_set_zoom" rvector_map_set_zoom :: Rid -> CDouble -> IO ()
 
-foreign import ccall safe "Rmap_get_zoom" rmap_get_zoom :: Rid -> IO CDouble
+foreign import ccall safe "Rvector_map_get_zoom" rvector_map_get_zoom :: Rid -> IO CDouble
 
 -- | How far the user can zoom out and in (default 2 to 18).
-foreign import ccall safe "Rmap_set_zoom_range" rmap_set_zoom_range :: Rid -> CDouble -> CDouble -> IO ()
+foreign import ccall safe "Rvector_map_set_zoom_range" rvector_map_set_zoom_range :: Rid -> CDouble -> CDouble -> IO ()
 
 -- | Text shown in the bottom right corner, such as the data's attribution. NULL: none.
-foreign import ccall safe "Rmap_set_attribution" rmap_set_attribution :: Rid -> CString -> IO ()
+foreign import ccall safe "Rvector_map_set_attribution" rvector_map_set_attribution :: Rid -> CString -> IO ()
 
-foreign import ccall safe "Rmap_get_stats" rmap_get_stats :: Rid -> Ptr RMapStats -> IO ()
+foreign import ccall safe "Rvector_map_get_stats" rvector_map_get_stats :: Rid -> Ptr RVectorMapStats -> IO ()
 
 -- | Called when the user moves or zooms the map.
-foreign import ccall safe "Rmap_set_camera_changed_callback" rmap_set_camera_changed_callback :: Rid -> RMapCameraCallback -> Ptr () -> IO ()
+foreign import ccall safe "Rvector_map_set_camera_changed_callback" rvector_map_set_camera_changed_callback :: Rid -> RVectorMapCameraCallback -> Ptr () -> IO ()
 
 -- | A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).
 foreign import ccall safe "Rchart_create" rchart_create :: RChartKind -> IO Rid
