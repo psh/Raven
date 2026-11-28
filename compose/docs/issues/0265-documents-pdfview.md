@@ -7,7 +7,7 @@ status: open
 Bind Raven's PdfView as `PdfView(source, state, password)` with a `PdfViewState`. Spec:
 [8: PdfView](../spec.md#pdfview-phase-5) and section 12. Planned in [Documents: PdfView](archive/0247-documents-pdfview.md).
 
-**Depends on:** [Raven: PDF view zoom callback](0263-raven-pdf-view-zoom-callback.md).
+**Depends on:** [Raven: PDF view zoom callback](archive/0263-raven-pdf-view-zoom-callback.md).
 
 ## Deliverables
 

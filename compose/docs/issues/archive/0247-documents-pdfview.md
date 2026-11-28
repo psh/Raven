@@ -34,6 +34,6 @@ Resolved on 2026-11-27, with the user, in two rounds: designed into
 - **The `pdf` port moves to batch ten**: it writes, saves and prints its invoice. Printing a view
   is decided there too.
 
-Filed as [Raven: PDF view zoom callback](../0263-raven-pdf-view-zoom-callback.md),
+Filed as [Raven: PDF view zoom callback](0263-raven-pdf-view-zoom-callback.md),
 [Propose PDF view zoom callback upstream](../on-hold/0264-propose-pdf-view-zoom-callback-upstream.md) (on
 hold) and [Documents: PdfView](../0265-documents-pdfview.md).

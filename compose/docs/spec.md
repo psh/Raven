@@ -2517,10 +2517,12 @@ for change 6, which only a real macOS window reaches.
 
 16. **`Rpdf_view_set_zoom_changed_callback(Rid view, RPdfZoomChangedCallback callback, void*
     user_data)`**, `typedef void (*RPdfZoomChangedCallback)(Rid view, float zoom, RPdfFit fit, void*
-    user_data)` (required for `PdfViewState`'s observable zoom, to be made): called when the user
-    zooms or picks a fit, and when a fit's zoom changes after a resize; not for
-    `Rpdf_view_set_zoom` and `Rpdf_view_set_fit`. Raven reports only the page today, so the
-    `pdf` example polls the zoom on a timer. Planned in [Documents: PdfView](issues/archive/0247-documents-pdfview.md).
+    user_data)` (required for `PdfViewState`'s observable zoom, made in `12d9ac8`): called when the
+    user zooms (Ctrl + wheel, Ctrl + = and -, a pinch, the fit becoming None) or fits the width
+    (Ctrl + 0, reported once the layout gives its zoom, changed or not), and when a fit gives a new
+    zoom because the view was resized or a document shown; not for `Rpdf_view_set_zoom` and
+    `Rpdf_view_set_fit`. Raven reported only the page, so the `pdf` example polls the zoom on a
+    timer. With a C test in `tests/test_pdf.c`, which runs where PDFium is. Planned in [Documents: PdfView](issues/archive/0247-documents-pdfview.md).
 
 17. **The vector map's own names** (required so that upstream's map keeps `Map`, to be made): the
     fork's vector map widget, already the class `VectorMap`, has its C API renamed from `Rmap_*` to
