@@ -7,7 +7,7 @@ status: open
 Add `Rpdf_view_set_zoom_changed_callback` to Raven, so `PdfViewState`'s zoom and fit follow the
 user and a fit's resize. Spec: [11: change 16](../spec.md#11-required-raven-changes). Planned in [Documents: PdfView](archive/0247-documents-pdfview.md).
 
-**Depends on:** [samples/charts](0262-samples-charts.md), the ticket before it in phase 5's
+**Depends on:** [samples/charts](archive/0262-samples-charts.md), the ticket before it in phase 5's
 implementation sequence.
 
 ## Deliverables

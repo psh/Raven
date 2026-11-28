@@ -79,7 +79,7 @@ samples/notepad/launch-notepad README.md
 
 The scripts are `launch-hello`, `launch-components`, `launch-notepad`, `launch-notes`, `launch-overlay`,
 `launch-themes`, `launch-animations`, `launch-glass`, `launch-editor`, `launch-workspace`,
-`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
+`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
 an Apple silicon Mac, `linuxX64` on Linux), links the release executable with Gradle and starts it.
 
 `samples/notes` is the list of notes every language's samples have. Started with `RAVEN_MCP=1`, it
@@ -128,6 +128,10 @@ the same way: `./gradlew :samples:carousel:runReleaseExecutableMacosArm64`, or `
 scatter, a live signal on two Y axes, a Bode plot whose cutoff is dragged, and a million points on
 a symmetric logarithm), runs the same way: `./gradlew :samples:plot:runReleaseExecutableMacosArm64`,
 or `plot.kexe`.
+
+`samples/charts`, the port of Raven's `examples/charts` (a store dashboard: KPI tiles with
+sparklines, a pie, a donut, two gauges with bands and a heatmap, the data moving every second),
+runs the same way: `./gradlew :samples:charts:runReleaseExecutableMacosArm64`, or `charts.kexe`.
 
 `samples/effects`, the port of Raven's `examples/effects` (Raven's eight built-in effects as cards,
 and two shaders of the application, one reading what is behind it), runs the same way:

@@ -2274,6 +2274,8 @@ Built: the C example's readings plot, written in its XML, is a fourth `Plot`; Fi
 A port of Raven's `examples/charts`: sparklines pushed every second, gauges nudged, pie slices
 rescaled in place, and the heatmap retitled from its cell click. No port gaps; the headless test
 checks each chart ([Charts: one model for Plot and Chart](issues/archive/0245-charts-one-model-for-plot-and-chart.md)).
+Built: the timer ticks by the frame clock, so the test clock drives it; the Dark switch sets the
+application's theme around the window (`ChartsApp`), and the test opens that window at its size.
 
 ### `samples/diff-view` (phase 5)
 
