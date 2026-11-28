@@ -1543,6 +1543,17 @@ vector map ([Maps: raster tiles beside the vector map](issues/archive/0250-maps-
   Raven's callbacks; no new harness API.
 - The XML translator turns `<MapView>` (`<Map>`, `<TileMap>`) and its `<Marker>` children into
   `MapView(...)` and a list of markers keyed by their order.
+- **Built (MapView)**: in `compose-raven-map`'s `MapView.kt`, over ui's `MapViewChanged` and
+  `MapMarkerClicked`, with `TileSource` and the loader both maps share in `Tiles.kt`.
+  `animateTo` waits for Raven's view callback, which comes as a flight lands (at once with
+  animations off) or as the user takes the map elsewhere. `latLonToScreen` gives an `Offset` and
+  `screenToLatLon` a `LatLon(latitude, longitude)`, null before the map is shown. A tile outside
+  the source's `minZoom..maxZoom` is answered as none, and so is a null one; a marker whose colour
+  goes back to unspecified is made again, as Raven has no way back. `TileSource.files(pathTemplate,
+  minZoom, maxZoom)` is Raven's reading for `MapView` and the source's own for `VectorMapView`.
+  The tests send marker clicks and view changes through ui's internal `onMapMarkerClicked` and
+  `onMapViewChanged`, as for the web view. `samples/xml-examples` depends on `compose-raven-map`
+  for `examples/map`.
 
 ### Printing and PDF documents (phase 5)
 

@@ -10,22 +10,13 @@ import androidx.compose.runtime.setValue
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.DoubleVar
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
-import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
-import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import raven.cinterop.RVectorMapStats
 import raven.cinterop.R_INVALID_ID
 import raven.cinterop.R_TRUE
@@ -64,20 +55,6 @@ public class MapStyle(
     public val spriteIndex: String? = null,
     public val spritePng: ByteArray? = null,
 )
-
-/** Where a map's tiles come from: the app's own fetching, over HTTP, from a cache or from files. */
-public interface TileSource {
-    /** The zooms the source has tiles for; past [maxZoom], the map draws the deepest tiles larger. */
-    public val minZoom: Int get() = 0
-    public val maxZoom: Int get() = 14
-
-    /**
-     * The bytes of tile [z]/[x]/[y] (a Mapbox Vector Tile, gzip or zlib compressed or not), or null
-     * where there is none. Throws when it can't tell, such as on a network error: the map asks again
-     * later. Called on `Dispatchers.Default`, and cancelled when the map no longer needs the tile.
-     */
-    public suspend fun tile(z: Int, x: Int, y: Int): ByteArray?
-}
 
 /** What a map's last frame drew, and what its tiles and labels cost (Raven's `RVectorMapStats`). */
 public data class MapStats(
@@ -165,94 +142,23 @@ private fun moveWidget(widget: Rid, latitude: Double, longitude: Double, zoom: D
     if (abs(Rvector_map_get_zoom(widget) - zoom) > 1e-9) Rvector_map_set_zoom(widget, zoom)
 }
 
-/**
- * The tiles the map asks for, fetched from the [source] on `Dispatchers.Default` in [scope], and
- * handed to the widget as they come (Raven prepares them on its workers); a tile the map no longer
- * needs is cancelled. Held by a [StableRef] the widget's callbacks find it by.
- */
-private class TileLoader(val scope: CoroutineScope) {
-    var widget: Rid = R_INVALID_ID
-    var source: TileSource? = null
-    private val jobs = HashMap<Long, Job>()
-    private var ref: StableRef<TileLoader>? = null
-
-    private fun key(z: Int, x: Int, y: Int): Long = (z.toLong() shl 56) or (x.toLong() shl 28) or y.toLong()
-
-    @OptIn(ExperimentalForeignApi::class)
-    fun attach(widget: Rid, source: TileSource) {
-        this.widget = widget
-        this.source = source
-        jobs.values.forEach { it.cancel() }
-        jobs.clear()
-        val ref = ref ?: StableRef.create(this).also { ref = it }
-        Rvector_map_set_tile_source(widget, source.minZoom, source.maxZoom, onRequest, onCancel, ref.asCPointer())
+/** The vector map's tile calls, for the shared [TileLoader]. */
+@OptIn(ExperimentalForeignApi::class)
+private object VectorTiles : TileTarget {
+    override fun connect(widget: Rid, source: TileSource, userData: COpaquePointer?) {
+        if (userData == null) Rvector_map_set_tile_source(widget, 0, 14, null, null, null)
+        else Rvector_map_set_tile_source(widget, source.minZoom, source.maxZoom, onTileRequest, onTileCancel, userData)
     }
 
-    fun request(z: Int, x: Int, y: Int) {
-        val source = source ?: return
-        val widget = widget
-        val key = key(z, x, y)
-        jobs[key]?.cancel()
-        jobs[key] = scope.launch {
-            try {
-                val bytes = try {
-                    withContext(Dispatchers.Default) { source.tile(z, x, y) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Rvector_map_set_tile_failed(widget, z, x, y)
-                    return@launch
-                }
-                loaded(widget, z, x, y, bytes)
-            } finally {
-                if (jobs[key] === coroutineContext[Job]) jobs.remove(key)
-            }
+    override fun loaded(widget: Rid, z: Int, x: Int, y: Int, bytes: ByteArray?) {
+        if (bytes == null || bytes.isEmpty()) {
+            Rvector_map_set_tile_data(widget, z, x, y, null, 0u)
+        } else {
+            bytes.usePinned { Rvector_map_set_tile_data(widget, z, x, y, it.addressOf(0), bytes.size.convert()) }
         }
     }
 
-    fun cancel(z: Int, x: Int, y: Int) {
-        jobs.remove(key(z, x, y))?.cancel()
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    fun dispose() {
-        if (widget != R_INVALID_ID && Rwidget_is_valid(widget) == R_TRUE) Rvector_map_set_tile_source(widget, 0, 14, null, null, null)
-        jobs.values.forEach { it.cancel() }
-        jobs.clear()
-        ref?.dispose()
-        ref = null
-    }
-}
-
-@OptIn(ExperimentalForeignApi::class)
-private fun loaded(widget: Rid, z: Int, x: Int, y: Int, bytes: ByteArray?) {
-    if (bytes == null || bytes.isEmpty()) {
-        Rvector_map_set_tile_data(widget, z, x, y, null, 0u)
-    } else {
-        bytes.usePinned { Rvector_map_set_tile_data(widget, z, x, y, it.addressOf(0), bytes.size.convert()) }
-    }
-}
-
-@OptIn(ExperimentalForeignApi::class)
-private fun loader(userData: COpaquePointer?): TileLoader? = userData?.asStableRef<TileLoader>()?.get()
-
-@OptIn(ExperimentalForeignApi::class)
-private val onRequest = staticCFunction { _: Rid, z: Int, x: Int, y: Int, userData: COpaquePointer? ->
-    // nothing thrown crosses into C
-    try {
-        loader(userData)?.request(z, x, y)
-    } catch (_: Throwable) {
-    }
-    Unit
-}
-
-@OptIn(ExperimentalForeignApi::class)
-private val onCancel = staticCFunction { _: Rid, z: Int, x: Int, y: Int, userData: COpaquePointer? ->
-    try {
-        loader(userData)?.cancel(z, x, y)
-    } catch (_: Throwable) {
-    }
-    Unit
+    override fun failed(widget: Rid, z: Int, x: Int, y: Int) = Rvector_map_set_tile_failed(widget, z, x, y)
 }
 
 /**
@@ -273,7 +179,7 @@ public fun VectorMapView(
     capacity: Int = 160,
 ) {
     val scope = rememberCoroutineScope()
-    val loader = remember { TileLoader(scope) }
+    val loader = remember { TileLoader(scope, VectorTiles) }
     DisposableEffect(loader) { onDispose { loader.dispose() } }
     val latitude = state.latitude
     val longitude = state.longitude

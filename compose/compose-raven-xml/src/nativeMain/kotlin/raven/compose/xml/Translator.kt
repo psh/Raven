@@ -55,7 +55,8 @@ private enum class Tag(vararg val names: String) {
     Chart("Chart"),
     PdfView("PdfView", "PdfViewer"),
     DiffView("DiffView"),
-    WebView("SystemWebView");
+    WebView("SystemWebView"),
+    RasterMap("MapView", "Map", "TileMap");
 
     companion object {
         // (SizeBox's alias Box is Raven's SizeBox, not Overlay: it isn't in the vocabulary)
@@ -150,6 +151,10 @@ private val imports = mapOf(
     "DiffMode" to "raven.compose.foundation",
     "DiffWhitespace" to "raven.compose.foundation",
     "WebView" to "raven.compose.foundation",
+    "MapView" to "raven.compose.map",
+    "MapMarker" to "raven.compose.map",
+    "TileSource" to "raven.compose.map",
+    "rememberMapViewState" to "raven.compose.map",
     "WebViewState" to "raven.compose.foundation",
     "rememberWebViewState" to "raven.compose.foundation",
     "rememberWebViewStateWithHtml" to "raven.compose.foundation",
@@ -641,6 +646,7 @@ internal class Translator(private val context: FileContext? = null) {
             Tag.PdfView -> pdfView(element, attrs, modifier)
             Tag.DiffView -> diffView(element, attrs, modifier)
             Tag.WebView -> webView(element, attrs, modifier)
+            Tag.RasterMap -> mapView(element, attrs, modifier)
             Tag.Window -> error("handled by the caller")
         }
     }
@@ -1376,6 +1382,62 @@ internal class Translator(private val context: FileContext? = null) {
         val args = mutableListOf(name)
         modifier?.let { args += "modifier = $it" }
         leaf(element, attrs, "WebView", args)
+    }
+
+    /**
+     * `<MapView>` (`<Map>`, `<TileMap>`) with `<Marker>` children: compose-raven-map's `MapView`, its
+     * camera a remembered `MapViewState`, its markers a remembered list keyed by their order, its
+     * tiles Raven's files (`TilePath`) or, without one, a source the app writes.
+     */
+    private fun mapView(element: XmlElement, attrs: Attrs, modifier: String?) {
+        val written = attrs.raw("Name", "Id")
+        val base = written?.let(::identifier) ?: "map"
+        val latitude = chartNumber(attrs, "Latitude") ?: chartNumber(attrs, "Lat") ?: "0.0"
+        val longitude = chartNumber(attrs, "Longitude") ?: chartNumber(attrs, "Lon") ?: chartNumber(attrs, "Lng") ?: "0.0"
+        val zoom = chartNumber(attrs, "Zoom") ?: "2.0"
+        val stateName = unique("${base}State", names)
+        holder.state += "val $stateName = rememberMapViewState($latitude, $longitude, $zoom)"
+        use("rememberMapViewState")
+        val tiles = attrs.str("TilePath")?.let { "TileSource.files($it)" } ?: run {
+            out.line("// TODO(raven-xml): the map's tiles: a TileSource giving each z/x/y tile's PNG or JPEG bytes")
+            "remember { object : TileSource { override suspend fun tile(z: Int, x: Int, y: Int): ByteArray? = null } }".also { use("remember") }
+        }
+        use("TileSource")
+        val markers = element.children.filter { !it.isComment }.mapIndexedNotNull { index, child ->
+            if (!child.tag.equals("Marker", ignoreCase = true)) {
+                warn(child, "<${child.tag}> in a <MapView> has no equivalent and is left out")
+                return@mapIndexedNotNull null
+            }
+            val childAttrs = Attrs(child)
+            val lat = chartNumber(childAttrs, "Latitude")
+            val lon = chartNumber(childAttrs, "Longitude")
+            if (lat == null || lon == null) {
+                warn(child, "a <Marker> needs a Latitude and a Longitude, as Raven does: left out")
+                return@mapIndexedNotNull null
+            }
+            val call = mutableListOf("$index", lat, lon)
+            childAttrs.str("Label")?.let { call += it }
+            chartColor(childAttrs, "Color")?.let { call += "color = $it" }
+            childAttrs.reportUnused("MapMarker")
+            "MapMarker(${call.joinToString(", ")})"
+        }
+        val args = mutableListOf(tiles)
+        modifier?.let { args += "modifier = $it" }
+        args += "state = $stateName"
+        if (markers.isNotEmpty()) {
+            val markersName = unique("${base}Markers", names)
+            holder.state += "val $markersName = remember {\n    listOf(\n${markers.joinToString("") { "        $it,\n" }}    )\n}"
+            use("MapMarker", "remember")
+            args += "markers = $markersName"
+        }
+        attrs.str("Attribution")?.let { args += "attribution = $it" }
+        val min = chartNumber(attrs, "MinZoom")
+        val max = chartNumber(attrs, "MaxZoom")
+        if (min != null || max != null) args += "zoomRange = ${min ?: "0.0"}..${max ?: "19.0"}"
+        attrs.num("TileSize")?.let { size -> if (size.constant != 256f) args += "tileSize = ${size.constant?.toInt() ?: size.expr.to(KType.Int).code}" }
+        action(attrs)?.let { attrs.note("OnChanged", "the camera is $stateName's latitude, longitude and zoom, which the composition can follow") }
+        use("MapView")
+        out.line(call("MapView", args), attrs.reportUnused("MapView"))
     }
 
     /** A number of a chart, as written when it is a constant (no float rounding), or computed. */

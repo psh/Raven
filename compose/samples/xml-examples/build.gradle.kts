@@ -17,7 +17,11 @@ ravenXml {
 }
 
 kotlin {
-    sourceSets.nativeMain.dependencies { implementation(project(":compose-raven-foundation")) }
+    sourceSets.nativeMain.dependencies {
+        implementation(project(":compose-raven-foundation"))
+        // (examples/map's <MapView>)
+        implementation(project(":compose-raven-map"))
+    }
     targets.withType<KotlinNativeTarget>().configureEach {
         val compile = compilations.getByName("main").compileTaskProvider
         tasks.named("check") { dependsOn(compile) }

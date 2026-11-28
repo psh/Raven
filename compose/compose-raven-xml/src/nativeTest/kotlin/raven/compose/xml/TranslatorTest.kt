@@ -452,6 +452,57 @@ class TranslatorTest {
     }
 
     @Test
+    fun aMapViewWithItsCameraMarkersAndTiles() {
+        val translation = translate(
+            el(
+                "VBox",
+                children = listOf(
+                    el(
+                        "MapView", "Name" to "map", "Latitude" to "25", "Longitude" to "10", "Zoom" to "2", "MinZoom" to "1", "MaxZoom" to "16",
+                        "Attribution" to "Tiles drawn here",
+                        children = listOf(
+                            el("Marker", "Latitude" to "51.5074", "Longitude" to "-0.1278", "Label" to "London"),
+                            el("Marker", "Latitude" to "-22.9068", "Longitude" to "-43.1729", "Label" to "Rio de Janeiro", "Color" to "#2E9E5B"),
+                        ),
+                    ),
+                    el("TileMap", "TilePath" to "tiles/{z}/{x}/{y}.png", "TileSize" to "512"),
+                ),
+            ),
+        )
+        assertEquals(
+            """
+            val mapState = rememberMapViewState(25.0, 10.0, 2.0)
+            val mapMarkers = remember {
+                listOf(
+                    MapMarker(0, 51.5074, -0.1278, "London"),
+                    MapMarker(1, -22.9068, -43.1729, "Rio de Janeiro", color = Color(0xFF2E9E5B)),
+                )
+            }
+            val mapState2 = rememberMapViewState(0.0, 0.0, 2.0)
+            Column {
+                // TODO(raven-xml): the map's tiles: a TileSource giving each z/x/y tile's PNG or JPEG bytes
+                MapView(
+                    remember { object : TileSource { override suspend fun tile(z: Int, x: Int, y: Int): ByteArray? = null } },
+                    modifier = Modifier.fillMaxWidth(),
+                    state = mapState,
+                    markers = mapMarkers,
+                    attribution = "Tiles drawn here",
+                    zoomRange = 1.0..16.0,
+                )
+                MapView(
+                    TileSource.files("tiles/{z}/{x}/{y}.png"),
+                    modifier = Modifier.fillMaxWidth(),
+                    state = mapState2,
+                    tileSize = 512,
+                )
+            }
+            """.trimIndent(),
+            body(translation),
+        )
+        assertEquals(emptyList(), translation.warnings)
+    }
+
+    @Test
     fun systemWebViewsFromAUrlAFileAndHtml() {
         val translation = translate(
             el(
