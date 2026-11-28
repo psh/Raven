@@ -1432,6 +1432,16 @@ are decided with batch ten.
   `PdfView(PdfSource.File(...), password = ..., state = rememberPdfViewState(...))`, its `Page`
   counted from 1 there and from 0 in the state.
 - The `pdf` port writes, saves and prints its invoice, so it is batch ten's.
+- **Built**: in foundation's `PdfView.kt`, over ui's `PdfPageChanged` and `PdfZoomChanged`. The
+  state reads Raven's page, zoom and fit as each frame settles, and takes the user's from the
+  callbacks; a fit the app sets gives its zoom once Raven has laid it out, a frame later, as
+  Raven reports none of the app's own. A state held by a second view logs an error, as the scroll
+  states do, and isn't loaded into it. A changed source or password loads again; a reload of the
+  same source (a password given) keeps the page. `Rpdf_view_load_memory` takes its bytes as a
+  pointer (`noStringConversion` in `raven.def`), its password a C string too.
+- Tests: `PdfViewTest` with two small documents, the second encrypted (RC4 40-bit, password
+  `secret`), written by `compose/tools/pdf-fixtures.py`. A document Raven can't read logs Raven's
+  error, which the test takes with the test scope's internal `takeRavenErrors()`.
 
 ### DiffView (phase 5)
 

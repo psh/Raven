@@ -67,6 +67,13 @@ public class RavenTestScope internal constructor(
     /** The host the test runs: for compose-raven's own tests, which reach into Raven. */
     @property:InternalComposeRavenApi public val host: RavenHost,
 ) {
+    /**
+     * The errors Raven reported so far, which the test's end then no longer counts: for a test that
+     * expects some (a document that can't be read).
+     */
+    @InternalComposeRavenApi
+    public fun takeRavenErrors(): List<String> = ravenErrors.toList().also { ravenErrors.clear() }
+
     /** Hosts [content] in a single window, then waits until it is idle. */
     public fun setContent(content: @Composable () -> Unit) {
         setApplicationContent { Window(onCloseRequest = {}, title = "Test", content = content) }

@@ -8,7 +8,7 @@ Bind Raven's DiffView as `DiffView(content, state, ...)` with a `DiffViewState`,
 `unifiedDiff` and `countChanges`. Spec: [8: DiffView](../spec.md#diffview-phase-5) and section 12.
 Planned in [Documents: DiffView](archive/0248-documents-diffview.md).
 
-**Depends on:** [Documents: PdfView](0265-documents-pdfview.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Documents: PdfView](archive/0265-documents-pdfview.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

@@ -52,7 +52,8 @@ private enum class Tag(vararg val names: String) {
     Carousel("Carousel"),
     Toast("Toast"),
     Plot("Plot"),
-    Chart("Chart");
+    Chart("Chart"),
+    PdfView("PdfView", "PdfViewer");
 
     companion object {
         // (SizeBox's alias Box is Raven's SizeBox, not Overlay: it isn't in the vocabulary)
@@ -138,6 +139,10 @@ private val imports = mapOf(
     "GaugeBand" to "raven.compose.foundation",
     "Heatmap" to "raven.compose.foundation",
     "Sparkline" to "raven.compose.foundation",
+    "PdfView" to "raven.compose.foundation",
+    "PdfSource" to "raven.compose.foundation",
+    "PdfFit" to "raven.compose.foundation",
+    "rememberPdfViewState" to "raven.compose.foundation",
     "Switch" to "raven.compose.foundation",
     "Text" to "raven.compose.foundation",
     "TextButton" to "raven.compose.foundation",
@@ -623,6 +628,7 @@ internal class Translator(private val context: FileContext? = null) {
             Tag.Toast -> toast(element, attrs, modifier)
             Tag.Plot -> plot(element, attrs, modifier)
             Tag.Chart -> chart(element, attrs, modifier)
+            Tag.PdfView -> pdfView(element, attrs, modifier)
             Tag.Window -> error("handled by the caller")
         }
     }
@@ -1237,6 +1243,42 @@ internal class Translator(private val context: FileContext? = null) {
         }
         use(name)
         out.line(call(name, args), attrs.reportUnused(name))
+    }
+
+    /**
+     * `<PdfView Source Fit Zoom Page Password>`: `PdfView(PdfSource.File(...))` with a remembered
+     * `PdfViewState` for the page (counted from 1 in the XML, from 0 in the state), the fit and the
+     * zoom; a `Zoom` makes the fit `None`, as Raven has it.
+     */
+    private fun pdfView(element: XmlElement, attrs: Attrs, modifier: String?) {
+        val written = attrs.raw("Name", "Id")
+        val args = mutableListOf(attrs.str("Source", "File", "Path")?.let { "PdfSource.File($it)".also { use("PdfSource") } } ?: "null")
+        if (args[0] == "null") out.line("// raven-xml: the app gives the view its document")
+        modifier?.let { args += "modifier = $it" }
+        val state = mutableListOf<String>()
+        attrs.num("Page")?.let { page ->
+            page.constant?.let { (it.toInt() - 1).takeIf { index -> index > 0 }?.let { index -> state += "initialPage = $index" } }
+                ?: run { state += "initialPage = (${page.expr.to(KType.Int).code} - 1).coerceAtLeast(0)" }
+        }
+        val zoom = attrs.num("Zoom")
+        val fit = attrs.choice("Fit", "width", "page", "none")
+        when {
+            zoom != null -> {
+                state += "fit = PdfFit.None"
+                state += "zoom = ${zoom.constant?.let(::float) ?: zoom.expr.to(KType.Float).code}"
+                use("PdfFit")
+                if (fit != null && fit != "none") attrs.note("Fit", "a Zoom makes the fit None, as Raven has it")
+            }
+            fit != null && fit != "width" -> state += "fit = PdfFit.${fit.replaceFirstChar(Char::uppercase)}".also { use("PdfFit") }
+        }
+        if (state.isNotEmpty()) {
+            val name = unique((written?.let(::identifier) ?: "pdf") + "State", names)
+            holder.state += "val $name = rememberPdfViewState(${state.joinToString(", ")})"
+            use("rememberPdfViewState")
+            args += "state = $name"
+        }
+        attrs.str("Password")?.let { args += "password = $it" }
+        leaf(element, attrs, "PdfView", args)
     }
 
     /** A number of a chart, as written when it is a constant (no float rounding), or computed. */

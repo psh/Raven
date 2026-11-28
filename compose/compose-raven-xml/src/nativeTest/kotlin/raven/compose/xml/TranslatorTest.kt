@@ -452,6 +452,39 @@ class TranslatorTest {
     }
 
     @Test
+    fun aPdfViewWithItsPageFitAndPassword() {
+        val translation = translate(
+            el(
+                "VBox",
+                children = listOf(
+                    el("PdfView", "Name" to "report", "Source" to "report.pdf", "Page" to "3", "Fit" to "Page", "Password" to "1234"),
+                    el("PdfViewer", "Source" to "manual.pdf", "Zoom" to "1.5"),
+                    el("PdfView", "Name" to "empty"),
+                ),
+            ),
+        )
+        assertEquals(
+            """
+            val reportState = rememberPdfViewState(initialPage = 2, fit = PdfFit.Page)
+            val pdfState = rememberPdfViewState(fit = PdfFit.None, zoom = 1.5f)
+            Column {
+                PdfView(
+                    PdfSource.File("report.pdf"),
+                    modifier = Modifier.fillMaxWidth(),
+                    state = reportState,
+                    password = "1234",
+                )
+                PdfView(PdfSource.File("manual.pdf"), modifier = Modifier.fillMaxWidth(), state = pdfState)
+                // raven-xml: the app gives the view its document
+                PdfView(null, modifier = Modifier.fillMaxWidth())
+            }
+            """.trimIndent(),
+            body(translation),
+        )
+        assertEquals(emptyList(), translation.warnings)
+    }
+
+    @Test
     fun chartsOfEachKind() {
         val translation = translate(
             el(
