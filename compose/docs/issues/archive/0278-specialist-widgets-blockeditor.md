@@ -34,4 +34,4 @@ programs made of blocks.
   undeletable blocks left out.
 
 Filed as [Specialist widgets: BlockEditor, the composable](0285-specialist-widgets-blockeditor-the-composable.md)
-and [samples/blocks](../0286-samples-blocks.md).
+and [samples/blocks](0286-samples-blocks.md).

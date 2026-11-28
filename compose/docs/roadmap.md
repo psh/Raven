@@ -19,7 +19,7 @@ for a phase 5 map. The split between phases 2, 3 and 4 follows [ADR 0001](adr/00
 | [3. Phase 2](#3-phase-2) | the finished single `Window` (`WindowState`), menus and the header bar, native dialogs, the CodeEditor extras, ComboBox/SpinBox, Surface/FlowRow/Expander, theming, glass, `MarkdownText`, `appearTransition` | `notepad`, `components`, `themes`, `overlay` |
 | [4. Phase 3](#4-phase-3) | the app vocabulary: windows that come and go, dialogs, input, accessibility, fonts, drawing and graphics modules, lists, tabs and grids, images, transitions, docking, toolbar, navigation | `editor`, `workspace`, `music`, `animations`, `glass` |
 | [5. Phase 4](#5-phase-4-release) | the release: CI and the Linux build finished, the public test module, publishing the translator tool (built in phase 5), packaging and publishing, the Windows target | none new |
-| [Later](#later) | phase 5 | `effects` (built), `viewport_opengl` (built, macOS), `viewport_vulkan` (built), `carousel` (built), `plot` (built), `charts` (built), `diff_view` (built), `web_view` (built), `map` (built), `pdf` (built), `git-history` (built, compose-raven's own), `studio` (built), `browser` |
+| [Later](#later) | phase 5 | `effects` (built), `viewport_opengl` (built, macOS), `viewport_vulkan` (built), `carousel` (built), `plot` (built), `charts` (built), `diff_view` (built), `web_view` (built), `map` (built), `pdf` (built), `git-history` (built, compose-raven's own), `studio` (built), `blocks` (built, compose-raven's own), `browser` |
 
 Not ported: `memory` (it demonstrates the C-level allocator), `languages` and `bevy_editor` (they
 show the other bindings and Bevy, not Raven UIs).
@@ -253,9 +253,9 @@ designed there, and built (the last, lists at scale, on 2026-11-27), and the res
 composable yet (overlays and pagers, charts, documents and the web, maps, specialist widgets), are
 designed on [compose-raven phase 5 widgets](issues/maps/0241-compose-raven-phase-5-widgets.md) (closed
 2026-11-27), with printing and PDF documents as batch ten (batch five, overlays and pagers, built
-on 2026-11-27; batch six, charts, batch seven, documents and the web, batch eight, maps, and batch ten, printing and PDF documents, on 2026-11-28); their implementation tickets run from
+on 2026-11-27; batch six, charts, batch seven, documents and the web, batch eight, maps, batch ten, printing and PDF documents, and batch nine, specialist widgets, on 2026-11-28); their implementation tickets run from
 [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md)
-to [samples/blocks](issues/0286-samples-blocks.md). `browser` is out of scope there, since
+to [samples/blocks](issues/archive/0286-samples-blocks.md). `browser` is out of scope there, since
 SystemWebView covers its web pages. The fog both maps left is charted on
 [compose-raven phase 5 remaining fog](issues/0287-compose-raven-phase-5-remaining-fog.md)
 (2026-11-27) as batches eleven to eighteen. The list below is the fog as it stood when the first

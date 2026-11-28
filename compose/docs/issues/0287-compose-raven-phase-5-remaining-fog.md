@@ -42,7 +42,7 @@ from those two maps' fog; phase 5 is then wholly designed.
   bindings regenerated, an entry in spec section 11, and an on-hold upstream ticket.
 - **Implementation tickets**: ordinary tracker tickets (no `wayfinder:` field), each linking its
   spec section, with Deliverables. They are built **in sequence** after phase 5's last so far,
-  [samples/blocks](0286-samples-blocks.md): each batch's first implementation ticket names the
+  [samples/blocks](archive/0286-samples-blocks.md): each batch's first implementation ticket names the
   previous batch's last in its **Depends on:** line. Decision tickets have blocking edges only
   within their batch, so the design can run ahead of the build.
 - **Each batch is proved** by a sample port or a test app where one fits, ticketed with the batch,

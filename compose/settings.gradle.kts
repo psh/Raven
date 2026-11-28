@@ -40,6 +40,7 @@ include(
     ":samples:pdf",
     ":samples:git-history",
     ":samples:studio",
+    ":samples:blocks",
     ":samples:music",
     ":samples:components",
     ":samples:editor",

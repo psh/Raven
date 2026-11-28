@@ -2429,6 +2429,9 @@ pen up and down, repeat and if; a Run button stepping through the clicked script
 (`onScriptClick`), each running block glowing (`state.glow`), its program read through
 `state.scripts()`; and a `Canvas` drawing the turtle's path. The program is held in a
 `rememberSaveable` string. The headless test runs a script and checks the path ([Specialist widgets: BlockEditor](issues/archive/0278-specialist-widgets-blockeditor.md)).
+**Built**: a hat, move, turn, pen down and up, repeat and if (on a "pen is down" condition); a
+pure `trace` unrolls the clicked script into steps, which a `LaunchedEffect` applies one by one,
+each block glowing for its step; Clear empties the canvas.
 
 ### `compose-raven-xml` and `raven-xml2compose` (phase 5; published in phase 4)
 
