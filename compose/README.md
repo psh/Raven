@@ -79,7 +79,7 @@ samples/notepad/launch-notepad README.md
 
 The scripts are `launch-hello`, `launch-components`, `launch-notepad`, `launch-notes`, `launch-overlay`,
 `launch-themes`, `launch-animations`, `launch-glass`, `launch-editor`, `launch-workspace`,
-`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-map`, `launch-pdf`, `launch-git-history`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
+`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-map`, `launch-pdf`, `launch-git-history`, `launch-studio`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
 an Apple silicon Mac, `linuxX64` on Linux), links the release executable with Gradle and starts it.
 
 `samples/notes` is the list of notes every language's samples have. Started with `RAVEN_MCP=1`, it
@@ -159,6 +159,11 @@ way: `./gradlew :samples:pdf:runReleaseExecutableMacosArm64`, or `pdf.kexe`.
 a repository beside the selected one's changes in a `DiffView`, over libgit2, which must be
 installed: see [its README](samples/git-history/README.md)), runs the same way:
 `launch-git-history [folder]`.
+
+`samples/studio`, the port of Raven's `examples/studio` (a node graph whose links refuse a loop, its
+selection coloured from a `ColorPicker`, over a timeline of clips, keys and markers played by a
+`TimelineState`, with the looks of both and the theme picked from boxes), runs the same way:
+`launch-studio`.
 
 `samples/effects`, the port of Raven's `examples/effects` (Raven's eight built-in effects as cards,
 and two shaders of the application, one reading what is behind it), runs the same way:

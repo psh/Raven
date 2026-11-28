@@ -39,6 +39,7 @@ include(
     ":samples:map",
     ":samples:pdf",
     ":samples:git-history",
+    ":samples:studio",
     ":samples:music",
     ":samples:components",
     ":samples:editor",

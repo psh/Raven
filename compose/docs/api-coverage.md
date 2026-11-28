@@ -130,8 +130,8 @@ Found while doing them:
 
 | Widget | Functions | Note | Status |
 |---|---:|---|---|
-| NodeGraph | 87 | specialist (`studio`) | built: [Specialist widgets: NodeGraph, the composable](issues/archive/0281-specialist-widgets-nodegraph-the-composable.md) and [Specialist widgets: NodeGraph extras](issues/archive/0282-specialist-widgets-nodegraph-extras.md); node styles by name, user data, `get_*_at` and the getters left out |
-| Timeline | 59 | specialist (`studio`) | built: [Specialist widgets: Timeline, the composable](issues/archive/0283-specialist-widgets-timeline-the-composable.md); track and item styles by name and the getters left out |
+| NodeGraph | 87 | specialist (`studio`) | built: [Specialist widgets: NodeGraph, the composable](issues/archive/0281-specialist-widgets-nodegraph-the-composable.md) and [Specialist widgets: NodeGraph extras](issues/archive/0282-specialist-widgets-nodegraph-extras.md), shown in [samples/studio](issues/archive/0284-samples-studio.md); node styles by name, user data, `get_*_at` and the getters left out |
+| Timeline | 59 | specialist (`studio`) | built: [Specialist widgets: Timeline, the composable](issues/archive/0283-specialist-widgets-timeline-the-composable.md), shown in [samples/studio](issues/archive/0284-samples-studio.md); track and item styles by name and the getters left out |
 | Table | 56 | sortable data grid; the one apps reach for first. With lazy virtualisation | built: [Lists at scale: Table](issues/archive/0235-lists-at-scale-table.md) |
 | Plot | 55 | charts; `examples/plot`. Needs a design decision first | built: [Charts: Plot and PlotState](issues/archive/0259-charts-plot-and-plotstate.md), shown in [samples/plot](issues/archive/0260-samples-plot.md); appending points, max points, mouse position and series toggles left out |
 | Chart | 48 | dashboard charts: pie, donut, gauge, heatmap, sparkline. With Plot's design decision | built: [Charts: PieChart, Gauge, Heatmap and Sparkline](issues/archive/0261-charts-piechart-gauge-heatmap-and-sparkline.md), shown in [samples/charts](issues/archive/0262-samples-charts.md); `push_value`, `clear` and the hovered item left out, as are the getters |

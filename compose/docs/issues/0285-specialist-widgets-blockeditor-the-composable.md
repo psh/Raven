@@ -7,7 +7,7 @@ status: open
 Bind Raven's BlockEditor as `BlockEditor(program, onProgramChange, kinds, ...)` with a
 `BlockEditorState`. Spec: [8: BlockEditor](../spec.md#blockeditor-phase-5) and section 12. Planned in [Specialist widgets: BlockEditor](archive/0278-specialist-widgets-blockeditor.md).
 
-**Depends on:** [samples/studio](0284-samples-studio.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [samples/studio](archive/0284-samples-studio.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

@@ -106,9 +106,9 @@ public sealed interface TimelineItem {
         val color: Color = Color.Unspecified,
     ) : TimelineItem
 
-    /** A moment, at [time] seconds. */
+    /** A moment, at [time] seconds, with a [label] beside it. An unspecified [color] is its track's. */
     @Immutable
-    public data class Key(override val key: Any, val time: Double) : TimelineItem
+    public data class Key(override val key: Any, val time: Double, val label: String = "", val color: Color = Color.Unspecified) : TimelineItem
 }
 
 /**
@@ -128,9 +128,9 @@ public data class TimelineTrack(
     val items: List<TimelineItem> = emptyList(),
 )
 
-/** A named moment of the whole sequence, on the ruler and across the tracks, known by its [key] among the items. */
+/** A named moment of the whole sequence, on the ruler and across the tracks, known by its [key] among the items. An unspecified [color] is the look's. */
 @Immutable
-public data class TimelineMarker(val key: Any, val time: Double, val label: String = "")
+public data class TimelineMarker(val key: Any, val time: Double, val label: String = "", val color: Color = Color.Unspecified)
 
 /** The look a [Timeline] starts from; the finer parts are the theme's (`<Style Widget="Timeline" Part=...>`). */
 public enum class TimelinePreset(internal val raven: RVisualPreset) {
@@ -384,10 +384,10 @@ internal class TimelineMirror {
         for ((i, track) in model.tracks.withIndex()) {
             for (item in track.items) when (item) {
                 is TimelineItem.Clip -> want(Wanted(item.key, R_TIMELINE_CLIP.toInt(), tracks[i], item.start, item.length, item.label, item.color))
-                is TimelineItem.Key -> want(Wanted(item.key, R_TIMELINE_KEY.toInt(), tracks[i], item.time, 0.0, "", Color.Unspecified))
+                is TimelineItem.Key -> want(Wanted(item.key, R_TIMELINE_KEY.toInt(), tracks[i], item.time, 0.0, item.label, item.color))
             }
         }
-        for (marker in model.markers) want(Wanted(marker.key, MARKER, null, marker.time, 0.0, marker.label, Color.Unspecified))
+        for (marker in model.markers) want(Wanted(marker.key, MARKER, null, marker.time, 0.0, marker.label, marker.color))
 
         for (item in items.values.toList()) {
             val want = wanted[item.key]
@@ -401,7 +401,7 @@ internal class TimelineMirror {
             if (mirrored == null) {
                 val id = when (want.kind) {
                     R_TIMELINE_CLIP.toInt() -> Rtimeline_add_clip(timeline, want.track!!.id, want.start, want.length, want.label)
-                    R_TIMELINE_KEY.toInt() -> Rtimeline_add_key(timeline, want.track!!.id, want.start)
+                    R_TIMELINE_KEY.toInt() -> Rtimeline_add_key(timeline, want.track!!.id, want.start).also { if (it != 0 && want.label.isNotEmpty()) Rtimeline_set_item_label(timeline, it, want.label) }
                     else -> Rtimeline_add_marker(timeline, want.start, want.label)
                 }
                 if (id == 0) {

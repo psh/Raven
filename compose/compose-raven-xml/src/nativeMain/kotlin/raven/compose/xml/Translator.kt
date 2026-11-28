@@ -1300,7 +1300,12 @@ internal class Translator(private val context: FileContext? = null) {
                                 color(itemAttrs)?.let { clip += "color = $it" }
                                 items += "TimelineItem.Clip(${clip.joinToString(", ")})"
                             }
-                            "key" -> items += "TimelineItem.Key($key, ${seconds(itemAttrs, "Time") ?: "0.0"})"
+                            "key" -> {
+                                val keyArgs = mutableListOf(key, seconds(itemAttrs, "Time") ?: "0.0")
+                                itemAttrs.raw("Label")?.let { keyArgs += "label = ${kotlinString(it)}" }
+                                color(itemAttrs)?.let { keyArgs += "color = $it" }
+                                items += "TimelineItem.Key(${keyArgs.joinToString(", ")})"
+                            }
                             else -> {
                                 warn(item, "<${item.tag}> in a <Track> has no equivalent and is left out")
                                 continue
@@ -1316,7 +1321,8 @@ internal class Translator(private val context: FileContext? = null) {
                 "marker" -> {
                     val key = "\"item${itemCount++}\""
                     val args = mutableListOf(key, seconds(childAttrs, "Time") ?: "0.0")
-                    childAttrs.raw("Label")?.let { args += kotlinString(it) }
+                    childAttrs.raw("Label")?.let { args += "label = ${kotlinString(it)}" }
+                    color(childAttrs)?.let { args += "color = $it" }
                     if (childAttrs.truth("Selected")?.constant == true) selected += key
                     childAttrs.reportUnused("TimelineMarker")?.let { warn(child, it) }
                     markers += "TimelineMarker(${args.joinToString(", ")})"

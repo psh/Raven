@@ -1678,6 +1678,9 @@ and its playhead in a `TimelineState`, as a pager's position is ([Specialist wid
 - Tests are headless: edits and the time sent as Raven's callbacks, refused edits reverting; no new
   harness API. The XML translator turns `<Timeline>` with `<Track>`, `<Clip>`, `<Key>` and `<Marker>`
   into the lists, keyed by their order.
+- **Added for `studio`**: `TimelineItem.Key(key, time, label = "", color = Color.Unspecified)` and
+  `TimelineMarker(key, time, label = "", color = Color.Unspecified)`, as Raven labels keys and
+  colours markers (the example's "Land" key and orange "Act 2").
 - **Built**: in foundation's `Timeline.kt`, over ui's `TimelineBinding.kt` and the `WidgetModel`
   `NodeGraph` shares. Raven's changed callback fires as an item is dragged, so the items it names
   are collected and reported once the gesture ends: on the widget's action, which Raven fires once
@@ -2406,7 +2409,10 @@ tracks, clips, keys and markers, Play, Pause and Loop over `TimelineState`, the 
 and the presets of both picked from a `ComboBox`. The C example's XML live reload
 (`Rxml_set_reload_callback`) has no counterpart: the composition is the source. No port gaps; the
 headless test checks each control ([Specialist widgets: Timeline](issues/archive/0277-specialist-widgets-timeline.md), with
-[Specialist widgets: NodeGraph](issues/archive/0276-specialist-widgets-nodegraph.md)).
+[Specialist widgets: NodeGraph](issues/archive/0276-specialist-widgets-nodegraph.md)). **Built**: the Time node's `clock.svg` comes through
+`composeResources/`; the theme box's seven entries are looks, dark or light, in an
+application-level `RavenTheme`; the node bodies (Noise's slider, the ramp's box and checkbox, a
+slider in each added node) are the graph's `content`, their values hoisted.
 
 ### `samples/blocks` (phase 5)
 
