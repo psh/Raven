@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-28, when NodeGraph was bound.*
+*Last updated 2026-11-28, when NodeGraph's extras were bound.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 819 of 1,709 (47%) |
+| Functions used | 370 of 1,157 (31%) | 827 of 1,709 (48%) |
 | Widget types bound | 36 of 51 | 53 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
@@ -37,7 +37,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | Header | Used | Declared | Coverage | Main reason for the rest |
 |---|---:|---:|---:|---|
 | `raven_controls.h` | 329 | 562 | 59% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it), `clear_tiles` and tile states; the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's editing, check and progress columns, cell colours, frozen columns and several rows selected; the tile view's sections, drags and `get_item_at`; the pickers' time zones and instants; getters |
-| `raven_tools.h` | 80 | 231 | 35% | Timeline, BlockEditor unbound (batch nine); NodeGraph's pin tags, emphasis, label widths, hidden and shown links and nodes and badge colours (its extras), node styles by name, user data and the getters; the diff view's rows, folds and scrolling to a row |
+| `raven_tools.h` | 88 | 231 | 38% | Timeline, BlockEditor unbound (batch nine); NodeGraph's node and pin styles by name, user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row |
 | `raven_window.h` | 46 | 108 | 43% | drag and drop inside the app, window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
 | `raven_text_editor.h` | 40 | 94 | 43% | find bar, folding, spell checking, several cursors, search, the language server; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
 | `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, vsync, actions with parameters |
@@ -130,7 +130,7 @@ Found while doing them:
 
 | Widget | Functions | Note | Status |
 |---|---:|---|---|
-| NodeGraph | 87 | specialist (`studio`) | built: [Specialist widgets: NodeGraph, the composable](issues/archive/0281-specialist-widgets-nodegraph-the-composable.md); its extras in [Specialist widgets: NodeGraph extras](issues/0282-specialist-widgets-nodegraph-extras.md); node styles by name, user data, `get_*_at` and the getters left out |
+| NodeGraph | 87 | specialist (`studio`) | built: [Specialist widgets: NodeGraph, the composable](issues/archive/0281-specialist-widgets-nodegraph-the-composable.md) and [Specialist widgets: NodeGraph extras](issues/archive/0282-specialist-widgets-nodegraph-extras.md); node styles by name, user data, `get_*_at` and the getters left out |
 | Timeline | 59 | specialist (`studio`) | designed: [Specialist widgets: Timeline, the composable](issues/0283-specialist-widgets-timeline-the-composable.md) |
 | Table | 56 | sortable data grid; the one apps reach for first. With lazy virtualisation | built: [Lists at scale: Table](issues/archive/0235-lists-at-scale-table.md) |
 | Plot | 55 | charts; `examples/plot`. Needs a design decision first | built: [Charts: Plot and PlotState](issues/archive/0259-charts-plot-and-plotstate.md), shown in [samples/plot](issues/archive/0260-samples-plot.md); appending points, max points, mouse position and series toggles left out |

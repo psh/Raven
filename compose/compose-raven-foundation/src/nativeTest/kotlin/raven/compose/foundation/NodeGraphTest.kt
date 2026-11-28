@@ -18,6 +18,9 @@ import raven.cinterop.Rid
 import raven.cinterop.Rnode_graph_find_pin
 import raven.cinterop.Rnode_graph_from_canvas
 import raven.cinterop.Rnode_graph_get_input
+import raven.cinterop.Rnode_graph_get_link_at
+import raven.cinterop.Rnode_graph_get_pin_label_width
+import raven.cinterop.Rnode_graph_get_tag_at
 import raven.cinterop.Rnode_graph_get_link_count
 import raven.cinterop.Rnode_graph_get_node
 import raven.cinterop.Rnode_graph_get_node_content
@@ -37,6 +40,8 @@ import raven.cinterop.Rwindow_inject_mouse_move
 import raven.compose.foundation.layout.size
 import raven.compose.ui.Modifier
 import raven.compose.ui.geometry.Offset
+import raven.compose.ui.graphics.Color
+import raven.compose.ui.unit.Dp
 import raven.compose.ui.input.key.Key
 import raven.compose.ui.test.RavenTestScope
 import raven.compose.ui.test.runRavenTest
@@ -338,6 +343,106 @@ class NodeGraphTest {
         waitForIdle()
         click(graph, pinAt(graph, pin(graph, "Blend", "out")))
         assertEquals(listOf(PinRef("blend", "out")), pins)
+    }
+
+    /** The pin whose tag is somewhere left of [pin]'s dot, scanning the widget's points: an input's tag is outside its node, on the left. */
+    private fun tagLeftOf(graph: Rid, pin: Int): Int {
+        val canvas = pinAt(graph, pin)
+        val at = pair { x, y -> Rnode_graph_from_canvas(graph, canvas.x, canvas.y, x, y) }
+        for (dx in 4..120 step 2) {
+            val found = Rnode_graph_get_tag_at(graph, at.x - dx, at.y)
+            if (found != 0) return found
+        }
+        return 0
+    }
+
+    /** A link found on the vertical line halfway between two pins (a wire hangs and curves), or 0. */
+    private fun linkBetween(graph: Rid, output: Int, input: Int): Int {
+        val mid = (pinAt(graph, output) + pinAt(graph, input)) / 2f
+        val at = pair { x, y -> Rnode_graph_from_canvas(graph, mid.x, mid.y, x, y) }
+        for (dy in -150..250 step 2) {
+            val found = Rnode_graph_get_link_at(graph, at.x, at.y + dy)
+            if (found != 0) return found
+        }
+        return 0
+    }
+
+    @Test
+    fun theExtrasChangeInPlace() = runRavenTest {
+        var tag by mutableStateOf<String?>(null)
+        var lit by mutableStateOf(false)
+        var emphasis by mutableStateOf(PinEmphasis.Normal)
+        var hidden by mutableStateOf(false)
+        var badge by mutableStateOf(Color.Unspecified)
+        var width by mutableStateOf(Dp.Unspecified)
+        val unlinked = mutableListOf<GraphLink>()
+        setContent {
+            val a = GraphPin("a", "A long label for A", "number", tag = tag, tagLit = lit, emphasis = emphasis)
+            NodeGraph(
+                listOf(noise, blend.copy(inputs = listOf(a, GraphPin("b", "B", "number")), badge = "1", badgeColor = badge, animateIn = false)),
+                listOf(toBlend.copy(hidden = hidden, animateIn = false)),
+                Modifier.size(800.dp, 500.dp).testTag("graph"),
+                pinLabelWidth = width,
+                onUnlink = { unlinked += it },
+            )
+        }
+        val graph = graph()
+        frame()
+        val input = pin(graph, "Blend", "a")
+        val output = pin(graph, "Noise", "value")
+        assertEquals(0, tagLeftOf(graph, input), "no tag yet")
+        assertNotEquals(0, linkBetween(graph, output, input), "the link is drawn")
+
+        tag = "NET1"
+        lit = true
+        emphasis = PinEmphasis.Highlighted
+        badge = Color(0xFF30A46C)
+        waitForIdle()
+        frame()
+        assertEquals(input, pin(graph, "Blend", "a"), "the pin changed in place, not made again")
+        assertEquals(input, tagLeftOf(graph, input), "its tag is beside it")
+
+        hidden = true
+        waitForIdle()
+        frame()
+        assertEquals(1, Rnode_graph_get_link_count(graph), "a hidden link stays")
+        assertEquals(0, linkBetween(graph, output, input), "but is never under the pointer")
+        hidden = false
+        waitForIdle()
+        frame()
+        assertNotEquals(0, linkBetween(graph, output, input))
+        assertEquals(emptyList(), unlinked)
+
+        tag = null
+        emphasis = PinEmphasis.Normal
+        badge = Color.Unspecified
+        width = 40.dp
+        waitForIdle()
+        assertEquals(40f, Rnode_graph_get_pin_label_width(graph))
+        width = Dp.Unspecified
+        waitForIdle()
+        assertEquals(0f, Rnode_graph_get_pin_label_width(graph), "unspecified: every label whole")
+        frame()
+        assertEquals(0, tagLeftOf(graph, input), "the tag taken away")
+    }
+
+    @Test
+    fun anUnlinkReportsTheAppsOwnLink() = runRavenTest {
+        val hiddenLink = GraphLink(PinRef("noise", "value"), PinRef("blend", "b"), hidden = true)
+        var links by mutableStateOf(listOf(toBlend, hiddenLink))
+        setContent {
+            NodeGraph(
+                listOf(noise, blend), links, Modifier.size(800.dp, 500.dp).testTag("graph"),
+                onUnlink = { links = links - it },
+            )
+        }
+        val graph = graph()
+        frame()
+        assertEquals(2, Rnode_graph_get_link_count(graph))
+        val input = pinAt(graph, pin(graph, "Blend", "a"))
+        drag(graph, input, input + Offset(0f, 150f))
+        assertEquals(listOf(hiddenLink), links, "the app's link, its hidden flag and all, is the one removed")
+        assertEquals(1, Rnode_graph_get_link_count(graph))
     }
 
     @Test

@@ -7,7 +7,7 @@ status: open
 Bind Raven's Timeline as `Timeline(tracks, state, ...)` with controlled edits and a `TimelineState`.
 Spec: [8: Timeline](../spec.md#timeline-phase-5) and section 12. Planned in [Specialist widgets: Timeline](archive/0277-specialist-widgets-timeline.md).
 
-**Depends on:** [Specialist widgets: NodeGraph extras](0282-specialist-widgets-nodegraph-extras.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Specialist widgets: NodeGraph extras](archive/0282-specialist-widgets-nodegraph-extras.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

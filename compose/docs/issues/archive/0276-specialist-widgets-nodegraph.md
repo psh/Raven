@@ -36,4 +36,4 @@ Resolved on 2026-11-27, with the user, in three rounds: designed into
 - Headless tests, the XML translator; `studio` ported with Timeline.
 
 Filed as [Specialist widgets: NodeGraph, the composable](0281-specialist-widgets-nodegraph-the-composable.md)
-and [Specialist widgets: NodeGraph extras](../0282-specialist-widgets-nodegraph-extras.md).
+and [Specialist widgets: NodeGraph extras](0282-specialist-widgets-nodegraph-extras.md).

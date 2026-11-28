@@ -1630,8 +1630,14 @@ as `ListView`'s selection is ([Specialist widgets: NodeGraph](issues/archive/027
 - **Styling**: `preset` (`Auto`, `Modern`, `Blueprint`, `Blender`, `Neon`) and `pinTypes`
   (`PinType(color, shape)`); the finer parts (link shapes, pin sizes, grids, headers) stay with
   Raven's theme styles (`<Style Widget="NodeGraph" Part=...>`).
-- Pin tags and emphasis, a pin's label width, hidden links and a badge's colour come in
-  [Specialist widgets: NodeGraph extras](issues/0282-specialist-widgets-nodegraph-extras.md).
+- **Extras** ([Specialist widgets: NodeGraph extras](issues/archive/0282-specialist-widgets-nodegraph-extras.md)):
+  `GraphPin(tag: String? = null, tagLit = false, emphasis = PinEmphasis.Normal)` (a net's name in a
+  chip beside the pin, drawn as under the pointer when lit; `Dimmed`, `Normal` or `Highlighted`),
+  changed in place; `GraphLink(hidden = false, animateIn = true)`, a link still known by its two
+  ends; `GraphNode(badgeColor = Color.Unspecified, animateIn = true)`; and `NodeGraph(pinLabelWidth:
+  Dp = Dp.Unspecified)`, Raven's one width for every pin label. Without `animateIn` a new node or
+  link shows at once (`Rnode_graph_set_node_shown`, `_set_link_shown`). Raven reports no click on a
+  tag, not even as a pin click, so none is offered.
 - Tests are headless: the user's edits sent as Raven's callbacks, refused edits reverting; no new
   harness API. The XML translator turns `<NodeGraph>` with `<Type>`, `<Node>`, `<Input>`, `<Output>`
   and `<Link>` into the lists, keyed by name. `studio` is ported with Timeline.
@@ -2632,7 +2638,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `DiffView` with a `DiffViewState` whose `currentChange` follows navigation only; Raven's rows unbound | no diff view | [8](#diffview-phase-5) |
 | `WebView(state)` with one `WebViewState` for observed values and commands; no progress, interception, replies, native handle or back key; popups go under the view | compose-webview-multiplatform's `WebViewState` and `WebViewNavigator`, loading progress, a request interceptor and a JS bridge with replies | [8](#webview-phase-5) |
 | `MapView` (raster, markers) and `VectorMapView` (a MapLibre style), sharing `TileSource` | no maps | [8](#maps-phase-5) |
-| `NodeGraph` over app-owned nodes and links, edits controlled; its view not observable; pin tags and emphasis, label widths, hidden links and badge colours not yet bound | no node graph | [8](#nodegraph-phase-5) |
+| `NodeGraph` over app-owned nodes and links, edits controlled; its view not observable; no click on a pin's tag | no node graph | [8](#nodegraph-phase-5) |
 | `Timeline` over app-owned tracks and items, edits controlled; the playhead in a `TimelineState` Raven plays; its view not observable | no timeline | [8](#timeline-phase-5) |
 | `BlockEditor` controlled by its program as text, the tree read through a snapshot; undeletable blocks not bound | no block editor | [8](#blockeditor-phase-5) |
 | `SyntaxTheme` and `LocalSyntaxTheme` colour `CodeEditor`'s tokens | no code editor | [8](#phase-2-codeeditors-editing-extras) |

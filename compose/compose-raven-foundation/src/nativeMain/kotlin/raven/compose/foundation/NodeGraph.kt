@@ -58,6 +58,14 @@ import raven.cinterop.Rnode_graph_set_node_title
 import raven.cinterop.Rnode_graph_set_pin_multiple
 import raven.cinterop.Rnode_graph_set_pin_name
 import raven.cinterop.Rnode_graph_set_preset
+import raven.cinterop.Rnode_graph_set_pin_label_width
+import raven.cinterop.Rnode_graph_set_link_hidden
+import raven.cinterop.Rnode_graph_set_link_shown
+import raven.cinterop.Rnode_graph_set_node_shown
+import raven.cinterop.Rnode_graph_set_node_badge_color
+import raven.cinterop.Rnode_graph_set_pin_emphasis
+import raven.cinterop.Rnode_graph_set_pin_tag_lit
+import raven.cinterop.Rnode_graph_set_pin_tag
 import raven.cinterop.Rnode_graph_set_read_only
 import raven.cinterop.Rnode_graph_set_type_color
 import raven.cinterop.Rnode_graph_set_type_style
@@ -97,6 +105,8 @@ import raven.compose.ui.geometry.Offset
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.isSpecified
 import raven.compose.ui.graphics.painter.Painter
+import raven.compose.ui.unit.Dp
+import raven.compose.ui.unit.isSpecified
 
 private val NodeGraphWidget = WidgetDescriptor(
     "NodeGraph", R_WIDGET_NODE_GRAPH, ChildKind.Placed,
@@ -107,6 +117,11 @@ private val NodeGraphWidget = WidgetDescriptor(
  * A pin of a [GraphNode], known by its [key] among the node's pins: its [label], and its [type], a
  * free text ("number", "color"...): an output links only to an input of the same type, or to a pin
  * of no type (""). An input takes one link, a new one replacing it, unless it takes [multiple].
+ *
+ * A [tag] is a chip in the pin's colour outside the node (the name of a net, as a schematic's
+ * label stands for a wire), drawn as under the pointer when [tagLit]; [emphasis] steps the pin
+ * forward or back (a second click's targets, when linking in two clicks). These three change in
+ * place; a change of the others makes the pin again.
  */
 @Immutable
 public data class GraphPin(
@@ -114,22 +129,38 @@ public data class GraphPin(
     val label: String = "",
     val type: String = "",
     val multiple: Boolean = false,
+    val tag: String? = null,
+    val tagLit: Boolean = false,
+    val emphasis: PinEmphasis = PinEmphasis.Normal,
 )
+
+/** How much a pin stands out: [Highlighted] as a pin to go to while a wire is pulled, [Dimmed] stepped back. */
+public enum class PinEmphasis(internal val raven: Int) {
+    Dimmed(-1),
+    Normal(0),
+    Highlighted(1),
+}
 
 /** A pin of a [NodeGraph]: the [nodeKey] of its node and its own [pinKey]. */
 @Immutable
 public data class PinRef(val nodeKey: Any, val pinKey: Any)
 
-/** A link of a [NodeGraph] from an output pin to an input pin: the link is its two ends. */
+/**
+ * A link of a [NodeGraph] from an output pin to an input pin, known by its two ends. A [hidden]
+ * link stays (the pins are linked) but isn't drawn or picked: its ends are shown otherwise, by pin
+ * tags naming it. Without [animateIn], a new link is drawn whole at once rather than growing from
+ * its output.
+ */
 @Immutable
-public data class GraphLink(val from: PinRef, val to: PinRef)
+public data class GraphLink(val from: PinRef, val to: PinRef, val hidden: Boolean = false, val animateIn: Boolean = true)
 
 /**
  * A node of a [NodeGraph], known by its [key]: its [title], its top-left corner at [position] in
  * canvas units, its [inputs] (on its left) and [outputs] (on its right). An unspecified [color]
  * takes the theme's accent; [icon] is shown before the title and [badge] in a pill on its corner.
  * An [active] node breathes a ring (running, in a live debug); one not [deletable] stays when the
- * user presses Delete.
+ * user presses Delete. An unspecified [badgeColor] is the look's. Without [animateIn], a new node
+ * shows at once rather than popping in (an app that rebuilds its graph).
  */
 @Immutable
 public data class GraphNode(
@@ -143,6 +174,8 @@ public data class GraphNode(
     val badge: String? = null,
     val active: Boolean = false,
     val deletable: Boolean = true,
+    val badgeColor: Color = Color.Unspecified,
+    val animateIn: Boolean = true,
 )
 
 /** The shape of a type's pins. */
@@ -292,7 +325,10 @@ internal class GraphModel(
  * it. Raven appends pins: from the first pin out of place, a side's pins are made again.
  */
 internal class NodeGraphMirror : ChildPlacer {
-    private class Pin(val pin: GraphPin, val id: Int)
+    private class Pin(var pin: GraphPin, val id: Int)
+
+    /** What makes a pin: a change of these makes it again. */
+    private fun GraphPin.identity() = copy(tag = null, tagLit = false, emphasis = PinEmphasis.Normal)
 
     private class Node(val key: Any, val id: Int, var node: GraphNode, val inputs: MutableList<Pin> = ArrayList(), val outputs: MutableList<Pin> = ArrayList())
 
@@ -313,12 +349,6 @@ internal class NodeGraphMirror : ChildPlacer {
     fun keyOf(node: Int): Any? = nodeKeys[node]
 
     fun pinOf(pin: Int): PinRef? = pinRefs[pin]
-
-    fun linkOf(graph: Rid, link: Int): GraphLink? {
-        val from = pinRefs[Rnode_graph_get_link_output(graph, link)] ?: return null
-        val to = pinRefs[Rnode_graph_get_link_input(graph, link)] ?: return null
-        return GraphLink(from, to)
-    }
 
     fun position(graph: Rid, node: Int): Offset = memScoped {
         val x = alloc<FloatVar>()
@@ -401,6 +431,8 @@ internal class NodeGraphMirror : ChildPlacer {
         node.badge?.let { Rnode_graph_set_node_badge(graph, id, it) }
         if (node.active) Rnode_graph_set_node_active(graph, id, R_TRUE)
         if (!node.deletable) Rnode_graph_set_node_deletable(graph, id, R_FALSE)
+        if (node.badgeColor.isSpecified) setBadgeColor(graph, id, node.badgeColor)
+        if (!node.animateIn) Rnode_graph_set_node_shown(graph, id)
         syncPins(graph, mirrored, node.inputs, mirrored.inputs, output = false)
         syncPins(graph, mirrored, node.outputs, mirrored.outputs, output = true)
         contents[node.key]?.let { Rnode_graph_set_node_content(graph, id, it.widget) }
@@ -415,12 +447,17 @@ internal class NodeGraphMirror : ChildPlacer {
         if (node.badge != before.badge) Rnode_graph_set_node_badge(graph, id, node.badge)
         if (node.active != before.active) Rnode_graph_set_node_active(graph, id, if (node.active) R_TRUE else R_FALSE)
         if (node.deletable != before.deletable) Rnode_graph_set_node_deletable(graph, id, if (node.deletable) R_TRUE else R_FALSE)
+        if (node.badgeColor != before.badgeColor) setBadgeColor(graph, id, node.badgeColor)
         // The user moves nodes: Raven's position is read back.
         if (position(graph, id) != node.position) Rnode_graph_set_node_position(graph, id, node.position.x, node.position.y)
         syncPins(graph, mirrored, node.inputs, mirrored.inputs, output = false)
         syncPins(graph, mirrored, node.outputs, mirrored.outputs, output = true)
         mirrored.node = node
     }
+
+    /** An unspecified colour gives back the look's: Raven takes a negative component for it. */
+    private fun setBadgeColor(graph: Rid, node: Int, color: Color) =
+        if (color.isSpecified) Rnode_graph_set_node_badge_color(graph, node, color.red, color.green, color.blue) else Rnode_graph_set_node_badge_color(graph, node, -1f, -1f, -1f)
 
     private fun setIcon(graph: Rid, node: Int, icon: Painter) {
         Rnode_graph_set_node_icon(graph, node, icon.texture)
@@ -429,7 +466,11 @@ internal class NodeGraphMirror : ChildPlacer {
 
     private fun syncPins(graph: Rid, node: Node, wanted: List<GraphPin>, pins: MutableList<Pin>, output: Boolean) {
         var kept = 0
-        while (kept < pins.size && kept < wanted.size && pins[kept].pin == wanted[kept]) kept++
+        while (kept < pins.size && kept < wanted.size && pins[kept].pin.identity() == wanted[kept].identity()) kept++
+        for (i in 0 until kept) {
+            syncPinExtras(graph, pins[i].id, pins[i].pin, wanted[i])
+            pins[i].pin = wanted[i]
+        }
         if (kept == pins.size && kept == wanted.size) return
         for (i in pins.indices.reversed()) if (i >= kept) {
             Rnode_graph_remove_pin(graph, pins[i].id)
@@ -442,9 +483,16 @@ internal class NodeGraphMirror : ChildPlacer {
             val id = if (output) Rnode_graph_add_output(graph, node.id, pin.label, type) else Rnode_graph_add_input(graph, node.id, pin.label, type)
             Rnode_graph_set_pin_name(graph, id, pin.key.toString())
             if (pin.multiple) Rnode_graph_set_pin_multiple(graph, id, R_TRUE)
+            syncPinExtras(graph, id, GraphPin(pin.key), pin)
             pins += Pin(pin, id)
             pinRefs[id] = PinRef(node.key, pin.key)
         }
+    }
+
+    private fun syncPinExtras(graph: Rid, id: Int, before: GraphPin, pin: GraphPin) {
+        if (pin.tag != before.tag) Rnode_graph_set_pin_tag(graph, id, pin.tag)
+        if (pin.tagLit != before.tagLit) Rnode_graph_set_pin_tag_lit(graph, id, if (pin.tagLit) R_TRUE else R_FALSE)
+        if (pin.emphasis != before.emphasis) Rnode_graph_set_pin_emphasis(graph, id, pin.emphasis.raven)
     }
 
     private fun pinId(ref: PinRef, output: Boolean): Int? {
@@ -452,22 +500,53 @@ internal class NodeGraphMirror : ChildPlacer {
         return (if (output) node.outputs else node.inputs).firstOrNull { it.pin.key == ref.pinKey }?.id
     }
 
-    private fun syncLinks(graph: Rid, links: List<GraphLink>) {
-        val wanted = links.toSet()
-        val shown = HashSet<GraphLink>()
+    /** A link's ends, which make it. */
+    private fun GraphLink.ends() = GraphLink(from, to)
+
+    // The app's links as last composed, by their ends, so an unlink reports the app's own.
+    private var links: Map<GraphLink, GraphLink> = emptyMap()
+
+    // Raven's links that were hidden, by id.
+    private val hiddenLinks = HashSet<Int>()
+
+    /** The app's link with the ends of Raven's [link], or a link of those ends when the app has none. */
+    fun linkOf(graph: Rid, link: Int): GraphLink? {
+        val from = pinRefs[Rnode_graph_get_link_output(graph, link)] ?: return null
+        val to = pinRefs[Rnode_graph_get_link_input(graph, link)] ?: return null
+        return GraphLink(from, to).let { links[it] ?: it }
+    }
+
+    private fun syncLinks(graph: Rid, wantedLinks: List<GraphLink>) {
+        val wanted = LinkedHashMap<GraphLink, GraphLink>()
+        wantedLinks.forEach { link -> link.ends().let { if (it !in wanted) wanted[it] = link } }
+        links = wanted
+        val shown = HashMap<GraphLink, Int>()
+        val live = HashSet<Int>()
         for (i in Rnode_graph_get_link_count(graph) - 1 downTo 0) {
             val link = Rnode_graph_get_link(graph, i)
-            val known = linkOf(graph, link)
-            if (known == null || known !in wanted || !shown.add(known)) Rnode_graph_disconnect(graph, link)
-        }
-        for (link in links) {
-            if (link in shown) continue
-            val from = pinId(link.from, output = true)
-            val to = pinId(link.to, output = false)
-            if ((from == null || to == null || Rnode_graph_connect(graph, from, to) == 0) && warnedLinks.add(link)) {
-                layoutWarningSink("NodeGraph: the link from ${link.from} to ${link.to} can't be made (no such pins, or of different types), so it is left out")
+            val ends = linkOf(graph, link)?.ends()
+            if (ends == null || ends !in wanted || ends in shown) Rnode_graph_disconnect(graph, link) else {
+                shown[ends] = link
+                live += link
             }
-            shown += link
+        }
+        hiddenLinks.retainAll(live)
+        for ((ends, link) in wanted) {
+            val id = shown[ends] ?: run {
+                val from = pinId(link.from, output = true)
+                val to = pinId(link.to, output = false)
+                val made = if (from == null || to == null) 0 else Rnode_graph_connect(graph, from, to)
+                if (made == 0) {
+                    if (warnedLinks.add(ends)) layoutWarningSink("NodeGraph: the link from ${link.from} to ${link.to} can't be made (no such pins, or of different types), so it is left out")
+                    return@run null
+                }
+                if (!link.animateIn) Rnode_graph_set_link_shown(graph, made)
+                made
+            } ?: continue
+            if (link.hidden != (id in hiddenLinks)) {
+                Rnode_graph_set_link_hidden(graph, id, if (link.hidden) R_TRUE else R_FALSE)
+                if (link.hidden) hiddenLinks += id else hiddenLinks -= id
+            }
         }
     }
 
@@ -495,6 +574,7 @@ private fun Boolean.toRaven() = if (this) R_TRUE else R_FALSE
 private val Preset = Property<NodeGraphPreset> { widget, preset -> Rnode_graph_set_preset(widget, preset.raven) }
 private val ReadOnly = Property<Boolean> { widget, readOnly -> Rnode_graph_set_read_only(widget, readOnly.toRaven()) }
 private val Grid = Property<Boolean> { widget, grid -> Rnode_graph_set_grid_visible(widget, grid.toRaven()) }
+private val PinLabelWidth = Property<Dp> { widget, width -> Rnode_graph_set_pin_label_width(widget, if (width.isSpecified) width.value else 0f) }
 private val Flow = Property<Boolean?> { widget, flow -> if (flow != null) Rnode_graph_set_flow_visible(widget, flow.toRaven()) }
 
 /**
@@ -515,7 +595,8 @@ private val Flow = Property<Boolean?> { widget, flow -> if (flow != null) Rnode_
  * [state] moves the view. The look starts from [preset], and [pinTypes] colour and shape the pins
  * of each type and their links; the finer parts are the theme's. [readOnly] lets the user look but
  * not edit; [grid] shows the dots; [flow] runs the pulses along the links always (true), never
- * (false), or while the pointer is over the graph (null, Raven's).
+ * (false), or while the pointer is over the graph (null, Raven's). Pin labels wider than
+ * [pinLabelWidth] are cut short with an ellipsis, and the nodes laid out so (unspecified: whole).
  */
 @Composable
 public fun NodeGraph(
@@ -540,6 +621,7 @@ public fun NodeGraph(
     readOnly: Boolean = false,
     grid: Boolean = true,
     flow: Boolean? = null,
+    pinLabelWidth: Dp = Dp.Unspecified,
     content: (@Composable (GraphNode) -> Unit)? = null,
 ) {
     val mirror = remember { NodeGraphMirror() }
@@ -556,6 +638,7 @@ public fun NodeGraph(
         bind(readOnly, ReadOnly)
         bind(grid, Grid)
         bind(flow, Flow)
+        bind(pinLabelWidth, PinLabelWidth)
         bind(model, NodeGraphShown) { model }
         bind({ output: Int, input: Int ->
             val from = mirror.pinOf(output)
