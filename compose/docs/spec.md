@@ -2300,6 +2300,9 @@ A port of Raven's `examples/diff_view`: two versions of `server.c` side by side,
 context controls, the whitespace and case toggles, Previous and Next with "change N of M", and a
 note added where a line is clicked. The two files are read from Raven's `examples/diff_view` at a
 path the build writes into the sample. No port gaps; the headless test checks each control ([Documents: DiffView](issues/archive/0248-documents-diffview.md)).
+Built: the C example's review note on line 62 and its status ("Change 2 of 5  -  right line 12")
+are kept; the case toggle and the note on a clicked line are the port's, beside them. The files go
+under the C example's names through `DiffContent.Files(leftName, rightName)`.
 
 ### `samples/web-view` (phase 5)
 

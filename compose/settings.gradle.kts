@@ -34,6 +34,7 @@ include(
     ":samples:carousel",
     ":samples:plot",
     ":samples:charts",
+    ":samples:diff-view",
     ":samples:music",
     ":samples:components",
     ":samples:editor",

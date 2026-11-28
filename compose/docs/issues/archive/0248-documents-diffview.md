@@ -33,4 +33,4 @@ Resolved on 2026-11-27, with the user, in two rounds: designed into
   covers `<DiffView>`.
 
 Filed as [Documents: DiffView](0266-documents-diffview.md) and
-[samples/diff-view](../0267-samples-diff-view.md).
+[samples/diff-view](0267-samples-diff-view.md).

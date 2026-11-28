@@ -7,7 +7,7 @@ status: open
 Bind Raven's SystemWebView as `WebView(state, onMessage)` with one `WebViewState`. Spec:
 [8: WebView](../spec.md#webview-phase-5) and section 12. Planned in [The web: SystemWebView](archive/0249-the-web-systemwebview.md).
 
-**Depends on:** [samples/diff-view](0267-samples-diff-view.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [samples/diff-view](archive/0267-samples-diff-view.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 
