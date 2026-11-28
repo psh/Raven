@@ -36,6 +36,6 @@ Resolved on 2026-11-27, with the user, in three rounds: designed into
   outside this map.
 
 Filed as [Raven: the vector map's own names](0272-raven-the-vector-maps-own-names.md),
-[Maps: VectorMapView](../0273-maps-vectormapview.md),
+[Maps: VectorMapView](0273-maps-vectormapview.md),
 [Maps: MapView over upstream's raster map](../0274-maps-mapview-over-upstreams-raster-map.md) and
 [samples/map](../0275-samples-map.md).
