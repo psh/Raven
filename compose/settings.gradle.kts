@@ -32,6 +32,7 @@ include(
     ":samples:animations",
     ":samples:hello",
     ":samples:carousel",
+    ":samples:plot",
     ":samples:music",
     ":samples:components",
     ":samples:editor",

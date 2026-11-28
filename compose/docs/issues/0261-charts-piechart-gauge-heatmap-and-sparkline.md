@@ -7,7 +7,7 @@ status: open
 Bind Raven's Chart as four composables over one node. Spec: [8: Charts](../spec.md#charts-phase-5)
 and section 12. Planned in [Charts: one model for Plot and Chart](archive/0245-charts-one-model-for-plot-and-chart.md).
 
-**Depends on:** [samples/plot](0260-samples-plot.md).
+**Depends on:** [samples/plot](archive/0260-samples-plot.md).
 
 ## Deliverables
 

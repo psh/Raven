@@ -2253,6 +2253,8 @@ A port of Raven's `examples/plot`: three live series of 600 points, one on Y2, a
 update; a Bode plot on a log X with fixed, locked Y ranges, `"%g dB"` labels and a cutoff drag line;
 and a million-point random walk on a symlog Y, its view read back through `PlotState`. No port
 gaps; the headless test checks each plot ([Charts: one model for Plot and Chart](issues/archive/0245-charts-one-model-for-plot-and-chart.md)).
+Built: the C example's readings plot, written in its XML, is a fourth `Plot`; Fit all fits the four
+`PlotState`s, and the Bode plot's locked ranges stay, as `Rplot_fit` leaves locked axes.
 
 ### `samples/charts` (phase 5)
 

@@ -8,7 +8,7 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-27, when Plot was bound.*
+*Last updated 2026-11-28, when samples/plot was built.*
 
 ## Summary
 
@@ -133,7 +133,7 @@ Found while doing them:
 | NodeGraph | 87 | specialist (`studio`) | designed: [Specialist widgets: NodeGraph, the composable](issues/0281-specialist-widgets-nodegraph-the-composable.md) |
 | Timeline | 59 | specialist (`studio`) | designed: [Specialist widgets: Timeline, the composable](issues/0283-specialist-widgets-timeline-the-composable.md) |
 | Table | 56 | sortable data grid; the one apps reach for first. With lazy virtualisation | built: [Lists at scale: Table](issues/archive/0235-lists-at-scale-table.md) |
-| Plot | 55 | charts; `examples/plot`. Needs a design decision first | built: [Charts: Plot and PlotState](issues/archive/0259-charts-plot-and-plotstate.md); appending points, max points, mouse position and series toggles left out |
+| Plot | 55 | charts; `examples/plot`. Needs a design decision first | built: [Charts: Plot and PlotState](issues/archive/0259-charts-plot-and-plotstate.md), shown in [samples/plot](issues/archive/0260-samples-plot.md); appending points, max points, mouse position and series toggles left out |
 | Chart | 48 | dashboard charts: pie, donut, gauge, heatmap, sparkline. With Plot's design decision | designed: [Charts: PieChart, Gauge, Heatmap and Sparkline](issues/0261-charts-piechart-gauge-heatmap-and-sparkline.md) |
 | PdfView | 44 | PDF pages shown (PDFium at run time) and PDF documents written | designed: [Documents: PdfView](issues/0265-documents-pdfview.md); writing and printing: [Printing and PDF documents: buildPdf and printPdf](issues/0279-printing-and-pdf-documents-buildpdf-and-printpdf.md) |
 | BlockEditor | 36 | specialist, no example | designed: [Specialist widgets: BlockEditor, the composable](issues/0285-specialist-widgets-blockeditor-the-composable.md) |
