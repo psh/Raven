@@ -6,7 +6,7 @@ status: open
 
 Port Raven's `examples/plot`. Spec: [10: samples/plot](../spec.md#samplesplot-phase-5). Planned in [Charts: one model for Plot and Chart](archive/0245-charts-one-model-for-plot-and-chart.md).
 
-**Depends on:** [Charts: Plot and PlotState](0259-charts-plot-and-plotstate.md).
+**Depends on:** [Charts: Plot and PlotState](archive/0259-charts-plot-and-plotstate.md).
 
 ## Deliverables
 

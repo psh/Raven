@@ -1377,6 +1377,15 @@ when it changes; Raven keeps drawing, pan and zoom, the legend and the glides ([
 - The four Chart composables share one node over Raven's Chart, its kind set by the composable.
   Their lists are compared by value, each item given to Raven by index (`Rchart_set_slice_value`,
   `Rchart_set_cell`); value changes glide as Raven makes them.
+- **Built (Plot)**: in foundation's `Plot.kt`, with `PlotAxisId` (X, Y, X2, Y2) naming one axis for
+  `dragLine` and `PlotState`. The style defaults are Raven's (`lineWidth = 1.75f`, `markerSize =
+  4f`; the second axes without grids). A mirror keeps Raven's series and drag lines by key: from
+  the first out of place they are removed and added again (their data set again), and a drag
+  line whose axis or label changes is made again, as Raven can't change either. A colour going
+  back to unspecified keeps the last one. The drag lines' values are a controlled list in ui
+  (`PlotDragLineValues`), resolved after the mirror syncs; `PlotState` reads the four ranges as
+  each frame settles and on the view callback, and a move asked for before the plot is shown is
+  made once it is.
 - Tests check what reached Raven through its getters, and send the user's slice and cell clicks and
   drag line moves as Raven's callbacks; no new harness API.
 - The XML translator turns `<Plot>` with `<Series>`, `<Scatter>` and `<DragLine>` into `Plot { }`

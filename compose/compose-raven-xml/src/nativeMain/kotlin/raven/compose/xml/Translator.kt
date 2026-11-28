@@ -50,7 +50,8 @@ private enum class Tag(vararg val names: String) {
     TileView("TileView"),
     TreeView("TreeView"),
     Carousel("Carousel"),
-    Toast("Toast");
+    Toast("Toast"),
+    Plot("Plot");
 
     companion object {
         // (SizeBox's alias Box is Raven's SizeBox, not Overlay: it isn't in the vocabulary)
@@ -121,6 +122,15 @@ private val imports = mapOf(
     "SnackbarKind" to "raven.compose.foundation",
     "SnackbarDuration" to "raven.compose.foundation",
     "LaunchedEffect" to "androidx.compose.runtime",
+    "Plot" to "raven.compose.foundation",
+    "PlotAxis" to "raven.compose.foundation",
+    "PlotAxisId" to "raven.compose.foundation",
+    "PlotAxes" to "raven.compose.foundation",
+    "PlotScale" to "raven.compose.foundation",
+    "PlotLine" to "raven.compose.foundation",
+    "PlotMarker" to "raven.compose.foundation",
+    "PlotLegend" to "raven.compose.foundation",
+    "Color" to "raven.compose.ui.graphics",
     "Switch" to "raven.compose.foundation",
     "Text" to "raven.compose.foundation",
     "TextButton" to "raven.compose.foundation",
@@ -604,6 +614,7 @@ internal class Translator(private val context: FileContext? = null) {
             Tag.TreeView -> treeView(element, attrs, modifier)
             Tag.Carousel -> carousel(element, attrs, modifier)
             Tag.Toast -> toast(element, attrs, modifier)
+            Tag.Plot -> plot(element, attrs, modifier)
             Tag.Window -> error("handled by the caller")
         }
     }
@@ -955,6 +966,144 @@ internal class Translator(private val context: FileContext? = null) {
         }
         leaf(element, attrs, "SnackbarHost", args)
     }
+
+    /**
+     * `<Plot>` with `<Series>`, `<Line>`, `<Scatter>` and `<DragLine>` children: `Plot { }`, each axis's
+     * attributes (`XLabel`, `YScale`, `Y2Format`...) a `PlotAxis`, each series' points remembered
+     * arrays (given to Raven once), each drag line's value hoisted state.
+     */
+    private fun plot(element: XmlElement, attrs: Attrs, modifier: String?) {
+        val written = attrs.raw("Name", "Id")
+        val base = written?.let(::identifier) ?: "plot"
+        val args = mutableListOf<String>()
+        modifier?.let { args += "modifier = $it" }
+        attrs.str("Title")?.let { args += "title = $it" }
+        for ((prefix, parameter) in listOf("X" to "xAxis", "Y" to "yAxis", "X2" to "x2Axis", "Y2" to "y2Axis")) {
+            plotAxis(attrs, prefix)?.let { args += "$parameter = $it" }
+        }
+        attrs.choice("Legend", *plotLegends.keys.toTypedArray())?.takeIf { it != "topright" }?.let { args += "legend = PlotLegend.${plotLegends.getValue(it)}".also { use("PlotLegend") } }
+        attrs.truth("Crosshair")?.let { flag("crosshair", it, unless = false)?.let { args += it } }
+        (attrs.truth("MouseText") ?: attrs.truth("ShowCoordinates"))?.let { flag("mouseText", it, unless = true)?.let { args += it } }
+        attrs.truth("Tooltips")?.let { flag("tooltips", it, unless = true)?.let { args += it } }
+        attrs.truth("Grid")?.takeIf { it.constant == false }?.let { attrs.note("Grid", "give xAxis and yAxis grid = false") }
+        val lines = mutableListOf<String>()
+        var seriesCount = 0
+        var lineCount = 0
+        for (child in element.children) {
+            if (child.isComment) continue
+            val tag = child.tag.lowercase()
+            val childAttrs = Attrs(child)
+            when (tag) {
+                "series", "line", "scatter" -> {
+                    val index = seriesCount++
+                    val (xs, ys) = plotPoints(child, childAttrs) ?: continue
+                    val yName = unique("${base}Y$index", names)
+                    holder.state += "val $yName = remember { ${doubleArray(ys)} }"
+                    val call = mutableListOf("$index", yName)
+                    if (xs != null) {
+                        val xName = unique("${base}X$index", names)
+                        holder.state += "val $xName = remember { ${doubleArray(xs)} }"
+                        call += "x = $xName"
+                    }
+                    use("remember")
+                    childAttrs.str("Name")?.let { call += "name = $it" }
+                    childAttrs.raw("Color")?.let { color -> kotlinColor(color)?.let { call += "color = $it" } ?: childAttrs.invalid("Color", color, "not a #RRGGBB colour") }
+                    val scatter = tag == "scatter"
+                    val line = childAttrs.choice("Line", *plotLines.keys.toTypedArray())?.let(plotLines::getValue) ?: if (scatter) "None" else null
+                    line?.takeIf { it != "Solid" }?.let { call += "line = PlotLine.$it".also { use("PlotLine") } }
+                    childAttrs.num("LineWidth")?.constant?.let { call += "lineWidth = ${float(it)}" }
+                    val marker = childAttrs.choice("Marker", *plotMarkers.keys.toTypedArray())?.let(plotMarkers::getValue) ?: if (scatter) "Circle" else null
+                    marker?.takeIf { it != "None" }?.let { call += "marker = PlotMarker.$it".also { use("PlotMarker") } }
+                    childAttrs.num("MarkerSize")?.constant?.let { call += "markerSize = ${float(it)}" }
+                    childAttrs.truth("MarkerFilled")?.let { flag("markerFilled", it, unless = true)?.let { call += it } }
+                    childAttrs.truth("Step")?.let { flag("step", it, unless = false)?.let { call += it } }
+                    childAttrs.raw("Fill")?.let { fill ->
+                        val opacity = when (fill.trim().lowercase()) {
+                            in trueWords -> 0.25f
+                            in falseWords -> 0f
+                            else -> fill.trim().toFloatOrNull()
+                        }
+                        if (opacity == null) childAttrs.invalid("Fill", fill, "not a number or a boolean") else if (opacity > 0f) call += "fillOpacity = ${float(opacity)}"
+                    }
+                    val y2 = (childAttrs.raw("Axis") ?: childAttrs.raw("YAxis"))?.equals("Y2", ignoreCase = true) == true
+                    val x2 = childAttrs.raw("XAxis")?.equals("X2", ignoreCase = true) == true
+                    if (x2 || y2) call += "axes = PlotAxes.${if (x2) "X2" else "X"}${if (y2) "Y2" else "Y"}".also { use("PlotAxes") }
+                    childAttrs.raw("Visible")
+                    childAttrs.raw("X", "Y", "Points")
+                    lines += "series(${call.joinToString(", ")})" + (childAttrs.reportUnused("series")?.let { " // $it" } ?: "")
+                }
+                "dragline" -> {
+                    val index = lineCount++
+                    val axis = childAttrs.choice("Axis", "x", "y", "x2", "y2")?.uppercase() ?: "X"
+                    val value = childAttrs.num("Value")?.let(::kotlinDouble) ?: "0.0"
+                    val name = unique("${base}Line$index", names)
+                    holder.state += "var $name by remember { mutableStateOf($value) }"
+                    use("getValue", "setValue", "mutableStateOf", "remember", "PlotAxisId")
+                    val call = mutableListOf("\"line$index\"", "PlotAxisId.$axis", name, "{ $name = it }")
+                    (childAttrs.str("Label") ?: child.text.trim().takeIf { it.isNotEmpty() }?.let(::kotlinString))?.let { call += "label = $it" }
+                    childAttrs.raw("Color")?.let { color -> kotlinColor(color)?.let { call += "color = $it" } ?: childAttrs.invalid("Color", color, "not a #RRGGBB colour") }
+                    lines += "dragLine(${call.joinToString(", ")})" + (childAttrs.reportUnused("dragLine")?.let { " // $it" } ?: "")
+                }
+                else -> warn(child, "<${child.tag}> in a <Plot> has no equivalent and is left out")
+            }
+        }
+        use("Plot")
+        val comment = attrs.reportUnused("Plot")
+        val header = call("Plot", args)
+        if (lines.isEmpty()) {
+            out.line("$header {}", comment)
+            out.line("// raven-xml: the app gives the plot its series and drag lines")
+        } else {
+            out.block(header, comment) { lines.forEach { out.line(it) } }
+        }
+    }
+
+    /** A `PlotAxis(...)` from the attributes of [prefix] (`XLabel`, `XScale`...), or null for Raven's defaults. */
+    private fun plotAxis(attrs: Attrs, prefix: String): String? {
+        val args = mutableListOf<String>()
+        attrs.str("${prefix}Label")?.let { args += "label = $it" }
+        attrs.choice("${prefix}Scale", "linear", "log", "symlog")?.takeIf { it != "linear" }?.let {
+            args += "scale = PlotScale.${if (it == "log") "Log" else "Symlog"}".also { use("PlotScale") }
+        }
+        (attrs.num("${prefix}LinearThreshold") ?: attrs.num("${prefix}Threshold"))?.let { args += "linearThreshold = ${kotlinDouble(it)}" }
+        attrs.str("${prefix}Format")?.let { args += "format = $it" }
+        val min = attrs.num("${prefix}Min")
+        val max = attrs.num("${prefix}Max")
+        if (min != null && max != null) args += "range = ${kotlinDouble(min)}..${kotlinDouble(max)}"
+        else if (min != null || max != null) attrs.note(if (min != null) "${prefix}Min" else "${prefix}Max", "a range needs both ends")
+        val second = prefix.endsWith("2")
+        attrs.truth("${prefix}Grid")?.let { flag("grid", it, unless = !second)?.let { args += it } }
+        attrs.truth("${prefix}Inverted")?.let { flag("inverted", it, unless = false)?.let { args += it } }
+        attrs.truth("${prefix}Locked")?.let { flag("locked", it, unless = false)?.let { args += it } }
+        attrs.raw("${prefix}AutoFit", "${prefix}Visible", "${prefix}Range")
+        if (args.isEmpty()) return null
+        use("PlotAxis")
+        // The second axes' grids are off by default, as Raven has them.
+        if (second && args.none { it.startsWith("grid") }) args += "grid = false"
+        return "PlotAxis(${args.joinToString(", ")})"
+    }
+
+    /** A series' points: `X` and `Y` lists, or `Points` (or the text) of "x,y" pairs; null when they don't parse. */
+    private fun plotPoints(element: XmlElement, attrs: Attrs): Pair<List<Double>?, List<Double>>? {
+        fun numbers(text: String) = text.split(Regex("[\\s,;]+")).filter { it.isNotEmpty() }.map { it.toDoubleOrNull() }
+        val y = attrs.peek("Y")
+        if (y != null) {
+            val ys = numbers(y)
+            val xs = attrs.peek("X")?.let(::numbers)
+            if (ys.any { it == null } || xs?.any { it == null } == true) return null.also { warn(element, "the points of <${element.tag}> aren't numbers") }
+            return xs?.map { it!! } to ys.map { it!! }
+        }
+        val points = (attrs.peek("Points") ?: element.text).trim()
+        if (points.isEmpty()) return null to emptyList()
+        val pairs = points.split(Regex("\\s+")).map { pair -> pair.split(',').map { it.trim().toDoubleOrNull() } }
+        if (pairs.any { it.size != 2 || it.any { n -> n == null } }) return null.also { warn(element, "the points of <${element.tag}> aren't x,y pairs") }
+        return pairs.map { it[0]!! } to pairs.map { it[1]!! }
+    }
+
+    private fun doubleArray(values: List<Double>): String =
+        if (values.isEmpty()) "doubleArrayOf()" else "doubleArrayOf(${values.joinToString(", ") { kotlinDoubleLiteral(it) }})"
+
+    private fun kotlinDouble(value: Num): String = value.constant?.toDouble()?.let(::kotlinDoubleLiteral) ?: value.expr.to(KType.Float).code + ".toDouble()"
 
     // ---- templates ----
 
@@ -1517,6 +1666,31 @@ internal class Translator(private val context: FileContext? = null) {
 
 // Read elsewhere (If, Into) or with no meaning in Compose (Name), or ignored by the parent in Raven too.
 private val quietKeys = setOf("name", "id", "if", "into", "slot.halign", "slot.valign", "slot.fill", "slot.auto")
+
+/** A double as Kotlin writes it: `2.0`, `0.25`, `1.0E-6`. */
+private fun kotlinDoubleLiteral(value: Double): String = value.toString()
+
+/** `#RGB`, `#RRGGBB` or `#RRGGBBAA` as a Kotlin `Color(0xAARRGGBB)`; null for anything else. */
+private fun kotlinColor(text: String): String? {
+    val hex = text.trim().removePrefix("#").takeIf { text.trim().startsWith("#") && it.all { c -> c.isDigit() || c.lowercaseChar() in 'a'..'f' } } ?: return null
+    val rgba = when (hex.length) {
+        3 -> hex.map { "$it$it" }.joinToString("") + "FF"
+        6 -> hex + "FF"
+        8 -> hex
+        else -> return null
+    }.uppercase()
+    return "Color(0x${rgba.substring(6)}${rgba.substring(0, 6)})"
+}
+
+private val plotLegends = linkedMapOf(
+    "hidden" to "Hidden", "topleft" to "TopLeft", "top" to "Top", "topright" to "TopRight", "right" to "Right",
+    "bottomright" to "BottomRight", "bottom" to "Bottom", "bottomleft" to "BottomLeft", "left" to "Left", "outside" to "Outside",
+)
+private val plotLines = linkedMapOf("solid" to "Solid", "dashed" to "Dashed", "dotted" to "Dotted", "dashdot" to "DashDot", "none" to "None")
+private val plotMarkers = linkedMapOf(
+    "none" to "None", "circle" to "Circle", "square" to "Square", "diamond" to "Diamond", "triangleup" to "TriangleUp",
+    "triangledown" to "TriangleDown", "cross" to "Cross", "plus" to "Plus", "asterisk" to "Asterisk",
+)
 
 private val trueWords = setOf("true", "yes", "1")
 private val falseWords = setOf("false", "no", "0")

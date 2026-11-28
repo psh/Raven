@@ -412,6 +412,46 @@ class TranslatorTest {
     }
 
     @Test
+    fun aPlotWithSeriesAScatterAndADragLine() {
+        val translation = translate(
+            el(
+                "Plot", "Name" to "readings", "Title" to "Readings", "XLabel" to "week", "YLabel" to "value", "Legend" to "TopLeft", "XFormat" to "%.0f",
+                "Y2Label" to "temperature",
+                children = listOf(
+                    el("Series", "Name" to "Sensor A", "Marker" to "Circle", "LineWidth" to "2", "X" to "1 2 3", "Y" to "12.1 13.4 15.2"),
+                    el("Scatter", "Name" to "Spot checks", "Marker" to "Diamond", "MarkerSize" to "5", "Points" to "2.5,14.8 4.2,18.9", "Axis" to "Y2"),
+                    el("DragLine", "Axis" to "Y", "Value" to "25", "Label" to "limit", "Color" to "#E5484D"),
+                ),
+            ),
+        )
+        assertEquals(
+            """
+            val readingsY0 = remember { doubleArrayOf(12.1, 13.4, 15.2) }
+            val readingsX0 = remember { doubleArrayOf(1.0, 2.0, 3.0) }
+            val readingsY1 = remember { doubleArrayOf(14.8, 18.9) }
+            val readingsX1 = remember { doubleArrayOf(2.5, 4.2) }
+            var readingsLine0 by remember { mutableStateOf(25.0) }
+            Plot(
+                title = "Readings",
+                xAxis = PlotAxis(label = "week", format = "%.0f"),
+                yAxis = PlotAxis(label = "value"),
+                y2Axis = PlotAxis(label = "temperature", grid = false),
+                legend = PlotLegend.TopLeft,
+            ) {
+                series(0, readingsY0, x = readingsX0, name = "Sensor A", lineWidth = 2f, marker = PlotMarker.Circle)
+                series(1, readingsY1, x = readingsX1, name = "Spot checks", line = PlotLine.None, marker = PlotMarker.Diamond, markerSize = 5f, axes = PlotAxes.XY2)
+                dragLine("line0", PlotAxisId.Y, readingsLine0, { readingsLine0 = it }, label = "limit", color = Color(0xFFE5484D))
+            }
+            """.trimIndent(),
+            body(translation),
+        )
+        assertEquals(emptyList(), translation.warnings)
+        val empty = body(translate(el("Plot", "Name" to "stream", "YScale" to "SymLog", "YLinearThreshold" to "10")))
+        assertTrue("yAxis = PlotAxis(scale = PlotScale.Symlog, linearThreshold = 10.0)" in empty, empty)
+        assertTrue("// raven-xml: the app gives the plot its series and drag lines" in empty, empty)
+    }
+
+    @Test
     fun aTextInputsPasswordMaxLengthAndActionAreTranslated() {
         val translation = translate(el("TextInput", "Password" to "true", "MaxLength" to "20", "OnCommitted" to "login.submit"))
         val code = translation.code

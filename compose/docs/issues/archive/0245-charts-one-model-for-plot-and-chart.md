@@ -39,7 +39,7 @@ and section 12.
 - No Raven change and no new harness API; both ports without port gaps; the XML translator covers
   both widgets.
 
-Filed as [Charts: Plot and PlotState](../0259-charts-plot-and-plotstate.md),
+Filed as [Charts: Plot and PlotState](0259-charts-plot-and-plotstate.md),
 [samples/plot](../0260-samples-plot.md),
 [Charts: PieChart, Gauge, Heatmap and Sparkline](../0261-charts-piechart-gauge-heatmap-and-sparkline.md)
 and [samples/charts](../0262-samples-charts.md).
