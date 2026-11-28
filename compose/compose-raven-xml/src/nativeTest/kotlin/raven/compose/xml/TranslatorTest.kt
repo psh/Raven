@@ -452,6 +452,65 @@ class TranslatorTest {
     }
 
     @Test
+    fun chartsOfEachKind() {
+        val translation = translate(
+            el(
+                "VBox",
+                children = listOf(
+                    el(
+                        "Chart", "Name" to "browsers", "Kind" to "Donut", "Title" to "Sessions", "CenterCaption" to "sessions", "Selected" to "0",
+                        children = listOf(el("Slice", "Label" to "Chrome", "Value" to "64.2"), el("Slice", "Label" to "Safari", "Value" to "19", "Color" to "#ff9f0a")),
+                    ),
+                    el(
+                        "Chart", "Name" to "cpu", "Kind" to "Gauge", "Min" to "0", "Max" to "100", "Value" to "27.5", "Format" to "%.0f%%",
+                        children = listOf(el("Band", "From" to "0", "To" to "60"), el("Band", "From" to "60", "To" to "100", "Color" to "#E5484D")),
+                    ),
+                    el(
+                        "Chart", "Name" to "activity", "Kind" to "Heatmap", "ColumnLabels" to "am|pm",
+                        children = listOf(el("Row", "Label" to "Mon", "Values" to "1 4"), el("Row", "Label" to "Tue", text = "2 0")),
+                    ),
+                    el("Chart", "Name" to "spark", "Kind" to "Sparkline", "Values" to "3 5 4.5", "Fill" to "false", "Color" to "#14B8A6"),
+                ),
+            ),
+        )
+        assertEquals(
+            """
+            val browsersSlices = remember { listOf(PieSlice("Chrome", 64.2), PieSlice("Safari", 19.0, Color(0xFFFF9F0A))) }
+            var browsersSelected by remember { mutableStateOf<Int?>(0) }
+            val cpuBands = remember { listOf(GaugeBand(0.0, 60.0), GaugeBand(60.0, 100.0, Color(0xFFE5484D))) }
+            val activityValues = remember { listOf(doubleArrayOf(1.0, 4.0), doubleArrayOf(2.0, 0.0)) }
+            val sparkValues = remember { doubleArrayOf(3.0, 5.0, 4.5) }
+            Column {
+                PieChart(
+                    browsersSlices,
+                    modifier = Modifier.fillMaxWidth(),
+                    selectedSlice = browsersSelected,
+                    onSelectedSliceChange = { browsersSelected = it },
+                    hole = 0.62f,
+                    centerCaption = "sessions",
+                    title = "Sessions",
+                )
+                Gauge(27.5, modifier = Modifier.fillMaxWidth(), bands = cpuBands, format = "%.0f%%")
+                Heatmap(
+                    activityValues,
+                    modifier = Modifier.fillMaxWidth(),
+                    rowLabels = listOf("Mon", "Tue"),
+                    columnLabels = listOf("am", "pm"),
+                )
+                Sparkline(
+                    sparkValues,
+                    modifier = Modifier.fillMaxWidth(),
+                    lastPointMarker = true,
+                    color = Color(0xFF14B8A6),
+                )
+            }
+            """.trimIndent(),
+            body(translation),
+        )
+        assertEquals(emptyList(), translation.warnings)
+    }
+
+    @Test
     fun aTextInputsPasswordMaxLengthAndActionAreTranslated() {
         val translation = translate(el("TextInput", "Password" to "true", "MaxLength" to "20", "OnCommitted" to "login.submit"))
         val code = translation.code

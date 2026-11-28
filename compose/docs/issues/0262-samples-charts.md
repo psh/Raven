@@ -6,7 +6,7 @@ status: open
 
 Port Raven's `examples/charts`. Spec: [10: samples/charts](../spec.md#samplescharts-phase-5). Planned in [Charts: one model for Plot and Chart](archive/0245-charts-one-model-for-plot-and-chart.md).
 
-**Depends on:** [Charts: PieChart, Gauge, Heatmap and Sparkline](0261-charts-piechart-gauge-heatmap-and-sparkline.md).
+**Depends on:** [Charts: PieChart, Gauge, Heatmap and Sparkline](archive/0261-charts-piechart-gauge-heatmap-and-sparkline.md).
 
 ## Deliverables
 

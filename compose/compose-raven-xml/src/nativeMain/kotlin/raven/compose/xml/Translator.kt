@@ -51,7 +51,8 @@ private enum class Tag(vararg val names: String) {
     TreeView("TreeView"),
     Carousel("Carousel"),
     Toast("Toast"),
-    Plot("Plot");
+    Plot("Plot"),
+    Chart("Chart");
 
     companion object {
         // (SizeBox's alias Box is Raven's SizeBox, not Overlay: it isn't in the vocabulary)
@@ -131,6 +132,12 @@ private val imports = mapOf(
     "PlotMarker" to "raven.compose.foundation",
     "PlotLegend" to "raven.compose.foundation",
     "Color" to "raven.compose.ui.graphics",
+    "PieChart" to "raven.compose.foundation",
+    "PieSlice" to "raven.compose.foundation",
+    "Gauge" to "raven.compose.foundation",
+    "GaugeBand" to "raven.compose.foundation",
+    "Heatmap" to "raven.compose.foundation",
+    "Sparkline" to "raven.compose.foundation",
     "Switch" to "raven.compose.foundation",
     "Text" to "raven.compose.foundation",
     "TextButton" to "raven.compose.foundation",
@@ -615,6 +622,7 @@ internal class Translator(private val context: FileContext? = null) {
             Tag.Carousel -> carousel(element, attrs, modifier)
             Tag.Toast -> toast(element, attrs, modifier)
             Tag.Plot -> plot(element, attrs, modifier)
+            Tag.Chart -> chart(element, attrs, modifier)
             Tag.Window -> error("handled by the caller")
         }
     }
@@ -1098,6 +1106,164 @@ internal class Translator(private val context: FileContext? = null) {
         val pairs = points.split(Regex("\\s+")).map { pair -> pair.split(',').map { it.trim().toDoubleOrNull() } }
         if (pairs.any { it.size != 2 || it.any { n -> n == null } }) return null.also { warn(element, "the points of <${element.tag}> aren't x,y pairs") }
         return pairs.map { it[0]!! } to pairs.map { it[1]!! }
+    }
+
+    /**
+     * `<Chart Kind=...>`: `PieChart` (a `Donut` with its hole, 0.62 unless written), `Gauge`,
+     * `Heatmap` or `Sparkline`. `<Slice>`, `<Band>` and `<Row>` children become remembered lists;
+     * a pie's selection is hoisted state, so a click selects as it does in Raven.
+     */
+    private fun chart(element: XmlElement, attrs: Attrs, modifier: String?) {
+        val written = attrs.raw("Name", "Id")
+        val base = written?.let(::identifier) ?: "chart"
+        val kindText = (attrs.raw("Kind", "Type") ?: "Pie").trim().lowercase()
+        val kind = when (kindText) {
+            "pie" -> "pie"
+            "donut", "doughnut", "ring" -> "donut"
+            "gauge", "meter" -> "gauge"
+            "heatmap" -> "heatmap"
+            "sparkline" -> "sparkline"
+            else -> "pie".also { attrs.invalid("Kind", kindText, "not one of Pie, Donut, Gauge, Heatmap, Sparkline; a pie is made") }
+        }
+        val children = element.children.filter { !it.isComment }
+        fun childrenOf(tag: String) = children.filter { it.tag.lowercase() == tag }
+        val expected = when (kind) {
+            "pie", "donut" -> "slice"
+            "gauge" -> "band"
+            "heatmap" -> "row"
+            else -> null
+        }
+        children.filter { it.tag.lowercase() != expected }.forEach { warn(it, "<${it.tag}> in a ${kindText.replaceFirstChar(Char::uppercase)} <Chart> has no equivalent and is left out") }
+        val args = mutableListOf<String>()
+        val name: String
+        when (kind) {
+            "pie", "donut" -> {
+                name = "PieChart"
+                val slices = childrenOf("slice").mapNotNull { child ->
+                    val childAttrs = Attrs(child)
+                    val label = childAttrs.str("Label") ?: child.text.trim().takeIf { it.isNotEmpty() }?.let(::kotlinString) ?: "\"\""
+                    val value = chartNumber(childAttrs, "Value") ?: "0.0"
+                    val color = chartColor(childAttrs, "Color")
+                    childAttrs.reportUnused("PieSlice")
+                    "PieSlice($label, $value${color?.let { ", $it" } ?: ""})"
+                }
+                use("PieSlice", "remember")
+                val slicesName = unique("${base}Slices", names)
+                holder.state += "val $slicesName = remember { ${if (slices.isEmpty()) "emptyList<PieSlice>()" else "listOf(${slices.joinToString(", ")})"} }"
+                args += slicesName
+                modifier?.let { args += "modifier = $it" }
+                val selected = attrs.num("Selected")?.let { it.constant?.toInt()?.takeIf { index -> index >= 0 }?.toString() ?: it.expr.to(KType.Int).code }
+                val selectedName = unique("${base}Selected", names)
+                holder.state += "var $selectedName by remember { mutableStateOf<Int?>(${selected ?: "null"}) }"
+                use("getValue", "setValue", "mutableStateOf", "remember")
+                args += "selectedSlice = $selectedName"
+                args += "onSelectedSliceChange = { $selectedName = it }"
+                if (kind == "donut") {
+                    val hole = attrs.num("Hole")?.let { it.constant?.coerceIn(0.2f, 0.9f)?.let(::float) ?: it.expr.to(KType.Float).code } ?: "0.62f"
+                    args += "hole = $hole"
+                } else if (attrs.raw("Hole") != null) {
+                    attrs.note("Hole", "only a donut has a hole")
+                }
+                attrs.str("CenterText")?.let { args += "centerText = $it" }
+                attrs.str("CenterCaption")?.let { args += "centerCaption = $it" }
+                attrs.str("Title")?.let { args += "title = $it" }
+                attrs.str("Format")?.let { args += "format = $it" }
+                attrs.truth("Legend")?.let { flag("legend", it, unless = true)?.let { args += it } }
+            }
+            "gauge" -> {
+                name = "Gauge"
+                args += chartNumber(attrs, "Value") ?: "0.0"
+                modifier?.let { args += "modifier = $it" }
+                chartRange(attrs, default = "0.0" to "100.0")?.let { args += "range = $it" }
+                val bands = childrenOf("band").map { child ->
+                    val childAttrs = Attrs(child)
+                    val from = chartNumber(childAttrs, "From") ?: "0.0"
+                    val to = chartNumber(childAttrs, "To") ?: "0.0"
+                    val color = chartColor(childAttrs, "Color")
+                    childAttrs.reportUnused("GaugeBand")
+                    "GaugeBand($from, $to${color?.let { ", $it" } ?: ""})"
+                }
+                if (bands.isNotEmpty()) {
+                    use("GaugeBand", "remember")
+                    val bandsName = unique("${base}Bands", names)
+                    holder.state += "val $bandsName = remember { listOf(${bands.joinToString(", ")}) }"
+                    args += "bands = $bandsName"
+                }
+                attrs.str("Title")?.let { args += "title = $it" }
+                attrs.str("Format")?.let { args += "format = $it" }
+                chartColor(attrs, "Color")?.let { args += "color = $it" }
+            }
+            "heatmap" -> {
+                name = "Heatmap"
+                val rows = childrenOf("row").map { child ->
+                    val childAttrs = Attrs(child)
+                    val label = childAttrs.raw("Label")
+                    val numbers = chartNumbers(child, childAttrs.raw("Values") ?: child.text) ?: emptyList()
+                    childAttrs.reportUnused("a row of a Heatmap")
+                    label to numbers
+                }
+                use("remember")
+                val valuesName = unique("${base}Values", names)
+                holder.state += "val $valuesName = remember { ${if (rows.isEmpty()) "emptyList<DoubleArray>()" else "listOf(${rows.joinToString(", ") { doubleArray(it.second) }})"} }"
+                args += valuesName
+                modifier?.let { args += "modifier = $it" }
+                if (rows.isEmpty()) out.line("// raven-xml: the app gives the heatmap its rows")
+                val rowLabels = attrs.raw("RowLabels")?.split('|') ?: rows.map { it.first }.takeIf { labels -> labels.any { it != null } }?.map { it.orEmpty() }
+                rowLabels?.let { args += "rowLabels = listOf(${it.joinToString(", ") { label -> kotlinString(label) }})" }
+                attrs.raw("ColumnLabels")?.split('|')?.let { args += "columnLabels = listOf(${it.joinToString(", ") { label -> kotlinString(label) }})" }
+                val low = chartColor(attrs, "LowColor")
+                val high = chartColor(attrs, "HighColor")
+                if (low != null && high != null) args += "colorScale = $low to $high"
+                else if (low != null || high != null) attrs.note(if (low != null) "LowColor" else "HighColor", "a colour scale needs LowColor and HighColor")
+                chartRange(attrs, default = null)?.let { args += "range = $it" }
+                attrs.str("Title")?.let { args += "title = $it" }
+                attrs.str("Format")?.let { args += "format = $it" }
+            }
+            else -> {
+                name = "Sparkline"
+                val values = attrs.raw("Values")?.let { chartNumbers(element, it) } ?: emptyList()
+                use("remember")
+                val valuesName = unique("${base}Values", names)
+                holder.state += "val $valuesName = remember { ${doubleArray(values)} }"
+                args += valuesName
+                modifier?.let { args += "modifier = $it" }
+                chartRange(attrs, default = null)?.let { args += "range = $it" }
+                // Raven shades the area and marks the last value unless told not to; Compose's defaults are off.
+                (attrs.truth("Fill") ?: Truth(true, "true")).let { flag("fill", it, unless = false)?.let { args += it } }
+                (attrs.truth("Marker") ?: Truth(true, "true")).let { flag("lastPointMarker", it, unless = false)?.let { args += it } }
+                chartColor(attrs, "Color")?.let { args += "color = $it" }
+                attrs.str("Format")?.let { args += "format = $it" }
+            }
+        }
+        use(name)
+        out.line(call(name, args), attrs.reportUnused(name))
+    }
+
+    /** A number of a chart, as written when it is a constant (no float rounding), or computed. */
+    private fun chartNumber(attrs: Attrs, name: String): String? {
+        if (attrs.computed(name)) return attrs.num(name)?.let(::kotlinDouble)
+        val text = attrs.raw(name) ?: return null
+        return text.trim().toDoubleOrNull()?.let(::kotlinDoubleLiteral) ?: null.also { attrs.invalid(name, text, "not a number") }
+    }
+
+    /** `Min..Max` of a chart; a missing end is [default]'s (Raven's own), or both are needed without one. */
+    private fun chartRange(attrs: Attrs, default: Pair<String, String>?): String? {
+        val min = chartNumber(attrs, "Min")
+        val max = chartNumber(attrs, "Max")
+        if (min == null && max == null) return null
+        if (default == null && (min == null || max == null)) return null.also { attrs.note(if (min != null) "Min" else "Max", "a range needs both ends") }
+        val range = (min ?: default!!.first) to (max ?: default!!.second)
+        return if (default != null && range == default) null else "${range.first}..${range.second}"
+    }
+
+    private fun chartColor(attrs: Attrs, name: String): String? =
+        attrs.raw(name)?.let { color -> kotlinColor(color)?.also { use("Color") } ?: null.also { attrs.invalid(name, color, "not a #RRGGBB colour") } }
+
+    /** Numbers separated by spaces or commas; null (with a warning) when one isn't a number. */
+    private fun chartNumbers(element: XmlElement, text: String): List<Double>? {
+        val numbers = text.split(Regex("[\\s,;]+")).filter { it.isNotEmpty() }.map { it.toDoubleOrNull() }
+        if (numbers.any { it == null }) return null.also { warn(element, "the values of <${element.tag}> aren't numbers") }
+        return numbers.map { it!! }
     }
 
     private fun doubleArray(values: List<Double>): String =

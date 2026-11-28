@@ -41,5 +41,5 @@ and section 12.
 
 Filed as [Charts: Plot and PlotState](0259-charts-plot-and-plotstate.md),
 [samples/plot](0260-samples-plot.md),
-[Charts: PieChart, Gauge, Heatmap and Sparkline](../0261-charts-piechart-gauge-heatmap-and-sparkline.md)
+[Charts: PieChart, Gauge, Heatmap and Sparkline](0261-charts-piechart-gauge-heatmap-and-sparkline.md)
 and [samples/charts](../0262-samples-charts.md).

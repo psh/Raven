@@ -119,23 +119,23 @@ class TemplatesTest {
                 "VBox",
                 children = listOf(
                     widget(
-                        "Gauge", "Shown" to "TRUE", "Level" to "0.5", "Steps" to "4", "Unit" to "%", "Ready" to "yes",
+                        "Meter", "Shown" to "TRUE", "Level" to "0.5", "Steps" to "4", "Unit" to "%", "Ready" to "yes",
                         body = el("Label", "Text" to "{Level}{Unit}"),
                     ),
-                    el("Gauge", "Shown" to "no", "Level" to "1", "Steps" to "2.5", "Unit" to "px", "Ready" to "no", line = 7),
-                    el("Gauge", "Shown" to "maybe", line = 8),
+                    el("Meter", "Shown" to "no", "Level" to "1", "Steps" to "2.5", "Unit" to "px", "Ready" to "no", line = 7),
+                    el("Meter", "Shown" to "maybe", line = 8),
                 ),
             ),
         )
         assertTrue(
-            "fun Gauge(\n    modifier: Modifier = Modifier,\n    shown: Boolean = true,\n    level: Float = 0.5f,\n    steps: Int = 4,\n" +
+            "fun Meter(\n    modifier: Modifier = Modifier,\n    shown: Boolean = true,\n    level: Float = 0.5f,\n    steps: Int = 4,\n" +
                 "    unit: String = \"%\",\n    ready: String = \"yes\",\n) {" in translation.code,
             translation.code,
         )
         assertEquals(
             """
             Column {
-                Gauge(
+                Meter(
                     modifier = Modifier.fillMaxWidth(),
                     shown = false,
                     level = 1f,
@@ -143,7 +143,7 @@ class TemplatesTest {
                     unit = "px",
                     ready = "no",
                 )
-                Gauge(modifier = Modifier.fillMaxWidth()) // raven-xml: Shown="maybe": not a boolean left out
+                Meter(modifier = Modifier.fillMaxWidth()) // raven-xml: Shown="maybe": not a boolean left out
             }
             """.trimIndent(),
             body(translation),

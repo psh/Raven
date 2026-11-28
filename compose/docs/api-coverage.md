@@ -8,14 +8,14 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-28, when samples/plot was built.*
+*Last updated 2026-11-28, when Chart was bound.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 638 of 1,708 (37%) |
-| Widget types bound | 36 of 51 | 47 of 58 |
+| Functions used | 370 of 1,157 (31%) | 666 of 1,708 (38%) |
+| Widget types bound | 36 of 51 | 48 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
 functions it doesn't call are deliberately unnecessary in a Compose binding. Of the everyday
@@ -36,7 +36,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 
 | Header | Used | Declared | Coverage | Main reason for the rest |
 |---|---:|---:|---:|---|
-| `raven_controls.h` | 220 | 561 | 39% | Chart, MapView, PdfView, SystemWebView unbound; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's editing, check and progress columns, cell colours, frozen columns and several rows selected; the tile view's sections, drags and `get_item_at`; the pickers' time zones and instants; getters |
+| `raven_controls.h` | 248 | 561 | 44% | MapView, PdfView, SystemWebView unbound; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's editing, check and progress columns, cell colours, frozen columns and several rows selected; the tile view's sections, drags and `get_item_at`; the pickers' time zones and instants; getters |
 | `raven_tools.h` | 8 | 231 | 3% | NodeGraph, Timeline, BlockEditor, DiffView unbound (phase 5 fog) |
 | `raven_window.h` | 46 | 108 | 43% | drag and drop inside the app, window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
 | `raven_text_editor.h` | 40 | 94 | 43% | find bar, folding, spell checking, several cursors, search, the language server; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
@@ -134,7 +134,7 @@ Found while doing them:
 | Timeline | 59 | specialist (`studio`) | designed: [Specialist widgets: Timeline, the composable](issues/0283-specialist-widgets-timeline-the-composable.md) |
 | Table | 56 | sortable data grid; the one apps reach for first. With lazy virtualisation | built: [Lists at scale: Table](issues/archive/0235-lists-at-scale-table.md) |
 | Plot | 55 | charts; `examples/plot`. Needs a design decision first | built: [Charts: Plot and PlotState](issues/archive/0259-charts-plot-and-plotstate.md), shown in [samples/plot](issues/archive/0260-samples-plot.md); appending points, max points, mouse position and series toggles left out |
-| Chart | 48 | dashboard charts: pie, donut, gauge, heatmap, sparkline. With Plot's design decision | designed: [Charts: PieChart, Gauge, Heatmap and Sparkline](issues/0261-charts-piechart-gauge-heatmap-and-sparkline.md) |
+| Chart | 48 | dashboard charts: pie, donut, gauge, heatmap, sparkline. With Plot's design decision | built: [Charts: PieChart, Gauge, Heatmap and Sparkline](issues/archive/0261-charts-piechart-gauge-heatmap-and-sparkline.md); `push_value`, `clear` and the hovered item left out, as are the getters |
 | PdfView | 44 | PDF pages shown (PDFium at run time) and PDF documents written | designed: [Documents: PdfView](issues/0265-documents-pdfview.md); writing and printing: [Printing and PDF documents: buildPdf and printPdf](issues/0279-printing-and-pdf-documents-buildpdf-and-printpdf.md) |
 | BlockEditor | 36 | specialist, no example | designed: [Specialist widgets: BlockEditor, the composable](issues/0285-specialist-widgets-blockeditor-the-composable.md) |
 | MapView | 34 | raster slippy-map tiles with markers; compose-raven's vector map becomes `VectorMapView` | designed: [Maps: MapView over upstream's raster map](issues/0274-maps-mapview-over-upstreams-raster-map.md) |

@@ -1373,7 +1373,8 @@ when it changes; Raven keeps drawing, pan and zoom, the legend and the glides ([
   onCellClick: (row: Int, column: Int, value: Double) -> Unit = { _, _, _ -> }, title = "", format =
   "%g")`**: rows of values, NaN an empty cell; the click is an event.
 - **`Sparkline(values: DoubleArray, modifier, range = null, fill = false, lastPointMarker = false,
-  color = Color.Unspecified)`**.
+  color = Color.Unspecified, format = "%g")`**: `format` writes the value under the pointer, as
+  the `charts` example's tiles have it.
 - The four Chart composables share one node over Raven's Chart, its kind set by the composable.
   Their lists are compared by value, each item given to Raven by index (`Rchart_set_slice_value`,
   `Rchart_set_cell`); value changes glide as Raven makes them.
@@ -1386,11 +1387,23 @@ when it changes; Raven keeps drawing, pan and zoom, the legend and the glides ([
   (`PlotDragLineValues`), resolved after the mirror syncs; `PlotState` reads the four ranges as
   each frame settles and on the view callback, and a move asked for before the plot is shown is
   made once it is.
+- **Built (Chart)**: in foundation's `Chart.kt`, over `ChartSelection`, `ChartSliceClicked` and
+  `ChartCellClicked` in ui. The four composables are four descriptors of the one Chart widget, each
+  setting its kind; `hole` going to 0 or from it turns the same node between pie and donut, its
+  slices kept. Slices change in place by index, those past the end removed or added; bands are
+  cleared and added again when they change; the heatmap's cells are set one by one while its size
+  stays (a short row ends in empty cells) and as a grid when it changes; a sparkline's values are
+  set again only when they differ. An unspecified colour gives Raven's own back (an alpha of 0);
+  `colorScale` going back to null keeps the last, as Raven has no way back. The values are
+  validated as Raven validates them: a slice 0 or more, a gauge's range upwards, a hole from 0.2
+  to 0.9 or 0, the selection one of the slices.
 - Tests check what reached Raven through its getters, and send the user's slice and cell clicks and
   drag line moves as Raven's callbacks; no new harness API.
 - The XML translator turns `<Plot>` with `<Series>`, `<Scatter>` and `<DragLine>` into `Plot { }`
   (a remembered value for each drag line), and `<Chart Kind=...>` into its composable, its
-  `<Slice>`, `<Band>` and `<Row>` children into lists.
+  `<Slice>`, `<Band>` and `<Row>` children into lists. A pie's selection is hoisted state (from
+  `Selected`), so a click selects as it does in Raven; a `Donut` without `Hole` has Raven's 0.62;
+  a sparkline's fill and marker are on unless written off, as Raven has them.
 
 ### PdfView (phase 5)
 
