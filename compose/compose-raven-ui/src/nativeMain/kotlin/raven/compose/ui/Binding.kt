@@ -792,12 +792,12 @@ private val onBreadcrumbClicked = staticCFunction { _: Rid, index: Int, userData
 
 /** A map moved or zoomed by the user (compose-raven-map reads where it now looks). */
 @InternalComposeRavenApi
-public val MapCameraChanged: Event<() -> Unit> = Event { widget, userData ->
+public val VectorMapCameraChanged: Event<() -> Unit> = Event { widget, userData ->
     Rvector_map_set_camera_changed_callback(widget, onMapCameraChanged, userData)
 }
 
 private val onMapCameraChanged = staticCFunction { _: Rid, userData: COpaquePointer? ->
-    dispatchEvent(userData, MapCameraChanged) { it() }
+    dispatchEvent(userData, VectorMapCameraChanged) { it() }
 }
 
 // The list view's and the tree view's controlled values and event kinds.

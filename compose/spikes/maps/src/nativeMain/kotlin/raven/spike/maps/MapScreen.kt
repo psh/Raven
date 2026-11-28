@@ -14,9 +14,9 @@ import raven.compose.foundation.layout.Column
 import raven.compose.foundation.layout.fillMaxSize
 import raven.compose.foundation.layout.padding
 import raven.compose.map.MapStyle
-import raven.compose.map.MapView
-import raven.compose.map.MapViewState
-import raven.compose.map.rememberMapViewState
+import raven.compose.map.VectorMapView
+import raven.compose.map.VectorMapViewState
+import raven.compose.map.rememberVectorMapViewState
 import raven.compose.ui.Alignment
 import raven.compose.ui.Modifier
 import raven.compose.ui.graphics.Color
@@ -40,7 +40,7 @@ private class Tiles(private val source: TileSource) : MapTileSource {
 }
 
 /**
- * The map drawn by Raven's Map widget, through compose-raven-map's MapView: the style's [json] and
+ * The map drawn by Raven's VectorMap widget, through compose-raven-map's VectorMapView: the style's [json] and
  * [sprite] handed to it, the tiles fetched from [source] as it asks for them, with what each frame
  * costs over it.
  */
@@ -48,9 +48,9 @@ private class Tiles(private val source: TileSource) : MapTileSource {
 fun MapScreen(json: String, source: TileSource, sprite: Sprite?, latitude: Double, longitude: Double, zoom: Double) {
     val style = remember(json, sprite) { MapStyle(json, spriteIndex = sprite?.json, spritePng = sprite?.png) }
     val tiles = remember(source) { Tiles(source) }
-    val state = rememberMapViewState(latitude, longitude, zoom)
+    val state = rememberVectorMapViewState(latitude, longitude, zoom)
     Box(Modifier.fillMaxSize()) {
-        MapView(
+        VectorMapView(
             style,
             tiles,
             Modifier.fillMaxSize().testTag("map"),
@@ -63,7 +63,7 @@ fun MapScreen(json: String, source: TileSource, sprite: Sprite?, latitude: Doubl
 
 /** What the map's last frame drew and cost, read twice a second. */
 @Composable
-private fun Stats(state: MapViewState, source: TileSource, modifier: Modifier) {
+private fun Stats(state: VectorMapViewState, source: TileSource, modifier: Modifier) {
     val info = LocalWindowInfo.current
     var lines by remember { mutableStateOf(listOf<String>()) }
     LaunchedEffect(Unit) {

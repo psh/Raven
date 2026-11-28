@@ -45,7 +45,7 @@ import raven.cinterop.Rvector_map_set_zoom_range
 import raven.cinterop.Rvector_map_set_tile_failed
 import raven.cinterop.Rvector_map_set_tile_data
 import raven.cinterop.Rwidget_is_valid
-import raven.compose.ui.MapCameraChanged
+import raven.compose.ui.VectorMapCameraChanged
 import raven.compose.ui.Modifier
 import raven.compose.ui.Property
 import raven.compose.ui.RavenWidget
@@ -101,10 +101,10 @@ public data class MapStats(
 )
 
 /**
- * Where a [MapView] looks: its centre in degrees and its zoom, fractional. The app moves the map
+ * Where a [VectorMapView] looks: its centre in degrees and its zoom, fractional. The app moves the map
  * by writing them; the user's drags and scrolls write them too.
  */
-public class MapViewState(latitude: Double, longitude: Double, zoom: Double) {
+public class VectorMapViewState(latitude: Double, longitude: Double, zoom: Double) {
     public var latitude: Double by mutableDoubleStateOf(latitude)
     public var longitude: Double by mutableDoubleStateOf(longitude)
     public var zoom: Double by mutableDoubleStateOf(zoom)
@@ -127,12 +127,12 @@ public class MapViewState(latitude: Double, longitude: Double, zoom: Double) {
     }
 }
 
-/** A [MapViewState] remembered, opening at [latitude], [longitude] and [zoom]. */
+/** A [VectorMapViewState] remembered, opening at [latitude], [longitude] and [zoom]. */
 @Composable
-public fun rememberMapViewState(latitude: Double, longitude: Double, zoom: Double): MapViewState =
-    remember { MapViewState(latitude, longitude, zoom) }
+public fun rememberVectorMapViewState(latitude: Double, longitude: Double, zoom: Double): VectorMapViewState =
+    remember { VectorMapViewState(latitude, longitude, zoom) }
 
-private val MapWidget = WidgetDescriptor("MapView", R_WIDGET_VECTOR_MAP, events = listOf(MapCameraChanged))
+private val MapWidget = WidgetDescriptor("VectorMapView", R_WIDGET_VECTOR_MAP, events = listOf(VectorMapCameraChanged))
 
 private val StyleProperty = Property<MapStyle> { widget, style ->
     Rvector_map_set_style_json(widget, style.json, -1, style.source)
@@ -256,18 +256,18 @@ private val onCancel = staticCFunction { _: Rid, z: Int, x: Int, y: Int, userDat
 }
 
 /**
- * A vector map: [tiles] drawn as [style] says, by Raven's Map widget, which decodes, styles and
+ * A vector map: [tiles] drawn as [style] says, by Raven's VectorMap widget, which decodes, styles and
  * labels them in C on its worker threads. It looks where [state] says; the user drags it to pan and
  * scrolls to zoom, within [zoomRange], and [state] follows. [attribution] is shown in its corner,
  * as the tiles' licence usually asks; past [capacity] prepared tiles, those used least recently go.
  */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-public fun MapView(
+public fun VectorMapView(
     style: MapStyle,
     tiles: TileSource,
     modifier: Modifier = Modifier,
-    state: MapViewState = rememberMapViewState(0.0, 0.0, 2.0),
+    state: VectorMapViewState = rememberVectorMapViewState(0.0, 0.0, 2.0),
     attribution: String? = null,
     zoomRange: ClosedFloatingPointRange<Double> = 2.0..18.0,
     capacity: Int = 160,
@@ -299,6 +299,6 @@ public fun MapView(
         bind(zoomRange, ZoomRangeProperty)
         bind(capacity, CapacityProperty)
         set(Triple(latitude, longitude, zoom)) { moveWidget(widget, it.first, it.second, it.third) }
-        bind(onCameraChanged, MapCameraChanged)
+        bind(onCameraChanged, VectorMapCameraChanged)
     })
 }

@@ -1,5 +1,5 @@
-// Spike: OpenStreetMap vector tiles, styled by MapLibre's style JSON, drawn by Raven's Map widget
-// through compose-raven-map's MapView (0140).
+// Spike: OpenStreetMap vector tiles, styled by MapLibre's style JSON, drawn by Raven's VectorMap widget
+// through compose-raven-map's VectorMapView (0140).
 // Tiles: fetched from OpenFreeMap as the map needs them, through a disk cache (Ktor); or, with
 // MAPS_OFFLINE, ./fetch-data's tiles of central Chicago, kept out of git.
 // Run: ./launch-maps; test: ./gradlew :spikes:maps:allTests
@@ -19,7 +19,7 @@ kotlin {
     }
     sourceSets.nativeMain.dependencies {
         implementation(project(":compose-raven-foundation"))
-        // The map drawn by Raven's Map widget (0140).
+        // The map drawn by Raven's VectorMap widget (0140).
         implementation(project(":compose-raven-map"))
         implementation(libs.ktor.client.core)
     }

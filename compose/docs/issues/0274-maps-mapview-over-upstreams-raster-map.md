@@ -7,7 +7,7 @@ status: open
 Bind upstream's raster MapView as `MapView(tiles, state, markers, onMarkerClick, ...)` in
 `compose-raven-map`. Spec: [8: Maps](../spec.md#maps-phase-5) and section 12. Planned in [Maps: raster tiles beside the vector map](archive/0250-maps-raster-tiles-beside-the-vector-map.md).
 
-**Depends on:** [Maps: VectorMapView](0273-maps-vectormapview.md).
+**Depends on:** [Maps: VectorMapView](archive/0273-maps-vectormapview.md).
 
 ## Deliverables
 

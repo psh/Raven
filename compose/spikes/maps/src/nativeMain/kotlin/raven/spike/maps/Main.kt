@@ -30,8 +30,8 @@ private fun env(name: String): String? = getenv(name)?.toKString()
  * Online by default: the style from [LIBERTY_STYLE] (or `MAPS_STYLE`), its tiles fetched as the
  * map needs them and kept in a cache (`MAPS_CACHE`, else the user's cache folder). `MAPS_OFFLINE`
  * draws fetch-data's tiles instead (`MAPS_DATA`, else `data`). `MAPS_LAT`, `MAPS_LON` and
- * `MAPS_ZOOM` say where the map opens. Raven's Map widget draws it, through compose-raven-map's
- * MapView (0140).
+ * `MAPS_ZOOM` say where the map opens. Raven's VectorMap widget draws it, through compose-raven-map's
+ * VectorMapView (0140).
  */
 fun main() {
     val latitude = env("MAPS_LAT")?.toDoubleOrNull() ?: START_LATITUDE

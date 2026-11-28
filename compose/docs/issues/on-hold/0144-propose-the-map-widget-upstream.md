@@ -9,7 +9,7 @@ status: on-hold
 
 Propose Raven's vector map widget (`R_WIDGET_VECTOR_MAP`, `Rvector_map_*`) to Raven's `main`, behind `RAVEN_WITH_VECTOR_MAP`,
 so every binding can show a vector map. Second of the two proposals the
-[native Map widget](../archive/0140-a-native-map-widget.md) recommends; compose-raven's `MapView`
+[native Map widget](../archive/0140-a-native-map-widget.md) recommends; compose-raven's `VectorMapView`
 follows it onto `compose-raven`.
 
 > **Upstream has a map of its own (2026-11-26).** Upstream's `MapView` (`R_WIDGET_MAP_VIEW`,
@@ -31,4 +31,4 @@ follows it onto `compose-raven`.
 - [ ] Decide whether `RAVEN_WITH_VECTOR_MAP` is on or off by default upstream, from what it adds to the library's size; record it here.
 - [ ] A branch off `main` with the widget alone, under its `Rvector_map_*` names: `src/map/`, `src/widgets/map.c`, `rvn_inflate`, its tests, `examples/vector_map`, `bindings/python/map_example.py`, and the regenerated bindings. No compose-raven, and no spike data in the tree: tests that need it skip without `MAPS_DATA`.
 - [ ] A pull request against `main`, its description carrying 0140's measurements; its link recorded here.
-- [ ] Once merged: `compose-raven-map` (`MapView`) and the `MapCameraChanged` binding event moved from `spike/maps-native` onto `compose-raven`, with their tests.
+- [ ] Once merged: `compose-raven-map` (`VectorMapView`) and the `VectorMapCameraChanged` binding event moved from `spike/maps-native` onto `compose-raven`, with their tests.
