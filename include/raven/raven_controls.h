@@ -1599,6 +1599,12 @@ extern "C" {
 	RAVEN_API double Rvector_map_get_zoom(Rid map);
 	/** @brief How far the user can zoom out and in (default 2 to 18). */
 	RAVEN_API void Rvector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom);
+	/**
+	 * @brief Glides to a place and a zoom (at once when animations are off), the shorter way
+	 * round the world. The camera changed callback is called when it lands; the user's own
+	 * move, or Rvector_map_set_center or _set_zoom, stops it where it is.
+	 */
+	RAVEN_API void Rvector_map_animate_to(Rid map, double latitude, double longitude, double zoom);
 
 	/** @brief Text shown in the bottom right corner, such as the data's attribution. NULL: none. */
 	RAVEN_API void Rvector_map_set_attribution(Rid map, const char* text);
@@ -1629,7 +1635,7 @@ extern "C" {
 	RAVEN_API void Rvector_map_get_stats(Rid map, RVectorMapStats* stats);
 
 	typedef void (*RVectorMapCameraCallback)(Rid map, void* user_data);
-	/** @brief Called when the user moves or zooms the map. */
+	/** @brief Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands. */
 	RAVEN_API void Rvector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data);
 
 

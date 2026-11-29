@@ -973,6 +973,7 @@ const _symbols = {
 	Rvector_map_set_zoom: { args: ["u32", "f64"], returns: "void" },
 	Rvector_map_get_zoom: { args: ["u32"], returns: "f64" },
 	Rvector_map_set_zoom_range: { args: ["u32", "f64", "f64"], returns: "void" },
+	Rvector_map_animate_to: { args: ["u32", "f64", "f64", "f64"], returns: "void" },
 	Rvector_map_set_attribution: { args: ["u32", "ptr"], returns: "void" },
 	Rvector_map_get_stats: { args: ["u32", "ptr"], returns: "void" },
 	Rvector_map_set_camera_changed_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
@@ -14448,6 +14449,15 @@ export function Rvector_map_set_zoom_range(map: Rid, min_zoom: number, max_zoom:
 	_lib.Rvector_map_set_zoom_range(map, min_zoom, max_zoom);
 }
 
+/**
+ * Glides to a place and a zoom (at once when animations are off), the shorter way
+ * round the world. The camera changed callback is called when it lands; the user's own
+ * move, or Rvector_map_set_center or _set_zoom, stops it where it is.
+ */
+export function Rvector_map_animate_to(map: Rid, latitude: number, longitude: number, zoom: number): void {
+	_lib.Rvector_map_animate_to(map, latitude, longitude, zoom);
+}
+
 /** Text shown in the bottom right corner, such as the data's attribution. NULL: none. */
 export function Rvector_map_set_attribution(map: Rid, text: string | null): void {
 	_lib.Rvector_map_set_attribution(map, _s(text));
@@ -14457,7 +14467,7 @@ export function Rvector_map_get_stats(map: Rid, stats: RVectorMapStats | null): 
 	_lib.Rvector_map_get_stats(map, _p(stats));
 }
 
-/** Called when the user moves or zooms the map. */
+/** Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands. */
 export function Rvector_map_set_camera_changed_callback(map: Rid, callback: RVectorMapCameraCallback | Pointer | null, user_data: RPointer = null): void {
 	_lib.Rvector_map_set_camera_changed_callback(map, _adapt_RVectorMapCameraCallback(callback), user_data);
 }

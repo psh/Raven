@@ -7961,12 +7961,17 @@ foreign import ccall safe "Rvector_map_get_zoom" rvector_map_get_zoom :: Rid -> 
 -- | How far the user can zoom out and in (default 2 to 18).
 foreign import ccall safe "Rvector_map_set_zoom_range" rvector_map_set_zoom_range :: Rid -> CDouble -> CDouble -> IO ()
 
+-- | Glides to a place and a zoom (at once when animations are off), the shorter way
+-- round the world. The camera changed callback is called when it lands; the user's own
+-- move, or Rvector_map_set_center or _set_zoom, stops it where it is.
+foreign import ccall safe "Rvector_map_animate_to" rvector_map_animate_to :: Rid -> CDouble -> CDouble -> CDouble -> IO ()
+
 -- | Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 foreign import ccall safe "Rvector_map_set_attribution" rvector_map_set_attribution :: Rid -> CString -> IO ()
 
 foreign import ccall safe "Rvector_map_get_stats" rvector_map_get_stats :: Rid -> Ptr RVectorMapStats -> IO ()
 
--- | Called when the user moves or zooms the map.
+-- | Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
 foreign import ccall safe "Rvector_map_set_camera_changed_callback" rvector_map_set_camera_changed_callback :: Rid -> RVectorMapCameraCallback -> Ptr () -> IO ()
 
 -- | A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).

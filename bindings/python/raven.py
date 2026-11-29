@@ -11378,6 +11378,17 @@ def Rvector_map_set_zoom_range(map, min_zoom, max_zoom):
     _lib.Rvector_map_set_zoom_range(map, min_zoom, max_zoom)
 
 
+_lib.Rvector_map_animate_to.argtypes = [ctypes.c_uint32, ctypes.c_double, ctypes.c_double, ctypes.c_double]
+_lib.Rvector_map_animate_to.restype = None
+
+
+def Rvector_map_animate_to(map, latitude, longitude, zoom):
+    """Glides to a place and a zoom (at once when animations are off), the shorter way
+    round the world. The camera changed callback is called when it lands; the user's own
+    move, or Rvector_map_set_center or _set_zoom, stops it where it is."""
+    _lib.Rvector_map_animate_to(map, latitude, longitude, zoom)
+
+
 _lib.Rvector_map_set_attribution.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
 _lib.Rvector_map_set_attribution.restype = None
 
@@ -11400,7 +11411,7 @@ _lib.Rvector_map_set_camera_changed_callback.restype = None
 
 
 def Rvector_map_set_camera_changed_callback(map, callback, user_data=None):
-    """Called when the user moves or zooms the map."""
+    """Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands."""
     _lib.Rvector_map_set_camera_changed_callback(map, _callback(RVectorMapCameraCallback, _adapt_RVectorMapCameraCallback, callback), user_data)
 
 

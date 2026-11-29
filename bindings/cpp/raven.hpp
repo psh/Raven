@@ -4368,12 +4368,17 @@ inline double vector_map_get_zoom(Rid map) { return Rvector_map_get_zoom(map); }
 /// How far the user can zoom out and in (default 2 to 18).
 inline void vector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom) { Rvector_map_set_zoom_range(map, min_zoom, max_zoom); }
 
+/// Glides to a place and a zoom (at once when animations are off), the shorter way
+/// round the world. The camera changed callback is called when it lands; the user's own
+/// move, or Rvector_map_set_center or _set_zoom, stops it where it is.
+inline void vector_map_animate_to(Rid map, double latitude, double longitude, double zoom) { Rvector_map_animate_to(map, latitude, longitude, zoom); }
+
 /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 inline void vector_map_set_attribution(Rid map, const char* text) { Rvector_map_set_attribution(map, text); }
 
 inline void vector_map_get_stats(Rid map, RVectorMapStats* stats) { Rvector_map_get_stats(map, stats); }
 
-/// Called when the user moves or zooms the map.
+/// Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
 inline void vector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data) { Rvector_map_set_camera_changed_callback(map, callback, user_data); }
 inline void vector_map_set_camera_changed_callback(Rid map, std::function<void(Rid)> callback) {
 	Rvector_map_set_camera_changed_callback(map, [](Rid map, void* kept_) -> void { return (*static_cast<std::function<void(Rid)>*>(kept_))(map); }, detail::keep(map, 88, std::move(callback)));

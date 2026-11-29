@@ -5095,6 +5095,7 @@ export const Rvector_map_get_center = _lib.Rvector_map_get_center;
 export const Rvector_map_set_zoom = _lib.Rvector_map_set_zoom;
 export const Rvector_map_get_zoom = _lib.Rvector_map_get_zoom;
 export const Rvector_map_set_zoom_range = _lib.Rvector_map_set_zoom_range;
+export const Rvector_map_animate_to = _lib.Rvector_map_animate_to;
 export const Rvector_map_set_attribution = _lib.Rvector_map_set_attribution;
 export function Rvector_map_get_stats(map, stats) {
 	return _lib.Rvector_map_get_stats(map, _p(stats));

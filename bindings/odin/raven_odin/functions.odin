@@ -14,27 +14,27 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1212 of the 1670 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 426 are raw only: call them through the package `raven`, imported as `raw`.
+// 1212 of the 1671 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 427 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
-//   a handle that is not known (185):
+//   a handle that is not known (186):
 //     Rwindow_set_owner Rmenu_add_menu Rvector_map_set_style_json Rvector_map_set_sprite
 //     Rvector_map_set_tile_zoom_range Rvector_map_set_tile_source Rvector_map_set_tile_data
 //     Rvector_map_set_tile_failed Rvector_map_set_tile_capacity Rvector_map_set_center
 //     Rvector_map_get_center Rvector_map_set_zoom Rvector_map_get_zoom Rvector_map_set_zoom_range
-//     Rvector_map_set_attribution Rvector_map_get_stats Rvector_map_set_camera_changed_callback
-//     Rchart_set_kind Rchart_get_kind Rchart_set_title Rchart_get_title Rchart_set_format Rchart_set_color
-//     Rchart_set_legend Rchart_clear Rchart_get_hovered Rchart_add_slice Rchart_remove_slice
-//     Rchart_get_slice_count Rchart_set_slice_value Rchart_get_slice_value Rchart_set_slice_label
-//     Rchart_get_slice_label Rchart_set_slice_color Rchart_get_total Rchart_set_selected Rchart_get_selected
-//     Rchart_set_hole Rchart_set_center_text Rchart_set_slice_clicked_callback Rchart_set_range
-//     Rchart_get_range Rchart_set_value Rchart_get_value Rchart_add_band Rchart_clear_bands
-//     Rchart_get_band_count Rchart_set_grid Rchart_get_row_count Rchart_get_column_count Rchart_set_cell
-//     Rchart_get_cell Rchart_set_row_labels Rchart_set_column_labels Rchart_get_row_label
-//     Rchart_get_column_label Rchart_set_color_scale Rchart_set_cell_clicked_callback Rchart_set_values
-//     Rchart_push_value Rchart_get_value_count Rchart_get_value_at Rchart_set_fill Rchart_set_marker
-//     Rpdf_view_load_file Rpdf_view_load_memory Rpdf_view_close Rpdf_view_get_status
+//     Rvector_map_animate_to Rvector_map_set_attribution Rvector_map_get_stats
+//     Rvector_map_set_camera_changed_callback Rchart_set_kind Rchart_get_kind Rchart_set_title
+//     Rchart_get_title Rchart_set_format Rchart_set_color Rchart_set_legend Rchart_clear Rchart_get_hovered
+//     Rchart_add_slice Rchart_remove_slice Rchart_get_slice_count Rchart_set_slice_value
+//     Rchart_get_slice_value Rchart_set_slice_label Rchart_get_slice_label Rchart_set_slice_color
+//     Rchart_get_total Rchart_set_selected Rchart_get_selected Rchart_set_hole Rchart_set_center_text
+//     Rchart_set_slice_clicked_callback Rchart_set_range Rchart_get_range Rchart_set_value Rchart_get_value
+//     Rchart_add_band Rchart_clear_bands Rchart_get_band_count Rchart_set_grid Rchart_get_row_count
+//     Rchart_get_column_count Rchart_set_cell Rchart_get_cell Rchart_set_row_labels Rchart_set_column_labels
+//     Rchart_get_row_label Rchart_get_column_label Rchart_set_color_scale Rchart_set_cell_clicked_callback
+//     Rchart_set_values Rchart_push_value Rchart_get_value_count Rchart_get_value_at Rchart_set_fill
+//     Rchart_set_marker Rpdf_view_load_file Rpdf_view_load_memory Rpdf_view_close Rpdf_view_get_status
 //     Rpdf_view_get_page_count Rpdf_view_get_page_size Rpdf_view_set_page Rpdf_view_get_page
 //     Rpdf_view_set_zoom Rpdf_view_get_zoom Rpdf_view_set_fit Rpdf_view_get_fit Rpdf_view_get_title
 //     Rpdf_view_get_page_text Rpdf_view_set_page_changed_callback Rpdf_view_set_zoom_changed_callback

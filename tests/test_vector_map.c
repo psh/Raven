@@ -675,6 +675,95 @@ static void test_map_widget(void) {
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
 
+/* Draws frames, animations on at 1/60 s a frame, until the map stops moving (at most four seconds). */
+static void fly_frames(int frames) {
+	int i;
+	for (i = 0; i < frames; i++) {
+		Rwindow_request_redraw(g_window);
+		Rdraw_frame();
+	}
+}
+
+static void test_flight(void) {
+	Rid map = Rwidget_create(R_WIDGET_VECTOR_MAP);
+	double latitude, longitude, zero = 0.0;
+	Rwindow_set_content(g_window, map);
+	Rvector_map_set_camera_changed_callback(map, on_camera, NULL);
+	Rvector_map_set_center(map, 0.0, 0.0);
+	Rvector_map_set_zoom(map, 3.0);
+	Rdraw_frame();
+
+	/* with animations off it is there at once, and says so */
+	g_camera_calls = 0;
+	Rvector_map_animate_to(map, 51.5074, -0.1278, 9.0);
+	Rvector_map_get_center(map, &latitude, &longitude);
+	CHECK(fabs(latitude - 51.5074) < 1e-9 && fabs(longitude + 0.1278) < 1e-9);
+	CHECK(Rvector_map_get_zoom(map) == 9.0);
+	CHECK(g_camera_calls == 1);
+	EXPECT_ERRORS_BEGIN();
+	Rvector_map_animate_to(map, zero / zero, 0.0, 3.0);
+	EXPECT_ERRORS_END(1);
+
+	/* with them on it glides, and is told once, when it lands */
+	Rset_animations_enabled(R_TRUE);
+	Rset_animation_time_step(1.0 / 60.0);
+	g_camera_calls = 0;
+	Rvector_map_animate_to(map, 48.8566, 2.3522, 6.0);
+	fly_frames(2);
+	CHECK(Rvector_map_get_zoom(map) < 9.0 && Rvector_map_get_zoom(map) > 6.0);
+	CHECK(g_camera_calls == 0);
+	fly_frames(240);
+	Rvector_map_get_center(map, &latitude, &longitude);
+	CHECK(fabs(latitude - 48.8566) < 1e-9 && fabs(longitude - 2.3522) < 1e-9);
+	CHECK(Rvector_map_get_zoom(map) == 6.0);
+	CHECK(g_camera_calls == 1);
+
+	/* the shorter way round: from 170 east to 170 west across the antimeridian, not over Greenwich */
+	Rvector_map_set_center(map, 0.0, 170.0);
+	Rvector_map_set_zoom(map, 4.0);
+	Rvector_map_animate_to(map, 0.0, -170.0, 4.0);
+	fly_frames(10);
+	Rvector_map_get_center(map, &latitude, &longitude);
+	CHECK(fabs(longitude) > 165.0);
+	fly_frames(240);
+	Rvector_map_get_center(map, &latitude, &longitude);
+	CHECK(fabs(longitude + 170.0) < 1e-9);
+
+	/* the user's drag stops it where it is; so does the application's move */
+	Rvector_map_animate_to(map, 40.0, 10.0, 8.0);
+	fly_frames(5);
+	Rwindow_inject_mouse_move(g_window, 250.0f, 200.0f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	latitude = Rvector_map_get_zoom(map);
+	fly_frames(30);
+	CHECK(Rvector_map_get_zoom(map) == latitude);
+	Rvector_map_animate_to(map, 40.0, 10.0, 8.0);
+	fly_frames(5);
+	Rvector_map_set_zoom(map, 5.0);
+	fly_frames(30);
+	CHECK(Rvector_map_get_zoom(map) == 5.0);
+
+	/* a map destroyed with a landing still to tell (it landed in the last frame's paint): nothing is told */
+	Rvector_map_animate_to(map, 10.0, 21.0, 5.0);
+	g_camera_calls = 0;
+	for (;;) {
+		Rwindow_request_redraw(g_window);
+		Rdraw_frame();
+		Rvector_map_get_center(map, &latitude, &longitude);
+		if (fabs(longitude - 21.0) < 1e-9 || g_camera_calls) break;
+	}
+	CHECK(g_camera_calls == 0);
+	g_camera_calls = 0;
+	Rwidget_destroy(map);
+	Rdraw_frame();
+	Rdraw_frame();
+	CHECK(g_camera_calls == 0);
+	Rset_animation_time_step(0.0);
+	Rset_animations_enabled(R_FALSE);
+	Rwindow_set_content(g_window, R_INVALID_ID);
+}
+
 /* ---------------------------------------------------------------------------
  *  The tile store
  * ------------------------------------------------------------------------- */
@@ -1159,6 +1248,7 @@ int main(void) {
 	RUN(test_style);
 	RUN(test_label_text);
 	RUN(test_map_widget);
+	RUN(test_flight);
 	RUN(test_tile_asked_for_once);
 	RUN(test_tile_no_longer_wanted);
 	RUN(test_world_repeats_past_the_antimeridian);

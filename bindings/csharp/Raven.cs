@@ -9452,6 +9452,14 @@ namespace Raven
         public static extern void Rvector_map_set_zoom_range(uint map, double min_zoom, double max_zoom);
 
         /// <summary>
+        /// Glides to a place and a zoom (at once when animations are off), the shorter way
+        /// round the world. The camera changed callback is called when it lands; the user's own
+        /// move, or Rvector_map_set_center or _set_zoom, stops it where it is.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_animate_to(uint map, double latitude, double longitude, double zoom);
+
+        /// <summary>
         /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
@@ -9464,7 +9472,7 @@ namespace Raven
         public static extern void Rvector_map_get_stats(uint map, IntPtr stats);
 
         /// <summary>
-        /// Called when the user moves or zooms the map.
+        /// Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rvector_map_set_camera_changed_callback(uint map, RVectorMapCameraCallback callback, IntPtr user_data);

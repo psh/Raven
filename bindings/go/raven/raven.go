@@ -5533,6 +5533,13 @@ func VectorMapSetZoomRange(map_ ID, min_zoom float64, max_zoom float64) {
 	C.Rvector_map_set_zoom_range(C.Rid(map_), C.double(min_zoom), C.double(max_zoom))
 }
 
+// VectorMapAnimateTo: Glides to a place and a zoom (at once when animations are off), the shorter way round
+// the world. The camera changed callback is called when it lands; the user's own move, or
+// Rvector_map_set_center or _set_zoom, stops it where it is.
+func VectorMapAnimateTo(map_ ID, latitude float64, longitude float64, zoom float64) {
+	C.Rvector_map_animate_to(C.Rid(map_), C.double(latitude), C.double(longitude), C.double(zoom))
+}
+
 // VectorMapSetAttribution: Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 func VectorMapSetAttribution(map_ ID, text string) {
 	text_ := C.CString(text)

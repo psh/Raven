@@ -4591,10 +4591,14 @@ pub extern fn Rvector_map_set_zoom(map: Rid, zoom: f64) void;
 pub extern fn Rvector_map_get_zoom(map: Rid) f64;
 /// How far the user can zoom out and in (default 2 to 18).
 pub extern fn Rvector_map_set_zoom_range(map: Rid, min_zoom: f64, max_zoom: f64) void;
+/// Glides to a place and a zoom (at once when animations are off), the shorter way
+/// round the world. The camera changed callback is called when it lands; the user's own
+/// move, or Rvector_map_set_center or _set_zoom, stops it where it is.
+pub extern fn Rvector_map_animate_to(map: Rid, latitude: f64, longitude: f64, zoom: f64) void;
 /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 pub extern fn Rvector_map_set_attribution(map: Rid, text: ?[*:0]const u8) void;
 pub extern fn Rvector_map_get_stats(map: Rid, stats: ?*RVectorMapStats) void;
-/// Called when the user moves or zooms the map.
+/// Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
 pub extern fn Rvector_map_set_camera_changed_callback(map: Rid, callback: RVectorMapCameraCallback, user_data: ?*anyopaque) void;
 /// A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).
 pub extern fn Rchart_create(kind: RChartKind) Rid;

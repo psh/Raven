@@ -7373,12 +7373,19 @@ fn double VectorMap.get_zoom(self) @inline => c::r_vector_map_get_zoom((c::Rid)s
 <* How far the user can zoom out and in (default 2 to 18). *>
 fn void VectorMap.set_zoom_range(self, double min_zoom, double max_zoom) @inline => c::r_vector_map_set_zoom_range((c::Rid)self, min_zoom, max_zoom);
 
+<*
+ Glides to a place and a zoom (at once when animations are off), the shorter way
+ round the world. The camera changed callback is called when it lands; the user's own
+ move, or Rvector_map_set_center or _set_zoom, stops it where it is.
+*>
+fn void VectorMap.animate_to(self, double latitude, double longitude, double zoom) @inline => c::r_vector_map_animate_to((c::Rid)self, latitude, longitude, zoom);
+
 <* Text shown in the bottom right corner, such as the data's attribution. NULL: none. *>
 fn void VectorMap.set_attribution(self, ZString text) @inline => c::r_vector_map_set_attribution((c::Rid)self, (char*)text);
 
 fn void VectorMap.get_stats(self, VectorMapStats* stats) @inline => c::r_vector_map_get_stats((c::Rid)self, (c::RVectorMapStats*)stats);
 
-<* Called when the user moves or zooms the map. *>
+<* Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands. *>
 fn void VectorMap.set_camera_changed_callback(self, VectorMapCameraCallback callback, void* user_data) @inline => c::r_vector_map_set_camera_changed_callback((c::Rid)self, (c::RVectorMapCameraCallback)callback, user_data);
 
 // ---- Window

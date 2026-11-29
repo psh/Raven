@@ -849,6 +849,7 @@ static struct {
 	void (*Rvector_map_set_zoom)(Rid, double);
 	double (*Rvector_map_get_zoom)(Rid);
 	void (*Rvector_map_set_zoom_range)(Rid, double, double);
+	void (*Rvector_map_animate_to)(Rid, double, double, double);
 	void (*Rvector_map_set_attribution)(Rid, const char*);
 	void (*Rvector_map_get_stats)(Rid, RVectorMapStats*);
 	void (*Rvector_map_set_camera_changed_callback)(Rid, RVectorMapCameraCallback, void*);
@@ -2525,6 +2526,7 @@ static const struct {
 	{"Rvector_map_set_zoom", offsetof(__typeof__(rn), Rvector_map_set_zoom)},
 	{"Rvector_map_get_zoom", offsetof(__typeof__(rn), Rvector_map_get_zoom)},
 	{"Rvector_map_set_zoom_range", offsetof(__typeof__(rn), Rvector_map_set_zoom_range)},
+	{"Rvector_map_animate_to", offsetof(__typeof__(rn), Rvector_map_animate_to)},
 	{"Rvector_map_set_attribution", offsetof(__typeof__(rn), Rvector_map_set_attribution)},
 	{"Rvector_map_get_stats", offsetof(__typeof__(rn), Rvector_map_get_stats)},
 	{"Rvector_map_set_camera_changed_callback", offsetof(__typeof__(rn), Rvector_map_set_camera_changed_callback)},
@@ -19336,6 +19338,24 @@ static napi_value rn_w_Rvector_map_set_zoom_range(napi_env env, napi_callback_in
 	return result_;
 }
 
+static napi_value rn_w_Rvector_map_animate_to(napi_env env, napi_callback_info info) {
+	size_t argc = 4;
+	napi_value argv[4];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	double a1;
+	double a2;
+	double a3;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_double(env, argv[1], &a1)) return NULL;
+	if (!rn_get_double(env, argv[2], &a2)) return NULL;
+	if (!rn_get_double(env, argv[3], &a3)) return NULL;
+	rn.Rvector_map_animate_to((Rid)a0, (double)a1, (double)a2, (double)a3);
+	return result_;
+}
+
 static napi_value rn_w_Rvector_map_set_attribution(napi_env env, napi_callback_info info) {
 	size_t argc = 2;
 	napi_value argv[2];
@@ -34623,6 +34643,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rvector_map_set_zoom", NULL, rn_w_Rvector_map_set_zoom, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_get_zoom", NULL, rn_w_Rvector_map_get_zoom, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_zoom_range", NULL, rn_w_Rvector_map_set_zoom_range, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_animate_to", NULL, rn_w_Rvector_map_animate_to, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_attribution", NULL, rn_w_Rvector_map_set_attribution, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_get_stats", NULL, rn_w_Rvector_map_get_stats, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_camera_changed_callback", NULL, rn_w_Rvector_map_set_camera_changed_callback, NULL, NULL, NULL, napi_enumerable, NULL},

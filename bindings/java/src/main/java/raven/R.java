@@ -21042,6 +21042,23 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rvector_map_animate_to$;
+
+    /**
+     * Glides to a place and a zoom (at once when animations are off), the shorter way
+     * round the world. The camera changed callback is called when it lands; the user's own
+     * move, or Rvector_map_set_center or _set_zoom, stops it where it is.
+     */
+    public static void Rvector_map_animate_to(int map, double latitude, double longitude, double zoom) {
+        MethodHandle $h = Rvector_map_animate_to$;
+        if ($h == null) Rvector_map_animate_to$ = $h = find("Rvector_map_animate_to", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_DOUBLE, JAVA_DOUBLE, JAVA_DOUBLE));
+        try {
+            $h.invokeExact(map, latitude, longitude, zoom);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rvector_map_set_attribution$;
 
     /**
@@ -21073,7 +21090,7 @@ public final class R {
     private static MethodHandle Rvector_map_set_camera_changed_callback$;
 
     /**
-     * Called when the user moves or zooms the map.
+     * Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
      */
     public static void Rvector_map_set_camera_changed_callback(int map, RVectorMapCameraCallback callback, MemorySegment user_data) {
         MethodHandle $h = Rvector_map_set_camera_changed_callback$;
@@ -21086,7 +21103,7 @@ public final class R {
     }
 
     /**
-     * Called when the user moves or zooms the map.
+     * Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
      */
     public static void Rvector_map_set_camera_changed_callback(int map, RVectorMapCameraCallback callback) {
         Rvector_map_set_camera_changed_callback(map, callback, (MemorySegment) null);

@@ -7427,12 +7427,19 @@ export function Rvector_map_get_zoom(map: Rid): number;
 /** How far the user can zoom out and in (default 2 to 18). */
 export function Rvector_map_set_zoom_range(map: Rid, min_zoom: number, max_zoom: number): void;
 
+/**
+ * Glides to a place and a zoom (at once when animations are off), the shorter way
+ * round the world. The camera changed callback is called when it lands; the user's own
+ * move, or Rvector_map_set_center or _set_zoom, stops it where it is.
+ */
+export function Rvector_map_animate_to(map: Rid, latitude: number, longitude: number, zoom: number): void;
+
 /** Text shown in the bottom right corner, such as the data's attribution. NULL: none. */
 export function Rvector_map_set_attribution(map: Rid, text: string | null): void;
 
 export function Rvector_map_get_stats(map: Rid, stats: RVectorMapStats | null): void;
 
-/** Called when the user moves or zooms the map. */
+/** Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands. */
 export function Rvector_map_set_camera_changed_callback(map: Rid, callback: RVectorMapCameraCallback | Pointer | null, user_data?: RPointer): void;
 
 /** A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie). */

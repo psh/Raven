@@ -895,6 +895,7 @@ typedef struct rl_table {
 	void (*Rvector_map_set_zoom)(Rid, double);
 	double (*Rvector_map_get_zoom)(Rid);
 	void (*Rvector_map_set_zoom_range)(Rid, double, double);
+	void (*Rvector_map_animate_to)(Rid, double, double, double);
 	void (*Rvector_map_set_attribution)(Rid, const char*);
 	void (*Rvector_map_get_stats)(Rid, RVectorMapStats*);
 	void (*Rvector_map_set_camera_changed_callback)(Rid, RVectorMapCameraCallback, void*);
@@ -2573,6 +2574,7 @@ static const struct {
 	{"Rvector_map_set_zoom", offsetof(rl_table, Rvector_map_set_zoom)},
 	{"Rvector_map_get_zoom", offsetof(rl_table, Rvector_map_get_zoom)},
 	{"Rvector_map_set_zoom_range", offsetof(rl_table, Rvector_map_set_zoom_range)},
+	{"Rvector_map_animate_to", offsetof(rl_table, Rvector_map_animate_to)},
 	{"Rvector_map_set_attribution", offsetof(rl_table, Rvector_map_set_attribution)},
 	{"Rvector_map_get_stats", offsetof(rl_table, Rvector_map_get_stats)},
 	{"Rvector_map_set_camera_changed_callback", offsetof(rl_table, Rvector_map_set_camera_changed_callback)},
@@ -21652,6 +21654,22 @@ static int rl_w_Rvector_map_set_zoom_range(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rvector_map_animate_to(lua_State* L) {
+	uint32_t a0;
+	double a1;
+	double a2;
+	double a3;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 4);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_number(L, 2, NULL);
+	a2 = rl_number(L, 3, NULL);
+	a3 = rl_number(L, 4, NULL);
+	RL(Rvector_map_animate_to)((Rid)a0, (double)a1, (double)a2, (double)a3);
+	return results_;
+}
+
 static int rl_w_Rvector_map_set_attribution(lua_State* L) {
 	uint32_t a0;
 	const char* a1;
@@ -35884,6 +35902,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rvector_map_set_zoom", rl_w_Rvector_map_set_zoom},
 	{"Rvector_map_get_zoom", rl_w_Rvector_map_get_zoom},
 	{"Rvector_map_set_zoom_range", rl_w_Rvector_map_set_zoom_range},
+	{"Rvector_map_animate_to", rl_w_Rvector_map_animate_to},
 	{"Rvector_map_set_attribution", rl_w_Rvector_map_set_attribution},
 	{"Rvector_map_get_stats", rl_w_Rvector_map_get_stats},
 	{"Rvector_map_set_camera_changed_callback", rl_w_Rvector_map_set_camera_changed_callback},
