@@ -1128,6 +1128,51 @@ static void test_tile_for_an_old_style(void) {
 	Rdraw_frame();
 }
 
+static void test_tile_states_and_getters(void) {
+	uint8_t bytes[1024];
+	size_t length = water_tile(bytes, sizeof(bytes));
+	Rid map = source_map(14, 4203, 6089);
+	double low, high;
+	CHECK(Rvector_map_get_tile_state(map, 14, 4203, 6089) == R_MAP_TILE_NONE);
+	Rdraw_frame();
+	Rdraw_frame();
+	CHECK(g_source.requests == 1);
+	CHECK(Rvector_map_get_tile_state(map, 14, 4203, 6089) == R_MAP_TILE_PENDING);
+	CHECK(Rvector_map_set_tile_data(map, 14, 4203, 6089, bytes, length));
+	wait_for_tiles(map);
+	CHECK(Rvector_map_get_tile_state(map, 14, 4203, 6089) == R_MAP_TILE_LOADED);
+	/* failed, as it lands */
+	look_at(map, 4300, 6089);
+	Rdraw_frame();
+	Rdraw_frame();
+	Rvector_map_set_tile_failed(map, 14, 4300, 6089);
+	Rdraw_frame();
+	CHECK(Rvector_map_get_tile_state(map, 14, 4300, 6089) == R_MAP_TILE_FAILED);
+
+	/* cleared: every tile goes, the loaded and the failed, and the one in view is asked for again */
+	look_at(map, 4203, 6089);
+	Rdraw_frame();
+	Rdraw_frame();
+	g_source.requests = g_source.cancels = 0;
+	Rvector_map_clear_tiles(map);
+	CHECK(Rvector_map_get_tile_state(map, 14, 4203, 6089) == R_MAP_TILE_NONE);
+	CHECK(Rvector_map_get_tile_state(map, 14, 4300, 6089) == R_MAP_TILE_NONE);
+	Rdraw_frame();
+	Rdraw_frame();
+	CHECK(g_source.requests == 1 && was_asked(g_source.requested, g_source.requests, 14, 4203, 6089));
+
+	/* the getters */
+	Rvector_map_set_zoom_range(map, 3.5, 16.0);
+	Rvector_map_get_zoom_range(map, &low, &high);
+	CHECK(low == 3.5 && high == 16.0);
+	CHECK_STR(Rvector_map_get_attribution(map), "");
+	Rvector_map_set_attribution(map, "\xc2\xa9 OpenStreetMap");
+	CHECK_STR(Rvector_map_get_attribution(map), "\xc2\xa9 OpenStreetMap");
+	Rvector_map_set_attribution(map, "");
+	CHECK_STR(Rvector_map_get_attribution(map), "");
+	Rwindow_set_content(g_window, R_INVALID_ID);
+}
+
 static void write_file(const char* path, const void* bytes, size_t length) {
 	FILE* file = fopen(path, "wb");
 	CHECK(file != NULL);
@@ -1471,6 +1516,7 @@ int main(void) {
 	RUN(test_tile_failed_waits);
 	RUN(test_tile_for_an_old_style);
 	RUN(test_tile_path);
+	RUN(test_tile_states_and_getters);
 	RUN(test_labels);
 	RUN(test_downloaded_tile);
 

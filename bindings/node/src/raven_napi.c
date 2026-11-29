@@ -846,15 +846,19 @@ static struct {
 	void (*Rvector_map_set_tile_path)(Rid, const char*);
 	const char* (*Rvector_map_get_tile_path)(Rid);
 	void (*Rvector_map_set_tile_capacity)(Rid, int);
+	void (*Rvector_map_clear_tiles)(Rid);
+	RMapTileState (*Rvector_map_get_tile_state)(Rid, int, int, int);
 	void (*Rvector_map_set_center)(Rid, double, double);
 	void (*Rvector_map_get_center)(Rid, double*, double*);
 	void (*Rvector_map_set_zoom)(Rid, double);
 	double (*Rvector_map_get_zoom)(Rid);
 	void (*Rvector_map_set_zoom_range)(Rid, double, double);
+	void (*Rvector_map_get_zoom_range)(Rid, double*, double*);
 	void (*Rvector_map_animate_to)(Rid, double, double, double);
 	void (*Rvector_map_screen_to_latlon)(Rid, float, float, double*, double*);
 	void (*Rvector_map_latlon_to_screen)(Rid, double, double, float*, float*);
 	void (*Rvector_map_set_attribution)(Rid, const char*);
+	const char* (*Rvector_map_get_attribution)(Rid);
 	void (*Rvector_map_get_stats)(Rid, RVectorMapStats*);
 	int (*Rvector_map_add_marker)(Rid, double, double, const char*);
 	void (*Rvector_map_remove_marker)(Rid, int);
@@ -2535,15 +2539,19 @@ static const struct {
 	{"Rvector_map_set_tile_path", offsetof(__typeof__(rn), Rvector_map_set_tile_path)},
 	{"Rvector_map_get_tile_path", offsetof(__typeof__(rn), Rvector_map_get_tile_path)},
 	{"Rvector_map_set_tile_capacity", offsetof(__typeof__(rn), Rvector_map_set_tile_capacity)},
+	{"Rvector_map_clear_tiles", offsetof(__typeof__(rn), Rvector_map_clear_tiles)},
+	{"Rvector_map_get_tile_state", offsetof(__typeof__(rn), Rvector_map_get_tile_state)},
 	{"Rvector_map_set_center", offsetof(__typeof__(rn), Rvector_map_set_center)},
 	{"Rvector_map_get_center", offsetof(__typeof__(rn), Rvector_map_get_center)},
 	{"Rvector_map_set_zoom", offsetof(__typeof__(rn), Rvector_map_set_zoom)},
 	{"Rvector_map_get_zoom", offsetof(__typeof__(rn), Rvector_map_get_zoom)},
 	{"Rvector_map_set_zoom_range", offsetof(__typeof__(rn), Rvector_map_set_zoom_range)},
+	{"Rvector_map_get_zoom_range", offsetof(__typeof__(rn), Rvector_map_get_zoom_range)},
 	{"Rvector_map_animate_to", offsetof(__typeof__(rn), Rvector_map_animate_to)},
 	{"Rvector_map_screen_to_latlon", offsetof(__typeof__(rn), Rvector_map_screen_to_latlon)},
 	{"Rvector_map_latlon_to_screen", offsetof(__typeof__(rn), Rvector_map_latlon_to_screen)},
 	{"Rvector_map_set_attribution", offsetof(__typeof__(rn), Rvector_map_set_attribution)},
+	{"Rvector_map_get_attribution", offsetof(__typeof__(rn), Rvector_map_get_attribution)},
 	{"Rvector_map_get_stats", offsetof(__typeof__(rn), Rvector_map_get_stats)},
 	{"Rvector_map_add_marker", offsetof(__typeof__(rn), Rvector_map_add_marker)},
 	{"Rvector_map_remove_marker", offsetof(__typeof__(rn), Rvector_map_remove_marker)},
@@ -19324,6 +19332,39 @@ static napi_value rn_w_Rvector_map_set_tile_capacity(napi_env env, napi_callback
 	return result_;
 }
 
+static napi_value rn_w_Rvector_map_clear_tiles(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	rn.Rvector_map_clear_tiles((Rid)a0);
+	return result_;
+}
+
+static napi_value rn_w_Rvector_map_get_tile_state(napi_env env, napi_callback_info info) {
+	size_t argc = 4;
+	napi_value argv[4];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	int a2;
+	int a3;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a1)) return NULL;
+	if (!rn_get_int(env, argv[2], &a2)) return NULL;
+	if (!rn_get_int(env, argv[3], &a3)) return NULL;
+	{
+		int value_ = (int)rn.Rvector_map_get_tile_state((Rid)a0, (int)a1, (int)a2, (int)a3);
+		napi_create_int32(env, value_, &result_);
+	}
+	return result_;
+}
+
 static napi_value rn_w_Rvector_map_set_center(napi_env env, napi_callback_info info) {
 	size_t argc = 3;
 	napi_value argv[3];
@@ -19404,6 +19445,30 @@ static napi_value rn_w_Rvector_map_set_zoom_range(napi_env env, napi_callback_in
 	if (!rn_get_double(env, argv[1], &a1)) return NULL;
 	if (!rn_get_double(env, argv[2], &a2)) return NULL;
 	rn.Rvector_map_set_zoom_range((Rid)a0, (double)a1, (double)a2);
+	return result_;
+}
+
+static napi_value rn_w_Rvector_map_get_zoom_range(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	double a1 = 0;
+	double a2 = 0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	rn.Rvector_map_get_zoom_range((Rid)a0, &a1, &a2);
+	{
+		napi_value o0_;
+		napi_create_double(env, a1, &o0_);
+		napi_value o1_;
+		napi_create_double(env, a2, &o1_);
+		{
+			const napi_value values_[2] = {o0_, o1_};
+			result_ = rn_tuple(env, 2, values_);
+		}
+	}
 	return result_;
 }
 
@@ -19495,6 +19560,18 @@ static napi_value rn_w_Rvector_map_set_attribution(napi_env env, napi_callback_i
 	rn.Rvector_map_set_attribution((Rid)a0, a1.p);
 done:
 	free(a1.heap);
+	return result_;
+}
+
+static napi_value rn_w_Rvector_map_get_attribution(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	result_ = rn_make_text(env, rn.Rvector_map_get_attribution((Rid)a0));
 	return result_;
 }
 
@@ -34910,15 +34987,19 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rvector_map_set_tile_path", NULL, rn_w_Rvector_map_set_tile_path, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_get_tile_path", NULL, rn_w_Rvector_map_get_tile_path, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_tile_capacity", NULL, rn_w_Rvector_map_set_tile_capacity, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_clear_tiles", NULL, rn_w_Rvector_map_clear_tiles, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_get_tile_state", NULL, rn_w_Rvector_map_get_tile_state, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_center", NULL, rn_w_Rvector_map_set_center, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_get_center", NULL, rn_w_Rvector_map_get_center, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_zoom", NULL, rn_w_Rvector_map_set_zoom, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_get_zoom", NULL, rn_w_Rvector_map_get_zoom, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_zoom_range", NULL, rn_w_Rvector_map_set_zoom_range, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_get_zoom_range", NULL, rn_w_Rvector_map_get_zoom_range, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_animate_to", NULL, rn_w_Rvector_map_animate_to, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_screen_to_latlon", NULL, rn_w_Rvector_map_screen_to_latlon, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_latlon_to_screen", NULL, rn_w_Rvector_map_latlon_to_screen, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_attribution", NULL, rn_w_Rvector_map_set_attribution, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_get_attribution", NULL, rn_w_Rvector_map_get_attribution, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_get_stats", NULL, rn_w_Rvector_map_get_stats, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_add_marker", NULL, rn_w_Rvector_map_add_marker, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_remove_marker", NULL, rn_w_Rvector_map_remove_marker, NULL, NULL, NULL, napi_enumerable, NULL},

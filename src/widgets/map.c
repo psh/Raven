@@ -1216,6 +1216,27 @@ void Rvector_map_set_tile_failed(Rid id, int z, int x, int y) {
 	rvn_map_post_arrival(__func__, id, z, x, y, NULL, 0, R_TRUE);
 }
 
+void Rvector_map_clear_tiles(Rid id) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
+	rvn_map_forget_tiles((rvn_map_t*)widget);
+	((rvn_map_t*)widget)->label_version++;
+	rvn_widget_invalidate_paint(widget);
+}
+
+RMapTileState Rvector_map_get_tile_state(Rid id, int z, int x, int y) {
+	rvn_map_t* map;
+	int index;
+	RVN_WIDGET(widget, id, R_WIDGET_VECTOR_MAP, R_MAP_TILE_NONE);
+	map = (rvn_map_t*)widget;
+	index = rvn_map_entry_index(map, z, x, y);
+	if (index < 0) return R_MAP_TILE_NONE;
+	switch (map->entries[index].state) {
+		case RVN_MAP_TILE_READY: return R_MAP_TILE_LOADED;
+		case RVN_MAP_TILE_FAILED: return R_MAP_TILE_FAILED;
+		default: return R_MAP_TILE_PENDING;
+	}
+}
+
 void Rvector_map_set_tile_capacity(Rid id, int capacity) {
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	if (capacity < 1) {
@@ -1319,9 +1340,24 @@ void Rvector_map_set_zoom_range(Rid id, double min_zoom, double max_zoom) {
 	map->max_zoom = max_zoom;
 }
 
+void Rvector_map_get_zoom_range(Rid id, double* min_zoom, double* max_zoom) {
+	if (min_zoom) *min_zoom = 0.0;
+	if (max_zoom) *max_zoom = 0.0;
+	{
+		RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
+		if (min_zoom) *min_zoom = ((rvn_map_t*)widget)->min_zoom;
+		if (max_zoom) *max_zoom = ((rvn_map_t*)widget)->max_zoom;
+	}
+}
+
 void Rvector_map_set_attribution(Rid id, const char* text) {
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
-	if (rvn_str_set(&((rvn_map_t*)widget)->attribution, text)) rvn_widget_invalidate_paint(widget);
+	if (rvn_str_set(&((rvn_map_t*)widget)->attribution, text && text[0] ? text : NULL)) rvn_widget_invalidate_paint(widget);
+}
+
+const char* Rvector_map_get_attribution(Rid id) {
+	RVN_WIDGET(widget, id, R_WIDGET_VECTOR_MAP, "");
+	return ((rvn_map_t*)widget)->attribution ? ((rvn_map_t*)widget)->attribution : "";
 }
 
 int Rvector_map_add_marker(Rid id, double latitude, double longitude, const char* label) {
@@ -1490,6 +1526,26 @@ void Rvector_map_set_tile_capacity(Rid id, int capacity) {
 void Rvector_map_set_tile_path(Rid id, const char* path_template) {
 	RVN_UNUSED(id); RVN_UNUSED(path_template);
 	rvn_map_missing(__func__);
+}
+void Rvector_map_clear_tiles(Rid id) {
+	RVN_UNUSED(id);
+	rvn_map_missing(__func__);
+}
+RMapTileState Rvector_map_get_tile_state(Rid id, int z, int x, int y) {
+	RVN_UNUSED(id); RVN_UNUSED(z); RVN_UNUSED(x); RVN_UNUSED(y);
+	rvn_map_missing(__func__);
+	return R_MAP_TILE_NONE;
+}
+void Rvector_map_get_zoom_range(Rid id, double* min_zoom, double* max_zoom) {
+	RVN_UNUSED(id);
+	if (min_zoom) *min_zoom = 0.0;
+	if (max_zoom) *max_zoom = 0.0;
+	rvn_map_missing(__func__);
+}
+const char* Rvector_map_get_attribution(Rid id) {
+	RVN_UNUSED(id);
+	rvn_map_missing(__func__);
+	return "";
 }
 const char* Rvector_map_get_tile_path(Rid id) {
 	RVN_UNUSED(id);

@@ -4365,6 +4365,12 @@ inline const char* vector_map_get_tile_path(Rid map) { return Rvector_map_get_ti
 /// How many prepared tiles the map keeps (default 160): past it, those used least recently go.
 inline void vector_map_set_tile_capacity(Rid map, int capacity) { Rvector_map_set_tile_capacity(map, capacity); }
 
+/// Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed.
+inline void vector_map_clear_tiles(Rid map) { Rvector_map_clear_tiles(map); }
+
+/// Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included).
+inline RMapTileState vector_map_get_tile_state(Rid map, int z, int x, int y) { return Rvector_map_get_tile_state(map, z, x, y); }
+
 /// Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
 inline void vector_map_set_center(Rid map, double latitude, double longitude) { Rvector_map_set_center(map, latitude, longitude); }
 
@@ -4377,6 +4383,8 @@ inline double vector_map_get_zoom(Rid map) { return Rvector_map_get_zoom(map); }
 /// How far the user can zoom out and in (default 2 to 18).
 inline void vector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom) { Rvector_map_set_zoom_range(map, min_zoom, max_zoom); }
 
+inline void vector_map_get_zoom_range(Rid map, double* min_zoom, double* max_zoom) { Rvector_map_get_zoom_range(map, min_zoom, max_zoom); }
+
 /// Glides to a place and a zoom (at once when animations are off), the shorter way
 /// round the world. The camera changed callback is called when it lands; the user's own
 /// move, or Rvector_map_set_center or _set_zoom, stops it where it is.
@@ -4388,8 +4396,10 @@ inline void vector_map_screen_to_latlon(Rid map, float x, float y, double* latit
 /// Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).
 inline void vector_map_latlon_to_screen(Rid map, double latitude, double longitude, float* x, float* y) { Rvector_map_latlon_to_screen(map, latitude, longitude, x, y); }
 
-/// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
+/// Text shown in the bottom right corner, such as the data's attribution. NULL or "": none.
 inline void vector_map_set_attribution(Rid map, const char* text) { Rvector_map_set_attribution(map, text); }
+
+inline const char* vector_map_get_attribution(Rid map) { return Rvector_map_get_attribution(map); }
 
 inline void vector_map_get_stats(Rid map, RVectorMapStats* stats) { Rvector_map_get_stats(map, stats); }
 

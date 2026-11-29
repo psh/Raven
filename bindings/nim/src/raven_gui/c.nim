@@ -4623,6 +4623,10 @@ proc Rvector_map_set_tile_path*(map: Rid, path_template: cstring) {.rapi.}
 proc Rvector_map_get_tile_path*(map: Rid): cstring {.rapi.}
 proc Rvector_map_set_tile_capacity*(map: Rid, capacity: cint) {.rapi.}
   ## How many prepared tiles the map keeps (default 160): past it, those used least recently go.
+proc Rvector_map_clear_tiles*(map: Rid) {.rapi.}
+  ## Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed.
+proc Rvector_map_get_tile_state*(map: Rid, z: cint, x: cint, y: cint): RMapTileState {.rapi.}
+  ## Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included).
 proc Rvector_map_set_center*(map: Rid, latitude: cdouble, longitude: cdouble) {.rapi.}
   ## Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
 proc Rvector_map_get_center*(map: Rid, latitude: ptr cdouble, longitude: ptr cdouble) {.rapi.}
@@ -4630,6 +4634,7 @@ proc Rvector_map_set_zoom*(map: Rid, zoom: cdouble) {.rapi.}
 proc Rvector_map_get_zoom*(map: Rid): cdouble {.rapi.}
 proc Rvector_map_set_zoom_range*(map: Rid, min_zoom: cdouble, max_zoom: cdouble) {.rapi.}
   ## How far the user can zoom out and in (default 2 to 18).
+proc Rvector_map_get_zoom_range*(map: Rid, min_zoom: ptr cdouble, max_zoom: ptr cdouble) {.rapi.}
 proc Rvector_map_animate_to*(map: Rid, latitude: cdouble, longitude: cdouble, zoom: cdouble) {.rapi.}
   ## Glides to a place and a zoom (at once when animations are off), the shorter way
   ## round the world. The camera changed callback is called when it lands; the user's own
@@ -4639,7 +4644,8 @@ proc Rvector_map_screen_to_latlon*(map: Rid, x: cfloat, y: cfloat, latitude: ptr
 proc Rvector_map_latlon_to_screen*(map: Rid, latitude: cdouble, longitude: cdouble, x: ptr cfloat, y: ptr cfloat) {.rapi.}
   ## Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).
 proc Rvector_map_set_attribution*(map: Rid, text: cstring) {.rapi.}
-  ## Text shown in the bottom right corner, such as the data's attribution. NULL: none.
+  ## Text shown in the bottom right corner, such as the data's attribution. NULL or "": none.
+proc Rvector_map_get_attribution*(map: Rid): cstring {.rapi.}
 proc Rvector_map_get_stats*(map: Rid, stats: ptr RVectorMapStats) {.rapi.}
 proc Rvector_map_add_marker*(map: Rid, latitude: cdouble, longitude: cdouble, label: cstring): cint {.rapi.}
   ## Adds a pin at a place, with a label written next to it (may be NULL), drawn over

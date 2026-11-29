@@ -7429,6 +7429,12 @@ export function Rvector_map_get_tile_path(map: Rid): string | null;
 /** How many prepared tiles the map keeps (default 160): past it, those used least recently go. */
 export function Rvector_map_set_tile_capacity(map: Rid, capacity: number): void;
 
+/** Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed. */
+export function Rvector_map_clear_tiles(map: Rid): void;
+
+/** Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included). */
+export function Rvector_map_get_tile_state(map: Rid, z: number, x: number, y: number): RMapTileState;
+
 /** Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units). */
 export function Rvector_map_set_center(map: Rid, latitude: number, longitude: number): void;
 
@@ -7440,6 +7446,8 @@ export function Rvector_map_get_zoom(map: Rid): number;
 
 /** How far the user can zoom out and in (default 2 to 18). */
 export function Rvector_map_set_zoom_range(map: Rid, min_zoom: number, max_zoom: number): void;
+
+export function Rvector_map_get_zoom_range(map: Rid): [min_zoom: number, max_zoom: number];
 
 /**
  * Glides to a place and a zoom (at once when animations are off), the shorter way
@@ -7454,8 +7462,10 @@ export function Rvector_map_screen_to_latlon(map: Rid, x: number, y: number): [l
 /** Where a place is in the widget (of the copies of the world side by side, the one nearest the middle). */
 export function Rvector_map_latlon_to_screen(map: Rid, latitude: number, longitude: number): [x: number, y: number];
 
-/** Text shown in the bottom right corner, such as the data's attribution. NULL: none. */
+/** Text shown in the bottom right corner, such as the data's attribution. NULL or "": none. */
 export function Rvector_map_set_attribution(map: Rid, text: string | null): void;
+
+export function Rvector_map_get_attribution(map: Rid): string | null;
 
 export function Rvector_map_get_stats(map: Rid, stats: RVectorMapStats | null): void;
 

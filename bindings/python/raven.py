@@ -11362,6 +11362,24 @@ def Rvector_map_set_tile_capacity(map, capacity):
     _lib.Rvector_map_set_tile_capacity(map, capacity)
 
 
+_lib.Rvector_map_clear_tiles.argtypes = [ctypes.c_uint32]
+_lib.Rvector_map_clear_tiles.restype = None
+
+
+def Rvector_map_clear_tiles(map):
+    """Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed."""
+    _lib.Rvector_map_clear_tiles(map)
+
+
+_lib.Rvector_map_get_tile_state.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+_lib.Rvector_map_get_tile_state.restype = ctypes.c_int
+
+
+def Rvector_map_get_tile_state(map, z, x, y):
+    """Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included)."""
+    return _e(RMapTileState, _lib.Rvector_map_get_tile_state(map, z, x, y))
+
+
 _lib.Rvector_map_set_center.argtypes = [ctypes.c_uint32, ctypes.c_double, ctypes.c_double]
 _lib.Rvector_map_set_center.restype = None
 
@@ -11407,6 +11425,17 @@ def Rvector_map_set_zoom_range(map, min_zoom, max_zoom):
     _lib.Rvector_map_set_zoom_range(map, min_zoom, max_zoom)
 
 
+_lib.Rvector_map_get_zoom_range.argtypes = [ctypes.c_uint32, ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_double)]
+_lib.Rvector_map_get_zoom_range.restype = None
+
+
+def Rvector_map_get_zoom_range(map):
+    min_zoom_ = ctypes.c_double()
+    max_zoom_ = ctypes.c_double()
+    _lib.Rvector_map_get_zoom_range(map, ctypes.byref(min_zoom_), ctypes.byref(max_zoom_))
+    return (min_zoom_.value, max_zoom_.value)
+
+
 _lib.Rvector_map_animate_to.argtypes = [ctypes.c_uint32, ctypes.c_double, ctypes.c_double, ctypes.c_double]
 _lib.Rvector_map_animate_to.restype = None
 
@@ -11447,8 +11476,16 @@ _lib.Rvector_map_set_attribution.restype = None
 
 
 def Rvector_map_set_attribution(map, text):
-    """Text shown in the bottom right corner, such as the data's attribution. NULL: none."""
+    """Text shown in the bottom right corner, such as the data's attribution. NULL or "": none."""
     _lib.Rvector_map_set_attribution(map, _s(text))
+
+
+_lib.Rvector_map_get_attribution.argtypes = [ctypes.c_uint32]
+_lib.Rvector_map_get_attribution.restype = ctypes.c_char_p
+
+
+def Rvector_map_get_attribution(map):
+    return _r(_lib.Rvector_map_get_attribution(map))
 
 
 _lib.Rvector_map_get_stats.argtypes = [ctypes.c_uint32, ctypes.POINTER(RVectorMapStats)]

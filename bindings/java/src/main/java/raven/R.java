@@ -21025,6 +21025,37 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rvector_map_clear_tiles$;
+
+    /**
+     * Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed.
+     */
+    public static void Rvector_map_clear_tiles(int map) {
+        MethodHandle $h = Rvector_map_clear_tiles$;
+        if ($h == null) Rvector_map_clear_tiles$ = $h = find("Rvector_map_clear_tiles", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(map);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvector_map_get_tile_state$;
+
+    /**
+     * Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included).
+     */
+    public static int Rvector_map_get_tile_state(int map, int z, int x, int y) {
+        MethodHandle $h = Rvector_map_get_tile_state$;
+        if ($h == null) Rvector_map_get_tile_state$ = $h = find("Rvector_map_get_tile_state", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(map, z, x, y);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rvector_map_set_center$;
 
     /**
@@ -21096,6 +21127,22 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rvector_map_get_zoom_range$;
+
+    public static void Rvector_map_get_zoom_range(int map, double[] min_zoom, double[] max_zoom) {
+        MethodHandle $h = Rvector_map_get_zoom_range$;
+        if ($h == null) Rvector_map_get_zoom_range$ = $h = find("Rvector_map_get_zoom_range", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment min_zoom$ = min_zoom == null ? MemorySegment.NULL : $a.allocate(JAVA_DOUBLE);
+            MemorySegment max_zoom$ = max_zoom == null ? MemorySegment.NULL : $a.allocate(JAVA_DOUBLE);
+            $h.invokeExact(map, min_zoom$, max_zoom$);
+            if (min_zoom != null && min_zoom.length > 0) min_zoom[0] = min_zoom$.get(JAVA_DOUBLE, 0);
+            if (max_zoom != null && max_zoom.length > 0) max_zoom[0] = max_zoom$.get(JAVA_DOUBLE, 0);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rvector_map_animate_to$;
 
     /**
@@ -21154,7 +21201,7 @@ public final class R {
     private static MethodHandle Rvector_map_set_attribution$;
 
     /**
-     * Text shown in the bottom right corner, such as the data's attribution. NULL: none.
+     * Text shown in the bottom right corner, such as the data's attribution. NULL or "": none.
      */
     public static void Rvector_map_set_attribution(int map, String text) {
         MethodHandle $h = Rvector_map_set_attribution$;
@@ -21162,6 +21209,19 @@ public final class R {
         try (Arena $a = Arena.ofConfined()) {
             MemorySegment text$ = text == null ? MemorySegment.NULL : utf8($a, text);
             $h.invokeExact(map, text$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvector_map_get_attribution$;
+
+    public static String Rvector_map_get_attribution(int map) {
+        MethodHandle $h = Rvector_map_get_attribution$;
+        if ($h == null) Rvector_map_get_attribution$ = $h = find("Rvector_map_get_attribution", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(map);
+            return text($r);
         } catch (Throwable $t) {
             throw fail($t);
         }

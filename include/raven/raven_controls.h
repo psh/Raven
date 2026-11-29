@@ -1600,6 +1600,10 @@ extern "C" {
 	RAVEN_API const char* Rvector_map_get_tile_path(Rid map);
 	/** @brief How many prepared tiles the map keeps (default 160): past it, those used least recently go. */
 	RAVEN_API void Rvector_map_set_tile_capacity(Rid map, int capacity);
+	/** @brief Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed. */
+	RAVEN_API void Rvector_map_clear_tiles(Rid map);
+	/** @brief Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included). */
+	RAVEN_API RMapTileState Rvector_map_get_tile_state(Rid map, int z, int x, int y);
 
 	/** @brief Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units). */
 	RAVEN_API void Rvector_map_set_center(Rid map, double latitude, double longitude);
@@ -1608,6 +1612,7 @@ extern "C" {
 	RAVEN_API double Rvector_map_get_zoom(Rid map);
 	/** @brief How far the user can zoom out and in (default 2 to 18). */
 	RAVEN_API void Rvector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom);
+	RAVEN_API void Rvector_map_get_zoom_range(Rid map, double* min_zoom, double* max_zoom);
 	/**
 	 * @brief Glides to a place and a zoom (at once when animations are off), the shorter way
 	 * round the world. The camera changed callback is called when it lands; the user's own
@@ -1619,8 +1624,9 @@ extern "C" {
 	/** @brief Where a place is in the widget (of the copies of the world side by side, the one nearest the middle). */
 	RAVEN_API void Rvector_map_latlon_to_screen(Rid map, double latitude, double longitude, float* x, float* y);
 
-	/** @brief Text shown in the bottom right corner, such as the data's attribution. NULL: none. */
+	/** @brief Text shown in the bottom right corner, such as the data's attribution. NULL or "": none. */
 	RAVEN_API void Rvector_map_set_attribution(Rid map, const char* text);
+	RAVEN_API const char* Rvector_map_get_attribution(Rid map);
 
 	/** What the last frame drew, and what preparing the tiles cost. */
 	typedef struct RVectorMapStats {

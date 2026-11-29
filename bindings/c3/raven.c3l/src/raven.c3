@@ -7374,6 +7374,12 @@ fn ZString VectorMap.get_tile_path(self) @inline => (ZString)c::r_vector_map_get
 <* How many prepared tiles the map keeps (default 160): past it, those used least recently go. *>
 fn void VectorMap.set_tile_capacity(self, CInt capacity) @inline => c::r_vector_map_set_tile_capacity((c::Rid)self, capacity);
 
+<* Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed. *>
+fn void VectorMap.clear_tiles(self) @inline => c::r_vector_map_clear_tiles((c::Rid)self);
+
+<* Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included). *>
+fn MapTileState VectorMap.get_tile_state(self, CInt z, CInt x, CInt y) @inline => (MapTileState)c::r_vector_map_get_tile_state((c::Rid)self, z, x, y);
+
 <* Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units). *>
 fn void VectorMap.set_center(self, double latitude, double longitude) @inline => c::r_vector_map_set_center((c::Rid)self, latitude, longitude);
 
@@ -7385,6 +7391,8 @@ fn double VectorMap.get_zoom(self) @inline => c::r_vector_map_get_zoom((c::Rid)s
 
 <* How far the user can zoom out and in (default 2 to 18). *>
 fn void VectorMap.set_zoom_range(self, double min_zoom, double max_zoom) @inline => c::r_vector_map_set_zoom_range((c::Rid)self, min_zoom, max_zoom);
+
+fn void VectorMap.get_zoom_range(self, double* min_zoom, double* max_zoom) @inline => c::r_vector_map_get_zoom_range((c::Rid)self, min_zoom, max_zoom);
 
 <*
  Glides to a place and a zoom (at once when animations are off), the shorter way
@@ -7399,8 +7407,10 @@ fn void VectorMap.screen_to_latlon(self, float x, float y, double* latitude, dou
 <* Where a place is in the widget (of the copies of the world side by side, the one nearest the middle). *>
 fn void VectorMap.latlon_to_screen(self, double latitude, double longitude, float* x, float* y) @inline => c::r_vector_map_latlon_to_screen((c::Rid)self, latitude, longitude, x, y);
 
-<* Text shown in the bottom right corner, such as the data's attribution. NULL: none. *>
+<* Text shown in the bottom right corner, such as the data's attribution. NULL or "": none. *>
 fn void VectorMap.set_attribution(self, ZString text) @inline => c::r_vector_map_set_attribution((c::Rid)self, (char*)text);
+
+fn ZString VectorMap.get_attribution(self) @inline => (ZString)c::r_vector_map_get_attribution((c::Rid)self);
 
 fn void VectorMap.get_stats(self, VectorMapStats* stats) @inline => c::r_vector_map_get_stats((c::Rid)self, (c::RVectorMapStats*)stats);
 

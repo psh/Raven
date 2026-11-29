@@ -9451,6 +9451,18 @@ namespace Raven
         public static extern void Rvector_map_set_tile_capacity(uint map, int capacity);
 
         /// <summary>
+        /// Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_clear_tiles(uint map);
+
+        /// <summary>
+        /// Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included).
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern RMapTileState Rvector_map_get_tile_state(uint map, int z, int x, int y);
+
+        /// <summary>
         /// Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
@@ -9470,6 +9482,9 @@ namespace Raven
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rvector_map_set_zoom_range(uint map, double min_zoom, double max_zoom);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_get_zoom_range(uint map, out double min_zoom, out double max_zoom);
 
         /// <summary>
         /// Glides to a place and a zoom (at once when animations are off), the shorter way
@@ -9492,10 +9507,14 @@ namespace Raven
         public static extern void Rvector_map_latlon_to_screen(uint map, double latitude, double longitude, out float x, out float y);
 
         /// <summary>
-        /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
+        /// Text shown in the bottom right corner, such as the data's attribution. NULL or "": none.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rvector_map_set_attribution(uint map, [MarshalAs(Utf8.Str)] string text);
+
+        [DllImport(Lib, EntryPoint = "Rvector_map_get_attribution", CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr Rvector_map_get_attribution_(uint map);
+        public static string Rvector_map_get_attribution(uint map) { return Text(Rvector_map_get_attribution_(map)); }
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rvector_map_get_stats(uint map, ref RVectorMapStats stats);

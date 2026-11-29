@@ -7965,6 +7965,12 @@ foreign import ccall safe "Rvector_map_get_tile_path" rvector_map_get_tile_path 
 -- | How many prepared tiles the map keeps (default 160): past it, those used least recently go.
 foreign import ccall safe "Rvector_map_set_tile_capacity" rvector_map_set_tile_capacity :: Rid -> CInt -> IO ()
 
+-- | Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed.
+foreign import ccall safe "Rvector_map_clear_tiles" rvector_map_clear_tiles :: Rid -> IO ()
+
+-- | Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included).
+foreign import ccall safe "Rvector_map_get_tile_state" rvector_map_get_tile_state :: Rid -> CInt -> CInt -> CInt -> IO RMapTileState
+
 -- | Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
 foreign import ccall safe "Rvector_map_set_center" rvector_map_set_center :: Rid -> CDouble -> CDouble -> IO ()
 
@@ -7977,6 +7983,8 @@ foreign import ccall safe "Rvector_map_get_zoom" rvector_map_get_zoom :: Rid -> 
 -- | How far the user can zoom out and in (default 2 to 18).
 foreign import ccall safe "Rvector_map_set_zoom_range" rvector_map_set_zoom_range :: Rid -> CDouble -> CDouble -> IO ()
 
+foreign import ccall safe "Rvector_map_get_zoom_range" rvector_map_get_zoom_range :: Rid -> Ptr CDouble -> Ptr CDouble -> IO ()
+
 -- | Glides to a place and a zoom (at once when animations are off), the shorter way
 -- round the world. The camera changed callback is called when it lands; the user's own
 -- move, or Rvector_map_set_center or _set_zoom, stops it where it is.
@@ -7988,8 +7996,10 @@ foreign import ccall safe "Rvector_map_screen_to_latlon" rvector_map_screen_to_l
 -- | Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).
 foreign import ccall safe "Rvector_map_latlon_to_screen" rvector_map_latlon_to_screen :: Rid -> CDouble -> CDouble -> Ptr CFloat -> Ptr CFloat -> IO ()
 
--- | Text shown in the bottom right corner, such as the data's attribution. NULL: none.
+-- | Text shown in the bottom right corner, such as the data's attribution. NULL or "": none.
 foreign import ccall safe "Rvector_map_set_attribution" rvector_map_set_attribution :: Rid -> CString -> IO ()
+
+foreign import ccall safe "Rvector_map_get_attribution" rvector_map_get_attribution :: Rid -> IO CString
 
 foreign import ccall safe "Rvector_map_get_stats" rvector_map_get_stats :: Rid -> Ptr RVectorMapStats -> IO ()
 

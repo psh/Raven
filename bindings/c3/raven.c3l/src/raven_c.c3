@@ -6245,6 +6245,12 @@ extern fn char* r_vector_map_get_tile_path(Rid map) @cname("Rvector_map_get_tile
 <* How many prepared tiles the map keeps (default 160): past it, those used least recently go. *>
 extern fn void r_vector_map_set_tile_capacity(Rid map, CInt capacity) @cname("Rvector_map_set_tile_capacity");
 
+<* Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed. *>
+extern fn void r_vector_map_clear_tiles(Rid map) @cname("Rvector_map_clear_tiles");
+
+<* Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included). *>
+extern fn RMapTileState r_vector_map_get_tile_state(Rid map, CInt z, CInt x, CInt y) @cname("Rvector_map_get_tile_state");
+
 <* Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units). *>
 extern fn void r_vector_map_set_center(Rid map, double latitude, double longitude) @cname("Rvector_map_set_center");
 
@@ -6256,6 +6262,8 @@ extern fn double r_vector_map_get_zoom(Rid map) @cname("Rvector_map_get_zoom");
 
 <* How far the user can zoom out and in (default 2 to 18). *>
 extern fn void r_vector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom) @cname("Rvector_map_set_zoom_range");
+
+extern fn void r_vector_map_get_zoom_range(Rid map, double* min_zoom, double* max_zoom) @cname("Rvector_map_get_zoom_range");
 
 <*
  Glides to a place and a zoom (at once when animations are off), the shorter way
@@ -6270,8 +6278,10 @@ extern fn void r_vector_map_screen_to_latlon(Rid map, float x, float y, double* 
 <* Where a place is in the widget (of the copies of the world side by side, the one nearest the middle). *>
 extern fn void r_vector_map_latlon_to_screen(Rid map, double latitude, double longitude, float* x, float* y) @cname("Rvector_map_latlon_to_screen");
 
-<* Text shown in the bottom right corner, such as the data's attribution. NULL: none. *>
+<* Text shown in the bottom right corner, such as the data's attribution. NULL or "": none. *>
 extern fn void r_vector_map_set_attribution(Rid map, char* text) @cname("Rvector_map_set_attribution");
+
+extern fn char* r_vector_map_get_attribution(Rid map) @cname("Rvector_map_get_attribution");
 
 extern fn void r_vector_map_get_stats(Rid map, RVectorMapStats* stats) @cname("Rvector_map_get_stats");
 

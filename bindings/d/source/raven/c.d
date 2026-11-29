@@ -4930,6 +4930,10 @@ void Rvector_map_set_tile_path(Rid map, const(char)* path_template);
 const(char)* Rvector_map_get_tile_path(Rid map);
 /// How many prepared tiles the map keeps (default 160): past it, those used least recently go.
 void Rvector_map_set_tile_capacity(Rid map, int capacity);
+/// Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed.
+void Rvector_map_clear_tiles(Rid map);
+/// Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included).
+RMapTileState Rvector_map_get_tile_state(Rid map, int z, int x, int y);
 /// Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
 void Rvector_map_set_center(Rid map, double latitude, double longitude);
 void Rvector_map_get_center(Rid map, double* latitude, double* longitude);
@@ -4937,6 +4941,7 @@ void Rvector_map_set_zoom(Rid map, double zoom);
 double Rvector_map_get_zoom(Rid map);
 /// How far the user can zoom out and in (default 2 to 18).
 void Rvector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom);
+void Rvector_map_get_zoom_range(Rid map, double* min_zoom, double* max_zoom);
 /// Glides to a place and a zoom (at once when animations are off), the shorter way
 /// round the world. The camera changed callback is called when it lands; the user's own
 /// move, or Rvector_map_set_center or _set_zoom, stops it where it is.
@@ -4945,8 +4950,9 @@ void Rvector_map_animate_to(Rid map, double latitude, double longitude, double z
 void Rvector_map_screen_to_latlon(Rid map, float x, float y, double* latitude, double* longitude);
 /// Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).
 void Rvector_map_latlon_to_screen(Rid map, double latitude, double longitude, float* x, float* y);
-/// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
+/// Text shown in the bottom right corner, such as the data's attribution. NULL or "": none.
 void Rvector_map_set_attribution(Rid map, const(char)* text);
+const(char)* Rvector_map_get_attribution(Rid map);
 void Rvector_map_get_stats(Rid map, RVectorMapStats* stats);
 /// Adds a pin at a place, with a label written next to it (may be NULL), drawn over
 /// the map and its labels, which don't make way for it. Returns its id (from 1), or -1.

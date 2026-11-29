@@ -5520,6 +5520,18 @@ func VectorMapSetTileCapacity(map_ ID, capacity int) {
 	C.Rvector_map_set_tile_capacity(C.Rid(map_), C.int(capacity))
 }
 
+// VectorMapClearTiles: Forgets every tile (those asked for are cancelled, and asked for again as they are
+// needed): the source's tiles changed.
+func VectorMapClearTiles(map_ ID) {
+	C.Rvector_map_clear_tiles(C.Rid(map_))
+}
+
+// VectorMapGetTileState: Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw
+// (an empty tile included).
+func VectorMapGetTileState(map_ ID, z int, x int, y int) RMapTileState {
+	return RMapTileState(C.Rvector_map_get_tile_state(C.Rid(map_), C.int(z), C.int(x), C.int(y)))
+}
+
 // VectorMapSetCenter: Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on
 // 512 units).
 func VectorMapSetCenter(map_ ID, latitude float64, longitude float64) {
@@ -5546,6 +5558,15 @@ func VectorMapGetZoom(map_ ID) float64 {
 // VectorMapSetZoomRange: How far the user can zoom out and in (default 2 to 18).
 func VectorMapSetZoomRange(map_ ID, min_zoom float64, max_zoom float64) {
 	C.Rvector_map_set_zoom_range(C.Rid(map_), C.double(min_zoom), C.double(max_zoom))
+}
+
+func VectorMapGetZoomRange(map_ ID) (min_zoom float64, max_zoom float64) {
+	var min_zoom_ C.double
+	var max_zoom_ C.double
+	C.Rvector_map_get_zoom_range(C.Rid(map_), &min_zoom_, &max_zoom_)
+	min_zoom = float64(min_zoom_)
+	max_zoom = float64(max_zoom_)
+	return
 }
 
 // VectorMapAnimateTo: Glides to a place and a zoom (at once when animations are off), the shorter way round
@@ -5577,11 +5598,16 @@ func VectorMapLatlonToScreen(map_ ID, latitude float64, longitude float64) (x fl
 	return
 }
 
-// VectorMapSetAttribution: Text shown in the bottom right corner, such as the data's attribution. NULL: none.
+// VectorMapSetAttribution: Text shown in the bottom right corner, such as the data's attribution. NULL or "":
+// none.
 func VectorMapSetAttribution(map_ ID, text string) {
 	text_ := C.CString(text)
 	defer C.free(unsafe.Pointer(text_))
 	C.Rvector_map_set_attribution(C.Rid(map_), text_)
+}
+
+func VectorMapGetAttribution(map_ ID) string {
+	return C.GoString(C.Rvector_map_get_attribution(C.Rid(map_)))
 }
 
 // VectorMapAddMarker: Adds a pin at a place, with a label written next to it (may be NULL), drawn over the

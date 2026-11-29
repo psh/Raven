@@ -4605,6 +4605,10 @@ foreign lib {
 	Rvector_map_get_tile_path :: proc(map_: Rid) -> cstring ---
 	// How many prepared tiles the map keeps (default 160): past it, those used least recently go.
 	Rvector_map_set_tile_capacity :: proc(map_: Rid, capacity: i32) ---
+	// Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed.
+	Rvector_map_clear_tiles :: proc(map_: Rid) ---
+	// Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included).
+	Rvector_map_get_tile_state :: proc(map_: Rid, z: i32, x: i32, y: i32) -> RMapTileState ---
 	// Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
 	Rvector_map_set_center :: proc(map_: Rid, latitude: f64, longitude: f64) ---
 	Rvector_map_get_center :: proc(map_: Rid, latitude: ^f64, longitude: ^f64) ---
@@ -4612,6 +4616,7 @@ foreign lib {
 	Rvector_map_get_zoom :: proc(map_: Rid) -> f64 ---
 	// How far the user can zoom out and in (default 2 to 18).
 	Rvector_map_set_zoom_range :: proc(map_: Rid, min_zoom: f64, max_zoom: f64) ---
+	Rvector_map_get_zoom_range :: proc(map_: Rid, min_zoom: ^f64, max_zoom: ^f64) ---
 	// Glides to a place and a zoom (at once when animations are off), the shorter way
 	// round the world. The camera changed callback is called when it lands; the user's own
 	// move, or Rvector_map_set_center or _set_zoom, stops it where it is.
@@ -4620,8 +4625,9 @@ foreign lib {
 	Rvector_map_screen_to_latlon :: proc(map_: Rid, x: f32, y: f32, latitude: ^f64, longitude: ^f64) ---
 	// Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).
 	Rvector_map_latlon_to_screen :: proc(map_: Rid, latitude: f64, longitude: f64, x: ^f32, y: ^f32) ---
-	// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
+	// Text shown in the bottom right corner, such as the data's attribution. NULL or "": none.
 	Rvector_map_set_attribution :: proc(map_: Rid, text: cstring) ---
+	Rvector_map_get_attribution :: proc(map_: Rid) -> cstring ---
 	Rvector_map_get_stats :: proc(map_: Rid, stats: ^RVectorMapStats) ---
 	// Adds a pin at a place, with a label written next to it (may be NULL), drawn over
 	// the map and its labels, which don't make way for it. Returns its id (from 1), or -1.

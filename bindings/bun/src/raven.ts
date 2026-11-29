@@ -970,15 +970,19 @@ const _symbols = {
 	Rvector_map_set_tile_path: { args: ["u32", "ptr"], returns: "void" },
 	Rvector_map_get_tile_path: { args: ["u32"], returns: "cstring" },
 	Rvector_map_set_tile_capacity: { args: ["u32", "i32"], returns: "void" },
+	Rvector_map_clear_tiles: { args: ["u32"], returns: "void" },
+	Rvector_map_get_tile_state: { args: ["u32", "i32", "i32", "i32"], returns: "i32" },
 	Rvector_map_set_center: { args: ["u32", "f64", "f64"], returns: "void" },
 	Rvector_map_get_center: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rvector_map_set_zoom: { args: ["u32", "f64"], returns: "void" },
 	Rvector_map_get_zoom: { args: ["u32"], returns: "f64" },
 	Rvector_map_set_zoom_range: { args: ["u32", "f64", "f64"], returns: "void" },
+	Rvector_map_get_zoom_range: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rvector_map_animate_to: { args: ["u32", "f64", "f64", "f64"], returns: "void" },
 	Rvector_map_screen_to_latlon: { args: ["u32", "f32", "f32", "ptr", "ptr"], returns: "void" },
 	Rvector_map_latlon_to_screen: { args: ["u32", "f64", "f64", "ptr", "ptr"], returns: "void" },
 	Rvector_map_set_attribution: { args: ["u32", "ptr"], returns: "void" },
+	Rvector_map_get_attribution: { args: ["u32"], returns: "cstring" },
 	Rvector_map_get_stats: { args: ["u32", "ptr"], returns: "void" },
 	Rvector_map_add_marker: { args: ["u32", "f64", "f64", "ptr"], returns: "i32" },
 	Rvector_map_remove_marker: { args: ["u32", "i32"], returns: "void" },
@@ -14467,6 +14471,16 @@ export function Rvector_map_set_tile_capacity(map: Rid, capacity: number): void 
 	_lib.Rvector_map_set_tile_capacity(map, capacity);
 }
 
+/** Forgets every tile (those asked for are cancelled, and asked for again as they are needed): the source's tiles changed. */
+export function Rvector_map_clear_tiles(map: Rid): void {
+	_lib.Rvector_map_clear_tiles(map);
+}
+
+/** Where a tile stands, as upstream's MapView has it: LOADED is prepared, ready to draw (an empty tile included). */
+export function Rvector_map_get_tile_state(map: Rid, z: number, x: number, y: number): RMapTileState {
+	return _lib.Rvector_map_get_tile_state(map, z, x, y) as RMapTileState;
+}
+
 /** Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units). */
 export function Rvector_map_set_center(map: Rid, latitude: number, longitude: number): void {
 	_lib.Rvector_map_set_center(map, latitude, longitude);
@@ -14490,6 +14504,13 @@ export function Rvector_map_get_zoom(map: Rid): number {
 /** How far the user can zoom out and in (default 2 to 18). */
 export function Rvector_map_set_zoom_range(map: Rid, min_zoom: number, max_zoom: number): void {
 	_lib.Rvector_map_set_zoom_range(map, min_zoom, max_zoom);
+}
+
+export function Rvector_map_get_zoom_range(map: Rid): [min_zoom: number, max_zoom: number] {
+	const min_zoom_ = new Float64Array(1);
+	const max_zoom_ = new Float64Array(1);
+	_lib.Rvector_map_get_zoom_range(map, min_zoom_, max_zoom_);
+	return [min_zoom_[0]!, max_zoom_[0]!];
 }
 
 /**
@@ -14517,9 +14538,13 @@ export function Rvector_map_latlon_to_screen(map: Rid, latitude: number, longitu
 	return [x_[0]!, y_[0]!];
 }
 
-/** Text shown in the bottom right corner, such as the data's attribution. NULL: none. */
+/** Text shown in the bottom right corner, such as the data's attribution. NULL or "": none. */
 export function Rvector_map_set_attribution(map: Rid, text: string | null): void {
 	_lib.Rvector_map_set_attribution(map, _s(text));
+}
+
+export function Rvector_map_get_attribution(map: Rid): string | null {
+	return _lib.Rvector_map_get_attribution(map);
 }
 
 export function Rvector_map_get_stats(map: Rid, stats: RVectorMapStats | null): void {
