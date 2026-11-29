@@ -6231,6 +6231,17 @@ extern fn CInt r_vector_map_set_tile_data(Rid map, CInt z, CInt x, CInt y, void*
 <* Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe. *>
 extern fn void r_vector_map_set_tile_failed(Rid map, CInt z, CInt x, CInt y) @cname("Rvector_map_set_tile_failed");
 
+<*
+ Reads the tiles from files instead of asking for them: a path where {z}, {x} and {y}
+ are replaced ({-y}: the row counted from the south, as in TMS and MBTiles), within the
+ tile zoom range (Rvector_map_set_tile_zoom_range). The files are read, decoded and prepared
+ on a worker thread; a missing file is a tile there is none of. NULL or "": the tile source
+ again. Either way the tiles of the other source are forgotten. Local files only.
+*>
+extern fn void r_vector_map_set_tile_path(Rid map, char* path_template) @cname("Rvector_map_set_tile_path");
+
+extern fn char* r_vector_map_get_tile_path(Rid map) @cname("Rvector_map_get_tile_path");
+
 <* How many prepared tiles the map keeps (default 160): past it, those used least recently go. *>
 extern fn void r_vector_map_set_tile_capacity(Rid map, CInt capacity) @cname("Rvector_map_set_tile_capacity");
 

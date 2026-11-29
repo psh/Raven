@@ -5499,6 +5499,21 @@ func VectorMapSetTileFailed(map_ ID, z int, x int, y int) {
 	C.Rvector_map_set_tile_failed(C.Rid(map_), C.int(z), C.int(x), C.int(y))
 }
 
+// VectorMapSetTilePath: Reads the tiles from files instead of asking for them: a path where {z}, {x} and {y}
+// are replaced ({-y}: the row counted from the south, as in TMS and MBTiles), within the tile zoom range
+// (Rvector_map_set_tile_zoom_range). The files are read, decoded and prepared on a worker thread; a missing
+// file is a tile there is none of. NULL or "": the tile source again. Either way the tiles of the other
+// source are forgotten. Local files only.
+func VectorMapSetTilePath(map_ ID, path_template string) {
+	path_template_ := C.CString(path_template)
+	defer C.free(unsafe.Pointer(path_template_))
+	C.Rvector_map_set_tile_path(C.Rid(map_), path_template_)
+}
+
+func VectorMapGetTilePath(map_ ID) string {
+	return C.GoString(C.Rvector_map_get_tile_path(C.Rid(map_)))
+}
+
 // VectorMapSetTileCapacity: How many prepared tiles the map keeps (default 160): past it, those used least
 // recently go.
 func VectorMapSetTileCapacity(map_ ID, capacity int) {

@@ -20977,6 +20977,39 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rvector_map_set_tile_path$;
+
+    /**
+     * Reads the tiles from files instead of asking for them: a path where {z}, {x} and {y}
+     * are replaced ({-y}: the row counted from the south, as in TMS and MBTiles), within the
+     * tile zoom range (Rvector_map_set_tile_zoom_range). The files are read, decoded and prepared
+     * on a worker thread; a missing file is a tile there is none of. NULL or "": the tile source
+     * again. Either way the tiles of the other source are forgotten. Local files only.
+     */
+    public static void Rvector_map_set_tile_path(int map, String path_template) {
+        MethodHandle $h = Rvector_map_set_tile_path$;
+        if ($h == null) Rvector_map_set_tile_path$ = $h = find("Rvector_map_set_tile_path", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment path_template$ = path_template == null ? MemorySegment.NULL : utf8($a, path_template);
+            $h.invokeExact(map, path_template$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvector_map_get_tile_path$;
+
+    public static String Rvector_map_get_tile_path(int map) {
+        MethodHandle $h = Rvector_map_get_tile_path$;
+        if ($h == null) Rvector_map_get_tile_path$ = $h = find("Rvector_map_get_tile_path", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(map);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rvector_map_set_tile_capacity$;
 
     /**

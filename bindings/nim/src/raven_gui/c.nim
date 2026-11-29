@@ -4614,6 +4614,13 @@ proc Rvector_map_set_tile_data*(map: Rid, z: cint, x: cint, y: cint, bytes: poin
   ## Returns R_FALSE for a tile outside the world.
 proc Rvector_map_set_tile_failed*(map: Rid, z: cint, x: cint, y: cint) {.rapi.}
   ## Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe.
+proc Rvector_map_set_tile_path*(map: Rid, path_template: cstring) {.rapi.}
+  ## Reads the tiles from files instead of asking for them: a path where {z}, {x} and {y}
+  ## are replaced ({-y}: the row counted from the south, as in TMS and MBTiles), within the
+  ## tile zoom range (Rvector_map_set_tile_zoom_range). The files are read, decoded and prepared
+  ## on a worker thread; a missing file is a tile there is none of. NULL or "": the tile source
+  ## again. Either way the tiles of the other source are forgotten. Local files only.
+proc Rvector_map_get_tile_path*(map: Rid): cstring {.rapi.}
 proc Rvector_map_set_tile_capacity*(map: Rid, capacity: cint) {.rapi.}
   ## How many prepared tiles the map keeps (default 160): past it, those used least recently go.
 proc Rvector_map_set_center*(map: Rid, latitude: cdouble, longitude: cdouble) {.rapi.}

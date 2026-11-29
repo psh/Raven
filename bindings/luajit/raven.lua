@@ -2353,6 +2353,8 @@ void Rvector_map_set_tile_zoom_range(Rid map, int min_zoom, int max_zoom);
 void Rvector_map_set_tile_source(Rid map, int min_zoom, int max_zoom, RVectorMapTileRequestCallback request, RVectorMapTileCancelCallback cancel, void* user_data);
 int Rvector_map_set_tile_data(Rid map, int z, int x, int y, const void* bytes, size_t length);
 void Rvector_map_set_tile_failed(Rid map, int z, int x, int y);
+void Rvector_map_set_tile_path(Rid map, const char* path_template);
+const char* Rvector_map_get_tile_path(Rid map);
 void Rvector_map_set_tile_capacity(Rid map, int capacity);
 void Rvector_map_set_center(Rid map, double latitude, double longitude);
 void Rvector_map_get_center(Rid map, double* latitude, double* longitude);

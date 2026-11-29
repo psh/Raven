@@ -9431,6 +9431,20 @@ namespace Raven
         public static extern void Rvector_map_set_tile_failed(uint map, int z, int x, int y);
 
         /// <summary>
+        /// Reads the tiles from files instead of asking for them: a path where {z}, {x} and {y}
+        /// are replaced ({-y}: the row counted from the south, as in TMS and MBTiles), within the
+        /// tile zoom range (Rvector_map_set_tile_zoom_range). The files are read, decoded and prepared
+        /// on a worker thread; a missing file is a tile there is none of. NULL or "": the tile source
+        /// again. Either way the tiles of the other source are forgotten. Local files only.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_set_tile_path(uint map, [MarshalAs(Utf8.Str)] string path_template);
+
+        [DllImport(Lib, EntryPoint = "Rvector_map_get_tile_path", CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr Rvector_map_get_tile_path_(uint map);
+        public static string Rvector_map_get_tile_path(uint map) { return Text(Rvector_map_get_tile_path_(map)); }
+
+        /// <summary>
         /// How many prepared tiles the map keeps (default 160): past it, those used least recently go.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]

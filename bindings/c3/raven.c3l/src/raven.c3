@@ -7360,6 +7360,17 @@ fn CInt VectorMap.set_tile_data(self, CInt z, CInt x, CInt y, void* bytes, usz l
 <* Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe. *>
 fn void VectorMap.set_tile_failed(self, CInt z, CInt x, CInt y) @inline => c::r_vector_map_set_tile_failed((c::Rid)self, z, x, y);
 
+<*
+ Reads the tiles from files instead of asking for them: a path where {z}, {x} and {y}
+ are replaced ({-y}: the row counted from the south, as in TMS and MBTiles), within the
+ tile zoom range (Rvector_map_set_tile_zoom_range). The files are read, decoded and prepared
+ on a worker thread; a missing file is a tile there is none of. NULL or "": the tile source
+ again. Either way the tiles of the other source are forgotten. Local files only.
+*>
+fn void VectorMap.set_tile_path(self, ZString path_template) @inline => c::r_vector_map_set_tile_path((c::Rid)self, (char*)path_template);
+
+fn ZString VectorMap.get_tile_path(self) @inline => (ZString)c::r_vector_map_get_tile_path((c::Rid)self);
+
 <* How many prepared tiles the map keeps (default 160): past it, those used least recently go. *>
 fn void VectorMap.set_tile_capacity(self, CInt capacity) @inline => c::r_vector_map_set_tile_capacity((c::Rid)self, capacity);
 

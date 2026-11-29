@@ -889,6 +889,8 @@ typedef struct rl_table {
 	void (*Rvector_map_set_tile_source)(Rid, int, int, RVectorMapTileRequestCallback, RVectorMapTileCancelCallback, void*);
 	int (*Rvector_map_set_tile_data)(Rid, int, int, int, const void*, size_t);
 	void (*Rvector_map_set_tile_failed)(Rid, int, int, int);
+	void (*Rvector_map_set_tile_path)(Rid, const char*);
+	const char* (*Rvector_map_get_tile_path)(Rid);
 	void (*Rvector_map_set_tile_capacity)(Rid, int);
 	void (*Rvector_map_set_center)(Rid, double, double);
 	void (*Rvector_map_get_center)(Rid, double*, double*);
@@ -2578,6 +2580,8 @@ static const struct {
 	{"Rvector_map_set_tile_source", offsetof(rl_table, Rvector_map_set_tile_source)},
 	{"Rvector_map_set_tile_data", offsetof(rl_table, Rvector_map_set_tile_data)},
 	{"Rvector_map_set_tile_failed", offsetof(rl_table, Rvector_map_set_tile_failed)},
+	{"Rvector_map_set_tile_path", offsetof(rl_table, Rvector_map_set_tile_path)},
+	{"Rvector_map_get_tile_path", offsetof(rl_table, Rvector_map_get_tile_path)},
 	{"Rvector_map_set_tile_capacity", offsetof(rl_table, Rvector_map_set_tile_capacity)},
 	{"Rvector_map_set_center", offsetof(rl_table, Rvector_map_set_center)},
 	{"Rvector_map_get_center", offsetof(rl_table, Rvector_map_get_center)},
@@ -21617,6 +21621,32 @@ static int rl_w_Rvector_map_set_tile_failed(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rvector_map_set_tile_path(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rvector_map_set_tile_path)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rvector_map_get_tile_path(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rvector_map_get_tile_path)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
 static int rl_w_Rvector_map_set_tile_capacity(lua_State* L) {
 	uint32_t a0;
 	int a1;
@@ -36116,6 +36146,8 @@ static const luaL_Reg rl_functions[] = {
 	{"Rvector_map_set_tile_source", rl_w_Rvector_map_set_tile_source},
 	{"Rvector_map_set_tile_data", rl_w_Rvector_map_set_tile_data},
 	{"Rvector_map_set_tile_failed", rl_w_Rvector_map_set_tile_failed},
+	{"Rvector_map_set_tile_path", rl_w_Rvector_map_set_tile_path},
+	{"Rvector_map_get_tile_path", rl_w_Rvector_map_get_tile_path},
 	{"Rvector_map_set_tile_capacity", rl_w_Rvector_map_set_tile_capacity},
 	{"Rvector_map_set_center", rl_w_Rvector_map_set_center},
 	{"Rvector_map_get_center", rl_w_Rvector_map_get_center},

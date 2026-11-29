@@ -78,6 +78,8 @@ typedef struct rvn_map_marker_t {
 typedef struct rvn_map_message_t {
 	int z, x, y;
 	int cancel;
+	/** Asked of the files (Rvector_map_set_tile_path), not of the application. */
+	int file;
 } rvn_map_message_t;
 
 typedef struct rvn_map_t {
@@ -116,6 +118,8 @@ typedef struct rvn_map_t {
 	/** A flight's end, found as it painted: told at the next frame. */
 	int changed_posted;
 	char* attribution;
+	/** Where the tiles are read from ({z}, {x}, {y}, {-y}), or NULL: the tile source. */
+	char* tile_path;
 	RVectorMapStats stats;
 	RVectorMapCameraCallback camera_callback;
 	void* camera_user;
@@ -140,6 +144,8 @@ typedef struct rvn_map_arrival_t {
 	Rid map;
 	int z, x, y;
 	int failed;
+	/** A file to read on the worker first, or NULL: the bytes are here. */
+	char* path;
 	uint8_t* bytes;
 	size_t length;
 	rvn_map_style_t* style;
@@ -251,17 +257,64 @@ static void rvn_map_dispatch(void* user_data);
 /* Queues a request or a cancellation, told to the application by a task: never from inside painting. */
 static void rvn_map_queue(rvn_map_t* map, int z, int x, int y, int cancel) {
 	rvn_map_message_t* m;
-	if (cancel && !map->cancel) return;
+	if (cancel && (!map->cancel || map->tile_path)) return;
 	RVN_ARRAY_RESERVE(map->messages, map->message_cap, map->message_count + 1);
 	m = &map->messages[map->message_count++];
 	m->z = z;
 	m->x = x;
 	m->y = y;
 	m->cancel = cancel;
+	m->file = map->tile_path != NULL;
 	if (!map->dispatch_posted) {
 		map->dispatch_posted = R_TRUE;
 		Rtask_post(rvn_map_dispatch, (void*)(uintptr_t)map->base.id);
 	}
+}
+
+/* The template with {z}, {x}, {y} and {-y} (the row counted from the south) replaced. */
+static char* rvn_map_tile_file(const char* pattern, int z, int x, int y) {
+	size_t cap = strlen(pattern) + 64, length = 0;
+	char* out = (char*)rvn_alloc(cap);
+	const char* p = pattern;
+	while (*p) {
+		int value = 0, token = 0;
+		if (strncmp(p, "{z}", 3) == 0) { value = z; token = 3; }
+		else if (strncmp(p, "{x}", 3) == 0) { value = x; token = 3; }
+		else if (strncmp(p, "{y}", 3) == 0) { value = y; token = 3; }
+		else if (strncmp(p, "{-y}", 4) == 0) { value = (1 << z) - 1 - y; token = 4; }
+		if (length + 16 >= cap) {
+			cap *= 2;
+			out = (char*)rvn_realloc(out, cap);
+		}
+		if (token) {
+			length += (size_t)snprintf(out + length, cap - length, "%d", value);
+			p += token;
+		} else {
+			out[length++] = *p++;
+		}
+	}
+	out[length] = '\0';
+	return out;
+}
+
+static void rvn_map_prepare_job(void* user_data);
+
+/* On the interface: a tile asked of the files is read and prepared on a worker, with the style of the moment. */
+static void rvn_map_read_tile(rvn_map_t* map, int z, int x, int y) {
+	rvn_map_arrival_t* a;
+	int index = rvn_map_entry_index(map, z, x, y);
+	if (!map->tile_path || !map->style || index < 0 || map->entries[index].state != RVN_MAP_TILE_PENDING) return;
+	a = (rvn_map_arrival_t*)rvn_calloc(sizeof(rvn_map_arrival_t));
+	a->map = map->base.id;
+	a->z = z;
+	a->x = x;
+	a->y = y;
+	a->path = rvn_map_tile_file(map->tile_path, z, x, y);
+	a->style = map->style;
+	rvn_map_style_retain(a->style);
+	a->style_version = map->style_version;
+	a->deepest = z >= map->tile_max;
+	Rtask_run_async(rvn_map_prepare_job, a);
 }
 
 static void rvn_map_dispatch(void* user_data) {
@@ -283,6 +336,11 @@ static void rvn_map_dispatch(void* user_data) {
 	cancel = map->cancel;
 	user = map->source_user;
 	for (i = 0; i < count; i++) {
+		if (messages[i].file) {
+			/* (a file not read yet isn't stopped: what it gives is dropped if no longer wanted) */
+			if (!messages[i].cancel) rvn_map_read_tile(map, messages[i].z, messages[i].x, messages[i].y);
+			continue;
+		}
 		if (messages[i].cancel && cancel) cancel(id, messages[i].z, messages[i].x, messages[i].y, user);
 		else if (!messages[i].cancel && request) request(id, messages[i].z, messages[i].x, messages[i].y, user);
 		/* a callback may have destroyed the map */
@@ -330,7 +388,7 @@ static int rvn_map_ready(rvn_map_t* map, int z, int x, int y) {
 		if (e->state == RVN_MAP_TILE_PENDING) return -1;
 		if (rvn_clock_seconds() - e->failed_at < RVN_MAP_RETRY_SECONDS) return -1;
 	}
-	if (!map->request || z < map->tile_min || z > map->tile_max) return -1;
+	if ((!map->request && !map->tile_path) || z < map->tile_min || z > map->tile_max) return -1;
 	if (!e) e = rvn_map_entry_add(map, z, x, y);
 	e->state = RVN_MAP_TILE_PENDING;
 	e->requested = R_TRUE;
@@ -384,6 +442,17 @@ static void rvn_map_prepared_task(void* user_data);
 /* On a worker: decodes and prepares the tile, then posts it back. */
 static void rvn_map_prepare_job(void* user_data) {
 	rvn_map_arrival_t* a = (rvn_map_arrival_t*)user_data;
+	if (a->path) {
+		/* a file missing or that can't be read: there is no tile there */
+		size_t size = 0;
+		char* data = rvn_read_file(a->path, &size);
+		a->bytes = (uint8_t*)data;
+		a->length = data ? size : 0;
+		if (!a->length) {
+			rvn_free(a->bytes);
+			a->bytes = NULL;
+		}
+	}
 	a->ok = rvn_map_prepare(&a->tile, a->style, a->z, a->x, a->y, a->bytes, a->length, a->deepest);
 	rvn_free(a->bytes);
 	a->bytes = NULL;
@@ -394,6 +463,7 @@ static void rvn_map_arrival_free(rvn_map_arrival_t* a) {
 	if (a->ok) rvn_map_prepared_free(&a->tile);
 	rvn_map_style_release(a->style);
 	rvn_free(a->bytes);
+	rvn_free(a->path);
 	rvn_free(a);
 }
 
@@ -500,6 +570,7 @@ static void rvn_map_destroy(rvn_widget_t* widget) {
 	rvn_free(map->attribution);
 	rvn_map_free_markers(map);
 	rvn_free(map->markers);
+	rvn_free(map->tile_path);
 }
 
 static rvn_vec2_t rvn_map_measure(rvn_widget_t* widget) {
@@ -1096,6 +1167,25 @@ void Rvector_map_set_tile_source(Rid id, int min_zoom, int max_zoom, RVectorMapT
 	rvn_widget_invalidate_paint(widget);
 }
 
+void Rvector_map_set_tile_path(Rid id, const char* path_template) {
+	rvn_map_t* map;
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
+	map = (rvn_map_t*)widget;
+	if (path_template && strstr(path_template, "://")) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rvector_map_set_tile_path: local files only (%s)", path_template);
+		return;
+	}
+	/* the tiles of the other source go (those asked of the application are cancelled) */
+	rvn_map_forget_tiles(map);
+	rvn_str_set(&map->tile_path, path_template && path_template[0] ? path_template : NULL);
+	rvn_widget_invalidate_paint(widget);
+}
+
+const char* Rvector_map_get_tile_path(Rid id) {
+	RVN_WIDGET(widget, id, R_WIDGET_VECTOR_MAP, "");
+	return ((rvn_map_t*)widget)->tile_path ? ((rvn_map_t*)widget)->tile_path : "";
+}
+
 /* Any thread: no widget is touched here, only the handle travels. */
 static int rvn_map_post_arrival(const char* function, Rid id, int z, int x, int y, const void* bytes, size_t length, int failed) {
 	rvn_map_arrival_t* a;
@@ -1396,6 +1486,15 @@ void Rvector_map_set_tile_failed(Rid id, int z, int x, int y) {
 void Rvector_map_set_tile_capacity(Rid id, int capacity) {
 	RVN_UNUSED(id); RVN_UNUSED(capacity);
 	rvn_map_missing(__func__);
+}
+void Rvector_map_set_tile_path(Rid id, const char* path_template) {
+	RVN_UNUSED(id); RVN_UNUSED(path_template);
+	rvn_map_missing(__func__);
+}
+const char* Rvector_map_get_tile_path(Rid id) {
+	RVN_UNUSED(id);
+	rvn_map_missing(__func__);
+	return "";
 }
 void Rvector_map_set_center(Rid id, double latitude, double longitude) {
 	RVN_UNUSED(id); RVN_UNUSED(latitude); RVN_UNUSED(longitude);

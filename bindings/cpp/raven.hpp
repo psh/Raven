@@ -4353,6 +4353,15 @@ inline int vector_map_set_tile_data(Rid map, int z, int x, int y, const void* by
 /// Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe.
 inline void vector_map_set_tile_failed(Rid map, int z, int x, int y) { Rvector_map_set_tile_failed(map, z, x, y); }
 
+/// Reads the tiles from files instead of asking for them: a path where {z}, {x} and {y}
+/// are replaced ({-y}: the row counted from the south, as in TMS and MBTiles), within the
+/// tile zoom range (Rvector_map_set_tile_zoom_range). The files are read, decoded and prepared
+/// on a worker thread; a missing file is a tile there is none of. NULL or "": the tile source
+/// again. Either way the tiles of the other source are forgotten. Local files only.
+inline void vector_map_set_tile_path(Rid map, const char* path_template) { Rvector_map_set_tile_path(map, path_template); }
+
+inline const char* vector_map_get_tile_path(Rid map) { return Rvector_map_get_tile_path(map); }
+
 /// How many prepared tiles the map keeps (default 160): past it, those used least recently go.
 inline void vector_map_set_tile_capacity(Rid map, int capacity) { Rvector_map_set_tile_capacity(map, capacity); }
 

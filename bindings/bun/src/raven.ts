@@ -967,6 +967,8 @@ const _symbols = {
 	Rvector_map_set_tile_source: { args: ["u32", "i32", "i32", "ptr", "ptr", "ptr"], returns: "void" },
 	Rvector_map_set_tile_data: { args: ["u32", "i32", "i32", "i32", "ptr", "usize"], returns: "i32" },
 	Rvector_map_set_tile_failed: { args: ["u32", "i32", "i32", "i32"], returns: "void" },
+	Rvector_map_set_tile_path: { args: ["u32", "ptr"], returns: "void" },
+	Rvector_map_get_tile_path: { args: ["u32"], returns: "cstring" },
 	Rvector_map_set_tile_capacity: { args: ["u32", "i32"], returns: "void" },
 	Rvector_map_set_center: { args: ["u32", "f64", "f64"], returns: "void" },
 	Rvector_map_get_center: { args: ["u32", "ptr", "ptr"], returns: "void" },
@@ -14443,6 +14445,21 @@ export function Rvector_map_set_tile_data(map: Rid, z: number, x: number, y: num
 /** Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe. */
 export function Rvector_map_set_tile_failed(map: Rid, z: number, x: number, y: number): void {
 	_lib.Rvector_map_set_tile_failed(map, z, x, y);
+}
+
+/**
+ * Reads the tiles from files instead of asking for them: a path where {z}, {x} and {y}
+ * are replaced ({-y}: the row counted from the south, as in TMS and MBTiles), within the
+ * tile zoom range (Rvector_map_set_tile_zoom_range). The files are read, decoded and prepared
+ * on a worker thread; a missing file is a tile there is none of. NULL or "": the tile source
+ * again. Either way the tiles of the other source are forgotten. Local files only.
+ */
+export function Rvector_map_set_tile_path(map: Rid, path_template: string | null): void {
+	_lib.Rvector_map_set_tile_path(map, _s(path_template));
+}
+
+export function Rvector_map_get_tile_path(map: Rid): string | null {
+	return _lib.Rvector_map_get_tile_path(map);
 }
 
 /** How many prepared tiles the map keeps (default 160): past it, those used least recently go. */

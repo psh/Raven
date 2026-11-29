@@ -843,6 +843,8 @@ static struct {
 	void (*Rvector_map_set_tile_source)(Rid, int, int, RVectorMapTileRequestCallback, RVectorMapTileCancelCallback, void*);
 	int (*Rvector_map_set_tile_data)(Rid, int, int, int, const void*, size_t);
 	void (*Rvector_map_set_tile_failed)(Rid, int, int, int);
+	void (*Rvector_map_set_tile_path)(Rid, const char*);
+	const char* (*Rvector_map_get_tile_path)(Rid);
 	void (*Rvector_map_set_tile_capacity)(Rid, int);
 	void (*Rvector_map_set_center)(Rid, double, double);
 	void (*Rvector_map_get_center)(Rid, double*, double*);
@@ -2530,6 +2532,8 @@ static const struct {
 	{"Rvector_map_set_tile_source", offsetof(__typeof__(rn), Rvector_map_set_tile_source)},
 	{"Rvector_map_set_tile_data", offsetof(__typeof__(rn), Rvector_map_set_tile_data)},
 	{"Rvector_map_set_tile_failed", offsetof(__typeof__(rn), Rvector_map_set_tile_failed)},
+	{"Rvector_map_set_tile_path", offsetof(__typeof__(rn), Rvector_map_set_tile_path)},
+	{"Rvector_map_get_tile_path", offsetof(__typeof__(rn), Rvector_map_get_tile_path)},
 	{"Rvector_map_set_tile_capacity", offsetof(__typeof__(rn), Rvector_map_set_tile_capacity)},
 	{"Rvector_map_set_center", offsetof(__typeof__(rn), Rvector_map_set_center)},
 	{"Rvector_map_get_center", offsetof(__typeof__(rn), Rvector_map_get_center)},
@@ -19277,6 +19281,35 @@ static napi_value rn_w_Rvector_map_set_tile_failed(napi_env env, napi_callback_i
 	return result_;
 }
 
+static napi_value rn_w_Rvector_map_set_tile_path(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	rn_str a1;
+	a1.heap = NULL;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) goto done;
+	if (!rn_str_get(env, argv[1], &a1)) goto done;
+	rn.Rvector_map_set_tile_path((Rid)a0, a1.p);
+done:
+	free(a1.heap);
+	return result_;
+}
+
+static napi_value rn_w_Rvector_map_get_tile_path(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	result_ = rn_make_text(env, rn.Rvector_map_get_tile_path((Rid)a0));
+	return result_;
+}
+
 static napi_value rn_w_Rvector_map_set_tile_capacity(napi_env env, napi_callback_info info) {
 	size_t argc = 2;
 	napi_value argv[2];
@@ -34874,6 +34907,8 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rvector_map_set_tile_source", NULL, rn_w_Rvector_map_set_tile_source, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_tile_data", NULL, rn_w_Rvector_map_set_tile_data, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_tile_failed", NULL, rn_w_Rvector_map_set_tile_failed, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_set_tile_path", NULL, rn_w_Rvector_map_set_tile_path, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_get_tile_path", NULL, rn_w_Rvector_map_get_tile_path, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_tile_capacity", NULL, rn_w_Rvector_map_set_tile_capacity, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_center", NULL, rn_w_Rvector_map_set_center, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_get_center", NULL, rn_w_Rvector_map_get_center, NULL, NULL, NULL, napi_enumerable, NULL},

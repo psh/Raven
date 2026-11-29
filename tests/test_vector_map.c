@@ -1128,6 +1128,86 @@ static void test_tile_for_an_old_style(void) {
 	Rdraw_frame();
 }
 
+static void write_file(const char* path, const void* bytes, size_t length) {
+	FILE* file = fopen(path, "wb");
+	CHECK(file != NULL);
+	if (!file) return;
+	fwrite(bytes, 1, length, file);
+	fclose(file);
+}
+
+static void test_tile_path(void) {
+	uint8_t bytes[1024];
+	size_t length = water_tile(bytes, sizeof(bytes));
+	const char* temp = getenv("TMPDIR");
+	char dir[512], water[700], broken[700], tms[700], pattern[700];
+	Rid map = Rwidget_create(R_WIDGET_VECTOR_MAP);
+	RVectorMapStats stats;
+	double latitude, longitude, corner_lat, corner_lon;
+
+	if (!temp || !temp[0]) temp = getenv("TEMP");
+	if (!temp || !temp[0]) temp = ".";
+	snprintf(dir, sizeof(dir), "%s", temp);
+	if (dir[strlen(dir) - 1] == '/' || dir[strlen(dir) - 1] == '\\') dir[strlen(dir) - 1] = '\0';
+	snprintf(water, sizeof(water), "%s/raven_vector_map_test_14_4203_6089.mvt", dir);
+	snprintf(broken, sizeof(broken), "%s/raven_vector_map_test_14_4203_6090.mvt", dir);
+	snprintf(tms, sizeof(tms), "%s/raven_vector_map_test_14_4203_%d.mvt", dir, (1 << 14) - 1 - 6089);
+	write_file(water, bytes, length);
+	write_file(broken, bytes, length - 3);
+	write_file(tms, bytes, length);
+
+	memset(&g_source, 0, sizeof(g_source));
+	Rwindow_set_content(g_window, map);
+	CHECK(Rvector_map_set_style_json(map, g_style, -1, NULL));
+	/* a source is there too: the files stand for it, so it is asked nothing */
+	Rvector_map_set_tile_source(map, 14, 14, on_request, on_cancel, NULL);
+	snprintf(pattern, sizeof(pattern), "%s/raven_vector_map_test_{z}_{x}_{y}.mvt", dir);
+	Rvector_map_set_tile_path(map, pattern);
+	CHECK_STR(Rvector_map_get_tile_path(map), pattern);
+	/* at the corner of four tiles: the file of water, the broken one, and two with no file */
+	tile_center(14, 4203, 6089, &latitude, &longitude);
+	tile_center(14, 4204, 6090, &corner_lat, &corner_lon);
+	Rvector_map_set_center(map, (latitude + corner_lat) / 2.0, (longitude + corner_lon) / 2.0);
+	Rvector_map_set_zoom(map, 14.0);
+	wait_for_tiles(map);
+	Rdraw_frame();
+	Rvector_map_get_stats(map, &stats);
+	CHECK(stats.tiles == 3);
+	CHECK(g_source.requests == 0);
+	/* the lake and the road of the file; the files missing around it are tiles of nothing, the broken one failed */
+	CHECK(stats.triangles == 2);
+	CHECK(stats.segments == 1);
+	CHECK(stats.failed_tiles == 1);
+	CHECK(stats.pending_tiles == 0);
+	CHECK(stats.prepared_tiles == 3);
+
+	/* rows counted from the south (TMS): the tile is the file of row 2^14 - 1 - 6089 */
+	snprintf(pattern, sizeof(pattern), "%s/raven_vector_map_test_{z}_{x}_{-y}.mvt", dir);
+	Rvector_map_set_tile_path(map, pattern);
+	Rvector_map_get_stats(map, &stats);
+	CHECK(stats.prepared_tiles == 0);
+	wait_for_tiles(map);
+	Rdraw_frame();
+	Rvector_map_get_stats(map, &stats);
+	CHECK(stats.triangles == 2);
+
+	/* local files only; "" goes back to the source, which is asked again */
+	EXPECT_ERRORS_BEGIN();
+	Rvector_map_set_tile_path(map, "https://tiles.example.org/{z}/{x}/{y}.pbf");
+	EXPECT_ERRORS_END(1);
+	CHECK_STR(Rvector_map_get_tile_path(map), pattern);
+	Rvector_map_set_tile_path(map, "");
+	CHECK_STR(Rvector_map_get_tile_path(map), "");
+	Rdraw_frame();
+	Rdraw_frame();
+	CHECK(was_asked(g_source.requested, g_source.requests, 14, 4203, 6089));
+
+	remove(water);
+	remove(broken);
+	remove(tms);
+	Rwindow_set_content(g_window, R_INVALID_ID);
+}
+
 /* ---------------------------------------------------------------------------
  *  Labels
  * ------------------------------------------------------------------------- */
@@ -1390,6 +1470,7 @@ int main(void) {
 	RUN(test_tiles_used_least_recently_go);
 	RUN(test_tile_failed_waits);
 	RUN(test_tile_for_an_old_style);
+	RUN(test_tile_path);
 	RUN(test_labels);
 	RUN(test_downloaded_tile);
 

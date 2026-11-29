@@ -4921,6 +4921,13 @@ void Rvector_map_set_tile_source(Rid map, int min_zoom, int max_zoom, RVectorMap
 int Rvector_map_set_tile_data(Rid map, int z, int x, int y, const(void)* bytes, size_t length);
 /// Says a tile asked for could not be had: asked for again after 10 seconds. Thread-safe.
 void Rvector_map_set_tile_failed(Rid map, int z, int x, int y);
+/// Reads the tiles from files instead of asking for them: a path where {z}, {x} and {y}
+/// are replaced ({-y}: the row counted from the south, as in TMS and MBTiles), within the
+/// tile zoom range (Rvector_map_set_tile_zoom_range). The files are read, decoded and prepared
+/// on a worker thread; a missing file is a tile there is none of. NULL or "": the tile source
+/// again. Either way the tiles of the other source are forgotten. Local files only.
+void Rvector_map_set_tile_path(Rid map, const(char)* path_template);
+const(char)* Rvector_map_get_tile_path(Rid map);
 /// How many prepared tiles the map keeps (default 160): past it, those used least recently go.
 void Rvector_map_set_tile_capacity(Rid map, int capacity);
 /// Where the map looks: the centre (degrees) and the zoom (fractional; 0 = the world on 512 units).
