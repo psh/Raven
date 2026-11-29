@@ -432,6 +432,8 @@ type
     ## Asks for a tile. Called on the thread of the interface, outside painting.
   RVectorMapTileCancelCallback* = proc (map: Rid, z: cint, x: cint, y: cint, user_data: pointer) {.cdecl.}
     ## Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting.
+  RVectorMapMarkerCallback* = proc (map: Rid, marker: cint, user_data: pointer) {.cdecl.}
+    ## Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map).
   RVectorMapCameraCallback* = proc (map: Rid, user_data: pointer) {.cdecl.}
   RChartSliceCallback* = proc (chart: Rid, slice: cint, selected: cint, user_data: pointer) {.cdecl.}
     ## Called when the user clicks a slice; `selected` tells whether it is now the selected one.
@@ -4632,6 +4634,17 @@ proc Rvector_map_latlon_to_screen*(map: Rid, latitude: cdouble, longitude: cdoub
 proc Rvector_map_set_attribution*(map: Rid, text: cstring) {.rapi.}
   ## Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 proc Rvector_map_get_stats*(map: Rid, stats: ptr RVectorMapStats) {.rapi.}
+proc Rvector_map_add_marker*(map: Rid, latitude: cdouble, longitude: cdouble, label: cstring): cint {.rapi.}
+  ## Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+  ## the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+proc Rvector_map_remove_marker*(map: Rid, marker: cint) {.rapi.}
+proc Rvector_map_clear_markers*(map: Rid) {.rapi.}
+proc Rvector_map_get_marker_count*(map: Rid): cint {.rapi.}
+proc Rvector_map_set_marker_position*(map: Rid, marker: cint, latitude: cdouble, longitude: cdouble) {.rapi.}
+proc Rvector_map_set_marker_label*(map: Rid, marker: cint, label: cstring) {.rapi.}
+proc Rvector_map_set_marker_color*(map: Rid, marker: cint, r: cfloat, g: cfloat, b: cfloat, a: cfloat) {.rapi.}
+  ## The color of a pin (by default the accent of the theme).
+proc Rvector_map_set_marker_clicked_callback*(map: Rid, callback: RVectorMapMarkerCallback, user_data: pointer) {.rapi.}
 proc Rvector_map_set_camera_changed_callback*(map: Rid, callback: RVectorMapCameraCallback, user_data: pointer) {.rapi.}
   ## Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
 proc Rchart_create*(kind: RChartKind): Rid {.rapi.}

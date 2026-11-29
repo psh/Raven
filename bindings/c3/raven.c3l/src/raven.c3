@@ -2200,6 +2200,8 @@ alias PlotSeriesCallback = fn void(Id plot, CInt series, CInt visible, void* use
 alias VectorMapTileRequestCallback = fn void(Id map, CInt z, CInt x, CInt y, void* user_data);
 <* Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting. *>
 alias VectorMapTileCancelCallback = fn void(Id map, CInt z, CInt x, CInt y, void* user_data);
+<* Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map). *>
+alias VectorMapMarkerCallback = fn void(Id map, CInt marker, void* user_data);
 alias VectorMapCameraCallback = fn void(Id map, void* user_data);
 <* Called when the user clicks a slice; `selected` tells whether it is now the selected one. *>
 alias ChartSliceCallback = fn void(Id chart, CInt slice, CInt selected, void* user_data);
@@ -7390,6 +7392,27 @@ fn void VectorMap.latlon_to_screen(self, double latitude, double longitude, floa
 fn void VectorMap.set_attribution(self, ZString text) @inline => c::r_vector_map_set_attribution((c::Rid)self, (char*)text);
 
 fn void VectorMap.get_stats(self, VectorMapStats* stats) @inline => c::r_vector_map_get_stats((c::Rid)self, (c::RVectorMapStats*)stats);
+
+<*
+ Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+ the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+*>
+fn CInt VectorMap.add_marker(self, double latitude, double longitude, ZString label) @inline => c::r_vector_map_add_marker((c::Rid)self, latitude, longitude, (char*)label);
+
+fn void VectorMap.remove_marker(self, CInt marker) @inline => c::r_vector_map_remove_marker((c::Rid)self, marker);
+
+fn void VectorMap.clear_markers(self) @inline => c::r_vector_map_clear_markers((c::Rid)self);
+
+fn CInt VectorMap.get_marker_count(self) @inline => c::r_vector_map_get_marker_count((c::Rid)self);
+
+fn void VectorMap.set_marker_position(self, CInt marker, double latitude, double longitude) @inline => c::r_vector_map_set_marker_position((c::Rid)self, marker, latitude, longitude);
+
+fn void VectorMap.set_marker_label(self, CInt marker, ZString label) @inline => c::r_vector_map_set_marker_label((c::Rid)self, marker, (char*)label);
+
+<* The color of a pin (by default the accent of the theme). *>
+fn void VectorMap.set_marker_color(self, CInt marker, float r, float g, float b, float a) @inline => c::r_vector_map_set_marker_color((c::Rid)self, marker, r, g, b, a);
+
+fn void VectorMap.set_marker_clicked_callback(self, VectorMapMarkerCallback callback, void* user_data) @inline => c::r_vector_map_set_marker_clicked_callback((c::Rid)self, (c::RVectorMapMarkerCallback)callback, user_data);
 
 <* Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands. *>
 fn void VectorMap.set_camera_changed_callback(self, VectorMapCameraCallback callback, void* user_data) @inline => c::r_vector_map_set_camera_changed_callback((c::Rid)self, (c::RVectorMapCameraCallback)callback, user_data);

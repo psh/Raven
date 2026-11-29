@@ -6902,6 +6902,27 @@ public final class R {
         return stub(f, RVectorMapTileCancelCallback.class, "RVectorMapTileCancelCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
     }
 
+    /**
+     * Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map).
+     */
+    @FunctionalInterface
+    public interface RVectorMapMarkerCallback {
+        void invoke(int map, int marker, MemorySegment user_data);
+    }
+
+    private static void RVectorMapMarkerCallback$raw(RVectorMapMarkerCallback f, int map, int marker, MemorySegment user_data) {
+        try {
+            f.invoke(map, marker, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RVectorMapMarkerCallback f) {
+        return stub(f, RVectorMapMarkerCallback.class, "RVectorMapMarkerCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
     @FunctionalInterface
     public interface RVectorMapCameraCallback {
         void invoke(int map, MemorySegment user_data);
@@ -21123,6 +21144,117 @@ public final class R {
         } catch (Throwable $t) {
             throw fail($t);
         }
+    }
+
+    private static MethodHandle Rvector_map_add_marker$;
+
+    /**
+     * Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+     * the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+     */
+    public static int Rvector_map_add_marker(int map, double latitude, double longitude, String label) {
+        MethodHandle $h = Rvector_map_add_marker$;
+        if ($h == null) Rvector_map_add_marker$ = $h = find("Rvector_map_add_marker", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_DOUBLE, JAVA_DOUBLE, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment label$ = label == null ? MemorySegment.NULL : utf8($a, label);
+            int $r = (int) $h.invokeExact(map, latitude, longitude, label$);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvector_map_remove_marker$;
+
+    public static void Rvector_map_remove_marker(int map, int marker) {
+        MethodHandle $h = Rvector_map_remove_marker$;
+        if ($h == null) Rvector_map_remove_marker$ = $h = find("Rvector_map_remove_marker", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(map, marker);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvector_map_clear_markers$;
+
+    public static void Rvector_map_clear_markers(int map) {
+        MethodHandle $h = Rvector_map_clear_markers$;
+        if ($h == null) Rvector_map_clear_markers$ = $h = find("Rvector_map_clear_markers", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(map);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvector_map_get_marker_count$;
+
+    public static int Rvector_map_get_marker_count(int map) {
+        MethodHandle $h = Rvector_map_get_marker_count$;
+        if ($h == null) Rvector_map_get_marker_count$ = $h = find("Rvector_map_get_marker_count", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(map);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvector_map_set_marker_position$;
+
+    public static void Rvector_map_set_marker_position(int map, int marker, double latitude, double longitude) {
+        MethodHandle $h = Rvector_map_set_marker_position$;
+        if ($h == null) Rvector_map_set_marker_position$ = $h = find("Rvector_map_set_marker_position", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_DOUBLE, JAVA_DOUBLE));
+        try {
+            $h.invokeExact(map, marker, latitude, longitude);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvector_map_set_marker_label$;
+
+    public static void Rvector_map_set_marker_label(int map, int marker, String label) {
+        MethodHandle $h = Rvector_map_set_marker_label$;
+        if ($h == null) Rvector_map_set_marker_label$ = $h = find("Rvector_map_set_marker_label", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment label$ = label == null ? MemorySegment.NULL : utf8($a, label);
+            $h.invokeExact(map, marker, label$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvector_map_set_marker_color$;
+
+    /**
+     * The color of a pin (by default the accent of the theme).
+     */
+    public static void Rvector_map_set_marker_color(int map, int marker, float r, float g, float b, float a) {
+        MethodHandle $h = Rvector_map_set_marker_color$;
+        if ($h == null) Rvector_map_set_marker_color$ = $h = find("Rvector_map_set_marker_color", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(map, marker, r, g, b, a);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvector_map_set_marker_clicked_callback$;
+
+    public static void Rvector_map_set_marker_clicked_callback(int map, RVectorMapMarkerCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rvector_map_set_marker_clicked_callback$;
+        if ($h == null) Rvector_map_set_marker_clicked_callback$ = $h = find("Rvector_map_set_marker_clicked_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(map, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    public static void Rvector_map_set_marker_clicked_callback(int map, RVectorMapMarkerCallback callback) {
+        Rvector_map_set_marker_clicked_callback(map, callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rvector_map_set_camera_changed_callback$;

@@ -9,6 +9,7 @@
 #include "test.h"
 #include "map/map.h"
 #include "render/renderer.h"
+#include "core/accessibility.h"
 
 #include <stdlib.h>
 
@@ -810,6 +811,92 @@ static void test_coordinates(void) {
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
 
+static int g_marker_clicks, g_last_marker;
+
+static void on_marker(Rid map, int marker, void* user_data) {
+	(void)map;
+	(void)user_data;
+	g_marker_clicks++;
+	g_last_marker = marker;
+}
+
+static void test_markers(void) {
+	Rid map = Rwidget_create(R_WIDGET_VECTOR_MAP);
+	float x, y, w, h;
+	int paris, rome, tokyo;
+	double latitude, longitude, zero = 0.0, not_a_number = zero / zero;
+	rvn_a11y_node_t node;
+
+	Rwindow_set_content(g_window, map);
+	Rdraw_frame();
+	Rwidget_get_rect(map, &x, &y, &w, &h);
+	Rvector_map_set_zoom(map, 5.0);
+	Rvector_map_set_center(map, 48.8566, 2.3522);
+	paris = Rvector_map_add_marker(map, 48.8566, 2.3522, "Paris");
+	rome = Rvector_map_add_marker(map, 41.9028, 12.4964, "Rome");
+	tokyo = Rvector_map_add_marker(map, 35.6762, 139.6503, NULL);
+	CHECK(paris == 1 && rome == 2 && tokyo == 3);
+	CHECK(Rvector_map_get_marker_count(map) == 3);
+	Rvector_map_set_marker_color(map, rome, 0.2f, 0.6f, 0.3f, 1.0f);
+	Rvector_map_set_marker_label(map, tokyo, "Tokyo");
+	Rvector_map_set_marker_clicked_callback(map, on_marker, NULL);
+	Rdraw_frame();
+
+	/* a click on the head of the pin of Paris (20 units over its point, at the middle), and on its label */
+	g_marker_clicks = 0;
+	test_click_at(g_window, x + w * 0.5f, y + h * 0.5f - 20.0f);
+	CHECK(g_marker_clicks == 1 && g_last_marker == paris);
+	test_click_at(g_window, x + w * 0.5f + 20.0f, y + h * 0.5f - 20.0f);
+	CHECK(g_marker_clicks == 2);
+	/* beside it: nothing, and the map stays where it is */
+	test_click_at(g_window, x + w * 0.5f - 60.0f, y + h * 0.5f + 60.0f);
+	CHECK(g_marker_clicks == 2);
+	Rvector_map_get_center(map, &latitude, &longitude);
+	CHECK(fabs(latitude - 48.8566) < 1e-9 && fabs(longitude - 2.3522) < 1e-9);
+	/* a drag that starts on a marker moves the map, all the way from the press, and clicks nothing */
+	Rwindow_inject_mouse_move(g_window, x + w * 0.5f, y + h * 0.5f - 20.0f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	Rwindow_inject_mouse_move(g_window, x + w * 0.5f + 40.0f, y + h * 0.5f - 20.0f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK(g_marker_clicks == 2);
+	Rvector_map_latlon_to_screen(map, 48.8566, 2.3522, &x, &y);
+	CHECK(fabsf(x - (w * 0.5f + 40.0f)) < 1e-2f);
+	Rwidget_get_rect(map, &x, &y, &w, &h);
+
+	/* moved, removed */
+	Rvector_map_set_center(map, 48.8566, 2.3522);
+	Rvector_map_set_marker_position(map, paris, 0.0, 0.0);
+	test_click_at(g_window, x + w * 0.5f + 6.0f, y + h * 0.5f - 12.0f);
+	CHECK(g_marker_clicks == 2);
+	Rvector_map_remove_marker(map, rome);
+	CHECK(Rvector_map_get_marker_count(map) == 2);
+	EXPECT_ERRORS_BEGIN();
+	Rvector_map_remove_marker(map, rome);
+	Rvector_map_set_marker_color(map, 99, 1, 1, 1, 1);
+	Rvector_map_set_marker_position(map, paris, not_a_number, 0.0);
+	CHECK(Rvector_map_add_marker(map, not_a_number, 0.0, NULL) == -1);
+	EXPECT_ERRORS_END(4);
+	CHECK(Rvector_map_add_marker(map, 1.0, 2.0, "x") == 4);
+	Rdraw_frame();
+
+	/* a screen reader sees the map, its place, and the markers as buttons */
+	CHECK(rvn_a11y_describe(map, &node));
+	CHECK(node.role == R_ROLE_GROUP);
+	CHECK_STR(node.name, "Map");
+	CHECK(strstr(node.value, "zoom 5.0") != NULL);
+	CHECK(rvn_a11y_child_count(map) == 3);
+	CHECK(rvn_a11y_describe(rvn_a11y_child(map, 1), &node));
+	CHECK(node.role == R_ROLE_BUTTON);
+	CHECK_STR(node.name, "Tokyo");
+	CHECK(rvn_a11y_act(rvn_a11y_child(map, 0), RVN_A11Y_PRESS));
+	CHECK(g_marker_clicks == 3 && g_last_marker == paris);
+
+	Rvector_map_clear_markers(map);
+	CHECK(Rvector_map_get_marker_count(map) == 0);
+	Rdraw_frame();
+	Rwindow_set_content(g_window, R_INVALID_ID);
+}
+
 /* ---------------------------------------------------------------------------
  *  The tile store
  * ------------------------------------------------------------------------- */
@@ -1296,6 +1383,7 @@ int main(void) {
 	RUN(test_map_widget);
 	RUN(test_flight);
 	RUN(test_coordinates);
+	RUN(test_markers);
 	RUN(test_tile_asked_for_once);
 	RUN(test_tile_no_longer_wanted);
 	RUN(test_world_repeats_past_the_antimeridian);

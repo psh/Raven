@@ -5102,6 +5102,14 @@ export const Rvector_map_set_attribution = _lib.Rvector_map_set_attribution;
 export function Rvector_map_get_stats(map, stats) {
 	return _lib.Rvector_map_get_stats(map, _p(stats));
 }
+export const Rvector_map_add_marker = _lib.Rvector_map_add_marker;
+export const Rvector_map_remove_marker = _lib.Rvector_map_remove_marker;
+export const Rvector_map_clear_markers = _lib.Rvector_map_clear_markers;
+export const Rvector_map_get_marker_count = _lib.Rvector_map_get_marker_count;
+export const Rvector_map_set_marker_position = _lib.Rvector_map_set_marker_position;
+export const Rvector_map_set_marker_label = _lib.Rvector_map_set_marker_label;
+export const Rvector_map_set_marker_color = _lib.Rvector_map_set_marker_color;
+export const Rvector_map_set_marker_clicked_callback = _lib.Rvector_map_set_marker_clicked_callback;
 export const Rvector_map_set_camera_changed_callback = _lib.Rvector_map_set_camera_changed_callback;
 export const Rchart_create = _lib.Rchart_create;
 export const Rchart_set_kind = _lib.Rchart_set_kind;

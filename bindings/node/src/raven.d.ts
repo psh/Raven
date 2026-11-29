@@ -4006,6 +4006,9 @@ export type RVectorMapTileRequestCallback = (map: Rid, z: number, x: number, y: 
 /** Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting. */
 export type RVectorMapTileCancelCallback = (map: Rid, z: number, x: number, y: number, user_data: Pointer | null) => void;
 
+/** Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map). */
+export type RVectorMapMarkerCallback = (map: Rid, marker: number, user_data: Pointer | null) => void;
+
 export type RVectorMapCameraCallback = (map: Rid, user_data: Pointer | null) => void;
 
 /** Called when the user clicks a slice; `selected` tells whether it is now the selected one. */
@@ -7444,6 +7447,27 @@ export function Rvector_map_latlon_to_screen(map: Rid, latitude: number, longitu
 export function Rvector_map_set_attribution(map: Rid, text: string | null): void;
 
 export function Rvector_map_get_stats(map: Rid, stats: RVectorMapStats | null): void;
+
+/**
+ * Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+ * the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+ */
+export function Rvector_map_add_marker(map: Rid, latitude: number, longitude: number, label: string | null): number;
+
+export function Rvector_map_remove_marker(map: Rid, marker: number): void;
+
+export function Rvector_map_clear_markers(map: Rid): void;
+
+export function Rvector_map_get_marker_count(map: Rid): number;
+
+export function Rvector_map_set_marker_position(map: Rid, marker: number, latitude: number, longitude: number): void;
+
+export function Rvector_map_set_marker_label(map: Rid, marker: number, label: string | null): void;
+
+/** The color of a pin (by default the accent of the theme). */
+export function Rvector_map_set_marker_color(map: Rid, marker: number, r: number, g: number, b: number, a: number): void;
+
+export function Rvector_map_set_marker_clicked_callback(map: Rid, callback: RVectorMapMarkerCallback | Pointer | null, user_data?: RPointer): void;
 
 /** Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands. */
 export function Rvector_map_set_camera_changed_callback(map: Rid, callback: RVectorMapCameraCallback | Pointer | null, user_data?: RPointer): void;

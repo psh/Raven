@@ -978,6 +978,14 @@ const _symbols = {
 	Rvector_map_latlon_to_screen: { args: ["u32", "f64", "f64", "ptr", "ptr"], returns: "void" },
 	Rvector_map_set_attribution: { args: ["u32", "ptr"], returns: "void" },
 	Rvector_map_get_stats: { args: ["u32", "ptr"], returns: "void" },
+	Rvector_map_add_marker: { args: ["u32", "f64", "f64", "ptr"], returns: "i32" },
+	Rvector_map_remove_marker: { args: ["u32", "i32"], returns: "void" },
+	Rvector_map_clear_markers: { args: ["u32"], returns: "void" },
+	Rvector_map_get_marker_count: { args: ["u32"], returns: "i32" },
+	Rvector_map_set_marker_position: { args: ["u32", "i32", "f64", "f64"], returns: "void" },
+	Rvector_map_set_marker_label: { args: ["u32", "i32", "ptr"], returns: "void" },
+	Rvector_map_set_marker_color: { args: ["u32", "i32", "f32", "f32", "f32", "f32"], returns: "void" },
+	Rvector_map_set_marker_clicked_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rvector_map_set_camera_changed_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rchart_create: { args: ["i32"], returns: "u32" },
 	Rchart_set_kind: { args: ["u32", "i32"], returns: "void" },
@@ -8596,6 +8604,22 @@ function _adapt_RVectorMapTileCancelCallback(function_: RVectorMapTileCancelCall
 	}, { args: ["u32", "i32", "i32", "i32", "ptr"], returns: "void", threadsafe }));
 }
 
+/** Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map). */
+export type RVectorMapMarkerCallback = (map: Rid, marker: number, user_data: Pointer | null) => void;
+
+function _adapt_RVectorMapMarkerCallback(function_: RVectorMapMarkerCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((map: number, marker: number, user_data: Pointer | null): void => {
+		try {
+			function_(map, marker, user_data);
+		} catch (error) {
+			_report(error as Error);
+		}
+	}, { args: ["u32", "i32", "ptr"], returns: "void", threadsafe }));
+}
+
 export type RVectorMapCameraCallback = (map: Rid, user_data: Pointer | null) => void;
 
 function _adapt_RVectorMapCameraCallback(function_: RVectorMapCameraCallback | Pointer | null, threadsafe = false): Pointer | null {
@@ -14483,6 +14507,43 @@ export function Rvector_map_set_attribution(map: Rid, text: string | null): void
 
 export function Rvector_map_get_stats(map: Rid, stats: RVectorMapStats | null): void {
 	_lib.Rvector_map_get_stats(map, _p(stats));
+}
+
+/**
+ * Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+ * the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+ */
+export function Rvector_map_add_marker(map: Rid, latitude: number, longitude: number, label: string | null): number {
+	return _lib.Rvector_map_add_marker(map, latitude, longitude, _s(label));
+}
+
+export function Rvector_map_remove_marker(map: Rid, marker: number): void {
+	_lib.Rvector_map_remove_marker(map, marker);
+}
+
+export function Rvector_map_clear_markers(map: Rid): void {
+	_lib.Rvector_map_clear_markers(map);
+}
+
+export function Rvector_map_get_marker_count(map: Rid): number {
+	return _lib.Rvector_map_get_marker_count(map);
+}
+
+export function Rvector_map_set_marker_position(map: Rid, marker: number, latitude: number, longitude: number): void {
+	_lib.Rvector_map_set_marker_position(map, marker, latitude, longitude);
+}
+
+export function Rvector_map_set_marker_label(map: Rid, marker: number, label: string | null): void {
+	_lib.Rvector_map_set_marker_label(map, marker, _s(label));
+}
+
+/** The color of a pin (by default the accent of the theme). */
+export function Rvector_map_set_marker_color(map: Rid, marker: number, r: number, g: number, b: number, a: number): void {
+	_lib.Rvector_map_set_marker_color(map, marker, r, g, b, a);
+}
+
+export function Rvector_map_set_marker_clicked_callback(map: Rid, callback: RVectorMapMarkerCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rvector_map_set_marker_clicked_callback(map, _adapt_RVectorMapMarkerCallback(callback), user_data);
 }
 
 /** Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands. */

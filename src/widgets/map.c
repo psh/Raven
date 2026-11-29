@@ -65,6 +65,15 @@ typedef struct rvn_map_entry_t {
 	rvn_map_prepared_t tile;
 } rvn_map_entry_t;
 
+/** A pin at a place (Rvector_map_add_marker), drawn over the map as upstream's MapView draws its own. */
+typedef struct rvn_map_marker_t {
+	int id;
+	double latitude, longitude;
+	char* label;
+	rvn_color_t color;
+	int has_color;
+} rvn_map_marker_t;
+
 /** A request or a cancellation waiting to be told to the application, outside painting. */
 typedef struct rvn_map_message_t {
 	int z, x, y;
@@ -93,6 +102,14 @@ typedef struct rvn_map_t {
 	double min_zoom, max_zoom;
 	int dragging;
 	float drag_x, drag_y;
+	/** A press is a click until it moves past a few units; on a marker, the marker it pressed (-1: none). */
+	int moved, pressed_marker;
+	float press_x, press_y;
+	rvn_map_marker_t* markers;
+	int marker_count, next_marker;
+	uint32_t marker_cap;
+	RVectorMapMarkerCallback marker_callback;
+	void* marker_user;
 	/** A flight (Rvector_map_animate_to): where to, stepped as the map paints. */
 	int flying;
 	double fly_x, fly_y, fly_zoom;
@@ -455,6 +472,14 @@ static void rvn_map_init(rvn_widget_t* widget) {
 	map->max_zoom = 18.0;
 	map->moved_at = -1.0;
 	map->labels = rvn_map_labels_create();
+	map->next_marker = 1;
+	map->pressed_marker = -1;
+}
+
+static void rvn_map_free_markers(rvn_map_t* map) {
+	int i;
+	for (i = 0; i < map->marker_count; i++) rvn_free(map->markers[i].label);
+	map->marker_count = 0;
 }
 
 static void rvn_map_destroy(rvn_widget_t* widget) {
@@ -473,6 +498,8 @@ static void rvn_map_destroy(rvn_widget_t* widget) {
 	if (map->settle_timer && Rtimer_is_valid(map->settle_timer)) Rtimer_destroy(map->settle_timer);
 	rvn_map_style_release(map->style);
 	rvn_free(map->attribution);
+	rvn_map_free_markers(map);
+	rvn_free(map->markers);
 }
 
 static rvn_vec2_t rvn_map_measure(rvn_widget_t* widget) {
@@ -523,10 +550,128 @@ static const float* rvn_map_shape(rvn_map_prepared_t* tile, uint32_t layer, int 
 	return shape->xy;
 }
 
+/* ---------------------------------------------------------------------------
+ *  The markers: upstream's MapView's pins, the same size and look
+ * ------------------------------------------------------------------------- */
+
+static int rvn_map_marker_index(const rvn_map_t* map, int id) {
+	int i;
+	for (i = 0; i < map->marker_count; i++) if (map->markers[i].id == id) return i;
+	return -1;
+}
+
+static float rvn_map_marker_label_size(const rvn_widget_t* widget) {
+	return rvn_widget_font_size(widget, 0.0f) * 0.92f;
+}
+
+/* The pin and the label of a marker whose tip is at (x, y). */
+static void rvn_map_marker_rects(const rvn_map_t* map, const rvn_map_marker_t* marker, float x, float y, rvn_rect_t* pin, rvn_rect_t* label) {
+	const rvn_widget_t* widget = &map->base;
+	*pin = rvn_rect(x - 10.0f, y - 30.0f, 20.0f, 30.0f);
+	if (marker->label && marker->label[0]) {
+		float size = rvn_map_marker_label_size(widget);
+		float width = rvn_widget_text_width(widget, R_INVALID_ID, size, marker->label);
+		float height = rvn_widget_line_height(widget, R_INVALID_ID, size);
+		*label = rvn_rect(x + 12.0f, y - 20.0f - height * 0.5f - 2.0f, width + 12.0f, height + 4.0f);
+	} else {
+		*label = rvn_rect(x, y, 0.0f, 0.0f);
+	}
+}
+
+/* The copies of the world side by side that may show a point: offsets (in worlds) from the nearest one. */
+static int rvn_map_copies(const rvn_map_t* map) {
+	double world = rvn_map_world(map);
+	return world >= map->base.rect.w ? 0 : (int)ceil(map->base.rect.w / world * 0.5) + 1;
+}
+
+static int rvn_map_inside(rvn_rect_t rect, float x, float y) {
+	return x >= rect.x && y >= rect.y && x < rect.x + rect.w && y < rect.y + rect.h;
+}
+
+static void rvn_map_marker_point(const rvn_map_t* map, const rvn_map_marker_t* marker, float* x, float* y) {
+	rvn_map_world_to_point(map, rvn_map_lon_to_x(marker->longitude), rvn_map_lat_to_y(marker->latitude), x, y);
+}
+
+/* The marker under a point of the widget (the last drawn first), or -1. */
+static int rvn_map_marker_at(const rvn_map_t* map, float x, float y) {
+	double world = rvn_map_world(map);
+	int copies = rvn_map_copies(map), i, k;
+	for (i = map->marker_count - 1; i >= 0; i--) {
+		float mx, my;
+		rvn_map_marker_point(map, &map->markers[i], &mx, &my);
+		for (k = -copies; k <= copies; k++) {
+			rvn_rect_t pin, label;
+			rvn_map_marker_rects(map, &map->markers[i], mx + (float)(k * world), my, &pin, &label);
+			if (rvn_map_inside(pin, x, y) || rvn_map_inside(label, x, y)) return i;
+		}
+	}
+	return -1;
+}
+
+int rvn_vector_map_marker_info(const rvn_widget_t* widget, int index, const char** label, rvn_rect_t* rect) {
+	const rvn_map_t* map = (const rvn_map_t*)widget;
+	rvn_rect_t text;
+	float x, y;
+	if (widget->cls->type != R_WIDGET_VECTOR_MAP || index < 0 || index >= map->marker_count) return R_FALSE;
+	rvn_map_marker_point(map, &map->markers[index], &x, &y);
+	rvn_map_marker_rects(map, &map->markers[index], x, y, rect, &text);
+	*label = map->markers[index].label ? map->markers[index].label : "";
+	return R_TRUE;
+}
+
+void rvn_vector_map_press_marker(rvn_widget_t* widget, int index) {
+	rvn_map_t* map = (rvn_map_t*)widget;
+	if (widget->cls->type != R_WIDGET_VECTOR_MAP || index < 0 || index >= map->marker_count) return;
+	if (map->marker_callback) map->marker_callback(widget->id, map->markers[index].id, map->marker_user);
+}
+
+static void rvn_map_paint_marker(const rvn_map_t* map, RPainter* painter, const rvn_map_marker_t* marker, float x, float y) {
+	const rvn_widget_t* widget = &map->base;
+	rvn_color_t color = marker->has_color ? marker->color : rvn_widget_color(widget, R_COLOR_ACCENT);
+	rvn_color_t edge = rvn_color_mix(color, 0xFF000000u, 0.35f);
+	rvn_rect_t pin, label;
+	float head_y = y - 20.0f;
+
+	rvn_map_marker_rects(map, marker, x, y, &pin, &label);
+	/* the shadow on the ground, the point, the head, the hole */
+	rvn_paint_box(painter, rvn_rect(x - 6.0f, y - 2.5f, 12.0f, 5.0f), 2.5f, rvn_rgba8(0, 0, 0, 70), 0.0f, 0);
+	rvn_paint_triangle(painter, x - 7.4f, head_y + 4.6f, x + 7.4f, head_y + 4.6f, x, y, edge);
+	rvn_paint_triangle(painter, x - 6.2f, head_y + 4.0f, x + 6.2f, head_y + 4.0f, x, y - 1.6f, color);
+	rvn_paint_box(painter, rvn_rect(x - 9.0f, head_y - 9.0f, 18.0f, 18.0f), 9.0f, color, 1.0f, edge);
+	rvn_paint_box(painter, rvn_rect(x - 3.5f, head_y - 3.5f, 7.0f, 7.0f), 3.5f, 0xFFFFFFFFu, 0.0f, 0);
+
+	if (label.w > 0.0f) {
+		float size = rvn_map_marker_label_size(widget);
+		rvn_color_t back = rvn_color_fade(rvn_widget_color(widget, R_COLOR_PANEL), 0.88f);
+		rvn_paint_shadow(painter, label, label.h * 0.5f, 6.0f, rvn_rgba8(0, 0, 0, 50));
+		rvn_paint_box(painter, label, label.h * 0.5f, back, 1.0f, rvn_color_fade(rvn_widget_color(widget, R_COLOR_BORDER), 0.6f));
+		rvn_paint_text(painter, R_INVALID_ID, size, label.x + 6.0f, label.y + 2.0f, marker->label, -1, rvn_widget_color(widget, R_COLOR_TEXT));
+	}
+}
+
+/* The markers, on every copy of the world that is seen; over the style's labels, which don't make way for them. */
+static void rvn_map_paint_markers(rvn_map_t* map, RPainter* painter) {
+	const float w = map->base.rect.w, h = map->base.rect.h;
+	double world = rvn_map_world(map);
+	int copies = rvn_map_copies(map), i, k;
+	for (i = 0; i < map->marker_count; i++) {
+		float mx, my;
+		rvn_map_marker_point(map, &map->markers[i], &mx, &my);
+		if (my < -4.0f || my > h + 40.0f) continue;
+		for (k = -copies; k <= copies; k++) {
+			float px = mx + (float)(k * world);
+			if (px < -300.0f || px > w + 40.0f) continue;
+			rvn_map_paint_marker(map, painter, &map->markers[i], px, my);
+		}
+	}
+}
+
+/* What is drawn over the map: the markers, then the attribution. */
 static void rvn_map_paint_attribution(rvn_map_t* map, RPainter* painter) {
 	const float size = 11.0f, pad_x = 6.0f, pad_y = 2.0f, margin = 6.0f;
 	rvn_widget_t* widget = &map->base;
 	float w, h, x, y;
+	rvn_map_paint_markers(map, painter);
 	if (!map->attribution || !map->attribution[0]) return;
 	w = rvn_widget_text_width(widget, R_INVALID_ID, size, map->attribution) + pad_x * 2.0f;
 	h = rvn_widget_line_height(widget, R_INVALID_ID, size) + pad_y * 2.0f;
@@ -792,24 +937,35 @@ static int rvn_map_event(rvn_widget_t* widget, const REvent* event) {
 			if (event->button != R_MOUSE_LEFT || map->dragging) return R_FALSE;
 			map->flying = R_FALSE;
 			map->dragging = R_TRUE;
-			map->drag_x = x;
-			map->drag_y = y;
-			widget->cursor = R_CURSOR_MOVE;
+			map->moved = R_FALSE;
+			map->press_x = map->drag_x = x;
+			map->press_y = map->drag_y = y;
+			map->pressed_marker = rvn_map_marker_at(map, x, y);
 			rvn_widget_capture_mouse(widget);
 			return R_TRUE;
 		case R_EVENT_MOUSE_MOVE:
 			if (!map->dragging) return R_FALSE;
+			/* a press is a click until it moves a few units; then the hand takes the map where it was pressed */
+			if (!map->moved && fabsf(x - map->press_x) + fabsf(y - map->press_y) < 4.0f) return R_TRUE;
+			if (!map->moved) {
+				map->moved = R_TRUE;
+				widget->cursor = R_CURSOR_MOVE;
+			}
 			rvn_map_pan_by(map, x - map->drag_x, y - map->drag_y);
 			map->drag_x = x;
 			map->drag_y = y;
 			rvn_map_camera_changed(widget);
 			return R_TRUE;
-		case R_EVENT_MOUSE_UP:
+		case R_EVENT_MOUSE_UP: {
+			int marker = map->pressed_marker;
 			if (!map->dragging || event->button != R_MOUSE_LEFT) return R_FALSE;
 			map->dragging = R_FALSE;
+			map->pressed_marker = -1;
 			widget->cursor = (RCursor)0;
 			rvn_widget_release_mouse(widget);
+			if (!map->moved && marker >= 0 && rvn_map_marker_at(map, x, y) == marker) rvn_vector_map_press_marker(widget, marker);
 			return R_TRUE;
+		}
 		case R_EVENT_MOUSE_WHEEL:
 			map->flying = R_FALSE;
 			if (event->wheel_precise && !(event->modifiers & R_MOD_CTRL)) {
@@ -840,6 +996,11 @@ static int rvn_map_zoom(rvn_widget_t* widget, float factor, float x, float y) {
 	return R_TRUE;
 }
 
+static int rvn_map_touch_drags(rvn_widget_t* widget, float x, float y) {
+	/* a finger on a marker clicks it */
+	return rvn_map_marker_at((rvn_map_t*)widget, x, y) >= 0;
+}
+
 const rvn_widget_class_t rvn_class_map = {
 	.type = R_WIDGET_VECTOR_MAP,
 	.name = "VectorMap",
@@ -852,7 +1013,8 @@ const rvn_widget_class_t rvn_class_map = {
 	.paint = rvn_map_paint,
 	.event = rvn_map_event,
 	.pan = rvn_map_pan,
-	.zoom = rvn_map_zoom
+	.zoom = rvn_map_zoom,
+	.touch_drags = rvn_map_touch_drags
 };
 
 /* ---------------------------------------------------------------------------
@@ -1072,6 +1234,102 @@ void Rvector_map_set_attribution(Rid id, const char* text) {
 	if (rvn_str_set(&((rvn_map_t*)widget)->attribution, text)) rvn_widget_invalidate_paint(widget);
 }
 
+int Rvector_map_add_marker(Rid id, double latitude, double longitude, const char* label) {
+	rvn_map_t* map;
+	rvn_map_marker_t* marker;
+	RVN_WIDGET(widget, id, R_WIDGET_VECTOR_MAP, -1);
+	map = (rvn_map_t*)widget;
+	if (!rvn_map_finite(latitude) || !rvn_map_finite(longitude)) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rvector_map_add_marker: not a number");
+		return -1;
+	}
+	RVN_ARRAY_RESERVE(map->markers, map->marker_cap, map->marker_count + 1);
+	marker = &map->markers[map->marker_count++];
+	memset(marker, 0, sizeof(*marker));
+	marker->id = map->next_marker++;
+	marker->latitude = latitude;
+	marker->longitude = longitude;
+	marker->label = label && label[0] ? rvn_strdup(label) : NULL;
+	rvn_a11y_structure_changed();
+	rvn_widget_invalidate_paint(widget);
+	return marker->id;
+}
+
+/* The index of a marker for a public function, or -1 after reporting it. */
+static int rvn_map_marker_for(Rid id, int marker, const char* function, rvn_map_t** map) {
+	int index;
+	rvn_widget_t* widget = rvn_widget_get(id);
+	*map = rvn_map_from(id);
+	if (!*map) {
+		rvn_error(R_ERROR_INVALID_ID, R_SEVERITY_ERROR, "%s: %s", function, widget ? "not a vector map" : "invalid widget handle");
+		return -1;
+	}
+	index = rvn_map_marker_index(*map, marker);
+	if (index < 0) rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "%s: no marker %d", function, marker);
+	return index;
+}
+
+void Rvector_map_remove_marker(Rid id, int marker) {
+	rvn_map_t* map;
+	int index = rvn_map_marker_for(id, marker, __func__, &map);
+	if (index < 0) return;
+	rvn_free(map->markers[index].label);
+	memmove(&map->markers[index], &map->markers[index + 1], sizeof(rvn_map_marker_t) * (size_t)(map->marker_count - index - 1));
+	map->marker_count--;
+	map->pressed_marker = -1;
+	rvn_a11y_structure_changed();
+	rvn_widget_invalidate_paint(&map->base);
+}
+
+void Rvector_map_clear_markers(Rid id) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
+	rvn_map_free_markers((rvn_map_t*)widget);
+	((rvn_map_t*)widget)->pressed_marker = -1;
+	rvn_a11y_structure_changed();
+	rvn_widget_invalidate_paint(widget);
+}
+
+int Rvector_map_get_marker_count(Rid id) {
+	RVN_WIDGET(widget, id, R_WIDGET_VECTOR_MAP, 0);
+	return ((rvn_map_t*)widget)->marker_count;
+}
+
+void Rvector_map_set_marker_position(Rid id, int marker, double latitude, double longitude) {
+	rvn_map_t* map;
+	int index = rvn_map_marker_for(id, marker, __func__, &map);
+	if (index < 0) return;
+	if (!rvn_map_finite(latitude) || !rvn_map_finite(longitude)) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rvector_map_set_marker_position: not a number");
+		return;
+	}
+	map->markers[index].latitude = latitude;
+	map->markers[index].longitude = longitude;
+	rvn_widget_invalidate_paint(&map->base);
+}
+
+void Rvector_map_set_marker_label(Rid id, int marker, const char* label) {
+	rvn_map_t* map;
+	int index = rvn_map_marker_for(id, marker, __func__, &map);
+	if (index < 0) return;
+	rvn_str_set(&map->markers[index].label, label && label[0] ? label : NULL);
+	rvn_widget_invalidate_paint(&map->base);
+}
+
+void Rvector_map_set_marker_color(Rid id, int marker, float r, float g, float b, float a) {
+	rvn_map_t* map;
+	int index = rvn_map_marker_for(id, marker, __func__, &map);
+	if (index < 0) return;
+	map->markers[index].color = rvn_rgba(r, g, b, a);
+	map->markers[index].has_color = R_TRUE;
+	rvn_widget_invalidate_paint(&map->base);
+}
+
+void Rvector_map_set_marker_clicked_callback(Rid id, RVectorMapMarkerCallback callback, void* user_data) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
+	((rvn_map_t*)widget)->marker_callback = callback;
+	((rvn_map_t*)widget)->marker_user = user_data;
+}
+
 void Rvector_map_get_stats(Rid id, RVectorMapStats* stats) {
 	rvn_map_t* map;
 	uint32_t i;
@@ -1159,6 +1417,48 @@ double Rvector_map_get_zoom(Rid id) {
 void Rvector_map_animate_to(Rid id, double latitude, double longitude, double zoom) {
 	RVN_UNUSED(id); RVN_UNUSED(latitude); RVN_UNUSED(longitude); RVN_UNUSED(zoom);
 	rvn_map_missing(__func__);
+}
+int Rvector_map_add_marker(Rid id, double latitude, double longitude, const char* label) {
+	RVN_UNUSED(id); RVN_UNUSED(latitude); RVN_UNUSED(longitude); RVN_UNUSED(label);
+	rvn_map_missing(__func__);
+	return -1;
+}
+void Rvector_map_remove_marker(Rid id, int marker) {
+	RVN_UNUSED(id); RVN_UNUSED(marker);
+	rvn_map_missing(__func__);
+}
+void Rvector_map_clear_markers(Rid id) {
+	RVN_UNUSED(id);
+	rvn_map_missing(__func__);
+}
+int Rvector_map_get_marker_count(Rid id) {
+	RVN_UNUSED(id);
+	rvn_map_missing(__func__);
+	return 0;
+}
+void Rvector_map_set_marker_position(Rid id, int marker, double latitude, double longitude) {
+	RVN_UNUSED(id); RVN_UNUSED(marker); RVN_UNUSED(latitude); RVN_UNUSED(longitude);
+	rvn_map_missing(__func__);
+}
+void Rvector_map_set_marker_label(Rid id, int marker, const char* label) {
+	RVN_UNUSED(id); RVN_UNUSED(marker); RVN_UNUSED(label);
+	rvn_map_missing(__func__);
+}
+void Rvector_map_set_marker_color(Rid id, int marker, float r, float g, float b, float a) {
+	RVN_UNUSED(id); RVN_UNUSED(marker); RVN_UNUSED(r); RVN_UNUSED(g); RVN_UNUSED(b); RVN_UNUSED(a);
+	rvn_map_missing(__func__);
+}
+void Rvector_map_set_marker_clicked_callback(Rid id, RVectorMapMarkerCallback callback, void* user_data) {
+	RVN_UNUSED(id); RVN_UNUSED(callback); RVN_UNUSED(user_data);
+	rvn_map_missing(__func__);
+}
+/* (no vector map is ever made: a screen reader finds none) */
+int rvn_vector_map_marker_info(const rvn_widget_t* widget, int index, const char** label, rvn_rect_t* rect) {
+	RVN_UNUSED(widget); RVN_UNUSED(index); RVN_UNUSED(label); RVN_UNUSED(rect);
+	return R_FALSE;
+}
+void rvn_vector_map_press_marker(rvn_widget_t* widget, int index) {
+	RVN_UNUSED(widget); RVN_UNUSED(index);
 }
 void Rvector_map_screen_to_latlon(Rid id, float x, float y, double* latitude, double* longitude) {
 	RVN_UNUSED(id); RVN_UNUSED(x); RVN_UNUSED(y);

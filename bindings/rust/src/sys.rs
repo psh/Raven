@@ -1687,6 +1687,8 @@ pub type RPlotSeriesCallback = Option<unsafe extern "C" fn(plot: Rid, series: c_
 pub type RVectorMapTileRequestCallback = Option<unsafe extern "C" fn(map: Rid, z: c_int, x: c_int, y: c_int, user_data: *mut c_void)>;
 /// Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting.
 pub type RVectorMapTileCancelCallback = Option<unsafe extern "C" fn(map: Rid, z: c_int, x: c_int, y: c_int, user_data: *mut c_void)>;
+/// Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map).
+pub type RVectorMapMarkerCallback = Option<unsafe extern "C" fn(map: Rid, marker: c_int, user_data: *mut c_void)>;
 pub type RVectorMapCameraCallback = Option<unsafe extern "C" fn(map: Rid, user_data: *mut c_void)>;
 /// Called when the user clicks a slice; `selected` tells whether it is now the selected one.
 pub type RChartSliceCallback = Option<unsafe extern "C" fn(chart: Rid, slice: c_int, selected: c_int, user_data: *mut c_void)>;
@@ -4661,6 +4663,17 @@ extern "C" {
     /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
     pub fn Rvector_map_set_attribution(map: Rid, text: *const c_char);
     pub fn Rvector_map_get_stats(map: Rid, stats: *mut RVectorMapStats);
+    /// Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+    /// the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+    pub fn Rvector_map_add_marker(map: Rid, latitude: f64, longitude: f64, label: *const c_char) -> c_int;
+    pub fn Rvector_map_remove_marker(map: Rid, marker: c_int);
+    pub fn Rvector_map_clear_markers(map: Rid);
+    pub fn Rvector_map_get_marker_count(map: Rid) -> c_int;
+    pub fn Rvector_map_set_marker_position(map: Rid, marker: c_int, latitude: f64, longitude: f64);
+    pub fn Rvector_map_set_marker_label(map: Rid, marker: c_int, label: *const c_char);
+    /// The color of a pin (by default the accent of the theme).
+    pub fn Rvector_map_set_marker_color(map: Rid, marker: c_int, r: f32, g: f32, b: f32, a: f32);
+    pub fn Rvector_map_set_marker_clicked_callback(map: Rid, callback: RVectorMapMarkerCallback, user_data: *mut c_void);
     /// Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
     pub fn Rvector_map_set_camera_changed_callback(map: Rid, callback: RVectorMapCameraCallback, user_data: *mut c_void);
     /// A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).

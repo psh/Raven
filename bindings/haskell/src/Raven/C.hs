@@ -2989,6 +2989,13 @@ type RVectorMapTileCancelCallback = FunPtr (Rid -> CInt -> CInt -> CInt -> Ptr (
 -- no longer calls it.
 foreign import ccall "wrapper" mkRVectorMapTileCancelCallback :: (Rid -> CInt -> CInt -> CInt -> Ptr () -> IO ()) -> IO RVectorMapTileCancelCallback
 
+-- | Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map).
+type RVectorMapMarkerCallback = FunPtr (Rid -> CInt -> Ptr () -> IO ())
+
+-- | Makes a 'RVectorMapMarkerCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRVectorMapMarkerCallback :: (Rid -> CInt -> Ptr () -> IO ()) -> IO RVectorMapMarkerCallback
+
 type RVectorMapCameraCallback = FunPtr (Rid -> Ptr () -> IO ())
 
 -- | Makes a 'RVectorMapCameraCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
@@ -7976,6 +7983,25 @@ foreign import ccall safe "Rvector_map_latlon_to_screen" rvector_map_latlon_to_s
 foreign import ccall safe "Rvector_map_set_attribution" rvector_map_set_attribution :: Rid -> CString -> IO ()
 
 foreign import ccall safe "Rvector_map_get_stats" rvector_map_get_stats :: Rid -> Ptr RVectorMapStats -> IO ()
+
+-- | Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+-- the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+foreign import ccall safe "Rvector_map_add_marker" rvector_map_add_marker :: Rid -> CDouble -> CDouble -> CString -> IO CInt
+
+foreign import ccall safe "Rvector_map_remove_marker" rvector_map_remove_marker :: Rid -> CInt -> IO ()
+
+foreign import ccall safe "Rvector_map_clear_markers" rvector_map_clear_markers :: Rid -> IO ()
+
+foreign import ccall safe "Rvector_map_get_marker_count" rvector_map_get_marker_count :: Rid -> IO CInt
+
+foreign import ccall safe "Rvector_map_set_marker_position" rvector_map_set_marker_position :: Rid -> CInt -> CDouble -> CDouble -> IO ()
+
+foreign import ccall safe "Rvector_map_set_marker_label" rvector_map_set_marker_label :: Rid -> CInt -> CString -> IO ()
+
+-- | The color of a pin (by default the accent of the theme).
+foreign import ccall safe "Rvector_map_set_marker_color" rvector_map_set_marker_color :: Rid -> CInt -> CFloat -> CFloat -> CFloat -> CFloat -> IO ()
+
+foreign import ccall safe "Rvector_map_set_marker_clicked_callback" rvector_map_set_marker_clicked_callback :: Rid -> RVectorMapMarkerCallback -> Ptr () -> IO ()
 
 -- | Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
 foreign import ccall safe "Rvector_map_set_camera_changed_callback" rvector_map_set_camera_changed_callback :: Rid -> RVectorMapCameraCallback -> Ptr () -> IO ()

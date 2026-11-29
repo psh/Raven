@@ -1872,6 +1872,8 @@ alias RPlotSeriesCallback = fn void(Rid plot, CInt series, CInt visible, void* u
 alias RVectorMapTileRequestCallback = fn void(Rid map, CInt z, CInt x, CInt y, void* user_data);
 <* Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting. *>
 alias RVectorMapTileCancelCallback = fn void(Rid map, CInt z, CInt x, CInt y, void* user_data);
+<* Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map). *>
+alias RVectorMapMarkerCallback = fn void(Rid map, CInt marker, void* user_data);
 alias RVectorMapCameraCallback = fn void(Rid map, void* user_data);
 <* Called when the user clicks a slice; `selected` tells whether it is now the selected one. *>
 alias RChartSliceCallback = fn void(Rid chart, CInt slice, CInt selected, void* user_data);
@@ -6261,6 +6263,27 @@ extern fn void r_vector_map_latlon_to_screen(Rid map, double latitude, double lo
 extern fn void r_vector_map_set_attribution(Rid map, char* text) @cname("Rvector_map_set_attribution");
 
 extern fn void r_vector_map_get_stats(Rid map, RVectorMapStats* stats) @cname("Rvector_map_get_stats");
+
+<*
+ Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+ the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+*>
+extern fn CInt r_vector_map_add_marker(Rid map, double latitude, double longitude, char* label) @cname("Rvector_map_add_marker");
+
+extern fn void r_vector_map_remove_marker(Rid map, CInt marker) @cname("Rvector_map_remove_marker");
+
+extern fn void r_vector_map_clear_markers(Rid map) @cname("Rvector_map_clear_markers");
+
+extern fn CInt r_vector_map_get_marker_count(Rid map) @cname("Rvector_map_get_marker_count");
+
+extern fn void r_vector_map_set_marker_position(Rid map, CInt marker, double latitude, double longitude) @cname("Rvector_map_set_marker_position");
+
+extern fn void r_vector_map_set_marker_label(Rid map, CInt marker, char* label) @cname("Rvector_map_set_marker_label");
+
+<* The color of a pin (by default the accent of the theme). *>
+extern fn void r_vector_map_set_marker_color(Rid map, CInt marker, float r, float g, float b, float a) @cname("Rvector_map_set_marker_color");
+
+extern fn void r_vector_map_set_marker_clicked_callback(Rid map, RVectorMapMarkerCallback callback, void* user_data) @cname("Rvector_map_set_marker_clicked_callback");
 
 <* Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands. *>
 extern fn void r_vector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data) @cname("Rvector_map_set_camera_changed_callback");

@@ -1130,6 +1130,15 @@ typedef enum <a href="#RPdfFit">RPdfFit</a>{
 	int labels_reused;
 } <a href="#RVectorMapStats">RVectorMapStats</a>;</pre><p>What the last frame drew, and what preparing the tiles cost.</p></div>
 <div class="d" id="Rvector_map_get_stats"><pre class="sig">void Rvector_map_get_stats(Rid map, <a href="#RVectorMapStats">RVectorMapStats</a>* stats);</pre></div>
+<div class="d" id="Rvector_map_add_marker"><pre class="sig">int Rvector_map_add_marker(Rid map, double latitude, double longitude, const char* label);</pre><p>Adds a pin at a place, with a label written next to it (may be NULL), drawn over the map and its labels, which don't make way for it. Returns its id (from 1), or -1.</p></div>
+<div class="d" id="Rvector_map_remove_marker"><pre class="sig">void Rvector_map_remove_marker(Rid map, int marker);</pre></div>
+<div class="d" id="Rvector_map_clear_markers"><pre class="sig">void Rvector_map_clear_markers(Rid map);</pre></div>
+<div class="d" id="Rvector_map_get_marker_count"><pre class="sig">int Rvector_map_get_marker_count(Rid map);</pre></div>
+<div class="d" id="Rvector_map_set_marker_position"><pre class="sig">void Rvector_map_set_marker_position(Rid map, int marker, double latitude, double longitude);</pre></div>
+<div class="d" id="Rvector_map_set_marker_label"><pre class="sig">void Rvector_map_set_marker_label(Rid map, int marker, const char* label);</pre></div>
+<div class="d" id="Rvector_map_set_marker_color"><pre class="sig">void Rvector_map_set_marker_color(Rid map, int marker, float r, float g, float b, float a);</pre><p>The color of a pin (by default the accent of the theme).</p></div>
+<div class="d" id="RVectorMapMarkerCallback"><pre class="sig">typedef void (*<a href="#RVectorMapMarkerCallback">RVectorMapMarkerCallback</a>)(Rid map, int marker, void* user_data);</pre><p>Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map).</p></div>
+<div class="d" id="Rvector_map_set_marker_clicked_callback"><pre class="sig">void Rvector_map_set_marker_clicked_callback(Rid map, <a href="#RVectorMapMarkerCallback">RVectorMapMarkerCallback</a> callback, void* user_data);</pre></div>
 <div class="d" id="RVectorMapCameraCallback"><pre class="sig">typedef void (*<a href="#RVectorMapCameraCallback">RVectorMapCameraCallback</a>)(Rid map, void* user_data);</pre></div>
 <div class="d" id="Rvector_map_set_camera_changed_callback"><pre class="sig">void Rvector_map_set_camera_changed_callback(Rid map, <a href="#RVectorMapCameraCallback">RVectorMapCameraCallback</a> callback, void* user_data);</pre><p>Called when the user moves or zooms the map, and when a flight (<a href="#Rvector_map_animate_to">Rvector_map_animate_to</a>) lands.</p></div>
 <h2 id="raven_text_editor_h">raven_text_editor.h</h2>

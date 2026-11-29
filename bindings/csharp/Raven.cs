@@ -4278,6 +4278,12 @@ namespace Raven
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void RVectorMapTileCancelCallback(uint map, int z, int x, int y, IntPtr user_data);
 
+    /// <summary>
+    /// Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map).
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void RVectorMapMarkerCallback(uint map, int marker, IntPtr user_data);
+
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void RVectorMapCameraCallback(uint map, IntPtr user_data);
 
@@ -9482,6 +9488,37 @@ namespace Raven
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rvector_map_get_stats(uint map, IntPtr stats);
+
+        /// <summary>
+        /// Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+        /// the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rvector_map_add_marker(uint map, double latitude, double longitude, [MarshalAs(Utf8.Str)] string label);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_remove_marker(uint map, int marker);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_clear_markers(uint map);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rvector_map_get_marker_count(uint map);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_set_marker_position(uint map, int marker, double latitude, double longitude);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_set_marker_label(uint map, int marker, [MarshalAs(Utf8.Str)] string label);
+
+        /// <summary>
+        /// The color of a pin (by default the accent of the theme).
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_set_marker_color(uint map, int marker, float r, float g, float b, float a);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_set_marker_clicked_callback(uint map, RVectorMapMarkerCallback callback, IntPtr user_data);
 
         /// <summary>
         /// Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.

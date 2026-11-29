@@ -2003,6 +2003,8 @@ alias RPlotSeriesCallback = extern (C) void function(Rid plot, int series, int v
 alias RVectorMapTileRequestCallback = extern (C) void function(Rid map, int z, int x, int y, void* user_data);
 /// Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting.
 alias RVectorMapTileCancelCallback = extern (C) void function(Rid map, int z, int x, int y, void* user_data);
+/// Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map).
+alias RVectorMapMarkerCallback = extern (C) void function(Rid map, int marker, void* user_data);
 alias RVectorMapCameraCallback = extern (C) void function(Rid map, void* user_data);
 /// Called when the user clicks a slice; `selected` tells whether it is now the selected one.
 alias RChartSliceCallback = extern (C) void function(Rid chart, int slice, int selected, void* user_data);
@@ -4939,6 +4941,17 @@ void Rvector_map_latlon_to_screen(Rid map, double latitude, double longitude, fl
 /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 void Rvector_map_set_attribution(Rid map, const(char)* text);
 void Rvector_map_get_stats(Rid map, RVectorMapStats* stats);
+/// Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+/// the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+int Rvector_map_add_marker(Rid map, double latitude, double longitude, const(char)* label);
+void Rvector_map_remove_marker(Rid map, int marker);
+void Rvector_map_clear_markers(Rid map);
+int Rvector_map_get_marker_count(Rid map);
+void Rvector_map_set_marker_position(Rid map, int marker, double latitude, double longitude);
+void Rvector_map_set_marker_label(Rid map, int marker, const(char)* label);
+/// The color of a pin (by default the accent of the theme).
+void Rvector_map_set_marker_color(Rid map, int marker, float r, float g, float b, float a);
+void Rvector_map_set_marker_clicked_callback(Rid map, RVectorMapMarkerCallback callback, void* user_data);
 /// Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
 void Rvector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data);
 /// A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).

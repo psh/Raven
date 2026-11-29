@@ -1638,6 +1638,22 @@ extern "C" {
 	} RVectorMapStats;
 	RAVEN_API void Rvector_map_get_stats(Rid map, RVectorMapStats* stats);
 
+	/**
+	 * @brief Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+	 * the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+	 */
+	RAVEN_API int Rvector_map_add_marker(Rid map, double latitude, double longitude, const char* label);
+	RAVEN_API void Rvector_map_remove_marker(Rid map, int marker);
+	RAVEN_API void Rvector_map_clear_markers(Rid map);
+	RAVEN_API int Rvector_map_get_marker_count(Rid map);
+	RAVEN_API void Rvector_map_set_marker_position(Rid map, int marker, double latitude, double longitude);
+	RAVEN_API void Rvector_map_set_marker_label(Rid map, int marker, const char* label);
+	/** @brief The color of a pin (by default the accent of the theme). */
+	RAVEN_API void Rvector_map_set_marker_color(Rid map, int marker, float r, float g, float b, float a);
+	/** @brief Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map). */
+	typedef void (*RVectorMapMarkerCallback)(Rid map, int marker, void* user_data);
+	RAVEN_API void Rvector_map_set_marker_clicked_callback(Rid map, RVectorMapMarkerCallback callback, void* user_data);
+
 	typedef void (*RVectorMapCameraCallback)(Rid map, void* user_data);
 	/** @brief Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands. */
 	RAVEN_API void Rvector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data);

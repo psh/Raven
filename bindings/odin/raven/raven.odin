@@ -1713,6 +1713,8 @@ RPlotSeriesCallback :: #type proc "c" (plot: Rid, series: i32, visible: i32, use
 RVectorMapTileRequestCallback :: #type proc "c" (map_: Rid, z: i32, x: i32, y: i32, user_data: rawptr)
 // Says a tile asked for is no longer wanted. Called on the thread of the interface, outside painting.
 RVectorMapTileCancelCallback :: #type proc "c" (map_: Rid, z: i32, x: i32, y: i32, user_data: rawptr)
+// Called when the user clicks a marker (a press that doesn't move: a drag that starts on one moves the map).
+RVectorMapMarkerCallback :: #type proc "c" (map_: Rid, marker: i32, user_data: rawptr)
 RVectorMapCameraCallback :: #type proc "c" (map_: Rid, user_data: rawptr)
 // Called when the user clicks a slice; `selected` tells whether it is now the selected one.
 RChartSliceCallback :: #type proc "c" (chart: Rid, slice: i32, selected: i32, user_data: rawptr)
@@ -4614,6 +4616,17 @@ foreign lib {
 	// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 	Rvector_map_set_attribution :: proc(map_: Rid, text: cstring) ---
 	Rvector_map_get_stats :: proc(map_: Rid, stats: ^RVectorMapStats) ---
+	// Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+	// the map and its labels, which don't make way for it. Returns its id (from 1), or -1.
+	Rvector_map_add_marker :: proc(map_: Rid, latitude: f64, longitude: f64, label: cstring) -> i32 ---
+	Rvector_map_remove_marker :: proc(map_: Rid, marker: i32) ---
+	Rvector_map_clear_markers :: proc(map_: Rid) ---
+	Rvector_map_get_marker_count :: proc(map_: Rid) -> i32 ---
+	Rvector_map_set_marker_position :: proc(map_: Rid, marker: i32, latitude: f64, longitude: f64) ---
+	Rvector_map_set_marker_label :: proc(map_: Rid, marker: i32, label: cstring) ---
+	// The color of a pin (by default the accent of the theme).
+	Rvector_map_set_marker_color :: proc(map_: Rid, marker: i32, r: f32, g: f32, b: f32, a: f32) ---
+	Rvector_map_set_marker_clicked_callback :: proc(map_: Rid, callback: RVectorMapMarkerCallback, user_data: rawptr) ---
 	// Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
 	Rvector_map_set_camera_changed_callback :: proc(map_: Rid, callback: RVectorMapCameraCallback, user_data: rawptr) ---
 	// A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).

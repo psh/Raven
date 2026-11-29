@@ -1092,6 +1092,7 @@ typedef void (*RPlotDragLineCallback)(Rid plot, int line, double value, void* us
 typedef void (*RPlotSeriesCallback)(Rid plot, int series, int visible, void* user_data);
 typedef void (*RVectorMapTileRequestCallback)(Rid map, int z, int x, int y, void* user_data);
 typedef void (*RVectorMapTileCancelCallback)(Rid map, int z, int x, int y, void* user_data);
+typedef void (*RVectorMapMarkerCallback)(Rid map, int marker, void* user_data);
 typedef void (*RVectorMapCameraCallback)(Rid map, void* user_data);
 typedef void (*RChartSliceCallback)(Rid chart, int slice, int selected, void* user_data);
 typedef void (*RChartCellCallback)(Rid chart, int row, int column, float value, void* user_data);
@@ -2363,6 +2364,14 @@ void Rvector_map_screen_to_latlon(Rid map, float x, float y, double* latitude, d
 void Rvector_map_latlon_to_screen(Rid map, double latitude, double longitude, float* x, float* y);
 void Rvector_map_set_attribution(Rid map, const char* text);
 void Rvector_map_get_stats(Rid map, RVectorMapStats* stats);
+int Rvector_map_add_marker(Rid map, double latitude, double longitude, const char* label);
+void Rvector_map_remove_marker(Rid map, int marker);
+void Rvector_map_clear_markers(Rid map);
+int Rvector_map_get_marker_count(Rid map);
+void Rvector_map_set_marker_position(Rid map, int marker, double latitude, double longitude);
+void Rvector_map_set_marker_label(Rid map, int marker, const char* label);
+void Rvector_map_set_marker_color(Rid map, int marker, float r, float g, float b, float a);
+void Rvector_map_set_marker_clicked_callback(Rid map, RVectorMapMarkerCallback callback, void* user_data);
 void Rvector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data);
 Rid Rchart_create(RChartKind kind);
 void Rchart_set_kind(Rid chart, RChartKind kind);

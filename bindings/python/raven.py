@@ -3120,6 +3120,14 @@ def _adapt_RVectorMapTileCancelCallback(function):
         function(map, z, x, y, user_data)
     return call
 
+RVectorMapMarkerCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_void_p)
+
+
+def _adapt_RVectorMapMarkerCallback(function):
+    def call(map, marker, user_data):
+        function(map, marker, user_data)
+    return call
+
 RVectorMapCameraCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_void_p)
 
 
@@ -11428,6 +11436,73 @@ _lib.Rvector_map_get_stats.restype = None
 
 def Rvector_map_get_stats(map, stats):
     _lib.Rvector_map_get_stats(map, _p(stats))
+
+
+_lib.Rvector_map_add_marker.argtypes = [ctypes.c_uint32, ctypes.c_double, ctypes.c_double, ctypes.c_char_p]
+_lib.Rvector_map_add_marker.restype = ctypes.c_int
+
+
+def Rvector_map_add_marker(map, latitude, longitude, label):
+    """Adds a pin at a place, with a label written next to it (may be NULL), drawn over
+    the map and its labels, which don't make way for it. Returns its id (from 1), or -1."""
+    return _lib.Rvector_map_add_marker(map, latitude, longitude, _s(label))
+
+
+_lib.Rvector_map_remove_marker.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rvector_map_remove_marker.restype = None
+
+
+def Rvector_map_remove_marker(map, marker):
+    _lib.Rvector_map_remove_marker(map, marker)
+
+
+_lib.Rvector_map_clear_markers.argtypes = [ctypes.c_uint32]
+_lib.Rvector_map_clear_markers.restype = None
+
+
+def Rvector_map_clear_markers(map):
+    _lib.Rvector_map_clear_markers(map)
+
+
+_lib.Rvector_map_get_marker_count.argtypes = [ctypes.c_uint32]
+_lib.Rvector_map_get_marker_count.restype = ctypes.c_int
+
+
+def Rvector_map_get_marker_count(map):
+    return _lib.Rvector_map_get_marker_count(map)
+
+
+_lib.Rvector_map_set_marker_position.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_double, ctypes.c_double]
+_lib.Rvector_map_set_marker_position.restype = None
+
+
+def Rvector_map_set_marker_position(map, marker, latitude, longitude):
+    _lib.Rvector_map_set_marker_position(map, marker, latitude, longitude)
+
+
+_lib.Rvector_map_set_marker_label.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_char_p]
+_lib.Rvector_map_set_marker_label.restype = None
+
+
+def Rvector_map_set_marker_label(map, marker, label):
+    _lib.Rvector_map_set_marker_label(map, marker, _s(label))
+
+
+_lib.Rvector_map_set_marker_color.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.Rvector_map_set_marker_color.restype = None
+
+
+def Rvector_map_set_marker_color(map, marker, r, g, b, a):
+    """The color of a pin (by default the accent of the theme)."""
+    _lib.Rvector_map_set_marker_color(map, marker, r, g, b, a)
+
+
+_lib.Rvector_map_set_marker_clicked_callback.argtypes = [ctypes.c_uint32, RVectorMapMarkerCallback, ctypes.c_void_p]
+_lib.Rvector_map_set_marker_clicked_callback.restype = None
+
+
+def Rvector_map_set_marker_clicked_callback(map, callback, user_data=None):
+    _lib.Rvector_map_set_marker_clicked_callback(map, _callback(RVectorMapMarkerCallback, _adapt_RVectorMapMarkerCallback, callback), user_data)
 
 
 _lib.Rvector_map_set_camera_changed_callback.argtypes = [ctypes.c_uint32, RVectorMapCameraCallback, ctypes.c_void_p]
