@@ -1537,9 +1537,11 @@ extern "C" {
 	 * cancelled; past the capacity, the tiles used least recently go; a tile
 	 * that failed is asked for again after 10 seconds.
 	 *
-	 * The user moves the map by dragging it and zooms around the pointer with
-	 * the wheel; a trackpad moves it, with Ctrl it zooms. Fingers move and
-	 * pinch it.
+	 * The user moves the map by dragging it (it glides on when flung) and zooms
+	 * around the pointer with the wheel; a trackpad moves it, with Ctrl it zooms.
+	 * Fingers move and pinch it. A double click zooms in a whole step (out with
+	 * Shift), and with the focus + / - zoom and the arrows move it. Markers
+	 * (Rvector_map_add_marker) are clicked; a drag that starts on one moves the map.
 	 *
 	 * Only in a library built with RAVEN_WITH_VECTOR_MAP; without it, creating a map
 	 * fails and these functions report an error.

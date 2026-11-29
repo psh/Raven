@@ -733,7 +733,8 @@ static void test_flight(void) {
 	/* the user's drag stops it where it is; so does the application's move */
 	Rvector_map_animate_to(map, 40.0, 10.0, 8.0);
 	fly_frames(5);
-	Rwindow_inject_mouse_move(g_window, 250.0f, 200.0f);
+	/* (not where the last test pressed: that would be a double click) */
+	Rwindow_inject_mouse_move(g_window, 320.0f, 150.0f);
 	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
 	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
 	latitude = Rvector_map_get_zoom(map);
@@ -808,6 +809,110 @@ static void test_coordinates(void) {
 	Rvector_map_latlon_to_screen(map, zero / zero, 0.0, &x, &y);
 	EXPECT_ERRORS_END(1);
 	CHECK(x == 0.0f && y == 0.0f);
+	Rwindow_set_content(g_window, R_INVALID_ID);
+}
+
+static void test_interaction(void) {
+	Rid map = Rwidget_create(R_WIDGET_VECTOR_MAP);
+	float x, y, w, h, ax, ay, sx, sy;
+	double lat, lon, lat2, lon2;
+	int i;
+	Rwindow_set_content(g_window, map);
+	Rdraw_frame();
+	Rwidget_get_rect(map, &x, &y, &w, &h);
+	Rvector_map_set_center(map, 20.0, 10.0);
+	Rvector_map_set_zoom(map, 3.0);
+	Rvector_map_set_camera_changed_callback(map, on_camera, NULL);
+	ax = w * 0.3f;
+	ay = h * 0.6f;
+
+	/* a double click zooms in by a whole step around the pointer (out with Shift), at once with animations off */
+	Rvector_map_screen_to_latlon(map, ax, ay, &lat, &lon);
+	Rwindow_inject_mouse_move(g_window, x + ax, y + ay);
+	g_camera_calls = 0;
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK(fabs(Rvector_map_get_zoom(map) - 4.0) < 1e-9);
+	CHECK(g_camera_calls == 1);
+	Rvector_map_latlon_to_screen(map, lat, lon, &sx, &sy);
+	CHECK(fabsf(sx - ax) < 0.01f && fabsf(sy - ay) < 0.01f);
+	Rdraw_frame();
+
+	/* the keys, with the focus */
+	Rwidget_focus(map);
+	CHECK(Rwidget_is_focused(map));
+	test_key(g_window, R_KEY_EQUAL, 0);
+	CHECK(fabs(Rvector_map_get_zoom(map) - 5.0) < 1e-9);
+	test_key(g_window, R_KEY_MINUS, 0);
+	test_key(g_window, R_KEY_MINUS, 0);
+	CHECK(fabs(Rvector_map_get_zoom(map) - 3.0) < 1e-9);
+	Rvector_map_get_center(map, &lat, &lon);
+	test_key(g_window, R_KEY_RIGHT, 0);
+	Rvector_map_get_center(map, &lat2, &lon2);
+	CHECK(fabs((lon2 - lon) - 80.0 * 360.0 / (512.0 * 8.0)) < 1e-6);
+	test_key(g_window, R_KEY_UP, 0);
+	Rvector_map_get_center(map, &lat, &lon);
+	CHECK(lat > lat2);
+	/* from a fractional zoom, a step goes to the next whole one, and stops at the end of the range */
+	Rvector_map_set_zoom(map, 3.4);
+	test_key(g_window, R_KEY_EQUAL, 0);
+	CHECK(fabs(Rvector_map_get_zoom(map) - 4.0) < 1e-9);
+	Rvector_map_set_zoom_range(map, 2.0, 4.0);
+	test_key(g_window, R_KEY_EQUAL, 0);
+	CHECK(Rvector_map_get_zoom(map) == 4.0);
+	Rvector_map_set_zoom_range(map, 2.0, 18.0);
+	Rdraw_frame();
+
+	/* with animations on, a step glides there and is told once, when it ends */
+	Rset_animations_enabled(R_TRUE);
+	Rset_animation_time_step(1.0 / 60.0);
+	g_camera_calls = 0;
+	test_key(g_window, R_KEY_EQUAL, 0);
+	fly_frames(2);
+	CHECK(Rvector_map_get_zoom(map) > 4.0 && Rvector_map_get_zoom(map) < 5.0);
+	fly_frames(120);
+	CHECK(Rvector_map_get_zoom(map) == 5.0);
+	CHECK(g_camera_calls == 1);
+
+	/* flung, it glides on past where it was let go, and slows to a stop; a press stops it at once */
+	Rvector_map_get_center(map, &lat, &lon);
+	Rwindow_inject_mouse_move(g_window, x + 100.0f, y + 200.0f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	for (i = 1; i <= 6; i++) {
+		Rwindow_inject_mouse_move(g_window, x + 100.0f + 20.0f * (float)i, y + 200.0f);
+		fly_frames(1);
+	}
+	Rwindow_inject_mouse_move(g_window, x + 240.0f, y + 200.0f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	Rvector_map_get_center(map, &lat2, &lon2);
+	/* let go 140 units east of the press: the map's centre is 140 units west of where it was */
+	CHECK(fabs((lon - lon2) - 140.0 * 360.0 / (512.0 * 32.0)) < 1e-6);
+	g_camera_calls = 0;
+	fly_frames(3);
+	Rvector_map_get_center(map, &lat, &lon);
+	CHECK(lon < lon2);
+	CHECK(g_camera_calls >= 1);
+	Rwindow_inject_mouse_move(g_window, x + 300.0f, y + 120.0f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	Rvector_map_get_center(map, &lat, &lon);
+	fly_frames(10);
+	Rvector_map_get_center(map, &lat2, &lon2);
+	CHECK(lon2 == lon);
+	/* a slow drag, held still before it is let go, doesn't glide */
+	Rwindow_inject_mouse_move(g_window, x + 100.0f, y + 250.0f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	Rwindow_inject_mouse_move(g_window, x + 160.0f, y + 250.0f);
+	fly_frames(30);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	Rvector_map_get_center(map, &lat, &lon);
+	fly_frames(10);
+	Rvector_map_get_center(map, &lat2, &lon2);
+	CHECK(lon2 == lon);
+	Rset_animation_time_step(0.0);
+	Rset_animations_enabled(R_FALSE);
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
 
@@ -1508,6 +1613,7 @@ int main(void) {
 	RUN(test_map_widget);
 	RUN(test_flight);
 	RUN(test_coordinates);
+	RUN(test_interaction);
 	RUN(test_markers);
 	RUN(test_tile_asked_for_once);
 	RUN(test_tile_no_longer_wanted);

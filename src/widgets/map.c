@@ -115,7 +115,15 @@ typedef struct rvn_map_t {
 	/** A flight (Rvector_map_animate_to): where to, stepped as the map paints. */
 	int flying;
 	double fly_x, fly_y, fly_zoom;
-	/** A flight's end, found as it painted: told at the next frame. */
+	/** A zoom by whole steps (keys, a double click), around a place kept under a point of the widget. */
+	int zooming;
+	double zoom_target, anchor_wx, anchor_wy;
+	float anchor_x, anchor_y;
+	/** The glide after a fling: the speed of the hand (units a second), measured over the frames of the drag. */
+	int coasting;
+	float vx, vy, drag_dx, drag_dy;
+	double last_move;
+	/** A flight's end, a zoom's or a glide's step, found as it painted: told at the next frame. */
 	int changed_posted;
 	char* attribution;
 	/** Where the tiles are read from ({z}, {x}, {y}, {-y}), or NULL: the tile source. */
@@ -762,40 +770,82 @@ static void rvn_map_changed_task(void* user_data) {
 	rvn_map_camera_changed(&map->base);
 }
 
+/* What moves the camera by itself stops: a flight, a zoom, a glide. */
+static void rvn_map_stop(rvn_map_t* map) {
+	map->flying = map->zooming = map->coasting = R_FALSE;
+	map->vx = map->vy = 0.0f;
+}
+
+static void rvn_map_pan_by(rvn_map_t* map, float dx, float dy);
+
+/* The place of a zoom back under its point of the widget. */
+static void rvn_map_place_anchor(rvn_map_t* map) {
+	double world = rvn_map_world(map);
+	map->center_x = rvn_map_wrap(map->anchor_wx - ((double)map->anchor_x - map->base.rect.w * 0.5) / world);
+	map->center_y = map->anchor_wy - ((double)map->anchor_y - map->base.rect.h * 0.5) / world;
+}
+
 /*
- * Advances a flight; while painting. The camera eases to its end, the shorter way round the
- * world; the labels move with it (it counts as moving) and are placed again where it lands.
- * The application is told of the end at the next frame: its callback may change the tree,
- * which must not change while it is painted.
+ * Advances a flight, a zoom and a glide; while painting. The camera eases to its end, a flight
+ * the shorter way round the world; the labels move with it (it counts as moving) and are
+ * placed again where it stops. The application is told at the next frame (of an end, and of
+ * each step of a glide): its callback may change the tree, which must not change while it is
+ * painted.
  */
 static void rvn_map_step(rvn_map_t* map, RPainter* painter) {
 	double dt = rvn_clampf(painter->dt, 0.0f, 0.1f), k = 1.0 - exp(-dt * 12.0), dx, dy, world;
-	if (!map->flying) return;
-	dx = map->fly_x - map->center_x;
-	dx -= floor(dx + 0.5);
-	map->center_x = rvn_map_wrap(map->center_x + dx * k);
-	map->center_y += (map->fly_y - map->center_y) * k;
-	map->zoom += (map->fly_zoom - map->zoom) * k;
-	map->moved_at = rvn_clock_seconds();
-	world = rvn_map_world(map);
-	dx = map->fly_x - map->center_x;
-	dx -= floor(dx + 0.5);
-	dy = map->fly_y - map->center_y;
-	if (fabs(dx) * world < 0.25 && fabs(dy) * world < 0.25 && fabs(map->fly_zoom - map->zoom) < 0.002) {
-		map->center_x = map->fly_x;
-		map->center_y = map->fly_y;
-		map->zoom = map->fly_zoom;
-		map->flying = R_FALSE;
-		if (!map->changed_posted) {
-			map->changed_posted = R_TRUE;
-			Rtask_post(rvn_map_changed_task, (void*)(uintptr_t)map->base.id);
+	int told = R_FALSE;
+	if (map->flying) {
+		dx = map->fly_x - map->center_x;
+		dx -= floor(dx + 0.5);
+		map->center_x = rvn_map_wrap(map->center_x + dx * k);
+		map->center_y += (map->fly_y - map->center_y) * k;
+		map->zoom += (map->fly_zoom - map->zoom) * k;
+		map->moved_at = rvn_clock_seconds();
+		world = rvn_map_world(map);
+		dx = map->fly_x - map->center_x;
+		dx -= floor(dx + 0.5);
+		dy = map->fly_y - map->center_y;
+		if (fabs(dx) * world < 0.25 && fabs(dy) * world < 0.25 && fabs(map->fly_zoom - map->zoom) < 0.002) {
+			map->center_x = map->fly_x;
+			map->center_y = map->fly_y;
+			map->zoom = map->fly_zoom;
+			map->flying = R_FALSE;
+			told = R_TRUE;
 		}
-		return;
+	} else if (map->zooming) {
+		map->zoom += (map->zoom_target - map->zoom) * k;
+		if (fabs(map->zoom_target - map->zoom) < 0.002) {
+			map->zoom = map->zoom_target;
+			map->zooming = R_FALSE;
+			told = R_TRUE;
+		}
+		rvn_map_place_anchor(map);
+		map->moved_at = rvn_clock_seconds();
 	}
-	rvn_paint_keep_animating(painter);
+	if (map->dragging && map->moved && dt > 0.0) {
+		/* the speed of the hand: the newest frames weigh most */
+		map->vx = map->vx * 0.4f + map->drag_dx / (float)dt * 0.6f;
+		map->vy = map->vy * 0.4f + map->drag_dy / (float)dt * 0.6f;
+		map->drag_dx = map->drag_dy = 0.0f;
+	}
+	if (map->coasting) {
+		float decay = (float)exp(-dt * 4.0);
+		rvn_map_pan_by(map, map->vx * (float)dt, map->vy * (float)dt);
+		map->vx *= decay;
+		map->vy *= decay;
+		map->moved_at = rvn_clock_seconds();
+		if (fabsf(map->vx) + fabsf(map->vy) < 12.0f) map->coasting = R_FALSE;
+		told = R_TRUE;
+	}
+	if (told && !map->changed_posted) {
+		map->changed_posted = R_TRUE;
+		Rtask_post(rvn_map_changed_task, (void*)(uintptr_t)map->base.id);
+	}
+	if (map->flying || map->zooming || map->coasting) rvn_paint_keep_animating(painter);
 }
 
-static void rvn_map_paint(rvn_widget_t* widget, RPainter* painter) {
+static void rvn_map_paint_map(rvn_widget_t* widget, RPainter* painter) {
 	rvn_map_t* map = (rvn_map_t*)widget;
 	const rvn_map_style_t* style = map->style;
 	const float width = widget->rect.w, height = widget->rect.h;
@@ -955,6 +1005,11 @@ static void rvn_map_paint(rvn_widget_t* widget, RPainter* painter) {
 	map->stats.line_ms = line_time * 1000.0;
 }
 
+static void rvn_map_paint(rvn_widget_t* widget, RPainter* painter) {
+	rvn_map_paint_map(widget, painter);
+	rvn_paint_focus(widget, painter, 0.0f);
+}
+
 /* ---------------------------------------------------------------------------
  *  Moving the camera
  * ------------------------------------------------------------------------- */
@@ -1000,13 +1055,40 @@ static int rvn_map_zoom_at(rvn_map_t* map, double delta, float x, float y) {
 	return R_TRUE;
 }
 
+/* One step of the zoom (a key, a double click) to the next whole zoom around (x, y): animated when animations are on. */
+static void rvn_map_zoom_step(rvn_map_t* map, int direction, float x, float y) {
+	double from = map->zooming ? map->zoom_target : map->zoom;
+	double to = direction > 0 ? floor(from + 1e-6) + 1.0 : ceil(from - 1e-6) - 1.0;
+	to = rvn_map_clampd(to, map->min_zoom, map->max_zoom);
+	map->flying = map->coasting = R_FALSE;
+	if (!Rget_animations_enabled()) {
+		map->zooming = R_FALSE;
+		if (rvn_map_zoom_at(map, to - map->zoom, x, y)) rvn_map_camera_changed(&map->base);
+		return;
+	}
+	if (to == map->zoom) return;
+	rvn_map_point_to_world(map, x, y, &map->anchor_wx, &map->anchor_wy);
+	map->anchor_x = x;
+	map->anchor_y = y;
+	map->zoom_target = to;
+	map->zooming = R_TRUE;
+	rvn_widget_invalidate_paint(&map->base);
+}
+
 static int rvn_map_event(rvn_widget_t* widget, const REvent* event) {
 	rvn_map_t* map = (rvn_map_t*)widget;
 	float x = event->local_x, y = event->local_y;
 	switch (event->type) {
 		case R_EVENT_MOUSE_DOWN:
 			if (event->button != R_MOUSE_LEFT || map->dragging) return R_FALSE;
-			map->flying = R_FALSE;
+			rvn_map_stop(map);
+			if (event->clicks == 2 && rvn_map_marker_at(map, x, y) < 0) {
+				/* a double click zooms in (out with Shift) around the pointer; on a marker, it is two clicks */
+				rvn_map_zoom_step(map, (event->modifiers & R_MOD_SHIFT) ? -1 : 1, x, y);
+				return R_TRUE;
+			}
+			map->drag_dx = map->drag_dy = 0.0f;
+			map->last_move = Rget_time();
 			map->dragging = R_TRUE;
 			map->moved = R_FALSE;
 			map->press_x = map->drag_x = x;
@@ -1023,6 +1105,9 @@ static int rvn_map_event(rvn_widget_t* widget, const REvent* event) {
 				widget->cursor = R_CURSOR_MOVE;
 			}
 			rvn_map_pan_by(map, x - map->drag_x, y - map->drag_y);
+			map->drag_dx += x - map->drag_x;
+			map->drag_dy += y - map->drag_y;
+			map->last_move = Rget_time();
 			map->drag_x = x;
 			map->drag_y = y;
 			rvn_map_camera_changed(widget);
@@ -1034,11 +1119,25 @@ static int rvn_map_event(rvn_widget_t* widget, const REvent* event) {
 			map->pressed_marker = -1;
 			widget->cursor = (RCursor)0;
 			rvn_widget_release_mouse(widget);
-			if (!map->moved && marker >= 0 && rvn_map_marker_at(map, x, y) == marker) rvn_vector_map_press_marker(widget, marker);
+			if (!map->moved) {
+				if (marker >= 0 && rvn_map_marker_at(map, x, y) == marker) rvn_vector_map_press_marker(widget, marker);
+				return R_TRUE;
+			}
+			/* flung (still moving when let go): it glides on */
+			if (Rget_animations_enabled() && Rget_time() - map->last_move < 0.08 && fabsf(map->vx) + fabsf(map->vy) > 80.0f) {
+				float speed = sqrtf(map->vx * map->vx + map->vy * map->vy);
+				if (speed > 4000.0f) {
+					map->vx *= 4000.0f / speed;
+					map->vy *= 4000.0f / speed;
+				}
+				map->coasting = R_TRUE;
+				rvn_widget_invalidate_paint(widget);
+			}
 			return R_TRUE;
 		}
 		case R_EVENT_MOUSE_WHEEL:
-			map->flying = R_FALSE;
+			if (map->dragging) return R_TRUE;
+			rvn_map_stop(map);
 			if (event->wheel_precise && !(event->modifiers & R_MOD_CTRL)) {
 				/* a trackpad: two fingers move the map (pinch zooms) */
 				rvn_map_pan_by(map, event->wheel_x * 48.0f, event->wheel_y * 48.0f);
@@ -1047,6 +1146,34 @@ static int rvn_map_event(rvn_widget_t* widget, const REvent* event) {
 			}
 			rvn_map_camera_changed(widget);
 			return R_TRUE;
+		case R_EVENT_FOCUS_GAINED:
+		case R_EVENT_FOCUS_LOST:
+			rvn_widget_invalidate_paint(widget);
+			return R_FALSE;
+		case R_EVENT_KEY_DOWN: {
+			/* with the focus: + and - zoom by whole steps around the middle, the arrows move the map */
+			float cx = widget->rect.w * 0.5f, cy = widget->rect.h * 0.5f, dx = 0.0f, dy = 0.0f;
+			if (event->modifiers & (R_MOD_CTRL | R_MOD_SUPER | R_MOD_ALT)) return R_FALSE;
+			switch (event->key) {
+				case R_KEY_EQUAL:
+				case R_KEY_KP_ADD:
+					rvn_map_zoom_step(map, 1, cx, cy);
+					return R_TRUE;
+				case R_KEY_MINUS:
+				case R_KEY_KP_SUBTRACT:
+					rvn_map_zoom_step(map, -1, cx, cy);
+					return R_TRUE;
+				case R_KEY_LEFT: dx = 80.0f; break;
+				case R_KEY_RIGHT: dx = -80.0f; break;
+				case R_KEY_UP: dy = 80.0f; break;
+				case R_KEY_DOWN: dy = -80.0f; break;
+				default: return R_FALSE;
+			}
+			rvn_map_stop(map);
+			rvn_map_pan_by(map, dx, dy);
+			rvn_map_camera_changed(widget);
+			return R_TRUE;
+		}
 		default:
 			return R_FALSE;
 	}
@@ -1054,14 +1181,14 @@ static int rvn_map_event(rvn_widget_t* widget, const REvent* event) {
 
 static int rvn_map_pan(rvn_widget_t* widget, float dx, float dy, int coasting) {
 	RVN_UNUSED(coasting);
-	((rvn_map_t*)widget)->flying = R_FALSE;
+	rvn_map_stop((rvn_map_t*)widget);
 	rvn_map_pan_by((rvn_map_t*)widget, dx, dy);
 	rvn_map_camera_changed(widget);
 	return R_TRUE;
 }
 
 static int rvn_map_zoom(rvn_widget_t* widget, float factor, float x, float y) {
-	((rvn_map_t*)widget)->flying = R_FALSE;
+	rvn_map_stop((rvn_map_t*)widget);
 	if (factor <= 0.0f || !rvn_map_zoom_at((rvn_map_t*)widget, log2((double)factor), x, y)) return R_FALSE;
 	rvn_map_camera_changed(widget);
 	return R_TRUE;
@@ -1077,7 +1204,7 @@ const rvn_widget_class_t rvn_class_map = {
 	.name = "VectorMap",
 	.size = sizeof(rvn_map_t),
 	/* (the paint asks for tiles and cuts lines: on the thread of the interface) */
-	.flags = RVN_CF_NO_CHILDREN | RVN_CF_UI_PAINT,
+	.flags = RVN_CF_NO_CHILDREN | RVN_CF_FOCUSABLE | RVN_CF_UI_PAINT,
 	.init = rvn_map_init,
 	.destroy = rvn_map_destroy,
 	.measure = rvn_map_measure,
@@ -1251,7 +1378,7 @@ void Rvector_map_set_center(Rid id, double latitude, double longitude) {
 	rvn_map_t* map;
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
 	map = (rvn_map_t*)widget;
-	map->flying = R_FALSE;
+	rvn_map_stop(map);
 	map->center_x = rvn_map_wrap(rvn_map_lon_to_x(longitude));
 	map->center_y = rvn_map_lat_to_y(latitude);
 	rvn_map_moved(map);
@@ -1267,7 +1394,7 @@ void Rvector_map_get_center(Rid id, double* latitude, double* longitude) {
 
 void Rvector_map_set_zoom(Rid id, double zoom) {
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
-	((rvn_map_t*)widget)->flying = R_FALSE;
+	rvn_map_stop((rvn_map_t*)widget);
 	((rvn_map_t*)widget)->zoom = rvn_map_clampd(zoom, 0.0, 30.0);
 	rvn_map_moved((rvn_map_t*)widget);
 }
@@ -1283,8 +1410,8 @@ void Rvector_map_animate_to(Rid id, double latitude, double longitude, double zo
 	map->fly_x = rvn_map_wrap(rvn_map_lon_to_x(longitude));
 	map->fly_y = rvn_map_lat_to_y(latitude);
 	map->fly_zoom = rvn_map_clampd(zoom, 0.0, 30.0);
+	rvn_map_stop(map);
 	if (!Rget_animations_enabled()) {
-		map->flying = R_FALSE;
 		map->center_x = map->fly_x;
 		map->center_y = map->fly_y;
 		map->zoom = map->fly_zoom;
