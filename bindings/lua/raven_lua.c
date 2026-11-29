@@ -896,6 +896,8 @@ typedef struct rl_table {
 	double (*Rvector_map_get_zoom)(Rid);
 	void (*Rvector_map_set_zoom_range)(Rid, double, double);
 	void (*Rvector_map_animate_to)(Rid, double, double, double);
+	void (*Rvector_map_screen_to_latlon)(Rid, float, float, double*, double*);
+	void (*Rvector_map_latlon_to_screen)(Rid, double, double, float*, float*);
 	void (*Rvector_map_set_attribution)(Rid, const char*);
 	void (*Rvector_map_get_stats)(Rid, RVectorMapStats*);
 	void (*Rvector_map_set_camera_changed_callback)(Rid, RVectorMapCameraCallback, void*);
@@ -2575,6 +2577,8 @@ static const struct {
 	{"Rvector_map_get_zoom", offsetof(rl_table, Rvector_map_get_zoom)},
 	{"Rvector_map_set_zoom_range", offsetof(rl_table, Rvector_map_set_zoom_range)},
 	{"Rvector_map_animate_to", offsetof(rl_table, Rvector_map_animate_to)},
+	{"Rvector_map_screen_to_latlon", offsetof(rl_table, Rvector_map_screen_to_latlon)},
+	{"Rvector_map_latlon_to_screen", offsetof(rl_table, Rvector_map_latlon_to_screen)},
 	{"Rvector_map_set_attribution", offsetof(rl_table, Rvector_map_set_attribution)},
 	{"Rvector_map_get_stats", offsetof(rl_table, Rvector_map_get_stats)},
 	{"Rvector_map_set_camera_changed_callback", offsetof(rl_table, Rvector_map_set_camera_changed_callback)},
@@ -21670,6 +21674,52 @@ static int rl_w_Rvector_map_animate_to(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rvector_map_screen_to_latlon(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	double a3;
+	double a4;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	a2 = (float)rl_number(L, 3, NULL);
+	memset(&a3, 0, sizeof(a3));
+	memset(&a4, 0, sizeof(a4));
+	RL(Rvector_map_screen_to_latlon)((Rid)a0, (float)a1, (float)a2, &a3, &a4);
+	luaL_checkstack(L, 4, "raven");
+	lua_pushnumber(L, (lua_Number)a3);
+	results_++;
+	lua_pushnumber(L, (lua_Number)a4);
+	results_++;
+	return results_;
+}
+
+static int rl_w_Rvector_map_latlon_to_screen(lua_State* L) {
+	uint32_t a0;
+	double a1;
+	double a2;
+	float a3;
+	float a4;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_number(L, 2, NULL);
+	a2 = rl_number(L, 3, NULL);
+	memset(&a3, 0, sizeof(a3));
+	memset(&a4, 0, sizeof(a4));
+	RL(Rvector_map_latlon_to_screen)((Rid)a0, (double)a1, (double)a2, &a3, &a4);
+	luaL_checkstack(L, 4, "raven");
+	lua_pushnumber(L, (lua_Number)a3);
+	results_++;
+	lua_pushnumber(L, (lua_Number)a4);
+	results_++;
+	return results_;
+}
+
 static int rl_w_Rvector_map_set_attribution(lua_State* L) {
 	uint32_t a0;
 	const char* a1;
@@ -35903,6 +35953,8 @@ static const luaL_Reg rl_functions[] = {
 	{"Rvector_map_get_zoom", rl_w_Rvector_map_get_zoom},
 	{"Rvector_map_set_zoom_range", rl_w_Rvector_map_set_zoom_range},
 	{"Rvector_map_animate_to", rl_w_Rvector_map_animate_to},
+	{"Rvector_map_screen_to_latlon", rl_w_Rvector_map_screen_to_latlon},
+	{"Rvector_map_latlon_to_screen", rl_w_Rvector_map_latlon_to_screen},
 	{"Rvector_map_set_attribution", rl_w_Rvector_map_set_attribution},
 	{"Rvector_map_get_stats", rl_w_Rvector_map_get_stats},
 	{"Rvector_map_set_camera_changed_callback", rl_w_Rvector_map_set_camera_changed_callback},

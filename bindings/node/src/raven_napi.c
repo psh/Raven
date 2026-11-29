@@ -850,6 +850,8 @@ static struct {
 	double (*Rvector_map_get_zoom)(Rid);
 	void (*Rvector_map_set_zoom_range)(Rid, double, double);
 	void (*Rvector_map_animate_to)(Rid, double, double, double);
+	void (*Rvector_map_screen_to_latlon)(Rid, float, float, double*, double*);
+	void (*Rvector_map_latlon_to_screen)(Rid, double, double, float*, float*);
 	void (*Rvector_map_set_attribution)(Rid, const char*);
 	void (*Rvector_map_get_stats)(Rid, RVectorMapStats*);
 	void (*Rvector_map_set_camera_changed_callback)(Rid, RVectorMapCameraCallback, void*);
@@ -2527,6 +2529,8 @@ static const struct {
 	{"Rvector_map_get_zoom", offsetof(__typeof__(rn), Rvector_map_get_zoom)},
 	{"Rvector_map_set_zoom_range", offsetof(__typeof__(rn), Rvector_map_set_zoom_range)},
 	{"Rvector_map_animate_to", offsetof(__typeof__(rn), Rvector_map_animate_to)},
+	{"Rvector_map_screen_to_latlon", offsetof(__typeof__(rn), Rvector_map_screen_to_latlon)},
+	{"Rvector_map_latlon_to_screen", offsetof(__typeof__(rn), Rvector_map_latlon_to_screen)},
 	{"Rvector_map_set_attribution", offsetof(__typeof__(rn), Rvector_map_set_attribution)},
 	{"Rvector_map_get_stats", offsetof(__typeof__(rn), Rvector_map_get_stats)},
 	{"Rvector_map_set_camera_changed_callback", offsetof(__typeof__(rn), Rvector_map_set_camera_changed_callback)},
@@ -19356,6 +19360,62 @@ static napi_value rn_w_Rvector_map_animate_to(napi_env env, napi_callback_info i
 	return result_;
 }
 
+static napi_value rn_w_Rvector_map_screen_to_latlon(napi_env env, napi_callback_info info) {
+	size_t argc = 3;
+	napi_value argv[3];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	float a2;
+	double a3 = 0;
+	double a4 = 0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	if (!rn_get_float(env, argv[2], &a2)) return NULL;
+	rn.Rvector_map_screen_to_latlon((Rid)a0, (float)a1, (float)a2, &a3, &a4);
+	{
+		napi_value o0_;
+		napi_create_double(env, a3, &o0_);
+		napi_value o1_;
+		napi_create_double(env, a4, &o1_);
+		{
+			const napi_value values_[2] = {o0_, o1_};
+			result_ = rn_tuple(env, 2, values_);
+		}
+	}
+	return result_;
+}
+
+static napi_value rn_w_Rvector_map_latlon_to_screen(napi_env env, napi_callback_info info) {
+	size_t argc = 3;
+	napi_value argv[3];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	double a1;
+	double a2;
+	float a3 = 0;
+	float a4 = 0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_double(env, argv[1], &a1)) return NULL;
+	if (!rn_get_double(env, argv[2], &a2)) return NULL;
+	rn.Rvector_map_latlon_to_screen((Rid)a0, (double)a1, (double)a2, &a3, &a4);
+	{
+		napi_value o0_;
+		napi_create_double(env, (double)a3, &o0_);
+		napi_value o1_;
+		napi_create_double(env, (double)a4, &o1_);
+		{
+			const napi_value values_[2] = {o0_, o1_};
+			result_ = rn_tuple(env, 2, values_);
+		}
+	}
+	return result_;
+}
+
 static napi_value rn_w_Rvector_map_set_attribution(napi_env env, napi_callback_info info) {
 	size_t argc = 2;
 	napi_value argv[2];
@@ -34644,6 +34704,8 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rvector_map_get_zoom", NULL, rn_w_Rvector_map_get_zoom, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_zoom_range", NULL, rn_w_Rvector_map_set_zoom_range, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_animate_to", NULL, rn_w_Rvector_map_animate_to, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_screen_to_latlon", NULL, rn_w_Rvector_map_screen_to_latlon, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rvector_map_latlon_to_screen", NULL, rn_w_Rvector_map_latlon_to_screen, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_attribution", NULL, rn_w_Rvector_map_set_attribution, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_get_stats", NULL, rn_w_Rvector_map_get_stats, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rvector_map_set_camera_changed_callback", NULL, rn_w_Rvector_map_set_camera_changed_callback, NULL, NULL, NULL, napi_enumerable, NULL},

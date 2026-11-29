@@ -7380,6 +7380,12 @@ fn void VectorMap.set_zoom_range(self, double min_zoom, double max_zoom) @inline
 *>
 fn void VectorMap.animate_to(self, double latitude, double longitude, double zoom) @inline => c::r_vector_map_animate_to((c::Rid)self, latitude, longitude, zoom);
 
+<* The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180). *>
+fn void VectorMap.screen_to_latlon(self, float x, float y, double* latitude, double* longitude) @inline => c::r_vector_map_screen_to_latlon((c::Rid)self, x, y, latitude, longitude);
+
+<* Where a place is in the widget (of the copies of the world side by side, the one nearest the middle). *>
+fn void VectorMap.latlon_to_screen(self, double latitude, double longitude, float* x, float* y) @inline => c::r_vector_map_latlon_to_screen((c::Rid)self, latitude, longitude, x, y);
+
 <* Text shown in the bottom right corner, such as the data's attribution. NULL: none. *>
 fn void VectorMap.set_attribution(self, ZString text) @inline => c::r_vector_map_set_attribution((c::Rid)self, (char*)text);
 

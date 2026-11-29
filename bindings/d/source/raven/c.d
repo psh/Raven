@@ -4932,6 +4932,10 @@ void Rvector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom);
 /// round the world. The camera changed callback is called when it lands; the user's own
 /// move, or Rvector_map_set_center or _set_zoom, stops it where it is.
 void Rvector_map_animate_to(Rid map, double latitude, double longitude, double zoom);
+/// The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180).
+void Rvector_map_screen_to_latlon(Rid map, float x, float y, double* latitude, double* longitude);
+/// Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).
+void Rvector_map_latlon_to_screen(Rid map, double latitude, double longitude, float* x, float* y);
 /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 void Rvector_map_set_attribution(Rid map, const(char)* text);
 void Rvector_map_get_stats(Rid map, RVectorMapStats* stats);

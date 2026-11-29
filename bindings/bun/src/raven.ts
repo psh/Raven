@@ -974,6 +974,8 @@ const _symbols = {
 	Rvector_map_get_zoom: { args: ["u32"], returns: "f64" },
 	Rvector_map_set_zoom_range: { args: ["u32", "f64", "f64"], returns: "void" },
 	Rvector_map_animate_to: { args: ["u32", "f64", "f64", "f64"], returns: "void" },
+	Rvector_map_screen_to_latlon: { args: ["u32", "f32", "f32", "ptr", "ptr"], returns: "void" },
+	Rvector_map_latlon_to_screen: { args: ["u32", "f64", "f64", "ptr", "ptr"], returns: "void" },
 	Rvector_map_set_attribution: { args: ["u32", "ptr"], returns: "void" },
 	Rvector_map_get_stats: { args: ["u32", "ptr"], returns: "void" },
 	Rvector_map_set_camera_changed_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
@@ -14456,6 +14458,22 @@ export function Rvector_map_set_zoom_range(map: Rid, min_zoom: number, max_zoom:
  */
 export function Rvector_map_animate_to(map: Rid, latitude: number, longitude: number, zoom: number): void {
 	_lib.Rvector_map_animate_to(map, latitude, longitude, zoom);
+}
+
+/** The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180). */
+export function Rvector_map_screen_to_latlon(map: Rid, x: number, y: number): [latitude: number, longitude: number] {
+	const latitude_ = new Float64Array(1);
+	const longitude_ = new Float64Array(1);
+	_lib.Rvector_map_screen_to_latlon(map, x, y, latitude_, longitude_);
+	return [latitude_[0]!, longitude_[0]!];
+}
+
+/** Where a place is in the widget (of the copies of the world side by side, the one nearest the middle). */
+export function Rvector_map_latlon_to_screen(map: Rid, latitude: number, longitude: number): [x: number, y: number] {
+	const x_ = new Float32Array(1);
+	const y_ = new Float32Array(1);
+	_lib.Rvector_map_latlon_to_screen(map, latitude, longitude, x_, y_);
+	return [x_[0]!, y_[0]!];
 }
 
 /** Text shown in the bottom right corner, such as the data's attribution. NULL: none. */

@@ -1104,6 +1104,8 @@ typedef enum <a href="#RPdfFit">RPdfFit</a>{
 <div class="d" id="Rvector_map_get_zoom"><pre class="sig">double Rvector_map_get_zoom(Rid map);</pre></div>
 <div class="d" id="Rvector_map_set_zoom_range"><pre class="sig">void Rvector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom);</pre><p>How far the user can zoom out and in (default 2 to 18).</p></div>
 <div class="d" id="Rvector_map_animate_to"><pre class="sig">void Rvector_map_animate_to(Rid map, double latitude, double longitude, double zoom);</pre><p>Glides to a place and a zoom (at once when animations are off), the shorter way round the world. The camera changed callback is called when it lands; the user's own move, or <a href="#Rvector_map_set_center">Rvector_map_set_center</a> or _set_zoom, stops it where it is.</p></div>
+<div class="d" id="Rvector_map_screen_to_latlon"><pre class="sig">void Rvector_map_screen_to_latlon(Rid map, float x, float y, double* latitude, double* longitude);</pre><p>The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180).</p></div>
+<div class="d" id="Rvector_map_latlon_to_screen"><pre class="sig">void Rvector_map_latlon_to_screen(Rid map, double latitude, double longitude, float* x, float* y);</pre><p>Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).</p></div>
 <div class="d" id="Rvector_map_set_attribution"><pre class="sig">void Rvector_map_set_attribution(Rid map, const char* text);</pre><p>Text shown in the bottom right corner, such as the data's attribution. NULL: none.</p></div>
 <div class="d" id="RVectorMapStats"><pre class="sig">typedef struct <a href="#RVectorMapStats">RVectorMapStats</a> {
 	int tiles;

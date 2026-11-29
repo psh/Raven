@@ -764,6 +764,52 @@ static void test_flight(void) {
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
 
+static void test_coordinates(void) {
+	Rid map = Rwidget_create(R_WIDGET_VECTOR_MAP);
+	double latitude, longitude, zoom, zero = 0.0;
+	float x, y, wx, wy, ww, wh;
+	Rwindow_set_content(g_window, map);
+	Rdraw_frame();
+	Rwidget_get_rect(map, &wx, &wy, &ww, &wh);
+
+	for (zoom = 2.0; zoom <= 16.0; zoom += 3.5) {
+		Rvector_map_set_center(map, 48.8566, 2.3522);
+		Rvector_map_set_zoom(map, zoom);
+		/* the centre is the middle of the widget */
+		Rvector_map_latlon_to_screen(map, 48.8566, 2.3522, &x, &y);
+		CHECK(fabsf(x - ww / 2.0f) < 1e-3f && fabsf(y - wh / 2.0f) < 1e-3f);
+		/* a point there and back */
+		Rvector_map_screen_to_latlon(map, 40.0f, 300.0f, &latitude, &longitude);
+		Rvector_map_latlon_to_screen(map, latitude, longitude, &x, &y);
+		CHECK(fabsf(x - 40.0f) < 1e-2f && fabsf(y - 300.0f) < 1e-2f);
+	}
+	/* north is up, east is right; at zoom 0 the world is 512 units across */
+	Rvector_map_set_center(map, 0.0, 0.0);
+	Rvector_map_set_zoom(map, 0.0);
+	Rvector_map_latlon_to_screen(map, 0.0, 90.0, &x, &y);
+	CHECK(fabsf(x - (ww / 2.0f + 128.0f)) < 1e-3f && fabsf(y - wh / 2.0f) < 1e-3f);
+	Rvector_map_latlon_to_screen(map, 45.0, 0.0, &x, &y);
+	CHECK(y < wh / 2.0f);
+
+	/* across the antimeridian: 179 west is just east of 179 east, and the longitude read back wraps */
+	Rvector_map_set_center(map, 0.0, 179.0);
+	Rvector_map_set_zoom(map, 6.0);
+	Rvector_map_latlon_to_screen(map, 0.0, -179.0, &x, &y);
+	CHECK(x > ww / 2.0f && x < ww);
+	Rvector_map_screen_to_latlon(map, x, y, &latitude, &longitude);
+	CHECK(fabs(longitude + 179.0) < 1e-6);
+	/* past the poles of the projection, the latitude stops */
+	Rvector_map_set_zoom(map, 0.0);
+	Rvector_map_screen_to_latlon(map, ww / 2.0f, -1000.0f, &latitude, &longitude);
+	CHECK(fabs(latitude - 85.0511287798) < 1e-6);
+
+	EXPECT_ERRORS_BEGIN();
+	Rvector_map_latlon_to_screen(map, zero / zero, 0.0, &x, &y);
+	EXPECT_ERRORS_END(1);
+	CHECK(x == 0.0f && y == 0.0f);
+	Rwindow_set_content(g_window, R_INVALID_ID);
+}
+
 /* ---------------------------------------------------------------------------
  *  The tile store
  * ------------------------------------------------------------------------- */
@@ -1249,6 +1295,7 @@ int main(void) {
 	RUN(test_label_text);
 	RUN(test_map_widget);
 	RUN(test_flight);
+	RUN(test_coordinates);
 	RUN(test_tile_asked_for_once);
 	RUN(test_tile_no_longer_wanted);
 	RUN(test_world_repeats_past_the_antimeridian);

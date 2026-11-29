@@ -7434,6 +7434,12 @@ export function Rvector_map_set_zoom_range(map: Rid, min_zoom: number, max_zoom:
  */
 export function Rvector_map_animate_to(map: Rid, latitude: number, longitude: number, zoom: number): void;
 
+/** The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180). */
+export function Rvector_map_screen_to_latlon(map: Rid, x: number, y: number): [latitude: number, longitude: number];
+
+/** Where a place is in the widget (of the copies of the world side by side, the one nearest the middle). */
+export function Rvector_map_latlon_to_screen(map: Rid, latitude: number, longitude: number): [x: number, y: number];
+
 /** Text shown in the bottom right corner, such as the data's attribution. NULL: none. */
 export function Rvector_map_set_attribution(map: Rid, text: string | null): void;
 

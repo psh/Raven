@@ -6251,6 +6251,12 @@ extern fn void r_vector_map_set_zoom_range(Rid map, double min_zoom, double max_
 *>
 extern fn void r_vector_map_animate_to(Rid map, double latitude, double longitude, double zoom) @cname("Rvector_map_animate_to");
 
+<* The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180). *>
+extern fn void r_vector_map_screen_to_latlon(Rid map, float x, float y, double* latitude, double* longitude) @cname("Rvector_map_screen_to_latlon");
+
+<* Where a place is in the widget (of the copies of the world side by side, the one nearest the middle). *>
+extern fn void r_vector_map_latlon_to_screen(Rid map, double latitude, double longitude, float* x, float* y) @cname("Rvector_map_latlon_to_screen");
+
 <* Text shown in the bottom right corner, such as the data's attribution. NULL: none. *>
 extern fn void r_vector_map_set_attribution(Rid map, char* text) @cname("Rvector_map_set_attribution");
 

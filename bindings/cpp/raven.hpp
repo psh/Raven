@@ -4373,6 +4373,12 @@ inline void vector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom)
 /// move, or Rvector_map_set_center or _set_zoom, stops it where it is.
 inline void vector_map_animate_to(Rid map, double latitude, double longitude, double zoom) { Rvector_map_animate_to(map, latitude, longitude, zoom); }
 
+/// The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180).
+inline void vector_map_screen_to_latlon(Rid map, float x, float y, double* latitude, double* longitude) { Rvector_map_screen_to_latlon(map, x, y, latitude, longitude); }
+
+/// Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).
+inline void vector_map_latlon_to_screen(Rid map, double latitude, double longitude, float* x, float* y) { Rvector_map_latlon_to_screen(map, latitude, longitude, x, y); }
+
 /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 inline void vector_map_set_attribution(Rid map, const char* text) { Rvector_map_set_attribution(map, text); }
 

@@ -7966,6 +7966,12 @@ foreign import ccall safe "Rvector_map_set_zoom_range" rvector_map_set_zoom_rang
 -- move, or Rvector_map_set_center or _set_zoom, stops it where it is.
 foreign import ccall safe "Rvector_map_animate_to" rvector_map_animate_to :: Rid -> CDouble -> CDouble -> CDouble -> IO ()
 
+-- | The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180).
+foreign import ccall safe "Rvector_map_screen_to_latlon" rvector_map_screen_to_latlon :: Rid -> CFloat -> CFloat -> Ptr CDouble -> Ptr CDouble -> IO ()
+
+-- | Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).
+foreign import ccall safe "Rvector_map_latlon_to_screen" rvector_map_latlon_to_screen :: Rid -> CDouble -> CDouble -> Ptr CFloat -> Ptr CFloat -> IO ()
+
 -- | Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 foreign import ccall safe "Rvector_map_set_attribution" rvector_map_set_attribution :: Rid -> CString -> IO ()
 

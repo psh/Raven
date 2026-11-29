@@ -9460,6 +9460,18 @@ namespace Raven
         public static extern void Rvector_map_animate_to(uint map, double latitude, double longitude, double zoom);
 
         /// <summary>
+        /// The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180).
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_screen_to_latlon(uint map, float x, float y, out double latitude, out double longitude);
+
+        /// <summary>
+        /// Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rvector_map_latlon_to_screen(uint map, double latitude, double longitude, out float x, out float y);
+
+        /// <summary>
         /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]

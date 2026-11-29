@@ -4595,6 +4595,10 @@ pub extern fn Rvector_map_set_zoom_range(map: Rid, min_zoom: f64, max_zoom: f64)
 /// round the world. The camera changed callback is called when it lands; the user's own
 /// move, or Rvector_map_set_center or _set_zoom, stops it where it is.
 pub extern fn Rvector_map_animate_to(map: Rid, latitude: f64, longitude: f64, zoom: f64) void;
+/// The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180).
+pub extern fn Rvector_map_screen_to_latlon(map: Rid, x: f32, y: f32, latitude: ?*f64, longitude: ?*f64) void;
+/// Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).
+pub extern fn Rvector_map_latlon_to_screen(map: Rid, latitude: f64, longitude: f64, x: ?*f32, y: ?*f32) void;
 /// Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 pub extern fn Rvector_map_set_attribution(map: Rid, text: ?[*:0]const u8) void;
 pub extern fn Rvector_map_get_stats(map: Rid, stats: ?*RVectorMapStats) void;

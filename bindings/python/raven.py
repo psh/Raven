@@ -11389,6 +11389,30 @@ def Rvector_map_animate_to(map, latitude, longitude, zoom):
     _lib.Rvector_map_animate_to(map, latitude, longitude, zoom)
 
 
+_lib.Rvector_map_screen_to_latlon.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_double)]
+_lib.Rvector_map_screen_to_latlon.restype = None
+
+
+def Rvector_map_screen_to_latlon(map, x, y):
+    """The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180)."""
+    latitude_ = ctypes.c_double()
+    longitude_ = ctypes.c_double()
+    _lib.Rvector_map_screen_to_latlon(map, x, y, ctypes.byref(latitude_), ctypes.byref(longitude_))
+    return (latitude_.value, longitude_.value)
+
+
+_lib.Rvector_map_latlon_to_screen.argtypes = [ctypes.c_uint32, ctypes.c_double, ctypes.c_double, ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_float)]
+_lib.Rvector_map_latlon_to_screen.restype = None
+
+
+def Rvector_map_latlon_to_screen(map, latitude, longitude):
+    """Where a place is in the widget (of the copies of the world side by side, the one nearest the middle)."""
+    x_ = ctypes.c_float()
+    y_ = ctypes.c_float()
+    _lib.Rvector_map_latlon_to_screen(map, latitude, longitude, ctypes.byref(x_), ctypes.byref(y_))
+    return (x_.value, y_.value)
+
+
 _lib.Rvector_map_set_attribution.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
 _lib.Rvector_map_set_attribution.restype = None
 

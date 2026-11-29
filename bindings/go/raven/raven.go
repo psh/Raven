@@ -5540,6 +5540,28 @@ func VectorMapAnimateTo(map_ ID, latitude float64, longitude float64, zoom float
 	C.Rvector_map_animate_to(C.Rid(map_), C.double(latitude), C.double(longitude), C.double(zoom))
 }
 
+// VectorMapScreenToLatlon: The place at a point of the widget, in logical units from its top left corner
+// (longitude from -180 to 180).
+func VectorMapScreenToLatlon(map_ ID, x float32, y float32) (latitude float64, longitude float64) {
+	var latitude_ C.double
+	var longitude_ C.double
+	C.Rvector_map_screen_to_latlon(C.Rid(map_), C.float(x), C.float(y), &latitude_, &longitude_)
+	latitude = float64(latitude_)
+	longitude = float64(longitude_)
+	return
+}
+
+// VectorMapLatlonToScreen: Where a place is in the widget (of the copies of the world side by side, the one
+// nearest the middle).
+func VectorMapLatlonToScreen(map_ ID, latitude float64, longitude float64) (x float32, y float32) {
+	var x_ C.float
+	var y_ C.float
+	C.Rvector_map_latlon_to_screen(C.Rid(map_), C.double(latitude), C.double(longitude), &x_, &y_)
+	x = float32(x_)
+	y = float32(y_)
+	return
+}
+
 // VectorMapSetAttribution: Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 func VectorMapSetAttribution(map_ ID, text string) {
 	text_ := C.CString(text)

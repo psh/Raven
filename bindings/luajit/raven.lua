@@ -2359,6 +2359,8 @@ void Rvector_map_set_zoom(Rid map, double zoom);
 double Rvector_map_get_zoom(Rid map);
 void Rvector_map_set_zoom_range(Rid map, double min_zoom, double max_zoom);
 void Rvector_map_animate_to(Rid map, double latitude, double longitude, double zoom);
+void Rvector_map_screen_to_latlon(Rid map, float x, float y, double* latitude, double* longitude);
+void Rvector_map_latlon_to_screen(Rid map, double latitude, double longitude, float* x, float* y);
 void Rvector_map_set_attribution(Rid map, const char* text);
 void Rvector_map_get_stats(Rid map, RVectorMapStats* stats);
 void Rvector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data);

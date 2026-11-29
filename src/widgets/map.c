@@ -177,6 +177,21 @@ static double rvn_map_world(const rvn_map_t* map) {
 	return RVN_MAP_TILE_SIZE * pow(2.0, map->zoom);
 }
 
+/* A point of the widget in Web Mercator's unit square (not wrapped), and a point of the square in the
+   widget: of the copies of the world side by side, the one nearest the middle. */
+static void rvn_map_point_to_world(const rvn_map_t* map, float x, float y, double* wx, double* wy) {
+	double world = rvn_map_world(map);
+	*wx = map->center_x + ((double)x - map->base.rect.w * 0.5) / world;
+	*wy = map->center_y + ((double)y - map->base.rect.h * 0.5) / world;
+}
+
+static void rvn_map_world_to_point(const rvn_map_t* map, double wx, double wy, float* x, float* y) {
+	double world = rvn_map_world(map), dx = wx - map->center_x;
+	dx -= floor(dx + 0.5);
+	*x = (float)(map->base.rect.w * 0.5 + dx * world);
+	*y = (float)(map->base.rect.h * 0.5 + (wy - map->center_y) * world);
+}
+
 /** The map behind a handle, or NULL if it is gone (tasks hold handles, never pointers). */
 static rvn_map_t* rvn_map_from(Rid id) {
 	rvn_widget_t* widget = rvn_widget_get(id);
@@ -1012,6 +1027,34 @@ double Rvector_map_get_zoom(Rid id) {
 	return ((rvn_map_t*)widget)->zoom;
 }
 
+void Rvector_map_screen_to_latlon(Rid id, float x, float y, double* latitude, double* longitude) {
+	double wx, wy;
+	if (latitude) *latitude = 0.0;
+	if (longitude) *longitude = 0.0;
+	{
+		RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
+		rvn_map_point_to_world((rvn_map_t*)widget, x, y, &wx, &wy);
+		if (latitude) *latitude = rvn_map_y_to_lat(rvn_map_clampd(wy, 0.0, 1.0));
+		if (longitude) *longitude = rvn_map_x_to_lon(rvn_map_wrap(wx));
+	}
+}
+
+void Rvector_map_latlon_to_screen(Rid id, double latitude, double longitude, float* x, float* y) {
+	float px, py;
+	if (x) *x = 0.0f;
+	if (y) *y = 0.0f;
+	{
+		RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
+		if (!rvn_map_finite(latitude) || !rvn_map_finite(longitude)) {
+			rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rvector_map_latlon_to_screen: not a number");
+			return;
+		}
+		rvn_map_world_to_point((rvn_map_t*)widget, rvn_map_lon_to_x(longitude), rvn_map_lat_to_y(latitude), &px, &py);
+		if (x) *x = px;
+		if (y) *y = py;
+	}
+}
+
 void Rvector_map_set_zoom_range(Rid id, double min_zoom, double max_zoom) {
 	rvn_map_t* map;
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_VECTOR_MAP);
@@ -1115,6 +1158,18 @@ double Rvector_map_get_zoom(Rid id) {
 }
 void Rvector_map_animate_to(Rid id, double latitude, double longitude, double zoom) {
 	RVN_UNUSED(id); RVN_UNUSED(latitude); RVN_UNUSED(longitude); RVN_UNUSED(zoom);
+	rvn_map_missing(__func__);
+}
+void Rvector_map_screen_to_latlon(Rid id, float x, float y, double* latitude, double* longitude) {
+	RVN_UNUSED(id); RVN_UNUSED(x); RVN_UNUSED(y);
+	if (latitude) *latitude = 0.0;
+	if (longitude) *longitude = 0.0;
+	rvn_map_missing(__func__);
+}
+void Rvector_map_latlon_to_screen(Rid id, double latitude, double longitude, float* x, float* y) {
+	RVN_UNUSED(id); RVN_UNUSED(latitude); RVN_UNUSED(longitude);
+	if (x) *x = 0.0f;
+	if (y) *y = 0.0f;
 	rvn_map_missing(__func__);
 }
 void Rvector_map_set_zoom_range(Rid id, double min_zoom, double max_zoom) {

@@ -1605,6 +1605,10 @@ extern "C" {
 	 * move, or Rvector_map_set_center or _set_zoom, stops it where it is.
 	 */
 	RAVEN_API void Rvector_map_animate_to(Rid map, double latitude, double longitude, double zoom);
+	/** @brief The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180). */
+	RAVEN_API void Rvector_map_screen_to_latlon(Rid map, float x, float y, double* latitude, double* longitude);
+	/** @brief Where a place is in the widget (of the copies of the world side by side, the one nearest the middle). */
+	RAVEN_API void Rvector_map_latlon_to_screen(Rid map, double latitude, double longitude, float* x, float* y);
 
 	/** @brief Text shown in the bottom right corner, such as the data's attribution. NULL: none. */
 	RAVEN_API void Rvector_map_set_attribution(Rid map, const char* text);

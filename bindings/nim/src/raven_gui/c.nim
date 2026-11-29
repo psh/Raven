@@ -4625,6 +4625,10 @@ proc Rvector_map_animate_to*(map: Rid, latitude: cdouble, longitude: cdouble, zo
   ## Glides to a place and a zoom (at once when animations are off), the shorter way
   ## round the world. The camera changed callback is called when it lands; the user's own
   ## move, or Rvector_map_set_center or _set_zoom, stops it where it is.
+proc Rvector_map_screen_to_latlon*(map: Rid, x: cfloat, y: cfloat, latitude: ptr cdouble, longitude: ptr cdouble) {.rapi.}
+  ## The place at a point of the widget, in logical units from its top left corner (longitude from -180 to 180).
+proc Rvector_map_latlon_to_screen*(map: Rid, latitude: cdouble, longitude: cdouble, x: ptr cfloat, y: ptr cfloat) {.rapi.}
+  ## Where a place is in the widget (of the copies of the world side by side, the one nearest the middle).
 proc Rvector_map_set_attribution*(map: Rid, text: cstring) {.rapi.}
   ## Text shown in the bottom right corner, such as the data's attribution. NULL: none.
 proc Rvector_map_get_stats*(map: Rid, stats: ptr RVectorMapStats) {.rapi.}
