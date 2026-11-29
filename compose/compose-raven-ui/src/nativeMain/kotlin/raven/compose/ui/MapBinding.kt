@@ -9,8 +9,9 @@ import kotlinx.cinterop.staticCFunction
 import raven.cinterop.Rid
 import raven.cinterop.Rmap_view_set_marker_clicked_callback
 import raven.cinterop.Rmap_view_set_view_changed_callback
+import raven.cinterop.Rvector_map_set_marker_clicked_callback
 
-// The raster map's event kinds (the vector map's is VectorMapCameraChanged).
+// The maps' event kinds (the vector map's camera is VectorMapCameraChanged, in Binding.kt).
 
 /** The user moved or zoomed the map, or a flight ended: its centre and zoom now. */
 @InternalComposeRavenApi
@@ -36,4 +37,17 @@ public val onMapViewChanged: CPointer<CFunction<(Rid, Double, Double, Double, CO
 public val onMapMarkerClicked: CPointer<CFunction<(Rid, Int, COpaquePointer?) -> Unit>> =
     staticCFunction { _: Rid, marker: Int, userData: COpaquePointer? ->
         dispatchEvent(userData, MapMarkerClicked) { it(marker) }
+    }
+
+/** The user clicked a marker of the vector map: Raven's id for it. */
+@InternalComposeRavenApi
+public val VectorMapMarkerClicked: Event<(marker: Int) -> Unit> = Event { widget, userData ->
+    Rvector_map_set_marker_clicked_callback(widget, onVectorMapMarkerClicked, userData)
+}
+
+/** Raven's vector map marker callback, for a test that sends a click as Raven would. */
+@InternalComposeRavenApi
+public val onVectorMapMarkerClicked: CPointer<CFunction<(Rid, Int, COpaquePointer?) -> Unit>> =
+    staticCFunction { _: Rid, marker: Int, userData: COpaquePointer? ->
+        dispatchEvent(userData, VectorMapMarkerClicked) { it(marker) }
     }

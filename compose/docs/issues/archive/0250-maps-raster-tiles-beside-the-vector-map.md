@@ -32,7 +32,7 @@ Resolved on 2026-11-27, with the user, in three rounds: designed into
   `animateTo`, coordinate conversion and cache usage.
 - The `map` port without port gaps; its demo tour, the C example showing itself, isn't ported.
 - What the vector map lacks beside upstream's goes to
-  [Vector map: features from upstream's MapView](../0271-vector-map-features-from-upstreams-mapview.md),
+  [Vector map: features from upstream's MapView](0271-vector-map-features-from-upstreams-mapview.md),
   outside this map.
 
 Filed as [Raven: the vector map's own names](0272-raven-the-vector-maps-own-names.md),

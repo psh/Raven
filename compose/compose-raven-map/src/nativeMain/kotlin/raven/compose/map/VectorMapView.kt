@@ -2,6 +2,7 @@ package raven.compose.map
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
@@ -10,6 +11,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.DoubleVar
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
@@ -17,19 +19,30 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.suspendCancellableCoroutine
 import raven.cinterop.RVectorMapStats
 import raven.cinterop.R_INVALID_ID
 import raven.cinterop.R_TRUE
 import raven.cinterop.R_WIDGET_VECTOR_MAP
 import raven.cinterop.Rid
+import raven.cinterop.Rvector_map_add_marker
+import raven.cinterop.Rvector_map_animate_to
 import raven.cinterop.Rvector_map_get_center
 import raven.cinterop.Rvector_map_get_stats
 import raven.cinterop.Rvector_map_get_zoom
+import raven.cinterop.Rvector_map_latlon_to_screen
+import raven.cinterop.Rvector_map_remove_marker
+import raven.cinterop.Rvector_map_screen_to_latlon
 import raven.cinterop.Rvector_map_set_attribution
 import raven.cinterop.Rvector_map_set_center
+import raven.cinterop.Rvector_map_set_marker_color
+import raven.cinterop.Rvector_map_set_marker_label
+import raven.cinterop.Rvector_map_set_marker_position
 import raven.cinterop.Rvector_map_set_sprite
 import raven.cinterop.Rvector_map_set_style_json
 import raven.cinterop.Rvector_map_set_tile_capacity
+import raven.cinterop.Rvector_map_set_tile_path
 import raven.cinterop.Rvector_map_set_tile_source
 import raven.cinterop.Rvector_map_set_zoom
 import raven.cinterop.Rvector_map_set_zoom_range
@@ -37,11 +50,15 @@ import raven.cinterop.Rvector_map_set_tile_failed
 import raven.cinterop.Rvector_map_set_tile_data
 import raven.cinterop.Rwidget_is_valid
 import raven.compose.ui.VectorMapCameraChanged
+import raven.compose.ui.VectorMapMarkerClicked
 import raven.compose.ui.Modifier
 import raven.compose.ui.Property
 import raven.compose.ui.RavenWidget
 import raven.compose.ui.WidgetDescriptor
 import raven.compose.ui.bind
+import raven.compose.ui.geometry.Offset
+import raven.compose.ui.graphics.Color
+import kotlin.coroutines.resume
 import kotlin.math.abs
 
 /**
@@ -79,19 +96,88 @@ public data class MapStats(
 
 /**
  * Where a [VectorMapView] looks: its centre in degrees and its zoom, fractional. The app moves the map
- * by writing them; the user's drags and scrolls write them too.
+ * by writing them; the user's drags, scrolls, keys and pinches write them too, as do the flights of
+ * [animateTo]. [latLonToScreen], [screenToLatLon], [cacheUsage] and [stats] read the map shown.
  */
+@Stable
 public class VectorMapViewState(latitude: Double, longitude: Double, zoom: Double) {
     public var latitude: Double by mutableDoubleStateOf(latitude)
     public var longitude: Double by mutableDoubleStateOf(longitude)
     public var zoom: Double by mutableDoubleStateOf(zoom)
 
     internal var widget: Rid = R_INVALID_ID
+    private val flights = ArrayList<CancellableContinuation<Unit>>()
+
+    private fun view(): Rid? = widget.takeIf { it != R_INVALID_ID && Rwidget_is_valid(it) == R_TRUE }
+
+    /**
+     * Glides to [latitude], [longitude] and [zoom] (at once when animations are off), the shorter way
+     * round the world, and returns when the flight ends, or when the user takes the map elsewhere
+     * first. Before the map is shown, it jumps there.
+     */
+    public suspend fun animateTo(latitude: Double, longitude: Double, zoom: Double = this.zoom) {
+        val view = view()
+        if (view == null) {
+            this.latitude = latitude
+            this.longitude = longitude
+            this.zoom = zoom
+            return
+        }
+        suspendCancellableCoroutine { continuation ->
+            flights += continuation
+            continuation.invokeOnCancellation { flights.remove(continuation) }
+            Rvector_map_animate_to(view, latitude, longitude, zoom)
+        }
+    }
+
+    /** Where a place is in the map, in its own logical units from its top left corner; null before it is shown. */
+    @OptIn(ExperimentalForeignApi::class)
+    public fun latLonToScreen(latitude: Double, longitude: Double): Offset? {
+        val view = view() ?: return null
+        return memScoped {
+            val x = alloc<FloatVar>()
+            val y = alloc<FloatVar>()
+            Rvector_map_latlon_to_screen(view, latitude, longitude, x.ptr, y.ptr)
+            Offset(x.value, y.value)
+        }
+    }
+
+    /** The place at a point of the map, in its own logical units; null before it is shown. */
+    @OptIn(ExperimentalForeignApi::class)
+    public fun screenToLatLon(point: Offset): LatLon? {
+        val view = view() ?: return null
+        return memScoped {
+            val lat = alloc<DoubleVar>()
+            val lon = alloc<DoubleVar>()
+            Rvector_map_screen_to_latlon(view, point.x, point.y, lat.ptr, lon.ptr)
+            LatLon(lat.value, lon.value)
+        }
+    }
+
+    /** The memory the prepared tiles take now, in bytes; 0 before the map is shown. */
+    public fun cacheUsage(): Long = stats()?.memoryBytes ?: 0L
+
+    /** Raven moved the camera (the user, or a flight that ended): the state follows, and the flights waiting return. */
+    @OptIn(ExperimentalForeignApi::class)
+    internal fun cameraChanged() {
+        val view = view() ?: return
+        memScoped {
+            val lat = alloc<DoubleVar>()
+            val lon = alloc<DoubleVar>()
+            Rvector_map_get_center(view, lat.ptr, lon.ptr)
+            latitude = lat.value
+            longitude = lon.value
+        }
+        zoom = Rvector_map_get_zoom(view)
+        val landed = flights.toList()
+        flights.clear()
+        landed.forEach { it.resume(Unit) }
+    }
 
     /** What the map's last frame drew and cost, or null before it is shown. */
     @OptIn(ExperimentalForeignApi::class)
     public fun stats(): MapStats? {
-        if (widget == R_INVALID_ID || Rwidget_is_valid(widget) != R_TRUE) return null
+        val widget = view() ?: return null
         return memScoped {
             val s = alloc<RVectorMapStats>()
             Rvector_map_get_stats(widget, s.ptr)
@@ -109,7 +195,7 @@ public class VectorMapViewState(latitude: Double, longitude: Double, zoom: Doubl
 public fun rememberVectorMapViewState(latitude: Double, longitude: Double, zoom: Double): VectorMapViewState =
     remember { VectorMapViewState(latitude, longitude, zoom) }
 
-private val MapWidget = WidgetDescriptor("VectorMapView", R_WIDGET_VECTOR_MAP, events = listOf(VectorMapCameraChanged))
+private val MapWidget = WidgetDescriptor("VectorMapView", R_WIDGET_VECTOR_MAP, events = listOf(VectorMapCameraChanged, VectorMapMarkerClicked))
 
 private val StyleProperty = Property<MapStyle> { widget, style ->
     Rvector_map_set_style_json(widget, style.json, -1, style.source)
@@ -161,11 +247,23 @@ private object VectorTiles : TileTarget {
     override fun failed(widget: Rid, z: Int, x: Int, y: Int) = Rvector_map_set_tile_failed(widget, z, x, y)
 }
 
+/** The vector map's marker calls, for the shared [MarkerMirror]. */
+private object VectorMarkers : MarkerTarget {
+    override fun add(widget: Rid, latitude: Double, longitude: Double, label: String): Int = Rvector_map_add_marker(widget, latitude, longitude, label)
+    override fun remove(widget: Rid, id: Int) = Rvector_map_remove_marker(widget, id)
+    override fun move(widget: Rid, id: Int, latitude: Double, longitude: Double) = Rvector_map_set_marker_position(widget, id, latitude, longitude)
+    override fun label(widget: Rid, id: Int, label: String) = Rvector_map_set_marker_label(widget, id, label)
+    override fun color(widget: Rid, id: Int, color: Color) = Rvector_map_set_marker_color(widget, id, color.red, color.green, color.blue, color.alpha)
+}
+
 /**
  * A vector map: [tiles] drawn as [style] says, by Raven's VectorMap widget, which decodes, styles and
- * labels them in C on its worker threads. It looks where [state] says; the user drags it to pan and
- * scrolls to zoom, within [zoomRange], and [state] follows. [attribution] is shown in its corner,
- * as the tiles' licence usually asks; past [capacity] prepared tiles, those used least recently go.
+ * labels them in C on its worker threads; [TileSource.files] has Raven read them from files itself.
+ * It looks where [state] says; the user drags it (it glides on when flung), zooms with the wheel, a
+ * pinch, a double click or the keys, within [zoomRange], and [state] follows. [markers] are pins,
+ * keyed, drawn over the map and its labels; [onMarkerClick] is given the key of the one clicked.
+ * [attribution] is shown in its corner, as the tiles' licence usually asks; past [capacity]
+ * prepared tiles, those used least recently go.
  */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
@@ -174,37 +272,40 @@ public fun VectorMapView(
     tiles: TileSource,
     modifier: Modifier = Modifier,
     state: VectorMapViewState = rememberVectorMapViewState(0.0, 0.0, 2.0),
+    markers: List<MapMarker> = emptyList(),
+    onMarkerClick: (key: Any) -> Unit = {},
     attribution: String? = null,
     zoomRange: ClosedFloatingPointRange<Double> = 2.0..18.0,
     capacity: Int = 160,
 ) {
     val scope = rememberCoroutineScope()
     val loader = remember { TileLoader(scope, VectorTiles) }
+    val mirror = remember { MarkerMirror(VectorMarkers) }
     DisposableEffect(loader) { onDispose { loader.dispose() } }
     val latitude = state.latitude
     val longitude = state.longitude
     val zoom = state.zoom
-    // The user moved the map: the state follows, and composing it back finds the widget there already.
-    val onCameraChanged = remember(state) {
-        {
-            memScoped {
-                val lat = alloc<DoubleVar>()
-                val lon = alloc<DoubleVar>()
-                Rvector_map_get_center(state.widget, lat.ptr, lon.ptr)
-                state.latitude = lat.value
-                state.longitude = lon.value
-            }
-            state.zoom = Rvector_map_get_zoom(state.widget)
-        }
-    }
+    // The user moved the map, or a flight landed: the state follows, and composing it back finds the widget there already.
+    val onCameraChanged = remember(state) { { state.cameraChanged() } }
     RavenWidget(MapWidget, modifier, {
         set(state) { state.widget = widget }
         bind(style, StyleProperty)
-        set(tiles) { loader.attach(widget, it) }
+        set(tiles) { source ->
+            if (source is FileTiles) {
+                loader.dispose()
+                Rvector_map_set_tile_source(widget, source.minZoom, source.maxZoom, null, null, null)
+                Rvector_map_set_tile_path(widget, source.pathTemplate)
+            } else {
+                Rvector_map_set_tile_path(widget, null)
+                loader.attach(widget, source)
+            }
+        }
         bind(attribution, AttributionProperty)
         bind(zoomRange, ZoomRangeProperty)
         bind(capacity, CapacityProperty)
+        set(markers) { mirror.sync(widget, it) }
         set(Triple(latitude, longitude, zoom)) { moveWidget(widget, it.first, it.second, it.third) }
         bind(onCameraChanged, VectorMapCameraChanged)
+        bind({ id: Int -> mirror.key(id)?.let(onMarkerClick) ?: Unit }, VectorMapMarkerClicked)
     })
 }

@@ -1,19 +1,26 @@
+@file:OptIn(InternalComposeRavenApi::class)
+
 package raven.compose.map
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.cinterop.DoubleVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.invoke
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
 import kotlinx.coroutines.CompletableDeferred
 import platform.posix.usleep
 import raven.cinterop.R_MOUSE_LEFT
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_TRUE
+import raven.cinterop.Rvector_map_get_marker_count
+import raven.cinterop.Rvector_map_get_tile_path
 import raven.cinterop.Rvector_map_get_center
 import raven.cinterop.Rvector_map_get_zoom
 import raven.cinterop.Rwidget_get_rect
@@ -21,7 +28,11 @@ import raven.cinterop.Rwidget_get_window
 import raven.cinterop.Rwindow_inject_mouse_button
 import raven.cinterop.Rwindow_inject_mouse_move
 import raven.compose.foundation.layout.size
+import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.Modifier
+import raven.compose.ui.callbackUserData
+import raven.compose.ui.geometry.Offset
+import raven.compose.ui.onVectorMapMarkerClicked
 import raven.compose.ui.test.RavenTestScope
 import raven.compose.ui.test.runRavenTest
 import raven.compose.ui.testTag
@@ -169,6 +180,111 @@ class VectorMapViewTest {
         waitUntil("the cancellation") { source.cancelled == 1 }
         gate.complete(Unit)
         waitForIdle()
+    }
+
+    @Test
+    fun theMarkersAreTheListByKeyAndAClickGivesTheKey() = runRavenTest {
+        val (lat, lon) = tileCenter(4203, 6089)
+        var markers by mutableStateOf(listOf(MapMarker("here", lat, lon, "Here"), MapMarker("there", lat + 0.001, lon, "There")))
+        val clicked = mutableListOf<Any>()
+        setContent {
+            VectorMapView(
+                MapStyle(STYLE), FakeSource(), Modifier.size(500.dp, 400.dp).testTag("map"), VectorMapViewState(lat, lon, 14.0),
+                markers = markers, onMarkerClick = { clicked += it },
+            )
+        }
+        val node = onNodeWithTag("map").fetchNode()
+        assertEquals(2, Rvector_map_get_marker_count(node.widget))
+        // Raven numbers the markers from 1 as they are added: the second is "there".
+        onVectorMapMarkerClicked.invoke(node.widget, 2, node.callbackUserData)
+        waitForIdle()
+        assertEquals(listOf<Any>("there"), clicked)
+
+        markers = listOf(MapMarker("there", lat, lon + 0.001, "Over there", raven.compose.ui.graphics.Color(0xFFE5484D)), MapMarker("new", lat, lon, "New"))
+        waitForIdle()
+        assertEquals(2, Rvector_map_get_marker_count(node.widget), "here gone, new come, there kept")
+        onVectorMapMarkerClicked.invoke(node.widget, 2, node.callbackUserData)
+        onVectorMapMarkerClicked.invoke(node.widget, 3, node.callbackUserData)
+        onVectorMapMarkerClicked.invoke(node.widget, 1, node.callbackUserData)
+        waitForIdle()
+        assertEquals(listOf<Any>("there", "there", "new"), clicked, "there keeps its id; here's is no one's")
+
+        // a real click on the head of the pin in the middle (20 units over its point)
+        clicked.clear()
+        val widget = node.widget
+        val (x, y) = memScoped {
+            val rx = alloc<kotlinx.cinterop.FloatVar>()
+            val ry = alloc<kotlinx.cinterop.FloatVar>()
+            Rwidget_get_rect(widget, rx.ptr, ry.ptr, null, null)
+            rx.value to ry.value
+        }
+        val window = Rwidget_get_window(widget)
+        Rwindow_inject_mouse_move(window, x + 250f, y + 180f)
+        Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_TRUE)
+        Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_FALSE)
+        waitForIdle()
+        assertEquals(listOf<Any>("new"), clicked)
+        markers = emptyList()
+        waitForIdle()
+        assertEquals(0, Rvector_map_get_marker_count(node.widget))
+    }
+
+    @Test
+    fun aPlaceAndItsPointAgree() = runRavenTest {
+        val (lat, lon) = tileCenter(4203, 6089)
+        val state = VectorMapViewState(lat, lon, 14.0)
+        assertEquals(null, state.latLonToScreen(lat, lon), "not shown")
+        assertEquals(null, state.screenToLatLon(Offset(1f, 1f)))
+        assertEquals(0L, state.cacheUsage())
+        setContent { VectorMapView(MapStyle(STYLE), FakeSource(), Modifier.size(500.dp, 400.dp), state) }
+        waitUntil("the tile") { state.stats()?.preparedTiles == 1 }
+        val point = assertNotNull(state.latLonToScreen(lat, lon))
+        assertTrue(abs(point.x - 250f) < 0.01f && abs(point.y - 200f) < 0.01f, "the middle of the map: $point")
+        val back = assertNotNull(state.screenToLatLon(Offset(40f, 300f)))
+        val again = assertNotNull(state.latLonToScreen(back.latitude, back.longitude))
+        assertTrue(abs(again.x - 40f) < 0.01f && abs(again.y - 300f) < 0.01f, "$again")
+        assertTrue(state.cacheUsage() > 0, "the prepared tile's memory")
+    }
+
+    @Test
+    fun animateToReturnsWhenTheFlightEnds() = runRavenTest {
+        val state = VectorMapViewState(0.0, 0.0, 3.0)
+        var landed = false
+        var fly by mutableStateOf(false)
+        setContent {
+            VectorMapView(MapStyle(STYLE), FakeSource(), Modifier.size(500.dp, 400.dp), state)
+            if (fly) LaunchedEffect(Unit) {
+                state.animateTo(35.68, 139.69, 7.0)
+                landed = true
+            }
+        }
+        fly = true
+        waitUntil("the flight to end") { landed }
+        assertTrue(abs(state.latitude - 35.68) < 1e-6 && abs(state.longitude - 139.69) < 1e-6, "${state.latitude}, ${state.longitude}")
+        assertEquals(7.0, state.zoom, 1e-9)
+
+        // Before the map is shown, it jumps there.
+        val unshown = VectorMapViewState(0.0, 0.0, 1.0)
+        kotlinx.coroutines.runBlocking { unshown.animateTo(10.0, 20.0, 3.0) }
+        assertEquals(LatLon(10.0, 20.0), LatLon(unshown.latitude, unshown.longitude))
+        assertEquals(3.0, unshown.zoom)
+    }
+
+    @Test
+    fun filesAreReadByRaven() = runRavenTest {
+        val source = FakeSource()
+        var tiles by mutableStateOf<TileSource>(TileSource.files("/no/such/tiles/{z}/{x}/{y}.pbf", 14, 14))
+        val (lat, lon) = tileCenter(4203, 6089)
+        val state = VectorMapViewState(lat, lon, 14.0)
+        setContent { VectorMapView(MapStyle(STYLE), tiles, Modifier.size(500.dp, 400.dp).testTag("map"), state) }
+        val map = onNodeWithTag("map").fetchWidget()
+        assertEquals("/no/such/tiles/{z}/{x}/{y}.pbf", Rvector_map_get_tile_path(map)?.toKString())
+        // no file: a tile of nothing, prepared, and no failure
+        waitUntil("the empty tile") { state.stats()?.preparedTiles == 1 }
+        assertEquals(0, state.stats()?.failedTiles)
+        tiles = source
+        waitUntil("the source asked") { source.asked == 1 }
+        assertEquals("", Rvector_map_get_tile_path(map)?.toKString().orEmpty(), "the source again")
     }
 
     private companion object {

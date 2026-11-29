@@ -107,4 +107,4 @@ are the fog that remains, moved on 2026-11-27 to
   outside this map.
 - **The vector map's catching up with upstream's** (markers, animated moves, coordinate
   conversion): an improvement to the fork's widget rather than a binding, filed as
-  [Vector map: features from upstream's MapView](../0271-vector-map-features-from-upstreams-mapview.md).
+  [Vector map: features from upstream's MapView](../archive/0271-vector-map-features-from-upstreams-mapview.md).

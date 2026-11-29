@@ -838,7 +838,7 @@ private val onBreadcrumbClicked = staticCFunction { _: Rid, index: Int, userData
     dispatchEvent(userData, BreadcrumbClicked) { it(index) }
 }
 
-/** A map moved or zoomed by the user (compose-raven-map reads where it now looks). */
+/** A vector map moved or zoomed by the user, or a flight of it landed (compose-raven-map reads where it now looks). */
 @InternalComposeRavenApi
 public val VectorMapCameraChanged: Event<() -> Unit> = Event { widget, userData ->
     Rvector_map_set_camera_changed_callback(widget, onMapCameraChanged, userData)

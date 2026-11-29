@@ -1524,7 +1524,7 @@ vector map ([Maps: raster tiles beside the vector map](issues/archive/0250-maps-
   tile in its map's format, vector tiles for `VectorMapView` and PNG or JPEG for `MapView`; null
   where there is none, a throw to be asked again later. Called on `Dispatchers.Default` and
   cancelled when the map no longer needs the tile. **`TileSource.files(pathTemplate)`** has Raven
-  read the tiles from files (`Rmap_view_set_tile_path`), for `MapView`.
+  read the tiles from files (`Rmap_view_set_tile_path`, `Rvector_map_set_tile_path`), for either map.
 - **`MapView(tiles: TileSource, modifier = Modifier, state = rememberMapViewState(latitude,
   longitude, zoom), markers: List<MapMarker> = emptyList(), onMarkerClick: (key: Any) -> Unit = {},
   attribution: String? = null, zoomRange = 0.0..19.0, tileSize = 256, cacheSize)`** over
@@ -1534,11 +1534,14 @@ vector map ([Maps: raster tiles beside the vector map](issues/archive/0250-maps-
   `screenToLatLon` and `cacheUsage()`. **`MapMarker(key, latitude, longitude, label = "", color =
   Color.Unspecified)`**: a changed list moves, relabels, adds or removes markers by key.
 - **`VectorMapView(style: MapStyle, tiles: TileSource, modifier, state =
-  rememberVectorMapViewState(...), attribution, zoomRange, capacity)`** with `VectorMapViewState`
-  (`latitude`, `longitude`, `zoom`, `stats()`): what `compose-raven-map` called `MapView` until
-  phase 5, renamed. `MapStyle` keeps its name: only the vector map has a style. What the vector map
-  lacks beside `MapView` is ported in
-  [Vector map: features from upstream's MapView](issues/0271-vector-map-features-from-upstreams-mapview.md).
+  rememberVectorMapViewState(...), markers, onMarkerClick, attribution, zoomRange, capacity)`** with
+  `VectorMapViewState` (`latitude`, `longitude`, `zoom`, `animateTo`, `latLonToScreen`,
+  `screenToLatLon`, `cacheUsage()`, `stats()`): what `compose-raven-map` called `MapView` until
+  phase 5, renamed. `MapStyle` keeps its name: only the vector map has a style. What it lacked
+  beside `MapView` was ported to Raven's vector map and bound in the same shape in
+  [Vector map: features from upstream's MapView](issues/archive/0271-vector-map-features-from-upstreams-mapview.md);
+  a tile size (a style's zooms are written for 512 units) and a byte budget for the cache (the
+  tile count stands for it) weren't.
 - Tests are headless: tiles from a Kotlin `TileSource`, marker clicks and view changes sent as
   Raven's callbacks; no new harness API.
 - The XML translator turns `<MapView>` (`<Map>`, `<TileMap>`) and its `<Marker>` children into
@@ -1550,10 +1553,15 @@ vector map ([Maps: raster tiles beside the vector map](issues/archive/0250-maps-
   `screenToLatLon` a `LatLon(latitude, longitude)`, null before the map is shown. A tile outside
   the source's `minZoom..maxZoom` is answered as none, and so is a null one; a marker whose colour
   goes back to unspecified is made again, as Raven has no way back. `TileSource.files(pathTemplate,
-  minZoom, maxZoom)` is Raven's reading for `MapView` and the source's own for `VectorMapView`.
+  minZoom, maxZoom)` is Raven's reading for both maps.
   The tests send marker clicks and view changes through ui's internal `onMapMarkerClicked` and
   `onMapViewChanged`, as for the web view. `samples/xml-examples` depends on `compose-raven-map`
   for `examples/map`.
+- **Built (VectorMapView's MapView features)**: the two maps share `MapMarker`, `LatLon` and the
+  marker mirror in `Markers.kt`, each over its own marker calls; the vector map's clicks come by
+  ui's `VectorMapMarkerClicked`. `animateTo` waits for the camera changed event, which comes as a
+  flight lands or as the user moves the map; `cacheUsage()` is the stats' memory of the prepared
+  tiles. `TileSource.files` sets the tile path and the source's zooms as the tile zoom range.
 
 ### Printing and PDF documents (phase 5)
 

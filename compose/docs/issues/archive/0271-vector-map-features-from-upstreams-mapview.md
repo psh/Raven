@@ -1,5 +1,5 @@
 ---
-status: open
+status: closed
 ---
 
 # Vector map: features from upstream's MapView
@@ -64,6 +64,39 @@ and `TileSource.files` read by Raven.
 ## Deliverables
 
 - [x] The comparison checked and completed against both headers, recorded here: each feature the vector map lacks, whether it ports easily, and why not where it doesn't (labels collide with markers, say).
-- [ ] For each that ports easily (likely animated moves, markers with clicks, coordinate conversion, tiles from files): the C function in the vector map, its documentation, a C test, the bindings regenerated and the reference updated, in one commit each on `compose-raven`.
-- [ ] compose-raven's vector map composable binding them, in the same shape the raster `MapView` composable takes for them.
-- [ ] `api-coverage.md` updated.
+- [x] For each that ports easily (likely animated moves, markers with clicks, coordinate conversion, tiles from files): the C function in the vector map, its documentation, a C test, the bindings regenerated and the reference updated, in one commit each on `compose-raven`.
+- [x] compose-raven's vector map composable binding them, in the same shape the raster `MapView` composable takes for them.
+- [x] `api-coverage.md` updated.
+
+## Resolution
+
+Built on 2026-11-28, with the user's two rulings on the comparison: the interaction comes in this
+ticket, and XML goes to a ticket of its own, [Vector map: XML](../0314-vector-map-xml.md).
+
+- **In Raven's C**, a commit each on `compose-raven`, each with its documentation, a test in
+  `tests/test_vector_map.c`, the bindings regenerated and the reference's vector map section (new
+  with the first, which also gave the PDF view its missing line in the contents):
+  - `d69f3669` **flights**: `Rvector_map_animate_to`, stepped as the map paints, told when it
+    lands, outside the paint (`test_flight`);
+  - `d8f2c3ca` **coordinates**: `Rvector_map_screen_to_latlon` and `_latlon_to_screen`
+    (`test_coordinates`);
+  - `ecb30a14` **markers**: add, remove, clear, count, position, label, colour and the clicked
+    callback, in upstream's pin, over the map's labels and out of their collision, a press a click
+    until it moves four units, and accessible as the raster map's are (`test_markers`);
+  - `c7f83ad4` **tiles from files**: `Rvector_map_set_tile_path` and its getter, read in the
+    worker job that prepares the tile; a missing file is a tile of nothing (`test_tile_path`);
+  - `7c04e946` **the tile store and getters**: `clear_tiles`, `get_tile_state` (upstream's
+    `RMapTileState`), `get_zoom_range`, `get_attribution` (`test_tile_states_and_getters`);
+  - `328eeb9d` **interaction**: the focus, + / - and the arrows, a double click, the glide when
+    flung, through the flights' stepping (`test_interaction`).
+
+  `map_view.c`, upstream's, is untouched: the pin's look is copied into `map.c` rather than
+  shared, to keep merges from upstream clean. All 108 C tests pass; `bindgen.py --check` passes.
+- **In compose-raven**, `VectorMapView` binds them in `MapView`'s shape: `markers` and
+  `onMarkerClick`, with the marker mirror both maps now share (`Markers.kt`) and ui's
+  `VectorMapMarkerClicked`; `VectorMapViewState`'s `animateTo`, `latLonToScreen`,
+  `screenToLatLon` and `cacheUsage()`; and `TileSource.files` read by Raven. compose-raven-map's
+  15 tests pass, 4 of them new.
+- **Not ported**, as the comparison says: RGBA tiles, the tile size, a byte budget for the cache,
+  and XML (0314).
+- `api-coverage.md` and spec section 8 follow.

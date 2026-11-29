@@ -58,7 +58,6 @@ import raven.compose.ui.WidgetDescriptor
 import raven.compose.ui.bind
 import raven.compose.ui.geometry.Offset
 import raven.compose.ui.graphics.Color
-import raven.compose.ui.graphics.isSpecified
 import kotlin.coroutines.resume
 import kotlin.math.abs
 
@@ -67,9 +66,9 @@ import kotlin.math.abs
 public data class LatLon(val latitude: Double, val longitude: Double)
 
 /**
- * A pin on a [MapView] at [latitude] and [longitude], with a [label] written beside it, in [color]
+ * A pin on a [MapView] or a [VectorMapView] at [latitude] and [longitude], with a [label] written beside it, in [color]
  * (unspecified: the theme's accent). Markers are told apart by [key]: a changed list moves,
- * relabels, recolours, adds or removes them by it, and [MapView]'s `onMarkerClick` is given it.
+ * relabels, recolours, adds or removes them by it, and the map's `onMarkerClick` is given it.
  */
 @Immutable
 public data class MapMarker(
@@ -200,42 +199,13 @@ private object RasterTiles : TileTarget {
     override fun failed(widget: Rid, z: Int, x: Int, y: Int) = Rmap_view_set_tile_failed(widget, z, x, y)
 }
 
-/** The markers as Raven has them, by key: Raven's id for each and what it last showed. */
-private class MarkerMirror {
-    private class Shown(val id: Int, var marker: MapMarker)
-
-    private val shown = LinkedHashMap<Any, Shown>()
-
-    fun key(id: Int): Any? = shown.values.firstOrNull { it.id == id }?.marker?.key
-
-    fun sync(widget: Rid, markers: List<MapMarker>) {
-        val keys = markers.map { it.key }
-        require(keys.toSet().size == keys.size) { "two markers have the same key: keys must be unique" }
-        shown.keys.filter { it !in keys }.forEach { Rmap_view_remove_marker(widget, shown.remove(it)!!.id) }
-        for (marker in markers) {
-            val before = shown[marker.key]
-            // (a colour back to the accent: Raven has no way back, so the marker is made again)
-            if (before != null && marker.color != before.marker.color && !marker.color.isSpecified) {
-                Rmap_view_remove_marker(widget, before.id)
-                shown.remove(marker.key)
-            }
-            val current = shown[marker.key]
-            if (current == null) {
-                val id = Rmap_view_add_marker(widget, marker.latitude, marker.longitude, marker.label)
-                if (id < 0) continue
-                if (marker.color.isSpecified) color(widget, id, marker.color)
-                shown[marker.key] = Shown(id, marker)
-                continue
-            }
-            val old = current.marker
-            if (old.latitude != marker.latitude || old.longitude != marker.longitude) Rmap_view_set_marker_position(widget, current.id, marker.latitude, marker.longitude)
-            if (old.label != marker.label) Rmap_view_set_marker_label(widget, current.id, marker.label)
-            if (old.color != marker.color) color(widget, current.id, marker.color)
-            current.marker = marker
-        }
-    }
-
-    private fun color(widget: Rid, id: Int, color: Color) = Rmap_view_set_marker_color(widget, id, color.red, color.green, color.blue, color.alpha)
+/** The raster map's marker calls, for the shared [MarkerMirror]. */
+private object RasterMarkers : MarkerTarget {
+    override fun add(widget: Rid, latitude: Double, longitude: Double, label: String): Int = Rmap_view_add_marker(widget, latitude, longitude, label)
+    override fun remove(widget: Rid, id: Int) = Rmap_view_remove_marker(widget, id)
+    override fun move(widget: Rid, id: Int, latitude: Double, longitude: Double) = Rmap_view_set_marker_position(widget, id, latitude, longitude)
+    override fun label(widget: Rid, id: Int, label: String) = Rmap_view_set_marker_label(widget, id, label)
+    override fun color(widget: Rid, id: Int, color: Color) = Rmap_view_set_marker_color(widget, id, color.red, color.green, color.blue, color.alpha)
 }
 
 /**
@@ -263,7 +233,7 @@ public fun MapView(
 ) {
     val scope = rememberCoroutineScope()
     val loader = remember { TileLoader(scope, RasterTiles) }
-    val mirror = remember { MarkerMirror() }
+    val mirror = remember { MarkerMirror(RasterMarkers) }
     DisposableEffect(loader) { onDispose { loader.dispose() } }
     val latitude = state.latitude
     val longitude = state.longitude
