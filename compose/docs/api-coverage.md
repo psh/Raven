@@ -122,7 +122,7 @@ Found while doing them:
   and [Localisation: strings and RavenLocale](issues/0366-localisation-strings-and-ravenlocale.md).
 - **Touch, pen and gestures**: none of `raven_touch.h`'s 23. Mouse gestures are designed in batch
   eleven ([Gestures: pointerInput and PointerEvent in Compose's shape](issues/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md));
-  touch and pen wait for [Touch and pen](issues/0302-touch-and-pen-what-raven-offers-and-how-compose-shapes-it.md).
+  touch and pen wait for [Touch and pen: pointers from Raven's fingers](issues/0368-touch-and-pen-pointers-from-ravens-fingers.md).
 - **Drag and drop inside the app**: no drag source (`Rdrag_begin`) and no drop target on a widget
   (`Rwidget_set_drop_callback`); only files dropped on the window from outside. Designed in batch
   eleven: [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md)
