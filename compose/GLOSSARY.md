@@ -61,6 +61,10 @@ _Avoid_: drop zone, receiver
 Content shown over the window next to a place in it, without blocking the rest. A click outside or Escape asks for it to go, and it goes only when the app stops showing it. A dialog blocks the window instead, and a menu is a list of commands with Raven's own look.
 _Avoid_: overlay, flyout, dropdown (that is the menu opened from a button)
 
+**Line**:
+One row of a vertical lazy grid, or one column of a horizontal one: the items side by side across the scrolling direction. It is as long, along the scroll, as its longest item. An item's span is how many cells of its line it takes.
+_Avoid_: row or column (each is right for one orientation only)
+
 **Phase**:
 A numbered stage of compose-raven's roadmap (phase 1, phase 2, ...): a set of capabilities built together, and the sample ports they unlock.
 _Avoid_: v1, wave, release (a phase is a stage of planning, not a published version)

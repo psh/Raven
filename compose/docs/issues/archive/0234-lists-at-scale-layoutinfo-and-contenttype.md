@@ -34,7 +34,7 @@ Built on 2026-11-27.
     ending past the viewport.
 - **`contentType`** is on `item`, `items(count)`, `items(list)` and `itemsIndexed`, accepted and
   ignored. `LazyVerticalGrid`'s DSL doesn't take it yet, which is noted in the spec and in
-  [Lists at scale, continued: lazy grids](../0295-lists-at-scale-continued-lazy-grids.md).
+  [Lists at scale, continued: lazy grids](0295-lists-at-scale-continued-lazy-grids.md).
 - **Tests** are `LazyListLayoutInfoTest` (4):
   - the layout info at the start, after a scroll, and after items are inserted and removed;
   - the flags at the start, the middle and the end, and on a short `LazyRow`;

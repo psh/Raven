@@ -61,6 +61,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 - [Popups and motion: exit transitions](archive/0292-popups-and-motion-exit-transitions.md): a Raven render transform (drawing only), with `AnimatedVisibility`'s enter and exit both on compose-raven's own animations with their specs. Fade, slide, scale and expand/shrink are in, content stays composed until its exit ends, and exiting content takes no input. A small `graphicsLayer` comes with it. Batch 12 is proved by headless tests. Filed as [Raven: render transform](0338-raven-render-transform.md), [Propose the render transform upstream](on-hold/0339-propose-render-transform-upstream.md), [Motion: AnimatedVisibility's enter and exit on compose-raven's animations](0340-motion-animatedvisibility-enter-and-exit.md) and [Motion: graphicsLayer](0341-motion-graphicslayer.md); batch twelve runs from the popup dismiss callback to graphicsLayer, after samples/board.
 - [Lists at scale, continued: lazy list extras](archive/0293-lists-at-scale-continued-lazy-list-extras.md): keys mapped only near the view, so paged `items(count)` is cheap. `stickyHeader` lives in a layer over the scroll box, and `animateItem` is built on batch 12's render transform. No prefetching.
 - [Lists at scale, continued: lazy pages](archive/0294-lists-at-scale-continued-lazy-pages.md): pagers compose the current page ±1 plus `beyondViewportPageCount`, over empty Boxes that keep Raven's Carousel whole and their pages' last sizes. They gain `key`, with `rememberSaveable` kept. No Raven change.
+- [Lists at scale, continued: lazy grids](archive/0295-lists-at-scale-continued-lazy-grids.md): grids become the lazy list window over lines, dropping UniformGrid. They gain `Adaptive` and `FixedSize` cells, Compose's arrangements, spans and `LazyHorizontalGrid`, and `LazyGridState` mirrors the lists'.
 
 ## Not yet specified
 
@@ -76,6 +77,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 
 ## Out of scope
 
+- **A grid that scrolls both ways** (spreadsheet style): `Table` covers tabular data and TileView huge collections, and no sample needs one ([Lists at scale, continued: lazy grids](archive/0295-lists-at-scale-continued-lazy-grids.md)).
 - **App bundling** (a macOS `.app` with MoltenVK, Linux packages): it goes with the release, phase
   4, on hold while nothing is released beyond the local machine.
 - **raven_web's `WebView` and the `browser` port**: SystemWebView covers web pages in the window
