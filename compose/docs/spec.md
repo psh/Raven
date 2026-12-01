@@ -512,10 +512,49 @@ Decided in: [How Mosaic is built](issues/archive/0003-how-mosaic-is-built.md),
   Phase 1's `Arrangement` offers only `Top`/`Start` and `spacedBy(dp)`, which uses `Rpanel_set_spacing`.
   The container's alignment sets each child's default cross-axis alignment, and `Modifier.align`
   overrides it.
-- `Alignment.Start` and `Alignment.End` map to `LEFT` and `RIGHT`. Raven supports right-to-left
-  layout, but compose-raven doesn't expose it yet (Right-to-left layout fog on the phase 3 map).
+- `Alignment.Start` and `Alignment.End` map to `LEFT` and `RIGHT`, which Raven's right-to-left mirror
+  turns into start and end ([Right-to-left](#right-to-left-phase-5)).
 
 Decided in: [Layout and Modifiers](issues/archive/0009-layout-and-modifiers.md).
+
+### Custom layout (phase 5)
+
+- **`Layout(content, modifier, measurePolicy)`** over Raven's custom widget with layout callbacks
+  ([change 28](#11-required-raven-changes)): it holds the children and measures and places them
+  with `Rwidget_measure_child` and `Rwidget_arrange_child`, inside Raven's own layout pass.
+- **Two passes**: Raven measures with no available size and gives a widget its rectangle only at
+  arrange, so the policy runs at measure with unbounded constraints, for the desired size, and at
+  arrange with `Constraints.fixed` of the rectangle, whose placements are applied.
+  `Measurable.measure(constraints)` gives the child's desired size clamped into the constraints;
+  a child doesn't measure differently under constraints (text asked to be narrower wraps only when
+  it is arranged).
+- **The API**: `MeasureScope.layout(width, height) { }`, `Placeable.place`/`placeRelative`,
+  `Placeable.width`/`height`, `Constraints` (bounds, `hasBoundedWidth`/`Height`, `fixed`),
+  `Measurable.measure`, `Modifier.layoutId`/`Measurable.layoutId`. No intrinsics, alignment lines,
+  `SubcomposeLayout` or `Modifier.layout`.
+- **`BoxWithConstraints { }`** (`maxWidth`, `maxHeight`, `constraints`) composes its content with
+  the box's size from the last layout and recomposes when it changes: it settles a frame late.
+
+Decided in: [Layout and direction: custom Layout](issues/archive/0300-layout-and-direction-custom-layout.md).
+
+### Right-to-left (phase 5)
+
+- **Raven's mirror**: under right-to-left each parent places its children as in a mirror (not
+  inside a canvas, node graph, timeline, text editor or viewport), so `Alignment.Start`/`End`,
+  `padding(start, end)`, the order of Rows and grids, and `placeRelative` follow the direction with
+  nothing more. `AbsoluteAlignment.Left`/`Right` and `Modifier.absolutePadding(left, right)` are
+  swapped under right-to-left so they stay absolute, and `place` is un-mirrored. `Canvas` drawing is
+  not mirrored; `DrawScope.layoutDirection` tells.
+- **`LocalLayoutDirection`** is each window's direction from Raven, which follows the language under
+  `Auto`, updated when the language changes. An override with `CompositionLocalProvider` sets
+  `Rwidget_set_direction` on the widgets composed inside where they differ from their parent.
+- **`RavenLocale`**: `language` (settable, `Rlocale_set_language`), `systemLanguage`,
+  `availableLanguages`, and `layoutDirection = Auto | Ltr | Rtl` (`Rset_layout_direction`). Raven's
+  number and time formatting is left to Kotlin.
+- **Strings**: see [Generated resources](#generated-resources-phase-5). Proved by `samples/notes` in
+  English, French and Arabic.
+
+Decided in: [Layout and direction: right-to-left and localisation](issues/archive/0301-layout-and-direction-right-to-left-and-localisation.md).
 
 ## 7. Events and state
 
@@ -2001,9 +2040,15 @@ not how, so the program is Raven's saved form rather than lists the app keys.
 
 - **Layout**: an app keeps its files in Compose Multiplatform's `composeResources/`, here
   `src/nativeMain/composeResources/` (the source set holding the code), under `drawable/`, `font/`
-  and `files/`. There are no strings (`values/strings.xml` waits for
-  localisation) and no qualifiers (dark, density, locale): an SVG is redrawn at each density
-  already, and the others wait for localisation and theming.
+  and `files/`, and `values/` for strings. There are no qualifiers but the language
+  (`values-<language>/`): an SVG is redrawn at each density already, and dark waits for theming.
+- **Strings** (from batch 15): `values/strings.xml` and `values-<language>/strings.xml`, with `<string>`
+  and `<plurals>`, give `Res.string.<name>` and `Res.plurals.<name>`. The plugin compiles every
+  language into one Raven CSV at build time (`%1$s` as `{0}`, plurals as `key.one`, `key.other` …),
+  loaded at startup, so Raven's keyed widgets share it. `stringResource(res, vararg args)` is
+  `Rtr`/`Rtr_format`, `pluralStringResource(res, count, vararg args)` is `Rtr_plural`, and both
+  recompose when the language changes. No `stringArrayResource`
+  ([Right-to-left](#right-to-left-phase-5)).
 - **`Res`**: a Gradle convention plugin in `build-logic` (`raven.compose-resources`, applied by the
   samples) generates `Res`, with `Res.drawable.<name>` (`DrawableResource`), `Res.font.<name>`
   (`FontResource`) and `suspend Res.readBytes(path)`. It goes in Compose's default package,
@@ -2952,6 +2997,13 @@ for change 6, which only a real macOS window reaches.
     void* user_data)` (required for keeping the widths the user sets): called as the user drags a
     column's edge, not for `Rtable_set_column_width`. With a C test. Planned in [Lists at scale, continued: Table extras](issues/archive/0296-lists-at-scale-continued-table-extras.md).
 
+28. **`Rcustom_set_layout_callbacks(Rid widget, RCustomMeasureCallback measure, RCustomArrangeCallback
+    arrange, void* user_data)`**, with **`Rwidget_measure_child(Rid child, float* width, float*
+    height)`** and **`Rwidget_arrange_child(Rid child, float x, float y, float width, float height)`**
+    allowed only inside them (required for `Layout`): a custom widget that holds children and lays
+    them out through the application, in Raven's measure-then-arrange. Raven's custom widget only
+    painted and reported a size. With a C test. Planned in [Layout and direction: custom Layout](issues/archive/0300-layout-and-direction-custom-layout.md).
+
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
 [Kotlin highlighting in CodeEditor](issues/archive/0017-kotlin-highlighting.md),
@@ -2966,7 +3018,9 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `fillMax*` has no fraction argument | `fillMaxWidth(0.5f)` | [6](#6-layout-and-modifiers) |
 | `Arrangement` offers only `Top`/`Start` and `spacedBy` | Center, End, SpaceBetween, ... | [6](#6-layout-and-modifiers) |
 | `padding` is always outside the widget (no drawing modifiers) | position in the chain decides | [6](#6-layout-and-modifiers) |
-| No `Layout {}`, and no right-to-left yet, although Raven supports it (`Start`/`End` are left/right) | custom layouts, `LayoutDirection` | [6](#6-layout-and-modifiers) |
+| A `Layout`'s children don't measure differently under constraints (their desired size is clamped), and its policy runs twice | children measured under any constraints | [6](#custom-layout-phase-5) |
+| No intrinsics, alignment lines, `SubcomposeLayout` or `Modifier.layout`; `BoxWithConstraints` settles a frame late | all of them | [6](#custom-layout-phase-5) |
+| `RavenLocale` rather than `Locale.current`; no `stringArrayResource`, and numbers and times are formatted by the app | Compose's intl and resources | [6](#right-to-left-phase-5) |
 | `VerticalScroll {}` / `HorizontalScroll {}` containers | `Modifier.verticalScroll(rememberScrollState())` | [8](#8-component-vocabulary) |
 | `ScrollState` has no `maxValue` or `isScrollInProgress`, and has `scrollToEnd()`; `LazyListState` has no `isScrollInProgress`; `animateScrollTo`/`animateScrollToItem` jump until phase 5's [Nested scroll](#nested-scroll-phase-5) | the full scroll state, animated | [8](#scroll-position-phase-3), [8](#lazy-virtualisation-phase-5) |
 | `ListView` takes a `ListViewState` that can only reveal a row | n/a (no `ListView` in Compose) | [8](#scroll-position-phase-3) |
@@ -3003,7 +3057,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `SpinBox` shows 2 decimals unless told otherwise (Raven's default) | none | [8](#8-component-vocabulary) |
 | `Surface` container for background, border, corners and shadow | `Modifier.background` / `.border` / `.clip` / `.shadow` | [8](#8-component-vocabulary) |
 | `shadowElevation` maps to blur and offset as an approximation | Material elevation | [8](#8-component-vocabulary) |
-| `Shape` is rounded rectangles only, and Start/End mean left/right | any `Shape`, RTL-aware | [8](#8-component-vocabulary) |
+| `Shape` is rounded rectangles only | any `Shape` | [8](#8-component-vocabulary) |
 | `FlowRow` has one spacing for both items and lines, and no `verticalArrangement` | separate arrangements | [8](#8-component-vocabulary) |
 | `Expander` | no counterpart | [8](#8-component-vocabulary) |
 | Colour defaults are `Unspecified` (the Raven theme), and there is no `disabledContainerColor` | Material defaults read its theme | [8](#8-component-vocabulary) |

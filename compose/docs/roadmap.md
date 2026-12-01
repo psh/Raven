@@ -271,7 +271,10 @@ continued, followed (spec section 8, changes 26 and 27), its tickets running fro
 batch twelve's render transform. Batch fourteen, windows, needs no Raven change (spec sections 8 and 9; lifecycle
 moves to 2.11.1), its tickets running from
 [Testing: several windows, dialogs and popups](issues/0355-testing-several-windows-dialogs-and-popups.md) to
-[samples/music: a Now playing window and list-detail](issues/0361-samples-music-now-playing-window-and-list-detail.md). The list below is the fog as it stood when the first
+[samples/music: a Now playing window and list-detail](issues/0361-samples-music-now-playing-window-and-list-detail.md).
+Batch fifteen, layout and direction, follows (spec sections 6 and 8, change 28), its tickets running from
+[Raven: custom widget layout callbacks](issues/0362-raven-custom-widget-layout-callbacks.md) to
+[samples/notes: localised, right to left, and staggered](issues/0367-samples-notes-localised-right-to-left-and-staggered.md). The list below is the fog as it stood when the first
 map was charted.
 
 **Phase 5 fog** (not yet designed): specialist widgets (for `studio` and `browser`), custom

@@ -8,7 +8,7 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-30, when batches eleven to fourteen (gestures and drag, popups and motion, lists at scale continued, windows) were filed.*
+*Last updated 2026-11-30, when batches eleven to fourteen (gestures and drag, popups and motion, lists at scale continued, windows) were filed, and fifteen (layout and direction) after them.*
 
 ## Summary
 
@@ -118,7 +118,8 @@ Found while doing them:
 ### Whole areas with no binding
 
 - **Localisation and right-to-left**: `Rtr`, locales, `Rset_layout_direction` (none of
-  `raven_locale.h`'s 33). Needs a design decision first.
+  `raven_locale.h`'s 33). Designed in batch fifteen: [Direction: LayoutDirection, absolute alignment and padding](issues/0365-direction-layoutdirection-and-absolute-alignment.md)
+  and [Localisation: strings and RavenLocale](issues/0366-localisation-strings-and-ravenlocale.md).
 - **Touch, pen and gestures**: none of `raven_touch.h`'s 23. Mouse gestures are designed in batch
   eleven ([Gestures: pointerInput and PointerEvent in Compose's shape](issues/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md));
   touch and pen wait for [Touch and pen](issues/0302-touch-and-pen-what-raven-offers-and-how-compose-shapes-it.md).
