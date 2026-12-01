@@ -745,6 +745,33 @@ apps on any widget.
 
 Decided in: [Gestures and drag: drag and drop inside the app](issues/archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
 
+### Touch and pen (phase 5)
+
+Fingers and pens ride on Raven's mouse emulation, so `pointerInput` keeps one pointer.
+
+- **A finger**: a tap is a press and a release at lift (Raven waits to see whether the finger will
+  scroll); past the slop (8 units, `LocalViewConfiguration.touchSlop`), a finger scrolls what
+  scrolls under it, with Raven's own inertia, or else is a press and moves. Multi-finger input
+  reaches Compose only as transforms.
+- **The pointer's data** ([change 29](#11-required-raven-changes)): `PointerInputChange.type` is
+  `Mouse`, `Touch`, `Stylus` or `Eraser`, and `pressure` is real. A hovering pen is Move with
+  `pressed = false`; its second barrel button is `PointerButton.Tertiary`. compose-raven adds
+  `penTilt: Offset?` (degrees) and `penRotation: Float?`, null for anything but a pen.
+- **`Modifier.transformable(state, lockRotationOnZoomPan, enabled)`** takes Raven's gesture (a touch
+  pinch, a trackpad pinch) and Ctrl+scroll, and declines a gesture over a nested Raven widget that
+  zooms or pans by itself (MapView, NodeGraph, the lists…), which keeps its own pinch.
+  `TransformableState` is Compose's. There is no `detectTransformGestures`.
+- **Long press**: Raven's touch long press (0.5 s) is `onLongPress` and `onLongClick`, or a right
+  click opening `ContextMenuArea` when nothing takes it. `detectDragGesturesAfterLongPress`,
+  `dragAndDropSource` on touch, and TreeView's and TileView's `draggable` start after a long press,
+  through a long press that turns into a held button ([change 30](#11-required-raven-changes)),
+  while a swipe still scrolls.
+- **Tests**: `performTouchInput { down, moveTo, up, click, swipe, longClick, longPressAndDrag, pinch }`,
+  `performPenInput { down(position, pressure, tilt), moveTo, up, hover, eraser }` and
+  `performTrackpadInput { pinch, rotate, pan }`. Proved by `samples/sketch`.
+
+Decided in: [Touch and pen: pointers from Raven's fingers](issues/archive/0368-touch-and-pen-pointers-from-ravens-fingers.md), [Touch and pen: transform gestures](issues/archive/0369-touch-and-pen-transform-gestures.md), [Touch and pen: long press](issues/archive/0370-touch-and-pen-long-press.md), [Touch and pen: the pen](issues/archive/0371-touch-and-pen-the-pen.md).
+
 ## 8. Component vocabulary
 
 Phase 1 covers what the translator sample and a basic settings form need. All composables take
@@ -2727,6 +2754,15 @@ pen up and down, repeat and if; a Run button stepping through the clicked script
 pure `trace` unrolls the clicked script into steps, which a `LaunchedEffect` applies one by one,
 each block glowing for its step; Clear empties the canvas.
 
+### `samples/sketch` (phase 5)
+
+A sample of compose-raven's own proving batch 16, as no C example uses touch or a pen: a drawing
+canvas. A pen draws strokes whose width follows its pressure and whose shade follows its tilt
+(`penTilt`), the eraser erases, and a finger draws too. The canvas is `transformable` (pinch,
+trackpad pinch, Ctrl+scroll), and a long press on a stroke opens a menu with "Delete". The headless
+tests drive it with `performPenInput`, `performTouchInput` and `performTrackpadInput`
+([Touch and pen: the pen](issues/archive/0371-touch-and-pen-the-pen.md)).
+
 ### `samples/board` (phase 5)
 
 A sample of compose-raven's own proving batch 11: a board of cards in columns, each column a
@@ -3004,6 +3040,18 @@ for change 6, which only a real macOS window reaches.
     them out through the application, in Raven's measure-then-arrange. Raven's custom widget only
     painted and reported a size. With a C test. Planned in [Layout and direction: custom Layout](issues/archive/0300-layout-and-direction-custom-layout.md).
 
+29. **`REvent.pointer_type`** (`R_POINTER_MOUSE`, `_TOUCH`, `_PEN`, `_ERASER`), **`REvent.pressure`**,
+    **`REvent.tilt_x`, `tilt_y`** and **`rotation`** (required for Compose's pointer types and
+    pressure): set on every mouse event, the ones Raven emulates from fingers and pens included.
+    Only the window-wide `Rwindow_is_touch_active` hinted at the pointer before. With a C test.
+    Planned in [Touch and pen: pointers from Raven's fingers](issues/archive/0368-touch-and-pen-pointers-from-ravens-fingers.md) and [Touch and pen: the pen](issues/archive/0371-touch-and-pen-the-pen.md).
+
+30. **`Rwidget_set_touch_long_press(Rid widget, RTouchLongPress mode)`** (`R_TOUCH_LONG_PRESS_CLICK`,
+    the default, or `R_TOUCH_LONG_PRESS_DRAG`) and **`REvent.long_press`** (required for long-press
+    drags and touch transfers): in `DRAG` mode a long press becomes a held left button the finger
+    then drags, so `Rdrag_begin` works; a swipe still scrolls. A long press was only a right click.
+    With a C test. Planned in [Touch and pen: long press](issues/archive/0370-touch-and-pen-long-press.md).
+
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
 [Kotlin highlighting in CodeEditor](issues/archive/0017-kotlin-highlighting.md),
@@ -3070,7 +3118,9 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | No `ImageVector` and no bundled icons: an app ships the SVG files it downloads | `Icons.Filled.*` from the material-icons libraries | [8](#images-and-resources-phase-3) |
 | No `PointerEventPass`: Raven only bubbles events, Compose's Main pass | Initial, Main and Final passes | [7](#gestures-phase-5) |
 | A gesture can't start on Raven's own interactive widgets (`Button`, `Slider`, `TextField`) | a parent's drag starts over a button | [7](#gestures-phase-5) |
-| One pointer, the mouse; no `detectTransformGestures` or `detectDragGesturesAfterLongPress` yet | touch, pen and multi-touch gestures | [7](#gestures-phase-5) |
+| One pointer: fingers and pens ride on Raven's mouse emulation, so no gestures from several raw pointers and no `detectTransformGestures` | multi-pointer `changes` | [7](#touch-and-pen-phase-5) |
+| On touch, a tap's press arrives at lift, a drag along a scrollable's axis scrolls it, and a long press is Raven's 0.5 s | press at down, Compose's slop and timeout | [7](#touch-and-pen-phase-5) |
+| `penTilt` and `penRotation` are compose-raven extras; Windows trackpads have no rotation, and the web has no trackpad gestures | no tilt in Compose | [7](#touch-and-pen-phase-5) |
 | A transfer carries text, files or an app value, and only a text label follows the pointer | an AWT `Transferable`, and the node's content drawn under the pointer | [7](#drag-and-drop-phase-5) |
 | `DragAndDropTarget` has no `onStarted`, `onEnded` or `onChanged`; `dragAndDropSource` has only its newer form | every target told when a transfer starts | [7](#drag-and-drop-phase-5) |
 | No `onPreFling`, `onPostFling` or `NestedScrollDispatcher`; a glide's steps reach connections as `SideEffect`, and a wheel notch whole | flings offered to connections, custom scrollables in the chain | [8](#nested-scroll-phase-5) |

@@ -8,7 +8,7 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-30, when batches eleven to fourteen (gestures and drag, popups and motion, lists at scale continued, windows) were filed, and fifteen (layout and direction) after them.*
+*Last updated 2026-11-30, when batches eleven to fourteen (gestures and drag, popups and motion, lists at scale continued, windows) were filed, and fifteen and sixteen (layout and direction, touch and pen) after them.*
 
 ## Summary
 
@@ -122,7 +122,8 @@ Found while doing them:
   and [Localisation: strings and RavenLocale](issues/0366-localisation-strings-and-ravenlocale.md).
 - **Touch, pen and gestures**: none of `raven_touch.h`'s 23. Mouse gestures are designed in batch
   eleven ([Gestures: pointerInput and PointerEvent in Compose's shape](issues/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md));
-  touch and pen are designed from [Touch and pen: pointers from Raven's fingers](issues/archive/0368-touch-and-pen-pointers-from-ravens-fingers.md).
+  touch and pen are designed from [Touch and pen: pointers from Raven's fingers](issues/archive/0368-touch-and-pen-pointers-from-ravens-fingers.md),
+  filed as [Touch and pen: pointer types, pressure and test input](issues/0377-touch-and-pen-pointer-types-pressure-and-test-input.md) and the tickets after it.
 - **Drag and drop inside the app**: no drag source (`Rdrag_begin`) and no drop target on a widget
   (`Rwidget_set_drop_callback`); only files dropped on the window from outside. Designed in batch
   eleven: [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md)
