@@ -8,7 +8,7 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-30, when batches eleven to thirteen (gestures and drag, popups and motion, lists at scale continued) were filed.*
+*Last updated 2026-11-30, when batches eleven to fourteen (gestures and drag, popups and motion, lists at scale continued, windows) were filed.*
 
 ## Summary
 
@@ -44,7 +44,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_widget.h` | 54 | 81 | 67% | getters, style classes, free-form slots, drop targets on widgets |
 | `raven_xml.h` | 15 | 64 | 23% | the XML loader, replaced by the composition; `compose-raven-xml` reads documents with Raven's parser |
 | `raven_layout.h` | 34 | 61 | 56% | Switcher, SizeBox, Spacer (Compose idioms), layout direction |
-| `raven_shell.h` | 33 | 60 | 55% | the jump list (with the Windows target), the tray's title and position, parts of the header bar and dock area |
+| `raven_shell.h` | 33 | 60 | 55% | the jump list (with the Windows target), the tray's title and position, parts of the header bar and dock area (floating panels filed as [Docking: floating panels](issues/0356-docking-floating-panels.md)) |
 | `raven_dialogs.h` | 27 | 47 | 57% | popups; notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`) |
 | `raven_resources.h` | 18 | 36 | 50% | SVG, async and URL textures, animated images, text measuring |
 | `raven_locale.h` | 0 | 33 | 0% | translation, locales, dates and time zones |

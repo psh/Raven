@@ -2115,6 +2115,11 @@ Decided in: [Popups and motion: exit transitions](issues/archive/0292-popups-and
   - `open` and `onClose` are controlled, and closing hides the panel.
   - Torn-off panels live in Raven's floating windows but stay in their window's composition, so
     window-level settings still refer to the original window.
+  - From phase 5: `DockArea(floatMode = DockFloatMode.Window | InWindow)`;
+    `DockAreaState.floatPanel(name, position)`, `dockPanel(name)` and `isFloating(name)`; and a key
+    nothing in a floating window consumes reaches its home window's `onKeyEvent`. A torn-off panel
+    is never a compose `Window`: its content can't move to another composition
+    ([Windows: torn-off panels as Windows](issues/archive/0298-windows-torn-off-panels-as-windows.md)).
 - **`FileBrowser(modifier, mode, initialDirectory, filters, multiple, showHidden, controls, places,
   fileName, defaultExtension, onAccept, onCancel, onSelectionChange)`**: the directory is
   Raven's, and `FileFilter` is shared with the file dialogs.
@@ -2186,6 +2191,18 @@ NavDisplay(
   sceneDecoratorStrategies, transition, entryProvider)`**: `entryDecorators` defaults to the
   saveable-state decorator, `sceneStrategy` to `SinglePaneSceneStrategy`, and `onBack` removes the
   last key of a mutable back stack. The first scene shown has no transition.
+- **Phase 5 scenes** ([Windows: Navigation 3 scenes](issues/archive/0299-windows-navigation-3-scenes.md)):
+  - `WindowSceneStrategy` with `window(title, size)` metadata opens an entry in its own `Window`,
+    an overlay scene; closing it calls `onBack` until its entry is gone.
+  - `ListDetailSceneStrategy(minWidthForTwoPanes = 600.dp, listPaneWidth = 300.dp)`, compose-raven's
+    own (Compose's needs Compose UI), with `listPane()` and `detailPane()`: two panes side by side
+    when the window is wide enough.
+  - `DockSceneStrategy(…, onPanelShown, onPanelClosed)` with `dockPanel(initialDock)`: docked entries
+    are `DockArea` panels, the topmost shown; a tab picked moves its key to the top, a panel closed
+    removes it, by default.
+  - ViewModels: AndroidX's `rememberViewModelStoreNavEntryDecorator()` (`lifecycle-viewmodel-navigation3`,
+    native without Compose UI from 2.11; lifecycle is 2.11.1), and every `Window` provides
+    `LocalViewModelStoreOwner`, cleared when it closes.
 
 ### Typography (phase 3)
 
@@ -2297,6 +2314,11 @@ The harness is `compose-raven-test`, package `raven.compose.ui.test` (as Compose
 `androidx.compose.ui.test`). An app adds it as a test dependency: it brings
 `compose-raven-foundation` and `kotlin-test` with `api`, and no Raven type.
 
+- **Several windows** (phase 5, [Windows: tests of several windows](issues/archive/0297-windows-tests-of-several-windows.md)): `onWindow(title)` and `onWindow(index)` give a
+  window's finders and actions, `performClose()` and `assertTitleEquals`; `windowCount()`;
+  `onDialog()` and `onPopup()` give the top dialog's or popup's, with `performDismiss()`. Window
+  actions with several windows open ask for `onWindow`. `exitApplication()` in a test closes every
+  window; `assertApplicationExited()` checks it.
 - **`runRavenTest(checkLeaks = true) { setContent { } }`** hosts a single window.
   `setApplicationContent { }` hosts what an app's `application { }` holds instead: its own
   `Window`, with its title, island, key handling and app-wide theme.
@@ -3039,10 +3061,11 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | Torn-off dock panels are Raven windows, not `Window`s | n/a | [8](#8-component-vocabulary) |
 | `FileBrowser`'s directory isn't controlled | no file browser in Compose | [8](#8-component-vocabulary) |
 | Navigation 3's Scene layer and `NavDisplay` come from `compose-raven-navigation3`, in compose-raven packages | `androidx.navigation3.ui` / `.scene` | [8](#8-component-vocabulary) |
+| `ListDetailSceneStrategy` is compose-raven's own two-pane scene, and `WindowSceneStrategy` and `DockSceneStrategy` have no Compose counterpart | `material3-adaptive-navigation3`'s list-detail and supporting panes | [8](#navigation-3-phase-3-compose-raven-navigation3) |
 | `NavDisplay` transitions are Raven appear transitions (`NavTransition`) | `transitionSpec` / `popTransitionSpec` with `ContentTransform` | [8](#8-component-vocabulary) |
 | Back comes from the mouse Back button and Cmd+[ / Alt+Left, not Escape | the system back gesture | [8](#8-component-vocabulary) |
 | `rememberNavBackStack` needs a `SavedStateConfiguration` declaring the `NavKey` subclasses (Kotlin/Native) | Android finds them by reflection | [8](#navigation-3-phase-3-compose-raven-navigation3) |
-| `runRavenTest` covers one window, has no tree dumps or screenshots | `ComposeUiTest` with multiple roots and screenshots | [9](#9-testing) |
+| `runRavenTest` has no tree dumps or screenshots, and reaches windows by title (`onWindow`) | `ComposeUiTest` with multiple roots and screenshots | [9](#9-testing) |
 | App-wide theme settings (`look`, `dark`, `material`, app-wide `theme`/`fontFamily`) only at `application` level | any `MaterialTheme` can set anything | [8](#8-component-vocabulary) |
 | A modifier a composable can't honour is ignored with a warning | modifiers always apply | [6](#6-layout-and-modifiers) |
 | Focus traversal is Raven's own; no `moveFocus` | `FocusManager.moveFocus` | [7](#7-events-and-state) |

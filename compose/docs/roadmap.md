@@ -268,7 +268,10 @@ was designed the same day (spec sections 4 and 8, changes 23 to 25), and its tic
 continued, followed (spec section 8, changes 26 and 27), its tickets running from
 [Lazy lists: keys near the view](issues/0342-lazy-lists-keys-near-the-view.md) to
 [samples/workspace: the Tasks panel](issues/0354-samples-workspace-the-tasks-panel.md); `animateItem` needs
-batch twelve's render transform. The list below is the fog as it stood when the first
+batch twelve's render transform. Batch fourteen, windows, needs no Raven change (spec sections 8 and 9; lifecycle
+moves to 2.11.1), its tickets running from
+[Testing: several windows, dialogs and popups](issues/0355-testing-several-windows-dialogs-and-popups.md) to
+[samples/music: a Now playing window and list-detail](issues/0361-samples-music-now-playing-window-and-list-detail.md). The list below is the fog as it stood when the first
 map was charted.
 
 **Phase 5 fog** (not yet designed): specialist widgets (for `studio` and `browser`), custom
