@@ -65,6 +65,10 @@ _Avoid_: overlay, flyout, dropdown (that is the menu opened from a button)
 One row of a vertical lazy grid, or one column of a horizontal one: the items side by side across the scrolling direction. It is as long, along the scroll, as its longest item. An item's span is how many cells of its line it takes.
 _Avoid_: row or column (each is right for one orientation only)
 
+**Floating window**:
+The window Raven makes for panels torn off a dock area, titled with the panel's title. Closing it puts its panels back. It isn't one of the app's windows: what the panels show still belongs to the window they were torn from, their home window.
+_Avoid_: torn-off window, child window, Window (that is a window the app declares)
+
 **Phase**:
 A numbered stage of compose-raven's roadmap (phase 1, phase 2, ...): a set of capabilities built together, and the sample ports they unlock.
 _Avoid_: v1, wave, release (a phase is a stage of planning, not a published version)
