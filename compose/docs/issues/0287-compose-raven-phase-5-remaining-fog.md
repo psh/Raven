@@ -56,6 +56,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 
 - [Gestures and drag: pointerInput and drag gestures](archive/0288-gestures-and-drag-pointerinput-and-drag-gestures.md): coroutine `pointerInput` with taps, drags and `draggable`, in Compose's `PointerEvent` shape and the Main pass only. A gesture claims the pointer through a new public Raven capture, and consumed events keep bubbling to compose-raven ancestors. `clickable` is rebuilt on taps, and headless tests use `performMouseInput`. Dragging text goes to drag and drop.
 - [Gestures and drag: drag and drop inside the app](archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md): Compose's `dragAndDropSource` (the newer form) and `dragAndDropTarget` over Raven's drag, carrying text, files or an app value, with a label only. Drops from other apps reach any target. Fork changes: the source learns the result, and text widgets drag their selection. TreeView and TileView gain `draggable`, `itemAt` and drop highlights.
+- [Gestures and drag: nested scroll](archive/0290-gestures-and-drag-nested-scroll.md): `nestedScroll` with `onPreScroll` and `onPostScroll` over a new Raven scroll hook, with the chain walked in Kotlin and no flings. `ScrollState.value` follows the drawn offset and `animateScrollTo` glides (fork changes). Batch 11 is proved by a new `samples/board`.
 
 ## Not yet specified
 
