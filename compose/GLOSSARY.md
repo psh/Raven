@@ -57,6 +57,10 @@ _Avoid_: origin
 A widget that may take a transfer. It is asked whether it wants the transfer when the pointer comes over it, and it decides whether to take it when the content is dropped. Content dropped from other applications comes to drop targets too.
 _Avoid_: drop zone, receiver
 
+**Popup**:
+Content shown over the window next to a place in it, without blocking the rest. A click outside or Escape asks for it to go, and it goes only when the app stops showing it. A dialog blocks the window instead, and a menu is a list of commands with Raven's own look.
+_Avoid_: overlay, flyout, dropdown (that is the menu opened from a button)
+
 **Phase**:
 A numbered stage of compose-raven's roadmap (phase 1, phase 2, ...): a set of capabilities built together, and the sample ports they unlock.
 _Avoid_: v1, wave, release (a phase is a stage of planning, not a published version)
