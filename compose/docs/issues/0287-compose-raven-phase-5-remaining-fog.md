@@ -72,6 +72,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 - [Touch and pen: pointers from Raven's fingers](archive/0368-touch-and-pen-pointers-from-ravens-fingers.md): touch rides on Raven's mouse emulation (one pointer, with Raven's taps, panning and slop), and a fork change gives `REvent.pointer_type`. Tests get `performTouchInput`, and multi-finger input comes only as transforms.
 - [Touch and pen: transform gestures](archive/0369-touch-and-pen-transform-gestures.md): `transformable` is built on Raven's gesture (touch pinch, trackpad pinch, Ctrl+scroll) and declines gestures over Raven's own zooming widgets. Its state matches Compose's. No `detectTransformGestures` and no Raven change.
 - [Touch and pen: long press](archive/0370-touch-and-pen-long-press.md): Raven's 0.5 s touch long press becomes `onLongPress` and `onLongClick` (a right click when nobody takes it). A fork change lets a long press turn into a held button, so `detectDragGesturesAfterLongPress`, touch transfers, TreeView and TileView drags, and text drags start after a long press.
+- [Touch and pen: the pen](archive/0371-touch-and-pen-the-pen.md): the fork change grows (`REvent` gains pressure, tilt, rotation and the eraser), so Compose gets `pressure` and `Stylus`/`Eraser`, plus `penTilt` and `penRotation` extras. Raven's X11 and macOS pen bug is kept on hold. Batch 16 is proved by a new `samples/sketch`.
 
 ## Not yet specified
 
@@ -83,6 +84,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 
 ## Out of scope
 
+- **The pen on iOS and Android** (Apple Pencil and styluses arriving as fingers, no tilt): compose-raven targets macOS, Linux and Windows ([Touch and pen: the pen](archive/0371-touch-and-pen-the-pen.md)).
 - **A torn-off panel as a real `Window`**: content can't move between compositions, and Raven makes the floating window itself; panels stay in Raven's floating windows ([Windows: torn-off panels as Windows](archive/0298-windows-torn-off-panels-as-windows.md)).
 - **A table with composable cells**: a different widget, built by an app from `LazyColumn`, `Row` and `stickyHeader`; `Table` stays Raven's text grid ([Lists at scale, continued: Table extras](archive/0296-lists-at-scale-continued-table-extras.md)).
 - **A grid that scrolls both ways** (spreadsheet style): `Table` covers tabular data and TileView huge collections, and no sample needs one ([Lists at scale, continued: lazy grids](archive/0295-lists-at-scale-continued-lazy-grids.md)).
