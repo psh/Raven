@@ -8,7 +8,7 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-30, when batch eleven (gestures and drag) was filed.*
+*Last updated 2026-11-30, when batches eleven (gestures and drag) and twelve (popups and motion) were filed.*
 
 ## Summary
 
@@ -127,7 +127,7 @@ Found while doing them:
   eleven: [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md)
   and [Drag and drop: TreeView and TileView](issues/0326-drag-and-drop-treeview-and-tileview.md).
 - **Toasts and jump lists**: the tray and plain system notifications are bound ([Small widgets: Tray and notifications](issues/archive/0231-small-widgets-tray-and-notifications.md)), and the taskbar's progress, badge and Dock menu ([Small widgets: taskbar progress, badge and Dock menu](issues/archive/0232-small-widgets-taskbar-progress-badge-and-dock-menu.md)); Toast is bound as `SnackbarHost` ([Overlays and pagers: SnackbarHost](issues/archive/0257-overlays-and-pagers-snackbarhost.md)), and the jump list waits for the Windows target.
-- **Raven popups** (`Rpopup_open`): on the phase 5 list.
+- **Raven popups** (`Rpopup_open`): designed in batch twelve, filed as [Popups: Popup](issues/0337-popups-popup.md).
 
 ### Widgets with no composable
 

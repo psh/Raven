@@ -246,6 +246,26 @@ fun main() = singleWindowApplication(title = "Hello", width = 800, height = 600)
     ([fork change 4](#11-required-raven-changes)), and the app decides.
   - `DialogProperties` has `dismissOnBackPress` (Escape). A Raven dialog is a modal sheet: a click
     outside it does nothing, so there is no `dismissOnClickOutside`.
+- **`Popup(alignment = Alignment.TopStart, offset = IntOffset.Zero, onDismissRequest, properties:
+  PopupProperties = PopupProperties()) { }`** (phase 5) shows its content over the window next to
+  its parent, without blocking the rest (`Rpopup_open`).
+  - Placed as Compose's `AlignmentOffsetPositionProvider` places it: aligned inside the parent's
+    rectangle, then moved by `offset`. `Popup(popupPositionProvider, onDismissRequest, properties)`
+    takes a provider instead, given the anchor's bounds, the window size, the layout direction and
+    the content's size. Raven keeps it inside the window.
+  - Its content has its own composition, rooted in a panel as a `Dialog`'s is, and is measured
+    (`Rwidget_get_desired_size`) before it opens. Once a frame, the parent's rectangle and the
+    content's size are checked, and the popup is moved (`Rpopup_set_position`,
+    [fork change 24](#11-required-raven-changes)) when either changed, so it follows a parent that
+    moves or scrolls.
+  - Controlled: it shows while it is composed. A click outside or Escape calls `onDismissRequest`
+    through `Rpopup_set_dismiss_callback` ([fork change 23](#11-required-raven-changes)) and Raven
+    is told to keep it; it goes when the app stops composing it. If Raven closes it without asking
+    (a change of scale), it is opened again while it is still composed.
+  - `PopupProperties(focusable = false, dismissOnBackPress = true, dismissOnClickOutside = true)`:
+    `focusable` focuses the first focusable widget inside on open and gives the focus back on
+    close; the flags go by the reason Raven gives. The click outside that dismisses a popup isn't
+    passed on. `DropdownMenu` stays on Raven's Menu ([Popups and motion: Popup](issues/archive/0291-popups-and-motion-popup.md)).
 - **Message boxes and file dialogs** are suspend functions: `messageBox(title, text, buttons):
   MessageResult`, `openFileDialog(filters, multiple): List<String>`, `saveFileDialog(...)` and
   `selectFolderDialog(...)`.
@@ -1960,6 +1980,8 @@ not how, so the program is Raven's saved form rather than lists the app keys.
     Zoom, and `slideIn*` are the Fly transitions. Animation specs are ignored.
   - Exit supports `fadeOut()` only, animated with `Rwidget_set_opacity`. Other exits fall back
     to it.
+  - From phase 5, both run on compose-raven's own animations with their specs:
+    [Enter and exit transitions](#enter-and-exit-transitions-phase-5).
 - **`animate*AsState` and `Animatable`** are compose-raven's own small set, on its frame clock, in
   `raven.compose.animation.core`. Compose's `animation-core` can't be used: it has no macOS or
   Windows variant, and on Linux it is a stub that needs Compose UI (verified,
@@ -1986,6 +2008,31 @@ not how, so the program is Raven's saved form rather than lists the app keys.
 - **`Island(expanded, onExpandedChange, modifier, expandOnHover, expandOnClick, attached, notch,
   folded, unfolded)`** is controlled. `Window(island = { Island(...) })` floats it at the top of
   the window (`Rwindow_set_island`), in its own composition.
+
+### Enter and exit transitions (phase 5)
+
+- **`AnimatedVisibility(visible, enter, exit) { }`** runs both directions on compose-raven's own
+  animations (`Animatable`, `spring`, `tween`, on the frame clock), with their specs honoured
+  (Compose's defaults otherwise), over `Rwidget_set_render_transform`
+  ([fork change 25](#11-required-raven-changes)) and `Rwidget_set_opacity`. Raven's transitions stay
+  `appearTransition`'s and `TransitionRequester`'s.
+  - `fadeIn`/`fadeOut`; `slideIn`/`slideOut` and their horizontal and vertical variants;
+    `scaleIn`/`scaleOut` with `transformOrigin`; `expandIn`/`shrinkOut` and their horizontal and
+    vertical variants, which animate the laid-out size every frame with clipping on, so siblings
+    move with it. They combine with `+`; `EnterTransition.None` and `ExitTransition.None`.
+  - While it exits, the content stays composed and laid out, and takes no input (a render
+    transform moves only the drawing); it is removed when the exit ends. A flip of `visible` turns
+    the animations round from where they are; leaving the composition mid-exit removes the content
+    at once. Entering content takes input at its final place.
+  - Left out: `Modifier.animateEnterExit`, `AnimatedContent`, `Crossfade` and `animateContentSize`.
+- **`Modifier.graphicsLayer(alpha, translationX, translationY, scaleX, scaleY, transformOrigin)`**
+  and its lambda form `graphicsLayer { }`, read in the frame so animated values don't recompose,
+  over the same render transform: drawing only, not layout or hit-testing. No rotation, shadow,
+  clip shape or render effect.
+- **Tests**: headless, with `mainClock.autoAdvance` off for values partway through and for
+  interruptions.
+
+Decided in: [Popups and motion: exit transitions](issues/archive/0292-popups-and-motion-exit-transitions.md).
 
 ### Docking and the file browser (phase 3)
 
@@ -2792,6 +2839,23 @@ for change 6, which only a real macOS window reaches.
     target reached with the box's spring, as the wheel's is. `Rscroll_box_get_offset` stays the
     target and `Rscroll_box_set_offset` still jumps. With a C test. Planned in [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md).
 
+23. **`Rpopup_set_dismiss_callback(Rid content, RPopupDismissCallback callback, void* user_data)`**,
+    `typedef int (*RPopupDismissCallback)(Rid content, RPopupDismissReason reason, void*
+    user_data)` with `R_POPUP_DISMISS_CLICK_OUTSIDE` and `R_POPUP_DISMISS_ESCAPE` (required for a
+    controlled `Popup`): asked before a light dismissal, false keeping the popup open. Raven closed
+    popups without asking, and `Rdialog_set_dismiss_callback` is for dialogs only and gives no
+    reason. With a C test. Planned in [Popups and motion: Popup](issues/archive/0291-popups-and-motion-popup.md).
+
+24. **`Rpopup_set_position(Rid content, float x, float y)`** (required for a `Popup` that follows its
+    parent): moves an open popup, kept inside the window. Raven placed a popup once, at
+    `Rpopup_open`. With a C test. Planned in [Popups and motion: Popup](issues/archive/0291-popups-and-motion-popup.md).
+
+25. **`Rwidget_set_render_transform(Rid widget, float translate_x, float translate_y, float scale_x,
+    float scale_y, float origin_x, float origin_y)`** (required for enter and exit transitions with
+    their specs, and `graphicsLayer`): moves and scales what a widget and its children draw, not
+    its layout or hit-testing, as a transition does. Raven had only opacity for that. With a C
+    test. Planned in [Popups and motion: exit transitions](issues/archive/0292-popups-and-motion-exit-transitions.md).
+
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
 [Kotlin highlighting in CodeEditor](issues/archive/0017-kotlin-highlighting.md),
@@ -2891,7 +2955,9 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `Window(icon)` is a `painterResource` only | any `Painter` | [8](#images-and-resources-phase-3) |
 | `ContentScale` has `Fit`, `Crop`, `FillBounds` and `None` only | also `Inside`, `FillWidth`, `FillHeight` | [8](#8-component-vocabulary) |
 | `Res` has drawables, fonts and files, with no strings or qualifiers, from an in-repo convention plugin; embedding is opt-in | strings, qualifiers, and the published `org.jetbrains.compose` plugin | [8](#generated-resources-phase-5) |
-| `AnimatedVisibility` enter specs map to Raven's spring transitions and ignore `animationSpec`; exit is `fadeOut` only | any enter and exit spec, timed by the spec | [8](#8-component-vocabulary) |
+| `AnimatedVisibility`'s exiting content takes no input | exiting content is still interactive | [8](#enter-and-exit-transitions-phase-5) |
+| No `AnimatedContent`, `Crossfade`, `animateContentSize` or `animateEnterExit` | all of them | [8](#enter-and-exit-transitions-phase-5) |
+| `graphicsLayer` has alpha, translation, scale and origin only | rotation, shadows, clip shapes, render effects | [8](#enter-and-exit-transitions-phase-5) |
 | `Modifier.appearTransition` replays on every appearance | no counterpart | [6](#6-layout-and-modifiers) |
 | `TransitionRequester` plays a Raven transition on demand | no counterpart | [8](#transitions-and-island-phase-3) |
 | `RavenMotion` spring presets, and app-wide `RavenAnimation.speed`/`.enabled` that Raven's own animations obey too | `spring()` parameters; `MotionDurationScale` per coroutine | [8](#transitions-and-island-phase-3) |
@@ -2924,7 +2990,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `RavenTheme(metrics)` sets Raven's theme metrics at run time | Material has no metrics; sizes are per component | [8](#phase-2-theming) |
 | `Modifier.tooltip(text)` is text only | `TooltipArea(tooltip = { ... })` takes any composable | [6](#6-layout-and-modifiers) |
 | `Dialog` is a sheet over its window, and a click outside it does nothing (no `dismissOnClickOutside`) | a separate window on desktop | [4](#4-application-host) |
-| No `Popup { }` | `Popup` | [4](#4-application-host) |
+| A `Popup` is always kept inside the window (no `clippingEnabled = false`), and the click outside that dismisses it isn't passed on | popups may cross the window's edge | [4](#4-application-host) |
 | `DropdownMenu` opens from `rememberDropdownMenuState().open()`, and Raven dismisses it | `DropdownMenu(expanded, onDismissRequest)`, controlled (Material) | [7](#generic-input-and-focus-phase-3) |
 | Message boxes and file dialogs are suspend functions, built on `Dialog` and `FileBrowser` unless `native = true` | no built-in equivalent | [4](#4-application-host) |
 
