@@ -54,6 +54,8 @@ from those two maps' fog; phase 5 is then wholly designed.
 
 <!-- the index: one line per closed ticket -->
 
+- [Gestures and drag: pointerInput and drag gestures](archive/0288-gestures-and-drag-pointerinput-and-drag-gestures.md): coroutine `pointerInput` with taps, drags and `draggable`, in Compose's `PointerEvent` shape and the Main pass only. A gesture claims the pointer through a new public Raven capture, and consumed events keep bubbling to compose-raven ancestors. `clickable` is rebuilt on taps, and headless tests use `performMouseInput`. Dragging text goes to drag and drop.
+
 ## Not yet specified
 
 - **Touch and pen's design**: the shape of touch and stylus input in Compose terms (pointer types,
