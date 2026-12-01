@@ -258,7 +258,10 @@ on 2026-11-27; batch six, charts, batch seven, documents and the web, batch eigh
 to [samples/blocks](issues/archive/0286-samples-blocks.md). `browser` is out of scope there, since
 SystemWebView covers its web pages. The fog both maps left is charted on
 [compose-raven phase 5 remaining fog](issues/0287-compose-raven-phase-5-remaining-fog.md)
-(2026-11-27) as batches eleven to eighteen. The list below is the fog as it stood when the first
+(2026-11-27) as batches eleven to eighteen. Batch eleven, gestures and drag, was designed on
+2026-11-30 (spec sections 7 and 8, changes 18 to 22), and its implementation tickets run from
+[Raven: pointer capture](issues/0317-raven-pointer-capture.md) to
+[samples/board](issues/0332-samples-board.md), straight after samples/blocks. The list below is the fog as it stood when the first
 map was charted.
 
 **Phase 5 fog** (not yet designed): specialist widgets (for `studio` and `browser`), custom

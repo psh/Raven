@@ -552,6 +552,8 @@ Decided in: [Layout and Modifiers](issues/archive/0009-layout-and-modifiers.md).
     Forward), the modifiers and `scrollDelta`. It isn't consumed unless the handler calls
     `consume()`.
   - `Modifier.pointerHoverIcon(PointerIcon)` uses `Rwidget_set_cursor`.
+  - From phase 5, `PointerEvent` takes Compose's shape and `clickable` is built on
+    `detectTapGestures`: [Gestures](#gestures-phase-5).
 - **Keys**: `Modifier.onKeyEvent { event -> Boolean }` handles keys that go to the focused widget
   and bubble up. `KeyEvent` has `key`, `type`, `isCtrlPressed`, `isShiftPressed`, `isAltPressed`,
   `isMetaPressed` and `isRepeat`. `Window(onKeyEvent)` sees what nothing below consumed.
@@ -602,6 +604,87 @@ Decided in: [Events and state](issues/archive/0010-events-and-state.md),
 [Generic input and focus](issues/archive/0025-generic-input-and-focus.md),
 [Menus opened from a button, and Raven's popups](issues/archive/0106-menus-opened-from-a-button-and-ravens-popups.md),
 [Accessibility semantics](issues/archive/0026-accessibility-semantics.md).
+
+### Gestures (phase 5)
+
+Compose's coroutine pointer input, over Raven's single event callback per widget.
+
+- **`PointerEvent`** has Compose's shape: `changes: List<PointerInputChange>`, `type`, `buttons`,
+  `keyboardModifiers`, and Compose Desktop's `button`. `onPointerEvent` hands over the same type.
+  `PointerInputChange` has `id` (one pointer, the mouse, until touch and pen), `position`,
+  `previousPosition`, `pressed`, `previousPressed`, `uptimeMillis`, `type` (`Mouse`),
+  `isConsumed`, `consume()`, `positionChange()` and `scrollDelta`. The types are Press, Release,
+  Move, Enter, Exit and Scroll; hovering is Move with `pressed = false`.
+- **`Modifier.pointerInput(keys) { awaitPointerEventScope { } }`**, with `awaitPointerEvent()` and
+  `awaitFirstDown()`. The block runs on `RavenDispatcher`, restarts when its keys change and is
+  cancelled when its node leaves. `AwaitPointerEventScope` is restricted, as in Compose, to
+  awaiting events and `withTimeout` / `withTimeoutOrNull`, and it is resumed inside Raven's
+  callback, so a `consume()` reaches Raven's return value. There is no `PointerEventPass`: Raven
+  only bubbles, which is Compose's Main pass.
+- **Detectors**: `detectTapGestures(onPress, onTap, onDoubleTap, onLongPress)`,
+  `detectDragGestures` and its horizontal and vertical variants, and
+  `Modifier.draggable(state, orientation)` with `rememberDraggableState`. They react to the
+  primary button only; every button reaches `awaitPointerEvent`. `detectTransformGestures` and
+  `detectDragGesturesAfterLongPress` wait for touch and pen.
+- **`clickable` and `combinedClickable(onClick, onDoubleClick, onLongClick)`** are built on
+  `detectTapGestures`: they respect consumption, and a release outside the widget cancels the
+  click. `onDoubleClick` keeps Raven's click count. A right-click still opens `ContextMenuArea`.
+- **`LocalViewConfiguration`**: a long press of 400 ms, the double-tap window from Raven's click
+  timing, and a touch slop of 8 dp. Its timers run on `mainClock` in tests.
+- **Dispatch**:
+  - Every pointer handler on a node (`pointerInput`, `onPointerEvent`, `clickable`…) sees the
+    event, innermost (last in the chain) first, with one consumed flag and no early stop. Key
+    handlers keep "the first to consume wins".
+  - A consumed event keeps bubbling (compose-raven returns false to Raven) while an ancestor node
+    has a pointer handler, and stops at Raven only when none would look at it, so
+    `awaitFirstDown(requireUnconsumed = false)` works as in Compose. A gesture can't start on
+    Raven's own interactive widgets (`Button`, `Slider`, `TextField`), whose classes consume the
+    press.
+  - A gesture **claims** the pointer once it is sure (a drag past the slop, a long press that
+    fires) through `Rwidget_capture_pointer` ([change 18](#11-required-raven-changes)). From then
+    until the release, its widget alone gets the pointer's events, and the window's pointer
+    dispatcher hands every other waiting gesture one final consumed event, so it cancels. An Exit
+    cancels a tap nobody has claimed, since its release will land elsewhere.
+- **Tests**: `performMouseInput { moveTo, moveBy, press, release, click, doubleClick, longClick,
+  scroll }` in `compose-raven-test`, over `Rwindow_inject_mouse_*`, inside the node.
+  `performTouchInput` waits for touch and pen.
+
+Decided in: [Gestures and drag: pointerInput and drag gestures](issues/archive/0288-gestures-and-drag-pointerinput-and-drag-gestures.md).
+
+### Drag and drop (phase 5)
+
+Transfers inside the app over `Rdrag_begin` and `Rwidget_set_drop_callback`, and drops from other
+apps on any widget.
+
+- **`Modifier.dragAndDropSource(transferData: (Offset) -> DragAndDropTransferData?)`**, Compose's
+  newer form, with its gesture built in: a drag past the slop with the primary button claims the
+  pointer and starts the transfer; null means nothing to drag there. There is no block form.
+- **`DragAndDropTransferData(content, label: String?, allowedActions = setOf(Move, Copy),
+  onTransferCompleted: (DragAndDropTransferAction?) -> Unit)`**. `content` is
+  `DragContent.Text(String)` (Raven's type `text/plain`), `DragContent.Files(List<String>)`, or
+  `DragContent.App(value: Any, type: String)`, whose value stays in a compose-raven side table
+  while Raven carries its type and a token. Only the label follows the pointer, defaulting from
+  the content. A drop is a move, or a copy while Alt/Option is held, within `allowedActions`;
+  `onTransferCompleted` gets what was done, or null when nothing took it or Escape cancelled
+  ([change 19](#11-required-raven-changes)).
+- **`Modifier.dragAndDropTarget(shouldStartDragAndDrop, target)`** with `onEntered`, `onMoved`,
+  `onExited` and `onDrop(event): Boolean`. `shouldStartDragAndDrop` is asked when the pointer comes
+  over the target; false refuses it there. `DragAndDropEvent` has the local `position`, the
+  `content` and the `action`. Files and text dropped from other apps reach any drop target;
+  `Window(onExternalDrop)` stays the catch-all for drops no widget takes. There is no `onStarted`,
+  `onEnded` or `onChanged`.
+- **Text**: Raven's text widgets drag their selection and take dropped text
+  ([change 20](#11-required-raven-changes)), so `TextField` does with no new API: the text removed
+  at the source and inserted at the target both arrive as `onValueChange` proposals.
+- **TreeView and TileView**: `draggable` (default off) drags the selected items as
+  `DragContent.App` of their keys. `TreeViewState` and `TileViewState` gain `itemAt(position)` and
+  `showDropHighlight(key)` (null clears it; trees also highlight the whole tree), for drop targets
+  placed on them. `LazyColumn` and `LazyRow` reorder with plain source and target modifiers on their
+  items.
+- **Tests**: `performMouseInput` drives a transfer, and an Escape key press cancels one.
+  `performExternalDrop(paths, text)` is also a method on a node.
+
+Decided in: [Gestures and drag: drag and drop inside the app](issues/archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
 
 ## 8. Component vocabulary
 
@@ -1041,9 +1124,11 @@ is.
 
 - **`ScrollState`** (`rememberScrollState()`), the `state` of `VerticalScroll`/`HorizontalScroll`
   (`VerticalScroll(modifier, state = null, ...)`; without one nothing follows the box):
-  - `value: Int`, the offset in dp, read-only snapshot state from `Rscroll_box_get_offset`.
+  - `value: Int`, the offset in dp, read-only snapshot state from `Rscroll_box_get_offset`
+    (from phase 5, the offset drawn: [Nested scroll](#nested-scroll-phase-5)).
   - `suspend scrollTo(value)` uses `Rscroll_box_set_offset`, which Raven clamps.
-    `animateScrollTo(value)` jumps the same way, because Raven doesn't animate scrolling.
+    `animateScrollTo(value)` jumps the same way, because Raven doesn't animate scrolling (from
+    phase 5 it glides: [Nested scroll](#nested-scroll-phase-5)).
   - `suspend scrollToEnd()` (a compose-raven extension) uses `Rscroll_box_scroll_to_end`, in place
     of Compose's `scrollTo(maxValue)`. There is no `maxValue` and no `isScrollInProgress`.
 - **`LazyListState`** (`rememberLazyListState()`), the `state` of `LazyColumn`/`LazyRow`:
@@ -1074,6 +1159,28 @@ is.
   There is no `rect` parameter, as there is no `Rect`. A `ListView` row isn't a widget, so
   `revealItem` stays its way. The modifier is a `WidgetAttachedElement`, ui's internal hook for an
   element that needs its widget ([Bring into view](issues/archive/0196-bring-into-view.md)).
+
+### Nested scroll (phase 5)
+
+- **`Modifier.nestedScroll(connection)`** with `NestedScrollConnection.onPreScroll(available,
+  source): Offset` and `onPostScroll(consumed, available, source): Offset`, for the scroll box under
+  `VerticalScroll`, `HorizontalScroll`, `LazyColumn` and `LazyRow`. The box offers each scroll of
+  the user to its hook ([change 21](#11-required-raven-changes)) before and after applying it, and
+  compose-raven walks the connections of the box node's ancestors: pre outermost first, post
+  innermost first. Raven's own wheel chaining between boxes (a box at the end of its range lets the
+  wheel go to the one above) is unchanged.
+- **What is offered**: the wheel and trackpad and touch drags as `NestedScrollSource.UserInput`, and
+  each step of Raven's glide after a fling as `SideEffect`; not scrollbar drags, keys or `scrollTo`.
+  Deltas are at the target, as Raven applies them, so a wheel notch (48 dp) reaches connections
+  whole; a smooth collapsing header animates its own height towards what it took. There is no
+  `onPreFling`, `onPostFling` or `NestedScrollDispatcher`, and `ListView` and `TreeView`, which
+  scroll inside their own widgets, have no nested scroll.
+- **The drawn position** ([change 22](#11-required-raven-changes)): `ScrollState.value` and
+  `LazyListState`'s first visible item and offset follow the offset drawn, every frame while the
+  box glides, so scroll-linked effects move with the content. `animateScrollTo` and
+  `animateScrollToItem` glide with the box's spring and return when it settles.
+
+Decided in: [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md).
 
 ### Lazy virtualisation (phase 5)
 
@@ -2441,6 +2548,16 @@ pen up and down, repeat and if; a Run button stepping through the clicked script
 pure `trace` unrolls the clicked script into steps, which a `LaunchedEffect` applies one by one,
 each block glowing for its step; Clear empties the canvas.
 
+### `samples/board` (phase 5)
+
+A sample of compose-raven's own proving batch 11: a board of cards in columns, each column a
+`LazyColumn`. Cards reorder within a column and move between columns (`dragAndDropSource` and
+`dragAndDropTarget`, `DragContent.App` of a card's key); a tap selects a card, a double tap opens
+it for editing and a long press opens its menu; text drags between cards' text fields; a collapsing
+header sits over the board (`nestedScroll`, animating its own height); and a dragged handle
+resizes a column (`draggable`). The headless test drives it with `performMouseInput`
+([Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md)).
+
 ### `compose-raven-xml` and `raven-xml2compose` (phase 5; published in phase 4)
 
 The translator moves out of the sample into the library module `compose-raven-xml` (package
@@ -2642,6 +2759,39 @@ for change 6, which only a real macOS window reaches.
     `RAVEN_WITH_VECTOR_MAP`, with `test_vector_map` and `vector_map_benchmark`; upstream's MapView
     owns `<Map>` and `Rmap_view_*`. Planned in [Maps: raster tiles beside the vector map](issues/archive/0250-maps-raster-tiles-beside-the-vector-map.md).
 
+18. **`Rwidget_capture_pointer(Rid widget)`** and **`Rwidget_release_pointer(Rid widget)`**
+    (required for gestures): the internal capture made public, so an application's event callback
+    keeps a drag's moves and release once the pointer leaves its widget, as Raven's own widgets do.
+    The captured widget alone gets the pointer's events, without bubbling, until the last button is
+    released. With a C test. Planned in [Gestures and drag: pointerInput and drag gestures](issues/archive/0288-gestures-and-drag-pointerinput-and-drag-gestures.md).
+
+19. **`Rdrag_set_operations(Ruint operations)`**, **`Rdrag_set_finished_callback(RDragFinishedCallback
+    callback, void* user_data)`** and **`RDropEvent.operation`** (required for
+    `onTransferCompleted` and moving text): called right after `Rdrag_begin`, they let a drag inside
+    the app be a move or a copy (Alt/Option) and tell its source once, however it ends, what was
+    done. Raven told only the source of a drag out of the window. With a C test. Planned in
+    [Gestures and drag: drag and drop inside the app](issues/archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
+
+20. **Text widgets drag and drop text** (required for dragging text): a press inside the selection
+    and a move past the slop drag it (`text/plain`); the fields take dropped text at a drop caret
+    under the pointer, and a move removes the text at the source once it was taken (change 19), as
+    one undo step. No new API, in `textedit.c` and the fields over it. With a C test. Planned in
+    [Gestures and drag: drag and drop inside the app](issues/archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
+
+21. **`Rscroll_box_set_scroll_hook(Rid box, RScrollHook hook, void* user_data)`**, `typedef void
+    (*RScrollHook)(Rid box, RScrollHookPhase phase, RScrollSource source, float available_x, float
+    available_y, float* consumed_x, float* consumed_y, void* user_data)` (required for
+    `nestedScroll`): each scroll of the user (wheel, touch, a glide's step) offered before the box
+    applies it (`R_SCROLL_HOOK_PRE`, what is consumed taken off it) and after
+    (`R_SCROLL_HOOK_POST`, with what was left). Not scrollbar drags, keys or
+    `Rscroll_box_set_offset`. With a C test. Planned in [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md).
+
+22. **`Rscroll_box_get_drawn_offset(Rid box, float* x, float* y)`** and
+    **`Rscroll_box_animate_offset(Rid box, float x, float y)`** (required for the drawn scroll
+    position and `animateScrollTo`): the offset drawn this frame while the box glides, and a
+    target reached with the box's spring, as the wheel's is. `Rscroll_box_get_offset` stays the
+    target and `Rscroll_box_set_offset` still jumps. With a C test. Planned in [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md).
+
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
 [Kotlin highlighting in CodeEditor](issues/archive/0017-kotlin-highlighting.md),
@@ -2658,7 +2808,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `padding` is always outside the widget (no drawing modifiers) | position in the chain decides | [6](#6-layout-and-modifiers) |
 | No `Layout {}`, and no right-to-left yet, although Raven supports it (`Start`/`End` are left/right) | custom layouts, `LayoutDirection` | [6](#6-layout-and-modifiers) |
 | `VerticalScroll {}` / `HorizontalScroll {}` containers | `Modifier.verticalScroll(rememberScrollState())` | [8](#8-component-vocabulary) |
-| `ScrollState` has no `maxValue` or `isScrollInProgress`, and has `scrollToEnd()`; `LazyListState` has no `isScrollInProgress`; `animateScrollTo`/`animateScrollToItem` jump | the full scroll state, animated | [8](#scroll-position-phase-3), [8](#lazy-virtualisation-phase-5) |
+| `ScrollState` has no `maxValue` or `isScrollInProgress`, and has `scrollToEnd()`; `LazyListState` has no `isScrollInProgress`; `animateScrollTo`/`animateScrollToItem` jump until phase 5's [Nested scroll](#nested-scroll-phase-5) | the full scroll state, animated | [8](#scroll-position-phase-3), [8](#lazy-virtualisation-phase-5) |
 | `ListView` takes a `ListViewState` that can only reveal a row | n/a (no `ListView` in Compose) | [8](#scroll-position-phase-3) |
 | `bringIntoView()` takes no `rect`, brings the whole widget and jumps | `bringIntoView(rect)` animates to show a part of it | [8](#scroll-position-phase-3) |
 | `DatePicker` is a field with a drop-down calendar, controlled by a `LocalDate`; `TimePicker` a 24-hour field controlled by a `LocalTime` | Material 3's inline calendar and clock dial, driven by `DatePickerState` (UTC milliseconds) and `TimePickerState(is24Hour)` | [8](#date-and-time-pickers-phase-5) |
@@ -2704,7 +2854,13 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `ColorFilter.textColor()` tints an image with the text colour around it; there is no `LocalContentColor` | `Icon(tint = LocalContentColor.current)` | [8](#images-and-resources-phase-3) |
 | `Icon`'s `tint = Color.Unspecified` is the text colour where it sits; an untinted icon is an `Image` | `Unspecified` draws the icon untinted, and the default is `LocalContentColor.current` | [8](#images-and-resources-phase-3) |
 | No `ImageVector` and no bundled icons: an app ships the SVG files it downloads | `Icons.Filled.*` from the material-icons libraries | [8](#images-and-resources-phase-3) |
-| No coroutine `pointerInput`, drag gestures or long press | `pointerInput`, `draggable`, `combinedClickable(onLongClick)` | [7](#7-events-and-state) |
+| No `PointerEventPass`: Raven only bubbles events, Compose's Main pass | Initial, Main and Final passes | [7](#gestures-phase-5) |
+| A gesture can't start on Raven's own interactive widgets (`Button`, `Slider`, `TextField`) | a parent's drag starts over a button | [7](#gestures-phase-5) |
+| One pointer, the mouse; no `detectTransformGestures` or `detectDragGesturesAfterLongPress` yet | touch, pen and multi-touch gestures | [7](#gestures-phase-5) |
+| A transfer carries text, files or an app value, and only a text label follows the pointer | an AWT `Transferable`, and the node's content drawn under the pointer | [7](#drag-and-drop-phase-5) |
+| `DragAndDropTarget` has no `onStarted`, `onEnded` or `onChanged`; `dragAndDropSource` has only its newer form | every target told when a transfer starts | [7](#drag-and-drop-phase-5) |
+| No `onPreFling`, `onPostFling` or `NestedScrollDispatcher`; a glide's steps reach connections as `SideEffect`, and a wheel notch whole | flings offered to connections, custom scrollables in the chain | [8](#nested-scroll-phase-5) |
+| `ListView` and `TreeView` have no nested scroll | n/a (no such widgets in Compose) | [8](#nested-scroll-phase-5) |
 | No `onPreviewKeyEvent`, because Raven doesn't tunnel events | preview handlers run root to leaf | [7](#7-events-and-state) |
 | No `clearAndSetSemantics` or `mergeDescendants` | merging and clearing semantics | [7](#7-events-and-state) |
 | An input in a `Row` is labelled automatically by the `Text` after it | the app merges semantics itself | [7](#7-events-and-state) |
@@ -2756,7 +2912,6 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `Modifier.material(...)` gives any widget a glass or solid surface | no counterpart | [6](#6-layout-and-modifiers) |
 | `BackgroundBlur` blurs what is behind it (backdrop blur) | `Modifier.blur` blurs the element itself | [8](#8-component-vocabulary) |
 | The backdrop is set with the `WindowBackdrop(...)` composable | no counterpart | [4](#4-application-host) |
-| External drops are a `Window(onExternalDrop)` handler for the whole window | `Modifier.dragAndDropTarget` on any element | [4](#4-application-host) |
 | `LocalWindowInfo` adds `isTransparent` | `WindowInfo` has focus, modifiers and size | [4](#4-application-host) |
 | `LocalWindowInfo.frameStats()` reports Raven's frame timings and counts | no counterpart | [4](#4-application-host) |
 | `LocalWindowController` brings a window to the front and asks for attention | `window.toFront()` and AWT's `Taskbar` through `FrameWindowScope.window` | [4](#4-application-host) |

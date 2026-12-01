@@ -8,7 +8,7 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-28, when the vector map gained upstream's MapView features.*
+*Last updated 2026-11-30, when batch eleven (gestures and drag) was filed.*
 
 ## Summary
 
@@ -112,17 +112,20 @@ Found while doing them:
 | Leading and trailing icons on `TextField` (a password toggle, a search glass, a clear button) | two Raven changes: `Rtext_input_set_insets`, `Rwidget_set_focus_on_click` | **Done** ([0200](issues/archive/0200-leading-and-trailing-icons-on-textfield.md)) |
 | The XML translator emitting `Password`, `MaxLength` and a TextInput's action | translator only | **Done** ([0201](issues/archive/0201-textinputs-password-maxlength-and-action-in-the-translator.md)) |
 | `Icon`, tinted exactly, for any icon from fonts.google.com/icons | a Raven change: `Rtexture_create_mask_from_file_async` | **Done** ([0221](issues/archive/0221-raven-mask-textures.md), [0222](issues/archive/0222-icon-and-googles-icons.md)) |
-| Scroll-linked effects (collapsing toolbars) | two Raven changes: a pre-scroll callback for `Modifier.nestedScroll`, and the drawn scroll offset | Roadmap, phase 5 gestures |
+| Scroll-linked effects (collapsing toolbars) | two Raven changes: a pre-scroll callback for `Modifier.nestedScroll`, and the drawn scroll offset | Designed: [Nested scroll: nestedScroll and the drawn scroll position](issues/0331-nested-scroll-nestedscroll-and-the-drawn-scroll-position.md), over changes 21 and 22 |
 | Raven's HTML copy | `Rclipboard_set_html`; Compose's `ClipboardManager` has nothing for it | Not planned |
 
 ### Whole areas with no binding
 
 - **Localisation and right-to-left**: `Rtr`, locales, `Rset_layout_direction` (none of
   `raven_locale.h`'s 33). Needs a design decision first.
-- **Touch, pen and gestures**: none of `raven_touch.h`'s 23. Needs a design decision first; on the
-  roadmap under phase 5 gestures.
+- **Touch, pen and gestures**: none of `raven_touch.h`'s 23. Mouse gestures are designed in batch
+  eleven ([Gestures: pointerInput and PointerEvent in Compose's shape](issues/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md));
+  touch and pen wait for [Touch and pen](issues/0302-touch-and-pen-what-raven-offers-and-how-compose-shapes-it.md).
 - **Drag and drop inside the app**: no drag source (`Rdrag_begin`) and no drop target on a widget
-  (`Rwidget_set_drop_callback`); only files dropped on the window from outside. Phase 5 gestures.
+  (`Rwidget_set_drop_callback`); only files dropped on the window from outside. Designed in batch
+  eleven: [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md)
+  and [Drag and drop: TreeView and TileView](issues/0326-drag-and-drop-treeview-and-tileview.md).
 - **Toasts and jump lists**: the tray and plain system notifications are bound ([Small widgets: Tray and notifications](issues/archive/0231-small-widgets-tray-and-notifications.md)), and the taskbar's progress, badge and Dock menu ([Small widgets: taskbar progress, badge and Dock menu](issues/archive/0232-small-widgets-taskbar-progress-badge-and-dock-menu.md)); Toast is bound as `SnackbarHost` ([Overlays and pagers: SnackbarHost](issues/archive/0257-overlays-and-pagers-snackbarhost.md)), and the jump list waits for the Windows target.
 - **Raven popups** (`Rpopup_open`): on the phase 5 list.
 
@@ -139,7 +142,7 @@ Found while doing them:
 | BlockEditor | 36 | specialist, no example | built: [Specialist widgets: BlockEditor, the composable](issues/archive/0285-specialist-widgets-blockeditor-the-composable.md), shown in [samples/blocks](issues/archive/0286-samples-blocks.md); the blocks made, attached and moved one by one, undeletable blocks and the getters left out |
 | MapView | 34 | raster slippy-map tiles with markers; compose-raven's vector map is `VectorMapView` ([Maps: VectorMapView](issues/archive/0273-maps-vectormapview.md)), which has the same flights, markers, coordinates and file tiles since [Vector map: features from upstream's MapView](issues/archive/0271-vector-map-features-from-upstreams-mapview.md) | built: [Maps: MapView over upstream's raster map](issues/archive/0274-maps-mapview-over-upstreams-raster-map.md), shown in [samples/map](issues/archive/0275-samples-map.md); `set_tile` (RGBA pixels), `clear_tiles`, the tile states and the getters left out |
 | DiffView | 32 | two texts or a patch compared | built: [Documents: DiffView](issues/archive/0266-documents-diffview.md), shown in [samples/diff-view](issues/archive/0267-samples-diff-view.md); its rows (`get_row`, `get_row_text`, `expand`, the first visible row, `scroll_to_row`) and `get_change` left out, as are the getters |
-| TileView | 29 | virtualised grid of items. With lazy virtualisation | built: [Lists at scale: TileView](issues/archive/0236-lists-at-scale-tileview.md); sections, drags and `get_item_at` left for drags inside the app |
+| TileView | 29 | virtualised grid of items. With lazy virtualisation | built: [Lists at scale: TileView](issues/archive/0236-lists-at-scale-tileview.md); sections left out; drags and `get_item_at` filed as [Drag and drop: TreeView and TileView](issues/0326-drag-and-drop-treeview-and-tileview.md) |
 | SystemWebView | 19 | the system's web engine in a view | built: [The web: WebView and WebViewState](issues/archive/0269-the-web-webview-and-webviewstate.md), shown in [samples/web-view](issues/archive/0270-samples-web-view.md); the native handle left out, as the spec says |
 | Carousel | 17 | pages swiped one at a time | built: [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md) |
 | TimePicker | 15 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md) |
@@ -169,9 +172,8 @@ SizeBox and Canvas are the other unbound widget types, which Compose idioms cove
 - **TreeView, ListView**: item-level operations. `ListViewState.revealItem` covers scrolling a
   ListView row into view; `TreeViewState.revealItem` and controlled expansion, over Raven's new
   expand callback, are bound ([Lists at scale: TreeView expansion and revealItem](issues/archive/0238-lists-at-scale-treeview-expansion-and-revealitem.md)).
-  The item at a point waits for drags inside the app.
-  The selected item is controlled state already; the item at a point waits for drags inside the
-  app.
+  The selected item is controlled state already; the item at a point and dragging items are filed
+  as [Drag and drop: TreeView and TileView](issues/0326-drag-and-drop-treeview-and-tileview.md).
 - **Textures**: no SVG data in memory or async loading from bytes (`Rtexture_create_from_svg`,
   `_create_async`); `painterResource` reads SVG files, and `Icon` draws them as masks.
 
