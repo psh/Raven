@@ -62,6 +62,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 - [Lists at scale, continued: lazy list extras](archive/0293-lists-at-scale-continued-lazy-list-extras.md): keys mapped only near the view, so paged `items(count)` is cheap. `stickyHeader` lives in a layer over the scroll box, and `animateItem` is built on batch 12's render transform. No prefetching.
 - [Lists at scale, continued: lazy pages](archive/0294-lists-at-scale-continued-lazy-pages.md): pagers compose the current page ±1 plus `beyondViewportPageCount`, over empty Boxes that keep Raven's Carousel whole and their pages' last sizes. They gain `key`, with `rememberSaveable` kept. No Raven change.
 - [Lists at scale, continued: lazy grids](archive/0295-lists-at-scale-continued-lazy-grids.md): grids become the lazy list window over lines, dropping UniformGrid. They gain `Adaptive` and `FixedSize` cells, Compose's arrangements, spans and `LazyHorizontalGrid`, and `LazyGridState` mirrors the lists'.
+- [Lists at scale, continued: Table extras](archive/0296-lists-at-scale-continued-table-extras.md): multiple selection, a context menu and `rowAt` over a new Raven row-at-a-point, and saved column widths over a new Raven resize callback. Editing, check and progress columns and frozen columns come over what Raven has. Batch 13 is proved by porting workspace's Tasks panel.
 
 ## Not yet specified
 
@@ -77,6 +78,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 
 ## Out of scope
 
+- **A table with composable cells**: a different widget, built by an app from `LazyColumn`, `Row` and `stickyHeader`; `Table` stays Raven's text grid ([Lists at scale, continued: Table extras](archive/0296-lists-at-scale-continued-table-extras.md)).
 - **A grid that scrolls both ways** (spreadsheet style): `Table` covers tabular data and TileView huge collections, and no sample needs one ([Lists at scale, continued: lazy grids](archive/0295-lists-at-scale-continued-lazy-grids.md)).
 - **App bundling** (a macOS `.app` with MoltenVK, Linux packages): it goes with the release, phase
   4, on hold while nothing is released beyond the local machine.
