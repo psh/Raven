@@ -8,7 +8,7 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-30, when batches eleven (gestures and drag) and twelve (popups and motion) were filed.*
+*Last updated 2026-11-30, when batches eleven to thirteen (gestures and drag, popups and motion, lists at scale continued) were filed.*
 
 ## Summary
 
@@ -135,7 +135,7 @@ Found while doing them:
 |---|---:|---|---|
 | NodeGraph | 87 | specialist (`studio`) | built: [Specialist widgets: NodeGraph, the composable](issues/archive/0281-specialist-widgets-nodegraph-the-composable.md) and [Specialist widgets: NodeGraph extras](issues/archive/0282-specialist-widgets-nodegraph-extras.md), shown in [samples/studio](issues/archive/0284-samples-studio.md); node styles by name, user data, `get_*_at` and the getters left out |
 | Timeline | 59 | specialist (`studio`) | built: [Specialist widgets: Timeline, the composable](issues/archive/0283-specialist-widgets-timeline-the-composable.md), shown in [samples/studio](issues/archive/0284-samples-studio.md); track and item styles by name and the getters left out |
-| Table | 56 | sortable data grid; the one apps reach for first. With lazy virtualisation | built: [Lists at scale: Table](issues/archive/0235-lists-at-scale-table.md) |
+| Table | 56 | sortable data grid; the one apps reach for first. With lazy virtualisation | built: [Lists at scale: Table](issues/archive/0235-lists-at-scale-table.md); several rows, a context menu, widths kept, editing, kinds and frozen columns filed as [Table: several rows, a context menu and column widths](issues/0352-table-several-rows-a-context-menu-and-column-widths.md) and [Table: editing, column kinds and frozen columns](issues/0353-table-editing-column-kinds-and-frozen-columns.md) |
 | Plot | 55 | charts; `examples/plot`. Needs a design decision first | built: [Charts: Plot and PlotState](issues/archive/0259-charts-plot-and-plotstate.md), shown in [samples/plot](issues/archive/0260-samples-plot.md); appending points, max points, mouse position and series toggles left out |
 | Chart | 48 | dashboard charts: pie, donut, gauge, heatmap, sparkline. With Plot's design decision | built: [Charts: PieChart, Gauge, Heatmap and Sparkline](issues/archive/0261-charts-piechart-gauge-heatmap-and-sparkline.md), shown in [samples/charts](issues/archive/0262-samples-charts.md); `push_value`, `clear` and the hovered item left out, as are the getters |
 | PdfView | 44 | PDF pages shown (PDFium at run time) and PDF documents written | built: [Documents: PdfView](issues/archive/0265-documents-pdfview.md), with the zoom callback of [Raven: PDF view zoom callback](issues/archive/0263-raven-pdf-view-zoom-callback.md); `Rpdf_is_available` is read only by the tests (the status says it); written and printed: [Printing and PDF documents: buildPdf and printPdf](issues/archive/0279-printing-and-pdf-documents-buildpdf-and-printpdf.md), shown in [samples/pdf](issues/archive/0280-samples-pdf.md) |
@@ -144,7 +144,7 @@ Found while doing them:
 | DiffView | 32 | two texts or a patch compared | built: [Documents: DiffView](issues/archive/0266-documents-diffview.md), shown in [samples/diff-view](issues/archive/0267-samples-diff-view.md); its rows (`get_row`, `get_row_text`, `expand`, the first visible row, `scroll_to_row`) and `get_change` left out, as are the getters |
 | TileView | 29 | virtualised grid of items. With lazy virtualisation | built: [Lists at scale: TileView](issues/archive/0236-lists-at-scale-tileview.md); sections left out; drags and `get_item_at` filed as [Drag and drop: TreeView and TileView](issues/0326-drag-and-drop-treeview-and-tileview.md) |
 | SystemWebView | 19 | the system's web engine in a view | built: [The web: WebView and WebViewState](issues/archive/0269-the-web-webview-and-webviewstate.md), shown in [samples/web-view](issues/archive/0270-samples-web-view.md); the native handle left out, as the spec says |
-| Carousel | 17 | pages swiped one at a time | built: [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md) |
+| Carousel | 17 | pages swiped one at a time | built: [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md); lazy pages filed as [Pagers: lazy pages](issues/0345-pagers-lazy-pages.md) |
 | TimePicker | 15 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md) |
 | DatePicker | 13 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md) |
 | Toast | 13 | transient messages | built: [Overlays and pagers: SnackbarHost](issues/archive/0257-overlays-and-pagers-snackbarhost.md), over Raven change 15 |

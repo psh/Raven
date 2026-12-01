@@ -264,7 +264,11 @@ SystemWebView covers its web pages. The fog both maps left is charted on
 [samples/board](issues/0332-samples-board.md), straight after samples/blocks. Batch twelve, popups and motion,
 was designed the same day (spec sections 4 and 8, changes 23 to 25), and its tickets run from
 [Raven: popup dismiss callback](issues/0333-raven-popup-dismiss-callback.md) to
-[Motion: graphicsLayer](issues/0341-motion-graphicslayer.md), after samples/board. The list below is the fog as it stood when the first
+[Motion: graphicsLayer](issues/0341-motion-graphicslayer.md), after samples/board. Batch thirteen, lists at scale
+continued, followed (spec section 8, changes 26 and 27), its tickets running from
+[Lazy lists: keys near the view](issues/0342-lazy-lists-keys-near-the-view.md) to
+[samples/workspace: the Tasks panel](issues/0354-samples-workspace-the-tasks-panel.md); `animateItem` needs
+batch twelve's render transform. The list below is the fog as it stood when the first
 map was charted.
 
 **Phase 5 fog** (not yet designed): specialist widgets (for `studio` and `browser`), custom

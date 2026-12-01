@@ -1206,7 +1206,7 @@ Decided in: [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-
 
 From phase 5, `LazyColumn` and `LazyRow` compose only the items in view, so a list of thousands
 of rows is cheap, with no Raven change ([Lists at scale: lazy virtualisation](issues/archive/0214-lists-at-scale-lazy-virtualisation.md)).
-`LazyVerticalGrid` still composes every item.
+`LazyVerticalGrid` still composes every item (until [Lazy grids](#lazy-grids-phase-5)).
 
 - **Spacers in the ScrollBox**: the list stays a `VerticalScroll`/`HorizontalScroll` holding a
   Spacer, the visible items (each in its internal Box), and a Spacer, each Spacer sized to the items
@@ -1233,7 +1233,7 @@ of rows is cheap, with no Raven change ([Lists at scale: lazy virtualisation](is
   reaches it.
 - **`contentType`** on `item`, `items` and the `items(list)` and `itemsIndexed` extensions is
   accepted, for Compose's code, and ignored: Raven has no compositions to reuse.
-  `LazyVerticalGrid`'s DSL doesn't take it yet.
+  `LazyVerticalGrid`'s DSL doesn't take it yet ([Lazy grids](#lazy-grids-phase-5) adds it).
 - **`LazyListState`** gains:
   - `layoutInfo: LazyListLayoutInfo`, snapshot state read once a frame, as the list settles:
     `visibleItemsInfo` (each composed item in view, with `index`, `key`, `offset` from the
@@ -1258,7 +1258,51 @@ of rows is cheap, with no Raven change ([Lists at scale: lazy virtualisation](is
   cached sizes, the items' keys, the offset, the viewport and the focused item, it gives the range
   to compose, the two Spacers' sizes, the offset correction and the layout info. It is tested on
   its own with plain numbers, and the lists through `runRavenTest`.
-- **Not yet**: sticky headers, `Modifier.animateItem` and prefetching ahead of the scroll.
+- **Later**: keys near the view, sticky headers and `Modifier.animateItem` are in
+  [Lazy list extras](#lazy-list-extras-phase-5); there is no prefetching.
+
+### Lazy list extras (phase 5)
+
+- **Keys near the view**: as Compose's `NearestRangeKeyIndexMap` does, keys are computed and mapped
+  only for a range around the first visible item (blocks of about 100), rebuilt when the view leaves
+  it, so `items(count) { }` over paged data costs only what is near the screen. Duplicate keys are
+  checked within the range. The anchor kept across inserts, and the focused item, are looked up in
+  the range and fall back to their index. The size cache is limited by count, least recently used
+  first.
+- **`stickyHeader(key, contentType) { }`**: the current section's header (the last one at or before
+  the first visible item) is held at the viewport's start, and the next header pushes it out. A
+  layer over the list's scroll box holds it: while stuck it is composed only there, and its place
+  in the list is a Spacer of its size.
+- **`Modifier.animateItem(fadeInSpec, placementSpec, fadeOutSpec)`**, over the render transform
+  ([change 25](#11-required-raven-changes)) and opacity: a moved item glides from its old place, an
+  inserted one fades in, a removed one stays composed while it fades out and takes no input. Only
+  items composed near the view animate; a null spec turns its part off.
+- **No prefetching**: compose-raven composes within the frame and keeps one item past each edge,
+  so composing ahead would only move the cost. There is no `LazyListPrefetchStrategy`.
+
+Decided in: [Lists at scale, continued: lazy list extras](issues/archive/0293-lists-at-scale-continued-lazy-list-extras.md).
+
+### Lazy grids (phase 5)
+
+- **Lines**: `LazyVerticalGrid` is the lazy list window over **lines** (rows), no longer a
+  UniformGrid. A line holds the items from its first index, in cells whose widths come from
+  `GridCells`, and is as tall as its tallest item. Heights are cached by item key, the anchor is found
+  by item key, and the near-range key map is the lists'. `minCellSize` stays, as a minimum on each
+  cell.
+- **Cells and arrangements**: `GridCells.Fixed(count)`, `GridCells.Adaptive(minSize)` (as many
+  columns as fit) and `GridCells.FixedSize(size)`; `horizontalArrangement` and
+  `verticalArrangement` replace `spacing`.
+- **Spans**: `span = { GridItemSpan(n) }` on `item` and `items`, with `maxLineSpan`. Without spans
+  an item's line is arithmetic; with them, lines are worked out in cached buckets, so a jump lands on
+  the right line. `contentType` is accepted and ignored.
+- **`LazyHorizontalGrid(rows, ...)`**: the same with the axes swapped, over a `HorizontalScroll`.
+- **`LazyGridState`** (`rememberLazyGridState()`): `firstVisibleItemIndex` and its offset,
+  `scrollToItem`, `animateScrollToItem`, `layoutInfo` (each item with its row and column),
+  `canScrollForward`/`canScrollBackward`, saveable. `animateItem` works in grids; there are no
+  sticky headers.
+- A grid that scrolls both ways is out of scope: `Table` and TileView cover that ground.
+
+Decided in: [Lists at scale, continued: lazy grids](issues/archive/0295-lists-at-scale-continued-lazy-grids.md).
 
 ### Table (phase 5)
 
@@ -1289,8 +1333,21 @@ Compose has no data table, so the shape follows `ListView`'s.
   reverting. `onActivate` gets a row double-clicked or Enter pressed on it.
 - **`TableState`** (`rememberTableState()`) has only `suspend revealRow(index)`
   (`Rtable_scroll_to_row`); Raven can't report the table's position, so it isn't saveable.
-- **Not yet**: composable cells (a table over the lazy lists), several rows selected, a context
-  menu, and widths the app controls, which would need Raven to report a resize.
+- **Several rows**: `Table(items, selection: Set<Int>, onSelectionChange: (Set<Int>) -> Unit, ...)`
+  over Raven's multiple selection mode, with Ctrl/Shift ranges and select all; controlled, the
+  indices those of `items`.
+- **Context menu and the row at a point**: `Table(contextMenu: (rows: List<Int>) -> List<ContextMenuItem>)`
+  over `Rtable_get_row_at` ([change 26](#11-required-raven-changes)); a right-click on a row outside
+  the selection selects it first. `TableState.rowAt(position)` serves drop targets on a table.
+- **Widths the user sets** are kept: `TableState.columnWidths: List<Dp>` is observable and saveable,
+  over the column resized callback ([change 27](#11-required-raven-changes)); `column(width)` is the
+  starting width.
+- **Editing, kinds and frozen columns**: `column(editable = false, kind = TableColumnKind.Text |
+  Check | Progress)`, `Table(onCellEdit: (row, column, text) -> Boolean, frozenColumns = 0)` (false
+  keeps the editor open after Enter or Tab; a check toggled arrives as "1" or "0"; the app keeps the
+  text in its data) and `TableState.editCell(row, column)`.
+- **Composable cells** are a different widget, out of scope: an app builds one from a `LazyColumn` of
+  `Row`s under a `stickyHeader`. Proved by `samples/workspace`'s Tasks panel ([Lists at scale, continued: Table extras](issues/archive/0296-lists-at-scale-continued-table-extras.md)).
 - **Columns are matched by place** through a mirror of what Raven was last told: a changed header,
   width, fill, alignment or sortable flag is set alone, and a different number of columns clears
   and adds them again, keeping the sort. The cell callback is rebound each composition, so it reads
@@ -1300,7 +1357,8 @@ Compose has no data table, so the shape follows `ListView`'s.
   stored `<Row>`s becoming a `listOf` of each row's texts, padded to the columns. `Selected` and
   `SortColumn`/`SortDescending` become hoisted state, and the translation sorts the rows as Raven
   sorts stored ones: numbers first by value, then texts without regard to case. `Editable`, `Kind`,
-  `FrozenColumns` and a `SelectionMode` other than `Single` are warnings.
+  `FrozenColumns` and a `SelectionMode` other than `Single` are warnings (until phase 5's table extras,
+  which map them).
 
 ### TileView (phase 5)
 
@@ -1393,13 +1451,20 @@ shaped after Compose Foundation's pagers, with Raven's dots, arrows, loop and au
 ([Overlays and pagers: Carousel](issues/archive/0242-overlays-and-pagers-carousel.md)).
 
 - **`HorizontalPager(state: PagerState, modifier = Modifier, loop = false, indicators = true,
-  arrows = true, autoplay: Duration? = null, content: @Composable (page: Int) -> Unit)`**, and
+  arrows = true, autoplay: Duration? = null, key: ((page: Int) -> Any)? = null,
+  beyondViewportPageCount: Int = 0, content: @Composable (page: Int) -> Unit)`**, and
   `VerticalPager` with the same parameters (`Rcarousel_set_orientation`). Raven swipes the pages
   with the pointer, a finger or a trackpad, and goes to one with the keys, a dot, an arrow or the
   wheel. `indicators` are the dots and `arrows` the buttons shown under the pointer, both on by
   default as in Raven; `loop` lets the user and the autoplay go from the last page to the first.
-- **Every page is composed**, one Raven child each, `content(page)` for `0 until pageCount`; Raven
-  paints only the page shown and the one coming in. A change of `pageCount` adds or removes pages.
+- **Lazy pages**: every page is a Raven child, an empty Box, so the dots and swipes are Raven's;
+  `content(page)` is composed only for the current page ±1 plus `beyondViewportPageCount` on each
+  side, since Raven shows the neighbour from a swipe's first move. Raven's page change comes before
+  the frame's recomposition, so a jump shows its page in that frame. A page leaving the window is
+  disposed; its `rememberSaveable` is kept under `key` (its index without one). An empty page's Box
+  keeps its page's last size, or the average, so the pager's size holds. A change of `pageCount`
+  adds or removes pages. One widget and one dot per page: for many pages, turn `indicators` off
+  ([Lists at scale, continued: lazy pages](issues/archive/0294-lists-at-scale-continued-lazy-pages.md)).
 - **`autoplay`** is Raven's timer (`Rcarousel_set_autoplay`): it waits while the pointer is on the
   pager, while the pages are dragged and while the keyboard is in it, and starts again after the
   user picks a page. `null` is never.
@@ -2856,6 +2921,15 @@ for change 6, which only a real macOS window reaches.
     its layout or hit-testing, as a transition does. Raven had only opacity for that. With a C
     test. Planned in [Popups and motion: exit transitions](issues/archive/0292-popups-and-motion-exit-transitions.md).
 
+26. **`Rtable_get_row_at(Rid table, float local_x, float local_y)`** (required for a table's context
+    menu and drops on it): the row under a point, -1 for none, as `Rtree_view_get_item_at` gives a
+    tree's item. With a C test. Planned in [Lists at scale, continued: Table extras](issues/archive/0296-lists-at-scale-continued-table-extras.md).
+
+27. **`Rtable_set_column_resized_callback(Rid table, RTableColumnResizedCallback callback, void*
+    user_data)`**, `typedef void (*RTableColumnResizedCallback)(Rid table, int column, float width,
+    void* user_data)` (required for keeping the widths the user sets): called as the user drags a
+    column's edge, not for `Rtable_set_column_width`. With a C test. Planned in [Lists at scale, continued: Table extras](issues/archive/0296-lists-at-scale-continued-table-extras.md).
+
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
 [Kotlin highlighting in CodeEditor](issues/archive/0017-kotlin-highlighting.md),
@@ -2878,7 +2952,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `DatePicker` is a field with a drop-down calendar, controlled by a `LocalDate`; `TimePicker` a 24-hour field controlled by a `LocalTime` | Material 3's inline calendar and clock dial, driven by `DatePickerState` (UTC milliseconds) and `TimePickerState(is24Hour)` | [8](#date-and-time-pickers-phase-5) |
 | `Rating`, `Pagination` and `Breadcrumb` | no counterpart | [8](#rating-pagination-breadcrumb-and-verticalslider-phase-5) |
 | `VerticalSlider` is controlled by a `value` | Material 3's `VerticalSlider(state: SliderState)` | [8](#rating-pagination-breadcrumb-and-verticalslider-phase-5) |
-| `HorizontalPager`/`VerticalPager` compose every page, and take `loop`, `indicators`, `arrows` and `autoplay`; no `contentPadding`, `pageSpacing`, `pageSize`, `beyondViewportPageCount`, `flingBehavior`, `key` or `userScrollEnabled` | lazy pages and those parameters; dots, loops and autoplay are the app's to build | [8](#pagers-phase-5) |
+| `HorizontalPager`/`VerticalPager` take `loop`, `indicators`, `arrows` and `autoplay`; no `contentPadding`, `pageSpacing`, `pageSize`, `flingBehavior` or `userScrollEnabled` | those parameters; dots, loops and autoplay are the app's to build | [8](#pagers-phase-5) |
 | `PagerState` has only `currentPage`, `pageCount`, `scrollToPage` and `animateScrollToPage` | `currentPageOffsetFraction`, `settledPage`, `targetPage`, `isScrollInProgress` and more | [8](#pagers-phase-5) |
 | `showSnackbar` takes a `kind` (`SnackbarKind`), `SnackbarHost` a `maxVisible` that stacks messages; no `withDismissAction`, `currentSnackbarData` or `snackbar` slot | no kinds, one message at a time, a dismiss button and custom snackbars | [8](#snackbars-phase-5) |
 | `Plot`, `PieChart`, `Gauge`, `Heatmap` and `Sparkline`, drawn by Raven; labels formatted by printf strings; the view and the legend's series visibility are Raven's | no charts (libraries format labels with lambdas, and hoist their views) | [8](#charts-phase-5) |
@@ -2940,13 +3014,13 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | Native, OpenGL and Metal viewports sit above the UI and aren't clipped | composited like any element | [8](#8-component-vocabulary) |
 | `VulkanViewport.onDraw` runs on Raven's render thread | drawing happens on the UI thread | [8](#8-component-vocabulary) |
 | `LazyColumn`/`LazyRow` compose every item in phase 3; from phase 5 the items in view and one past each edge, sized by estimate until measured | only visible items are composed, measured as they are | [8](#lazy-virtualisation-phase-5) |
-| `Table` has text cells only, one selected row, no context menu, and widths the user sets, not the app; the app sorts its items | no data table in Compose | [8](#table-phase-5) |
+| `Table` has text cells (check and progress columns aside); the app sorts its items | no data table in Compose | [8](#table-phase-5) |
 | `TileView`'s tiles are described by data (`TileContent`), not composed; no drags out yet | no tile view in Compose | [8](#tileview-phase-5) |
-| `contentType` is accepted and ignored, and there are no sticky headers, `animateItem` or prefetching | compositions reused by content type | [8](#lazy-virtualisation-phase-5) |
+| `contentType` is accepted and ignored, and there is no prefetching (`LazyListPrefetchStrategy`) | compositions reused by content type, items composed ahead | [8](#lazy-list-extras-phase-5) |
 | `ListView` and `TreeView` take data and text, not composable rows | rows are composables in lazy lists | [8](#8-component-vocabulary) |
 | `TreeView` expansion is a controlled set of keys (Raven's own in phase 3), and `children` is asked for only for the items shown | n/a (no tree in Compose Foundation) | [8](#treeview-expansion-phase-5) |
 | `TabView` holds its pages | Material's `TabRow` is separate from the content | [8](#8-component-vocabulary) |
-| `LazyVerticalGrid` has `GridCells.Fixed` only and one spacing, and a `minCellSize` | `Adaptive` cells, separate arrangements | [8](#8-component-vocabulary) |
+| Lazy grids take a `minCellSize` and have no sticky headers | no `minCellSize` | [8](#lazy-grids-phase-5) |
 | `filterQuality` is a property of `ImageBitmap`, not a parameter of `Image` | `Image(filterQuality)` | [8](#images-and-resources-phase-3) |
 | `Grid` with tracks and `Modifier.cell` | no explicit grid in Foundation | [8](#8-component-vocabulary) |
 | `ImageBitmap` lives on the GPU and can't be read back | a CPU bitmap with `readPixels` | [8](#8-component-vocabulary) |
