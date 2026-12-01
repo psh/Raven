@@ -71,6 +71,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 - [Touch and pen: what Raven offers and how Compose shapes it](archive/0302-touch-and-pen-what-raven-offers-and-how-compose-shapes-it.md): Raven drives widgets with fingers and pens as a mouse, but also has typed callbacks per finger, pen and gesture, taken only at the down. Compose wants several typed pointers claimed after the slop. Findings are on `research/touch-and-pen`, and the design became four decision tickets.
 - [Touch and pen: pointers from Raven's fingers](archive/0368-touch-and-pen-pointers-from-ravens-fingers.md): touch rides on Raven's mouse emulation (one pointer, with Raven's taps, panning and slop), and a fork change gives `REvent.pointer_type`. Tests get `performTouchInput`, and multi-finger input comes only as transforms.
 - [Touch and pen: transform gestures](archive/0369-touch-and-pen-transform-gestures.md): `transformable` is built on Raven's gesture (touch pinch, trackpad pinch, Ctrl+scroll) and declines gestures over Raven's own zooming widgets. Its state matches Compose's. No `detectTransformGestures` and no Raven change.
+- [Touch and pen: long press](archive/0370-touch-and-pen-long-press.md): Raven's 0.5 s touch long press becomes `onLongPress` and `onLongClick` (a right click when nobody takes it). A fork change lets a long press turn into a held button, so `detectDragGesturesAfterLongPress`, touch transfers, TreeView and TileView drags, and text drags start after a long press.
 
 ## Not yet specified
 
