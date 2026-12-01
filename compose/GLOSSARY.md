@@ -45,6 +45,18 @@ _Avoid_: event (one event is a single press, move or release), interaction
 What a gesture does once it is sure of itself, such as a drag that has moved past the touch slop or a long press that has fired. From then until the release, the pointer's events go only to the widget that claimed it, and every other gesture waiting on that press is cancelled.
 _Avoid_: grab, lock; capture (the mechanism Raven uses for it, not the moment it happens)
 
+**Transfer**:
+Drag and drop: content handed from a drag source to a drop target by the user's drag, ending as a move, a copy, or nothing when it is dropped where nothing takes it or cancelled. A drag on its own is only the gesture.
+_Avoid_: drag (that is the gesture alone), drop (that is only the transfer's end)
+
+**Drag source**:
+What a transfer starts from: the widget whose content the user picked up, which learns at the end whether the content was moved, copied or not taken.
+_Avoid_: origin
+
+**Drop target**:
+A widget that may take a transfer. It is asked whether it wants the transfer when the pointer comes over it, and it decides whether to take it when the content is dropped. Content dropped from other applications comes to drop targets too.
+_Avoid_: drop zone, receiver
+
 **Phase**:
 A numbered stage of compose-raven's roadmap (phase 1, phase 2, ...): a set of capabilities built together, and the sample ports they unlock.
 _Avoid_: v1, wave, release (a phase is a stage of planning, not a published version)

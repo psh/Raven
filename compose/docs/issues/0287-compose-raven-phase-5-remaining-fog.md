@@ -55,6 +55,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 <!-- the index: one line per closed ticket -->
 
 - [Gestures and drag: pointerInput and drag gestures](archive/0288-gestures-and-drag-pointerinput-and-drag-gestures.md): coroutine `pointerInput` with taps, drags and `draggable`, in Compose's `PointerEvent` shape and the Main pass only. A gesture claims the pointer through a new public Raven capture, and consumed events keep bubbling to compose-raven ancestors. `clickable` is rebuilt on taps, and headless tests use `performMouseInput`. Dragging text goes to drag and drop.
+- [Gestures and drag: drag and drop inside the app](archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md): Compose's `dragAndDropSource` (the newer form) and `dragAndDropTarget` over Raven's drag, carrying text, files or an app value, with a label only. Drops from other apps reach any target. Fork changes: the source learns the result, and text widgets drag their selection. TreeView and TileView gain `draggable`, `itemAt` and drop highlights.
 
 ## Not yet specified
 
@@ -65,6 +66,8 @@ from those two maps' fog; phase 5 is then wholly designed.
 - **Graphics extras' Raven side**: the queue lock for Raven's own Vulkan device and a public redraw
   for a bitmap whose Vulkan image changed may need Raven changes, which
   [Opt-in modules: graphics extras](0309-opt-in-modules-graphics-extras.md) will show.
+- **A picture during a transfer inside the app**: Raven shows only a text label. Compose draws the node's content, so this would be a fork change (the source widget's pixels or an app's image), once a sample needs it.
+- **Dragging text out to other apps**: Raven's text widgets could also hand their selection to `Rdrag_begin_external` (macOS and Windows), after [Gestures and drag: drag and drop inside the app](archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md)'s text drag inside the app.
 
 ## Out of scope
 
