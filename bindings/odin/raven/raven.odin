@@ -1780,6 +1780,11 @@ RVectorMapCameraCallback :: #type proc "c" (map_: Rid, user_data: rawptr)
 RChartSliceCallback :: #type proc "c" (chart: Rid, slice: i32, selected: i32, user_data: rawptr)
 // Called when the user clicks a cell of a heatmap.
 RChartCellCallback :: #type proc "c" (chart: Rid, row: i32, column: i32, value: f32, user_data: rawptr)
+// Called when the user clicks a link to a web page, a mail or
+// anything but a place in the document (which the view goes to itself),
+// with its URI. Without a callback, http, https and mailto links are
+// opened with Ropen_url and the others ignored.
+RPdfLinkCallback :: #type proc "c" (view: Rid, uri: cstring, user_data: rawptr)
 // Called when the current page changes as the user scrolls. This also fires the action of the widget.
 RPdfPageChangedCallback :: #type proc "c" (view: Rid, page: i32, user_data: rawptr)
 // Called when the zoom or the fit changes otherwise than by
@@ -4925,6 +4930,21 @@ foreign lib {
 	Rpdf_view_get_current_match :: proc(view: Rid) -> i32 ---
 	// The page a match is on, from 0; -1 for no such match.
 	Rpdf_view_get_match_page :: proc(view: Rid, index: i32) -> i32 ---
+	Rpdf_view_set_link_callback :: proc(view: Rid, callback: RPdfLinkCallback, user_data: rawptr) ---
+	// How many items the document's outline (its bookmarks) has, flattened depth first.
+	Rpdf_view_get_outline_count :: proc(view: Rid) -> i32 ---
+	// The title of an outline item (UTF-8), "" for no such item. Valid until the document changes.
+	Rpdf_view_get_outline_title :: proc(view: Rid, index: i32) -> cstring ---
+	// How deep an outline item is: 0 for a top one.
+	Rpdf_view_get_outline_depth :: proc(view: Rid, index: i32) -> i32 ---
+	// The page an outline item goes to, from 0; -1 when it goes nowhere in this document.
+	Rpdf_view_get_outline_page :: proc(view: Rid, index: i32) -> i32 ---
+	// Goes to the exact spot an outline item points at.
+	Rpdf_view_show_outline_item :: proc(view: Rid, index: i32) ---
+	// A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view.
+	Rpdf_view_get_page_label :: proc(view: Rid, page: i32) -> cstring ---
+	// An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view.
+	Rpdf_view_get_metadata :: proc(view: Rid, key: cstring) -> cstring ---
 	Rpdf_view_set_page_changed_callback :: proc(view: Rid, callback: RPdfPageChangedCallback, user_data: rawptr) ---
 	Rpdf_view_set_zoom_changed_callback :: proc(view: Rid, callback: RPdfZoomChangedCallback, user_data: rawptr) ---
 	Rcarousel_create :: proc() -> Rid ---

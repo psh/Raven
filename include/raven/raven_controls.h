@@ -1905,6 +1905,28 @@ extern "C" {
 	RAVEN_API int Rpdf_view_get_current_match(Rid view);
 	/** @brief The page a match is on, from 0; -1 for no such match. */
 	RAVEN_API int Rpdf_view_get_match_page(Rid view, int index);
+	/**
+	 * @brief Called when the user clicks a link to a web page, a mail or
+	 * anything but a place in the document (which the view goes to itself),
+	 * with its URI. Without a callback, http, https and mailto links are
+	 * opened with Ropen_url and the others ignored.
+	 */
+	typedef void (*RPdfLinkCallback)(Rid view, const char* uri, void* user_data);
+	RAVEN_API void Rpdf_view_set_link_callback(Rid view, RPdfLinkCallback callback, void* user_data);
+	/** @brief How many items the document's outline (its bookmarks) has, flattened depth first. */
+	RAVEN_API int Rpdf_view_get_outline_count(Rid view);
+	/** @brief The title of an outline item (UTF-8), "" for no such item. Valid until the document changes. */
+	RAVEN_API const char* Rpdf_view_get_outline_title(Rid view, int index);
+	/** @brief How deep an outline item is: 0 for a top one. */
+	RAVEN_API int Rpdf_view_get_outline_depth(Rid view, int index);
+	/** @brief The page an outline item goes to, from 0; -1 when it goes nowhere in this document. */
+	RAVEN_API int Rpdf_view_get_outline_page(Rid view, int index);
+	/** @brief Goes to the exact spot an outline item points at. */
+	RAVEN_API void Rpdf_view_show_outline_item(Rid view, int index);
+	/** @brief A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view. */
+	RAVEN_API const char* Rpdf_view_get_page_label(Rid view, int page);
+	/** @brief An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view. */
+	RAVEN_API const char* Rpdf_view_get_metadata(Rid view, const char* key);
 	/** @brief Called when the current page changes as the user scrolls. This also fires the action of the widget. */
 	typedef void (*RPdfPageChangedCallback)(Rid view, int page, void* user_data);
 	RAVEN_API void Rpdf_view_set_page_changed_callback(Rid view, RPdfPageChangedCallback callback, void* user_data);

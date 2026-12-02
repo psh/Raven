@@ -2288,6 +2288,13 @@ alias VectorMapCameraCallback = fn void(Id map, void* user_data);
 alias ChartSliceCallback = fn void(Id chart, CInt slice, CInt selected, void* user_data);
 <* Called when the user clicks a cell of a heatmap. *>
 alias ChartCellCallback = fn void(Id chart, CInt row, CInt column, float value, void* user_data);
+<*
+ Called when the user clicks a link to a web page, a mail or
+ anything but a place in the document (which the view goes to itself),
+ with its URI. Without a callback, http, https and mailto links are
+ opened with Ropen_url and the others ignored.
+*>
+alias PdfLinkCallback = fn void(Id view, ZString uri, void* user_data);
 <* Called when the current page changes as the user scrolls. This also fires the action of the widget. *>
 alias PdfPageChangedCallback = fn void(Id view, CInt page, void* user_data);
 <*
@@ -7048,6 +7055,29 @@ fn CInt PdfView.get_current_match(self) @inline => c::r_pdf_view_get_current_mat
 
 <* The page a match is on, from 0; -1 for no such match. *>
 fn CInt PdfView.get_match_page(self, CInt index) @inline => c::r_pdf_view_get_match_page((c::Rid)self, index);
+
+fn void PdfView.set_link_callback(self, PdfLinkCallback callback, void* user_data) @inline => c::r_pdf_view_set_link_callback((c::Rid)self, (c::RPdfLinkCallback)callback, user_data);
+
+<* How many items the document's outline (its bookmarks) has, flattened depth first. *>
+fn CInt PdfView.get_outline_count(self) @inline => c::r_pdf_view_get_outline_count((c::Rid)self);
+
+<* The title of an outline item (UTF-8), "" for no such item. Valid until the document changes. *>
+fn ZString PdfView.get_outline_title(self, CInt index) @inline => (ZString)c::r_pdf_view_get_outline_title((c::Rid)self, index);
+
+<* How deep an outline item is: 0 for a top one. *>
+fn CInt PdfView.get_outline_depth(self, CInt index) @inline => c::r_pdf_view_get_outline_depth((c::Rid)self, index);
+
+<* The page an outline item goes to, from 0; -1 when it goes nowhere in this document. *>
+fn CInt PdfView.get_outline_page(self, CInt index) @inline => c::r_pdf_view_get_outline_page((c::Rid)self, index);
+
+<* Goes to the exact spot an outline item points at. *>
+fn void PdfView.show_outline_item(self, CInt index) @inline => c::r_pdf_view_show_outline_item((c::Rid)self, index);
+
+<* A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view. *>
+fn ZString PdfView.get_page_label(self, CInt page) @inline => (ZString)c::r_pdf_view_get_page_label((c::Rid)self, page);
+
+<* An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view. *>
+fn ZString PdfView.get_metadata(self, ZString key) @inline => (ZString)c::r_pdf_view_get_metadata((c::Rid)self, (char*)key);
 
 fn void PdfView.set_page_changed_callback(self, PdfPageChangedCallback callback, void* user_data) @inline => c::r_pdf_view_set_page_changed_callback((c::Rid)self, (c::RPdfPageChangedCallback)callback, user_data);
 

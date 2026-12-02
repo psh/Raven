@@ -1945,6 +1945,13 @@ alias RVectorMapCameraCallback = fn void(Rid map, void* user_data);
 alias RChartSliceCallback = fn void(Rid chart, CInt slice, CInt selected, void* user_data);
 <* Called when the user clicks a cell of a heatmap. *>
 alias RChartCellCallback = fn void(Rid chart, CInt row, CInt column, float value, void* user_data);
+<*
+ Called when the user clicks a link to a web page, a mail or
+ anything but a place in the document (which the view goes to itself),
+ with its URI. Without a callback, http, https and mailto links are
+ opened with Ropen_url and the others ignored.
+*>
+alias RPdfLinkCallback = fn void(Rid view, char* uri, void* user_data);
 <* Called when the current page changes as the user scrolls. This also fires the action of the widget. *>
 alias RPdfPageChangedCallback = fn void(Rid view, CInt page, void* user_data);
 <*
@@ -6721,6 +6728,29 @@ extern fn CInt r_pdf_view_get_current_match(Rid view) @cname("Rpdf_view_get_curr
 
 <* The page a match is on, from 0; -1 for no such match. *>
 extern fn CInt r_pdf_view_get_match_page(Rid view, CInt index) @cname("Rpdf_view_get_match_page");
+
+extern fn void r_pdf_view_set_link_callback(Rid view, RPdfLinkCallback callback, void* user_data) @cname("Rpdf_view_set_link_callback");
+
+<* How many items the document's outline (its bookmarks) has, flattened depth first. *>
+extern fn CInt r_pdf_view_get_outline_count(Rid view) @cname("Rpdf_view_get_outline_count");
+
+<* The title of an outline item (UTF-8), "" for no such item. Valid until the document changes. *>
+extern fn char* r_pdf_view_get_outline_title(Rid view, CInt index) @cname("Rpdf_view_get_outline_title");
+
+<* How deep an outline item is: 0 for a top one. *>
+extern fn CInt r_pdf_view_get_outline_depth(Rid view, CInt index) @cname("Rpdf_view_get_outline_depth");
+
+<* The page an outline item goes to, from 0; -1 when it goes nowhere in this document. *>
+extern fn CInt r_pdf_view_get_outline_page(Rid view, CInt index) @cname("Rpdf_view_get_outline_page");
+
+<* Goes to the exact spot an outline item points at. *>
+extern fn void r_pdf_view_show_outline_item(Rid view, CInt index) @cname("Rpdf_view_show_outline_item");
+
+<* A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view. *>
+extern fn char* r_pdf_view_get_page_label(Rid view, CInt page) @cname("Rpdf_view_get_page_label");
+
+<* An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view. *>
+extern fn char* r_pdf_view_get_metadata(Rid view, char* key) @cname("Rpdf_view_get_metadata");
 
 extern fn void r_pdf_view_set_page_changed_callback(Rid view, RPdfPageChangedCallback callback, void* user_data) @cname("Rpdf_view_set_page_changed_callback");
 

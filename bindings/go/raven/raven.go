@@ -6154,6 +6154,46 @@ func PdfViewGetMatchPage(view ID, index int) int {
 	return int(C.Rpdf_view_get_match_page(C.Rid(view), C.int(index)))
 }
 
+// PdfViewGetOutlineCount: How many items the document's outline (its bookmarks) has, flattened depth first.
+func PdfViewGetOutlineCount(view ID) int {
+	return int(C.Rpdf_view_get_outline_count(C.Rid(view)))
+}
+
+// PdfViewGetOutlineTitle: The title of an outline item (UTF-8), "" for no such item. Valid until the document
+// changes.
+func PdfViewGetOutlineTitle(view ID, index int) string {
+	return C.GoString(C.Rpdf_view_get_outline_title(C.Rid(view), C.int(index)))
+}
+
+// PdfViewGetOutlineDepth: How deep an outline item is: 0 for a top one.
+func PdfViewGetOutlineDepth(view ID, index int) int {
+	return int(C.Rpdf_view_get_outline_depth(C.Rid(view), C.int(index)))
+}
+
+// PdfViewGetOutlinePage: The page an outline item goes to, from 0; -1 when it goes nowhere in this document.
+func PdfViewGetOutlinePage(view ID, index int) int {
+	return int(C.Rpdf_view_get_outline_page(C.Rid(view), C.int(index)))
+}
+
+// PdfViewShowOutlineItem: Goes to the exact spot an outline item points at.
+func PdfViewShowOutlineItem(view ID, index int) {
+	C.Rpdf_view_show_outline_item(C.Rid(view), C.int(index))
+}
+
+// PdfViewGetPageLabel: A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the
+// next call for this view.
+func PdfViewGetPageLabel(view ID, page int) string {
+	return C.GoString(C.Rpdf_view_get_page_label(C.Rid(view), C.int(page)))
+}
+
+// PdfViewGetMetadata: An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...),
+// "" when missing. Valid until the next call for this view.
+func PdfViewGetMetadata(view ID, key string) string {
+	key_ := C.CString(key)
+	defer C.free(unsafe.Pointer(key_))
+	return C.GoString(C.Rpdf_view_get_metadata(C.Rid(view), key_))
+}
+
 func CarouselCreate() ID {
 	return ID(C.Rcarousel_create())
 }
@@ -10278,39 +10318,40 @@ func TestGetScriptError() string {
 // Rplot_set_view_changed_callback, Rplot_set_drag_line_callback, Rplot_set_series_toggled_callback
 // Rvector_map_set_sprite, Rvector_map_set_tile_source, Rvector_map_set_tile_data, Rvector_map_get_stats
 // Rvector_map_set_marker_clicked_callback, Rvector_map_set_camera_changed_callback
-// Rchart_set_slice_clicked_callback, Rchart_set_cell_clicked_callback, Rpdf_view_set_page_changed_callback
-// Rpdf_view_set_zoom_changed_callback, Rcarousel_set_page_changed_callback, Rpdf_view_print
-// Rmap_view_set_tile_callback, Rmap_view_set_tile_cancel_callback, Rmap_view_set_tile
-// Rmap_view_set_marker_clicked_callback, Rmap_view_set_view_changed_callback
-// Rsystem_web_view_run_javascript, Rsystem_web_view_set_message_callback
-// Rsystem_web_view_set_event_callback, Rsystem_web_view_get_native_handle, Rpdf_document_draw_image
-// Rpdf_document_save_memory, Rpdf_print, Rpdf_print_file, Rpdf_document_print
-// Rtext_editor_set_zoom_callback, Rlanguage_register, Rlanguage_get, Rtext_editor_set_completion_callback
-// Rtext_editor_set_hover_callback, Rtext_editor_set_changed_callback, Rdock_area_set_close_callback
-// Rdock_area_set_float_window, Rdock_area_set_changed_callback, Risland_set_changed_callback
-// Rtaskbar_set_jump_list, Rtray_set_icon, Rtray_set_clicked_callback, Rcolor_picker_set_changed_callback
-// Rtimeline_set_time_callback, Rtimeline_set_changed_callback, Rtimeline_set_selection_callback
-// Rtimeline_set_activated_callback, Rtimeline_set_removed_callback, Rnode_graph_set_node_user_data
-// Rnode_graph_get_node_user_data, Rnode_graph_set_connect_callback, Rnode_graph_set_linked_callback
-// Rnode_graph_set_unlinked_callback, Rnode_graph_set_moved_callback, Rnode_graph_set_selection_callback
-// Rnode_graph_set_removed_callback, Rnode_graph_set_activated_callback, Rnode_graph_set_context_callback
-// Rnode_graph_set_canvas_activated_callback, Rnode_graph_set_wire_dropped_callback
-// Rnode_graph_set_pin_clicked_callback, Rblock_editor_set_changed_callback
-// Rblock_editor_set_clicked_callback, Rblock_editor_set_context_callback, Rdiff_unified
-// Rdiff_view_set_line_clicked_callback, Rdialog_open, Rdialog_set_dismiss_callback, Rpopup_open
-// Rpopup_set_dismiss_callback, Rfile_dialog_open, Rfile_dialog_save, Rfile_dialog_select_folder, Rfile_read
-// Rfile_browser_set_filters, Rfile_browser_set_accepted_callback, Rfile_browser_set_cancelled_callback
-// Rfile_browser_set_selection_changed_callback, Rnotification_set_fallback
-// Rnotification_set_clicked_callback, Rnotification_show_desc, Rnotification_set_callback
-// Rpermission_request, Rfile_open_async, Rfile_save_async, Rfile_export_async, Rfile_select_folder_async
-// Rcamera_take_photo, Rphoto_pick, Rshare_show, Rviewport_set_draw_callback, Rviewport_get_native_handle
-// Rviewport_set_resize_callback, Rcustom_set_paint_callback, Rcustom_set_measure_callback
-// Rcustom_set_layout_callbacks, Rdraw_rect, Rdraw_shadow, Rdraw_rect_outline, Rdraw_circle, Rdraw_line
-// Rdraw_polyline, Rdraw_curve, Rdraw_triangle, Rdraw_triangles, Rdraw_image, Rdraw_image_region
-// Rdraw_image_rotated, Rdraw_text, Rdraw_text_rotated, Rdraw_glass, Rdraw_spring, Rspring_kick, Rspring_set
-// Rdraw_push_clip_rect, Rdraw_pop_clip_rect, Reffect_get_defaults, Rshader_look_init, Rshader_look_defaults
-// Rdraw_shader, Rborder_set_effect, Rxml_set_reload_callback, Rxml_register_tag, Rxml_document_parse
-// Rxml_get_attribute_info, Rscript_set_log_callback, Rscript_set_diagnostic_callback
-// Rlocale_set_changed_callback, Rtr_format, Raccessibility_get_system_settings
-// Rwidget_set_accessible_action, Raccessible_describe, Rhost_platform_register, Rhost_window_set_insets
-// Rhost_service_complete, Rtest_expect_golden, Rtest_compare_pixels
+// Rchart_set_slice_clicked_callback, Rchart_set_cell_clicked_callback, Rpdf_view_set_link_callback
+// Rpdf_view_set_page_changed_callback, Rpdf_view_set_zoom_changed_callback
+// Rcarousel_set_page_changed_callback, Rpdf_view_print, Rmap_view_set_tile_callback
+// Rmap_view_set_tile_cancel_callback, Rmap_view_set_tile, Rmap_view_set_marker_clicked_callback
+// Rmap_view_set_view_changed_callback, Rsystem_web_view_run_javascript
+// Rsystem_web_view_set_message_callback, Rsystem_web_view_set_event_callback
+// Rsystem_web_view_get_native_handle, Rpdf_document_draw_image, Rpdf_document_save_memory, Rpdf_print
+// Rpdf_print_file, Rpdf_document_print, Rtext_editor_set_zoom_callback, Rlanguage_register, Rlanguage_get
+// Rtext_editor_set_completion_callback, Rtext_editor_set_hover_callback, Rtext_editor_set_changed_callback
+// Rdock_area_set_close_callback, Rdock_area_set_float_window, Rdock_area_set_changed_callback
+// Risland_set_changed_callback, Rtaskbar_set_jump_list, Rtray_set_icon, Rtray_set_clicked_callback
+// Rcolor_picker_set_changed_callback, Rtimeline_set_time_callback, Rtimeline_set_changed_callback
+// Rtimeline_set_selection_callback, Rtimeline_set_activated_callback, Rtimeline_set_removed_callback
+// Rnode_graph_set_node_user_data, Rnode_graph_get_node_user_data, Rnode_graph_set_connect_callback
+// Rnode_graph_set_linked_callback, Rnode_graph_set_unlinked_callback, Rnode_graph_set_moved_callback
+// Rnode_graph_set_selection_callback, Rnode_graph_set_removed_callback, Rnode_graph_set_activated_callback
+// Rnode_graph_set_context_callback, Rnode_graph_set_canvas_activated_callback
+// Rnode_graph_set_wire_dropped_callback, Rnode_graph_set_pin_clicked_callback
+// Rblock_editor_set_changed_callback, Rblock_editor_set_clicked_callback, Rblock_editor_set_context_callback
+// Rdiff_unified, Rdiff_view_set_line_clicked_callback, Rdialog_open, Rdialog_set_dismiss_callback
+// Rpopup_open, Rpopup_set_dismiss_callback, Rfile_dialog_open, Rfile_dialog_save, Rfile_dialog_select_folder
+// Rfile_read, Rfile_browser_set_filters, Rfile_browser_set_accepted_callback
+// Rfile_browser_set_cancelled_callback, Rfile_browser_set_selection_changed_callback
+// Rnotification_set_fallback, Rnotification_set_clicked_callback, Rnotification_show_desc
+// Rnotification_set_callback, Rpermission_request, Rfile_open_async, Rfile_save_async, Rfile_export_async
+// Rfile_select_folder_async, Rcamera_take_photo, Rphoto_pick, Rshare_show, Rviewport_set_draw_callback
+// Rviewport_get_native_handle, Rviewport_set_resize_callback, Rcustom_set_paint_callback
+// Rcustom_set_measure_callback, Rcustom_set_layout_callbacks, Rdraw_rect, Rdraw_shadow, Rdraw_rect_outline
+// Rdraw_circle, Rdraw_line, Rdraw_polyline, Rdraw_curve, Rdraw_triangle, Rdraw_triangles, Rdraw_image
+// Rdraw_image_region, Rdraw_image_rotated, Rdraw_text, Rdraw_text_rotated, Rdraw_glass, Rdraw_spring
+// Rspring_kick, Rspring_set, Rdraw_push_clip_rect, Rdraw_pop_clip_rect, Reffect_get_defaults
+// Rshader_look_init, Rshader_look_defaults, Rdraw_shader, Rborder_set_effect, Rxml_set_reload_callback
+// Rxml_register_tag, Rxml_document_parse, Rxml_get_attribute_info, Rscript_set_log_callback
+// Rscript_set_diagnostic_callback, Rlocale_set_changed_callback, Rtr_format
+// Raccessibility_get_system_settings, Rwidget_set_accessible_action, Raccessible_describe
+// Rhost_platform_register, Rhost_window_set_insets, Rhost_service_complete, Rtest_expect_golden
+// Rtest_compare_pixels

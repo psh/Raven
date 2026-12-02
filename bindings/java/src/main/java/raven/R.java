@@ -7144,6 +7144,30 @@ public final class R {
     }
 
     /**
+     * Called when the user clicks a link to a web page, a mail or
+     * anything but a place in the document (which the view goes to itself),
+     * with its URI. Without a callback, http, https and mailto links are
+     * opened with Ropen_url and the others ignored.
+     */
+    @FunctionalInterface
+    public interface RPdfLinkCallback {
+        void invoke(int view, String uri, MemorySegment user_data);
+    }
+
+    private static void RPdfLinkCallback$raw(RPdfLinkCallback f, int view, MemorySegment uri, MemorySegment user_data) {
+        try {
+            f.invoke(view, text(uri), user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RPdfLinkCallback f) {
+        return stub(f, RPdfLinkCallback.class, "RPdfLinkCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+    }
+
+    /**
      * Called when the current page changes as the user scrolls. This also fires the action of the widget.
      */
     @FunctionalInterface
@@ -22906,6 +22930,134 @@ public final class R {
         try {
             int $r = (int) $h.invokeExact(view, index);
             return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_set_link_callback$;
+
+    public static void Rpdf_view_set_link_callback(int view, RPdfLinkCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rpdf_view_set_link_callback$;
+        if ($h == null) Rpdf_view_set_link_callback$ = $h = find("Rpdf_view_set_link_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(view, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    public static void Rpdf_view_set_link_callback(int view, RPdfLinkCallback callback) {
+        Rpdf_view_set_link_callback(view, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rpdf_view_get_outline_count$;
+
+    /**
+     * How many items the document's outline (its bookmarks) has, flattened depth first.
+     */
+    public static int Rpdf_view_get_outline_count(int view) {
+        MethodHandle $h = Rpdf_view_get_outline_count$;
+        if ($h == null) Rpdf_view_get_outline_count$ = $h = find("Rpdf_view_get_outline_count", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_get_outline_title$;
+
+    /**
+     * The title of an outline item (UTF-8), "" for no such item. Valid until the document changes.
+     */
+    public static String Rpdf_view_get_outline_title(int view, int index) {
+        MethodHandle $h = Rpdf_view_get_outline_title$;
+        if ($h == null) Rpdf_view_get_outline_title$ = $h = find("Rpdf_view_get_outline_title", FunctionDescriptor.of(ADDRESS, JAVA_INT, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(view, index);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_get_outline_depth$;
+
+    /**
+     * How deep an outline item is: 0 for a top one.
+     */
+    public static int Rpdf_view_get_outline_depth(int view, int index) {
+        MethodHandle $h = Rpdf_view_get_outline_depth$;
+        if ($h == null) Rpdf_view_get_outline_depth$ = $h = find("Rpdf_view_get_outline_depth", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view, index);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_get_outline_page$;
+
+    /**
+     * The page an outline item goes to, from 0; -1 when it goes nowhere in this document.
+     */
+    public static int Rpdf_view_get_outline_page(int view, int index) {
+        MethodHandle $h = Rpdf_view_get_outline_page$;
+        if ($h == null) Rpdf_view_get_outline_page$ = $h = find("Rpdf_view_get_outline_page", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view, index);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_show_outline_item$;
+
+    /**
+     * Goes to the exact spot an outline item points at.
+     */
+    public static void Rpdf_view_show_outline_item(int view, int index) {
+        MethodHandle $h = Rpdf_view_show_outline_item$;
+        if ($h == null) Rpdf_view_show_outline_item$ = $h = find("Rpdf_view_show_outline_item", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(view, index);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_get_page_label$;
+
+    /**
+     * A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view.
+     */
+    public static String Rpdf_view_get_page_label(int view, int page) {
+        MethodHandle $h = Rpdf_view_get_page_label$;
+        if ($h == null) Rpdf_view_get_page_label$ = $h = find("Rpdf_view_get_page_label", FunctionDescriptor.of(ADDRESS, JAVA_INT, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(view, page);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_get_metadata$;
+
+    /**
+     * An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view.
+     */
+    public static String Rpdf_view_get_metadata(int view, String key) {
+        MethodHandle $h = Rpdf_view_get_metadata$;
+        if ($h == null) Rpdf_view_get_metadata$ = $h = find("Rpdf_view_get_metadata", FunctionDescriptor.of(ADDRESS, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment key$ = key == null ? MemorySegment.NULL : utf8($a, key);
+            MemorySegment $r = (MemorySegment) $h.invokeExact(view, key$);
+            return text($r);
         } catch (Throwable $t) {
             throw fail($t);
         }

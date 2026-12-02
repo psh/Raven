@@ -3113,6 +3113,16 @@ type RChartCellCallback = FunPtr (Rid -> CInt -> CInt -> CFloat -> Ptr () -> IO 
 -- no longer calls it.
 foreign import ccall "wrapper" mkRChartCellCallback :: (Rid -> CInt -> CInt -> CFloat -> Ptr () -> IO ()) -> IO RChartCellCallback
 
+-- | Called when the user clicks a link to a web page, a mail or
+-- anything but a place in the document (which the view goes to itself),
+-- with its URI. Without a callback, http, https and mailto links are
+-- opened with Ropen_url and the others ignored.
+type RPdfLinkCallback = FunPtr (Rid -> CString -> Ptr () -> IO ())
+
+-- | Makes a 'RPdfLinkCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRPdfLinkCallback :: (Rid -> CString -> Ptr () -> IO ()) -> IO RPdfLinkCallback
+
 -- | Called when the current page changes as the user scrolls. This also fires the action of the widget.
 type RPdfPageChangedCallback = FunPtr (Rid -> CInt -> Ptr () -> IO ())
 
@@ -8455,6 +8465,29 @@ foreign import ccall safe "Rpdf_view_get_current_match" rpdf_view_get_current_ma
 
 -- | The page a match is on, from 0; -1 for no such match.
 foreign import ccall safe "Rpdf_view_get_match_page" rpdf_view_get_match_page :: Rid -> CInt -> IO CInt
+
+foreign import ccall safe "Rpdf_view_set_link_callback" rpdf_view_set_link_callback :: Rid -> RPdfLinkCallback -> Ptr () -> IO ()
+
+-- | How many items the document's outline (its bookmarks) has, flattened depth first.
+foreign import ccall safe "Rpdf_view_get_outline_count" rpdf_view_get_outline_count :: Rid -> IO CInt
+
+-- | The title of an outline item (UTF-8), "" for no such item. Valid until the document changes.
+foreign import ccall safe "Rpdf_view_get_outline_title" rpdf_view_get_outline_title :: Rid -> CInt -> IO CString
+
+-- | How deep an outline item is: 0 for a top one.
+foreign import ccall safe "Rpdf_view_get_outline_depth" rpdf_view_get_outline_depth :: Rid -> CInt -> IO CInt
+
+-- | The page an outline item goes to, from 0; -1 when it goes nowhere in this document.
+foreign import ccall safe "Rpdf_view_get_outline_page" rpdf_view_get_outline_page :: Rid -> CInt -> IO CInt
+
+-- | Goes to the exact spot an outline item points at.
+foreign import ccall safe "Rpdf_view_show_outline_item" rpdf_view_show_outline_item :: Rid -> CInt -> IO ()
+
+-- | A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view.
+foreign import ccall safe "Rpdf_view_get_page_label" rpdf_view_get_page_label :: Rid -> CInt -> IO CString
+
+-- | An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view.
+foreign import ccall safe "Rpdf_view_get_metadata" rpdf_view_get_metadata :: Rid -> CString -> IO CString
 
 foreign import ccall safe "Rpdf_view_set_page_changed_callback" rpdf_view_set_page_changed_callback :: Rid -> RPdfPageChangedCallback -> Ptr () -> IO ()
 

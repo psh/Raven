@@ -1754,6 +1754,11 @@ pub type RVectorMapCameraCallback = Option<unsafe extern "C" fn(map: Rid, user_d
 pub type RChartSliceCallback = Option<unsafe extern "C" fn(chart: Rid, slice: c_int, selected: c_int, user_data: *mut c_void)>;
 /// Called when the user clicks a cell of a heatmap.
 pub type RChartCellCallback = Option<unsafe extern "C" fn(chart: Rid, row: c_int, column: c_int, value: f32, user_data: *mut c_void)>;
+/// Called when the user clicks a link to a web page, a mail or
+/// anything but a place in the document (which the view goes to itself),
+/// with its URI. Without a callback, http, https and mailto links are
+/// opened with Ropen_url and the others ignored.
+pub type RPdfLinkCallback = Option<unsafe extern "C" fn(view: Rid, uri: *const c_char, user_data: *mut c_void)>;
 /// Called when the current page changes as the user scrolls. This also fires the action of the widget.
 pub type RPdfPageChangedCallback = Option<unsafe extern "C" fn(view: Rid, page: c_int, user_data: *mut c_void)>;
 /// Called when the zoom or the fit changes otherwise than by
@@ -4972,6 +4977,21 @@ extern "C" {
     pub fn Rpdf_view_get_current_match(view: Rid) -> c_int;
     /// The page a match is on, from 0; -1 for no such match.
     pub fn Rpdf_view_get_match_page(view: Rid, index: c_int) -> c_int;
+    pub fn Rpdf_view_set_link_callback(view: Rid, callback: RPdfLinkCallback, user_data: *mut c_void);
+    /// How many items the document's outline (its bookmarks) has, flattened depth first.
+    pub fn Rpdf_view_get_outline_count(view: Rid) -> c_int;
+    /// The title of an outline item (UTF-8), "" for no such item. Valid until the document changes.
+    pub fn Rpdf_view_get_outline_title(view: Rid, index: c_int) -> *const c_char;
+    /// How deep an outline item is: 0 for a top one.
+    pub fn Rpdf_view_get_outline_depth(view: Rid, index: c_int) -> c_int;
+    /// The page an outline item goes to, from 0; -1 when it goes nowhere in this document.
+    pub fn Rpdf_view_get_outline_page(view: Rid, index: c_int) -> c_int;
+    /// Goes to the exact spot an outline item points at.
+    pub fn Rpdf_view_show_outline_item(view: Rid, index: c_int);
+    /// A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view.
+    pub fn Rpdf_view_get_page_label(view: Rid, page: c_int) -> *const c_char;
+    /// An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view.
+    pub fn Rpdf_view_get_metadata(view: Rid, key: *const c_char) -> *const c_char;
     pub fn Rpdf_view_set_page_changed_callback(view: Rid, callback: RPdfPageChangedCallback, user_data: *mut c_void);
     pub fn Rpdf_view_set_zoom_changed_callback(view: Rid, callback: RPdfZoomChangedCallback, user_data: *mut c_void);
     pub fn Rcarousel_create() -> Rid;

@@ -461,6 +461,11 @@ type
     ## Called when the user clicks a slice; `selected` tells whether it is now the selected one.
   RChartCellCallback* = proc (chart: Rid, row: cint, column: cint, value: cfloat, user_data: pointer) {.cdecl.}
     ## Called when the user clicks a cell of a heatmap.
+  RPdfLinkCallback* = proc (view: Rid, uri: cstring, user_data: pointer) {.cdecl.}
+    ## Called when the user clicks a link to a web page, a mail or
+    ## anything but a place in the document (which the view goes to itself),
+    ## with its URI. Without a callback, http, https and mailto links are
+    ## opened with Ropen_url and the others ignored.
   RPdfPageChangedCallback* = proc (view: Rid, page: cint, user_data: pointer) {.cdecl.}
     ## Called when the current page changes as the user scrolls. This also fires the action of the widget.
   RPdfZoomChangedCallback* = proc (view: Rid, zoom: cfloat, fit: RPdfFit, user_data: pointer) {.cdecl.}
@@ -4949,6 +4954,21 @@ proc Rpdf_view_get_current_match*(view: Rid): cint {.rapi.}
   ## The current match, -1 for none.
 proc Rpdf_view_get_match_page*(view: Rid, index: cint): cint {.rapi.}
   ## The page a match is on, from 0; -1 for no such match.
+proc Rpdf_view_set_link_callback*(view: Rid, callback: RPdfLinkCallback, user_data: pointer) {.rapi.}
+proc Rpdf_view_get_outline_count*(view: Rid): cint {.rapi.}
+  ## How many items the document's outline (its bookmarks) has, flattened depth first.
+proc Rpdf_view_get_outline_title*(view: Rid, index: cint): cstring {.rapi.}
+  ## The title of an outline item (UTF-8), "" for no such item. Valid until the document changes.
+proc Rpdf_view_get_outline_depth*(view: Rid, index: cint): cint {.rapi.}
+  ## How deep an outline item is: 0 for a top one.
+proc Rpdf_view_get_outline_page*(view: Rid, index: cint): cint {.rapi.}
+  ## The page an outline item goes to, from 0; -1 when it goes nowhere in this document.
+proc Rpdf_view_show_outline_item*(view: Rid, index: cint) {.rapi.}
+  ## Goes to the exact spot an outline item points at.
+proc Rpdf_view_get_page_label*(view: Rid, page: cint): cstring {.rapi.}
+  ## A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view.
+proc Rpdf_view_get_metadata*(view: Rid, key: cstring): cstring {.rapi.}
+  ## An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view.
 proc Rpdf_view_set_page_changed_callback*(view: Rid, callback: RPdfPageChangedCallback, user_data: pointer) {.rapi.}
 proc Rpdf_view_set_zoom_changed_callback*(view: Rid, callback: RPdfZoomChangedCallback, user_data: pointer) {.rapi.}
 proc Rcarousel_create*(): Rid {.rapi.}

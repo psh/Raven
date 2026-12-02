@@ -126,6 +126,11 @@ static int test_empty(void) {
 		CHECK(Rpdf_view_get_match_count(root) == 0);
 		CHECK(Rpdf_view_get_current_match(root) == -1);
 		CHECK(Rpdf_view_get_match_page(root, 0) == -1);
+		CHECK(Rpdf_view_get_outline_count(root) == 0);
+		CHECK_STR(Rpdf_view_get_outline_title(root, 0), "");
+		CHECK(Rpdf_view_get_outline_page(root, 0) == -1);
+		CHECK_STR(Rpdf_view_get_page_label(root, 0), "");
+		CHECK_STR(Rpdf_view_get_metadata(root, "Author"), "");
 		EXPECT_ERRORS_BEGIN();
 		Rpdf_view_set_current_match(root, 0);
 		EXPECT_ERRORS_END(1);
@@ -378,16 +383,147 @@ static void test_xml(void) {
 	remove(path);
 }
 
+/*
+ * A second PDF, of three pages of 300 x 400 points: an outline (two chapters, the second with a
+ * section), two links on the first page (one to the third page at y 200, one to a web page),
+ * page labels (i, ii, then A-1) and information.
+ */
+static char g_linked[8192];
+static size_t g_linked_size;
+
+static void make_linked_pdf(void) {
+	static const char* const objects[] = {
+		"<< /Type /Catalog /Pages 2 0 R /Outlines 9 0 R /PageLabels << /Nums [0 << /S /r >> 2 << /S /D /P (A-) >>] >> >>",
+		"<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
+		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> /Annots [12 0 R 13 0 R] >>",
+		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>",
+		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>",
+		NULL, /* stream 6 */
+		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+		"<< /Title (Linked document) /Author (Raven) /Subject (Tests) >>",
+		"<< /Type /Outlines /First 10 0 R /Last 11 0 R /Count 2 >>",
+		"<< /Title (Chapter one) /Parent 9 0 R /Next 11 0 R /Dest [3 0 R /XYZ 0 400 0] >>",
+		"<< /Title (Chapter two) /Parent 9 0 R /Prev 10 0 R /First 14 0 R /Last 14 0 R /Count 1 /Dest [5 0 R /XYZ 0 200 0] >>",
+		"<< /Type /Annot /Subtype /Link /Rect [20 340 120 360] /Border [0 0 0] /Dest [5 0 R /XYZ 0 200 0] >>",
+		"<< /Type /Annot /Subtype /Link /Rect [20 300 120 320] /Border [0 0 0] /A << /S /URI /URI (https://example.com/raven) >> >>",
+		"<< /Title (Section) /Parent 11 0 R /Dest [4 0 R /XYZ 0 100 0] >>"
+	};
+	static const char* const page = "BT /F1 12 Tf 20 345 Td (Go to the end) Tj 0 -40 Td (A web page) Tj ET";
+	size_t offsets[15];
+	size_t xref;
+	int i;
+	char* out = g_linked;
+	size_t cap = sizeof(g_linked), n = 0;
+	n += (size_t)snprintf(out + n, cap - n, "%%PDF-1.4\n");
+	for (i = 1; i <= 14; i++) {
+		offsets[i] = n;
+		if (i == 6) {
+			n += (size_t)snprintf(out + n, cap - n, "%d 0 obj\n<< /Length %d >>\nstream\n%s\nendstream\nendobj\n", i, (int)strlen(page), page);
+		} else {
+			n += (size_t)snprintf(out + n, cap - n, "%d 0 obj\n%s\nendobj\n", i, objects[i - 1]);
+		}
+	}
+	xref = n;
+	n += (size_t)snprintf(out + n, cap - n, "xref\n0 15\n0000000000 65535 f \n");
+	for (i = 1; i <= 14; i++) n += (size_t)snprintf(out + n, cap - n, "%010d 00000 n \n", (int)offsets[i]);
+	n += (size_t)snprintf(out + n, cap - n, "trailer\n<< /Size 15 /Root 1 0 R /Info 8 0 R >>\nstartxref\n%d\n%%%%EOF\n", (int)xref);
+	g_linked_size = n;
+}
+
+static char g_link_uri[256];
+static int g_links;
+static void on_link(Rid view, const char* uri, void* user_data) {
+	(void)view;
+	(void)user_data;
+	g_links++;
+	snprintf(g_link_uri, sizeof(g_link_uri), "%s", uri);
+}
+
+/* Clicks a point of the first page, given in its points (y up), the view at its top. */
+static void click_page_point(Rid view, float px, float py) {
+	float vx, vy, vw, vh, unit;
+	Rwidget_get_rect(view, &vx, &vy, &vw, &vh);
+	unit = Rpdf_view_get_zoom(view) * 96.0f / 72.0f;
+	test_click_at(g_window, vx + (vw - 300.0f * unit) * 0.5f + px * unit, vy + 12.0f + (400.0f - py) * unit);
+}
+
+static void test_links_outline_labels(void) {
+	Rid root = content("<VerticalBox><PdfView Name='pdf' Width='400' Height='300'/></VerticalBox>");
+	Rid view = Rwidget_find(root, "pdf");
+	CHECK(Rpdf_view_load_memory(view, g_linked, g_linked_size, NULL));
+	Rdraw_frame();
+
+	/* information and labels */
+	CHECK_STR(Rpdf_view_get_metadata(view, "Author"), "Raven");
+	CHECK_STR(Rpdf_view_get_metadata(view, "Subject"), "Tests");
+	CHECK_STR(Rpdf_view_get_metadata(view, "Keywords"), "");
+	CHECK_STR(Rpdf_view_get_page_label(view, 0), "i");
+	CHECK_STR(Rpdf_view_get_page_label(view, 1), "ii");
+	CHECK_STR(Rpdf_view_get_page_label(view, 2), "A-1");
+	CHECK_STR(Rpdf_view_get_page_label(view, 3), "");
+
+	/* the outline, depth first */
+	CHECK(Rpdf_view_get_outline_count(view) == 3);
+	CHECK_STR(Rpdf_view_get_outline_title(view, 0), "Chapter one");
+	CHECK_STR(Rpdf_view_get_outline_title(view, 1), "Chapter two");
+	CHECK_STR(Rpdf_view_get_outline_title(view, 2), "Section");
+	CHECK(Rpdf_view_get_outline_depth(view, 1) == 0 && Rpdf_view_get_outline_depth(view, 2) == 1);
+	CHECK(Rpdf_view_get_outline_page(view, 0) == 0);
+	CHECK(Rpdf_view_get_outline_page(view, 1) == 2);
+	CHECK(Rpdf_view_get_outline_page(view, 2) == 1);
+	CHECK(Rpdf_view_get_outline_page(view, 9) == -1);
+	Rpdf_view_show_outline_item(view, 2);
+	Rdraw_frame();
+	CHECK(Rpdf_view_get_page(view) == 1);
+	Rpdf_view_show_outline_item(view, 0);
+	Rdraw_frame();
+	CHECK(Rpdf_view_get_page(view) == 0);
+
+	/* a web link reaches the callback; a link inside goes to its page */
+	Rpdf_view_set_link_callback(view, on_link, NULL);
+	click_page_point(view, 70.0f, 310.0f);
+	CHECK(g_links == 1);
+	CHECK_STR(g_link_uri, "https://example.com/raven");
+	CHECK(Rpdf_view_get_page(view) == 0);
+	click_page_point(view, 70.0f, 350.0f);
+	Rdraw_frame();
+	CHECK(g_links == 1);
+	CHECK(Rpdf_view_get_page(view) == 2);
+
+	/* a press that moves past the slop drags, and follows nothing */
+	Rpdf_view_show_outline_item(view, 0);
+	Rdraw_frame();
+	{
+		float vx, vy, vw, vh, unit = Rpdf_view_get_zoom(view) * 96.0f / 72.0f;
+		float x, y;
+		Rwidget_get_rect(view, &vx, &vy, &vw, &vh);
+		x = vx + (vw - 300.0f * unit) * 0.5f + 70.0f * unit;
+		y = vy + 12.0f + 90.0f * unit;
+		Rwindow_inject_mouse_move(g_window, x, y);
+		Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+		Rwindow_inject_mouse_move(g_window, x, y - 20.0f);
+		Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	}
+	CHECK(g_links == 1);
+
+	/* a new document forgets the outline */
+	CHECK(Rpdf_view_load_memory(view, g_pdf, g_pdf_size, NULL));
+	CHECK(Rpdf_view_get_outline_count(view) == 0);
+	CHECK_STR(Rpdf_view_get_page_label(view, 0), "");
+}
+
 int main(void) {
 	int available;
 	if (!test_init(0)) return 1;
 	make_pdf();
+	make_linked_pdf();
 	g_window = Rwindow_create("PdfView", 640, 480, R_WINDOW_DEFAULT);
 	available = test_empty();
 	if (available) {
 		RUN(test_document);
 		RUN(test_zoom_callback);
 		RUN(test_xml);
+		RUN(test_links_outline_labels);
 	} else {
 		printf("PDFium was not found (set RAVEN_PDFIUM): only the view without it was tested\n");
 	}

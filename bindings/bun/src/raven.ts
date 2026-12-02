@@ -1075,6 +1075,14 @@ const _symbols = {
 	Rpdf_view_set_current_match: { args: ["u32", "i32"], returns: "void" },
 	Rpdf_view_get_current_match: { args: ["u32"], returns: "i32" },
 	Rpdf_view_get_match_page: { args: ["u32", "i32"], returns: "i32" },
+	Rpdf_view_set_link_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rpdf_view_get_outline_count: { args: ["u32"], returns: "i32" },
+	Rpdf_view_get_outline_title: { args: ["u32", "i32"], returns: "cstring" },
+	Rpdf_view_get_outline_depth: { args: ["u32", "i32"], returns: "i32" },
+	Rpdf_view_get_outline_page: { args: ["u32", "i32"], returns: "i32" },
+	Rpdf_view_show_outline_item: { args: ["u32", "i32"], returns: "void" },
+	Rpdf_view_get_page_label: { args: ["u32", "i32"], returns: "cstring" },
+	Rpdf_view_get_metadata: { args: ["u32", "ptr"], returns: "cstring" },
 	Rpdf_view_set_page_changed_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rpdf_view_set_zoom_changed_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rcarousel_create: { args: [], returns: "u32" },
@@ -8878,6 +8886,27 @@ function _adapt_RChartCellCallback(function_: RChartCellCallback | Pointer | nul
 	}, { args: ["u32", "i32", "i32", "f32", "ptr"], returns: "void", threadsafe }));
 }
 
+/**
+ * Called when the user clicks a link to a web page, a mail or
+ * anything but a place in the document (which the view goes to itself),
+ * with its URI. Without a callback, http, https and mailto links are
+ * opened with Ropen_url and the others ignored.
+ */
+export type RPdfLinkCallback = (view: Rid, uri: string | null, user_data: Pointer | null) => void;
+
+function _adapt_RPdfLinkCallback(function_: RPdfLinkCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((view: number, uri: Pointer | null, user_data: Pointer | null): void => {
+		try {
+			function_(view, _text(uri), user_data);
+		} catch (error) {
+			_report(error as Error);
+		}
+	}, { args: ["u32", "ptr", "ptr"], returns: "void", threadsafe }));
+}
+
 /** Called when the current page changes as the user scrolls. This also fires the action of the widget. */
 export type RPdfPageChangedCallback = (view: Rid, page: number, user_data: Pointer | null) => void;
 
@@ -15342,6 +15371,45 @@ export function Rpdf_view_get_current_match(view: Rid): number {
 /** The page a match is on, from 0; -1 for no such match. */
 export function Rpdf_view_get_match_page(view: Rid, index: number): number {
 	return _lib.Rpdf_view_get_match_page(view, index);
+}
+
+export function Rpdf_view_set_link_callback(view: Rid, callback: RPdfLinkCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rpdf_view_set_link_callback(view, _adapt_RPdfLinkCallback(callback), user_data);
+}
+
+/** How many items the document's outline (its bookmarks) has, flattened depth first. */
+export function Rpdf_view_get_outline_count(view: Rid): number {
+	return _lib.Rpdf_view_get_outline_count(view);
+}
+
+/** The title of an outline item (UTF-8), "" for no such item. Valid until the document changes. */
+export function Rpdf_view_get_outline_title(view: Rid, index: number): string | null {
+	return _lib.Rpdf_view_get_outline_title(view, index);
+}
+
+/** How deep an outline item is: 0 for a top one. */
+export function Rpdf_view_get_outline_depth(view: Rid, index: number): number {
+	return _lib.Rpdf_view_get_outline_depth(view, index);
+}
+
+/** The page an outline item goes to, from 0; -1 when it goes nowhere in this document. */
+export function Rpdf_view_get_outline_page(view: Rid, index: number): number {
+	return _lib.Rpdf_view_get_outline_page(view, index);
+}
+
+/** Goes to the exact spot an outline item points at. */
+export function Rpdf_view_show_outline_item(view: Rid, index: number): void {
+	_lib.Rpdf_view_show_outline_item(view, index);
+}
+
+/** A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view. */
+export function Rpdf_view_get_page_label(view: Rid, page: number): string | null {
+	return _lib.Rpdf_view_get_page_label(view, page);
+}
+
+/** An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view. */
+export function Rpdf_view_get_metadata(view: Rid, key: string | null): string | null {
+	return _lib.Rpdf_view_get_metadata(view, _s(key));
 }
 
 export function Rpdf_view_set_page_changed_callback(view: Rid, callback: RPdfPageChangedCallback | Pointer | null, user_data: RPointer = null): void {

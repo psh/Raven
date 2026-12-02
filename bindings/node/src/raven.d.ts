@@ -4131,6 +4131,14 @@ export type RChartSliceCallback = (chart: Rid, slice: number, selected: number, 
 /** Called when the user clicks a cell of a heatmap. */
 export type RChartCellCallback = (chart: Rid, row: number, column: number, value: number, user_data: Pointer | null) => void;
 
+/**
+ * Called when the user clicks a link to a web page, a mail or
+ * anything but a place in the document (which the view goes to itself),
+ * with its URI. Without a callback, http, https and mailto links are
+ * opened with Ropen_url and the others ignored.
+ */
+export type RPdfLinkCallback = (view: Rid, uri: string | null, user_data: Pointer | null) => void;
+
 /** Called when the current page changes as the user scrolls. This also fires the action of the widget. */
 export type RPdfPageChangedCallback = (view: Rid, page: number, user_data: Pointer | null) => void;
 
@@ -7938,6 +7946,29 @@ export function Rpdf_view_get_current_match(view: Rid): number;
 
 /** The page a match is on, from 0; -1 for no such match. */
 export function Rpdf_view_get_match_page(view: Rid, index: number): number;
+
+export function Rpdf_view_set_link_callback(view: Rid, callback: RPdfLinkCallback | Pointer | null, user_data?: RPointer): void;
+
+/** How many items the document's outline (its bookmarks) has, flattened depth first. */
+export function Rpdf_view_get_outline_count(view: Rid): number;
+
+/** The title of an outline item (UTF-8), "" for no such item. Valid until the document changes. */
+export function Rpdf_view_get_outline_title(view: Rid, index: number): string | null;
+
+/** How deep an outline item is: 0 for a top one. */
+export function Rpdf_view_get_outline_depth(view: Rid, index: number): number;
+
+/** The page an outline item goes to, from 0; -1 when it goes nowhere in this document. */
+export function Rpdf_view_get_outline_page(view: Rid, index: number): number;
+
+/** Goes to the exact spot an outline item points at. */
+export function Rpdf_view_show_outline_item(view: Rid, index: number): void;
+
+/** A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view. */
+export function Rpdf_view_get_page_label(view: Rid, page: number): string | null;
+
+/** An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view. */
+export function Rpdf_view_get_metadata(view: Rid, key: string | null): string | null;
 
 export function Rpdf_view_set_page_changed_callback(view: Rid, callback: RPdfPageChangedCallback | Pointer | null, user_data?: RPointer): void;
 

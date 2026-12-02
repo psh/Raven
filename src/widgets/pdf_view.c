@@ -90,6 +90,20 @@ typedef struct rvn_pdfium_t {
 	void (RVN_PDF_CALL *text_find_close)(void* handle);
 	int (RVN_PDF_CALL *text_count_rects)(void* text_page, int start_index, int count);
 	int (RVN_PDF_CALL *text_get_rect)(void* text_page, int rect_index, double* left, double* top, double* right, double* bottom);
+	void* (RVN_PDF_CALL *link_get_link_at_point)(void* page, double x, double y);
+	void* (RVN_PDF_CALL *link_get_dest)(void* document, void* link);
+	void* (RVN_PDF_CALL *link_get_action)(void* link);
+	unsigned long (RVN_PDF_CALL *action_get_type)(void* action);
+	void* (RVN_PDF_CALL *action_get_dest)(void* document, void* action);
+	unsigned long (RVN_PDF_CALL *action_get_uri_path)(void* document, void* action, void* buffer, unsigned long length);
+	int (RVN_PDF_CALL *dest_get_page_index)(void* document, void* dest);
+	int (RVN_PDF_CALL *dest_get_location_in_page)(void* dest, int* has_x, int* has_y, int* has_zoom, float* x, float* y, float* zoom);
+	void* (RVN_PDF_CALL *bookmark_get_first_child)(void* document, void* bookmark);
+	void* (RVN_PDF_CALL *bookmark_get_next_sibling)(void* document, void* bookmark);
+	unsigned long (RVN_PDF_CALL *bookmark_get_title)(void* bookmark, void* buffer, unsigned long length);
+	void* (RVN_PDF_CALL *bookmark_get_dest)(void* document, void* bookmark);
+	void* (RVN_PDF_CALL *bookmark_get_action)(void* bookmark);
+	unsigned long (RVN_PDF_CALL *get_page_label)(void* document, int page_index, void* buffer, unsigned long length);
 } rvn_pdfium_t;
 
 static rvn_pdfium_t g_pdfium;
@@ -244,6 +258,20 @@ static int rvn_pdfium_load(void) {
 	RVN_PDF_LOAD(text_find_close, "FPDFText_FindClose");
 	RVN_PDF_LOAD(text_count_rects, "FPDFText_CountRects");
 	RVN_PDF_LOAD(text_get_rect, "FPDFText_GetRect");
+	RVN_PDF_LOAD(link_get_link_at_point, "FPDFLink_GetLinkAtPoint");
+	RVN_PDF_LOAD(link_get_dest, "FPDFLink_GetDest");
+	RVN_PDF_LOAD(link_get_action, "FPDFLink_GetAction");
+	RVN_PDF_LOAD(action_get_type, "FPDFAction_GetType");
+	RVN_PDF_LOAD(action_get_dest, "FPDFAction_GetDest");
+	RVN_PDF_LOAD(action_get_uri_path, "FPDFAction_GetURIPath");
+	RVN_PDF_LOAD(dest_get_page_index, "FPDFDest_GetDestPageIndex");
+	RVN_PDF_LOAD(dest_get_location_in_page, "FPDFDest_GetLocationInPage");
+	RVN_PDF_LOAD(bookmark_get_first_child, "FPDFBookmark_GetFirstChild");
+	RVN_PDF_LOAD(bookmark_get_next_sibling, "FPDFBookmark_GetNextSibling");
+	RVN_PDF_LOAD(bookmark_get_title, "FPDFBookmark_GetTitle");
+	RVN_PDF_LOAD(bookmark_get_dest, "FPDFBookmark_GetDest");
+	RVN_PDF_LOAD(bookmark_get_action, "FPDFBookmark_GetAction");
+	RVN_PDF_LOAD(get_page_label, "FPDF_GetPageLabel");
 #undef RVN_PDF_LOAD
 	if (!ok) {
 		rvn_error(R_ERROR_PLATFORM, R_SEVERITY_WARNING, "PdfView: the PDFium library found lacks functions; it is not used");
@@ -357,6 +385,20 @@ typedef struct rvn_pdf_page_t {
 	float region_x, region_y;
 } rvn_pdf_page_t;
 
+/** A place in the document a link or an outline item goes to: a page, and a spot in it (in points, y up) when given. */
+typedef struct rvn_pdf_spot_t {
+	int page;
+	int has_x, has_y;
+	float x, y;
+} rvn_pdf_spot_t;
+
+/** An item of the outline, flattened depth first. */
+typedef struct rvn_pdf_outline_t {
+	char* title;
+	int depth;
+	rvn_pdf_spot_t spot;
+} rvn_pdf_outline_t;
+
 /** A match of Rpdf_view_find: its page and its rectangles (in rects, from first, count of them). */
 typedef struct rvn_pdf_match_t {
 	int page;
@@ -411,6 +453,16 @@ typedef struct rvn_pdf_view_t {
 	rvn_pdf_match_rect_t* match_rects;
 	int match_rect_count;
 	int current_match;
+	/* links: the press (a click when it doesn't pass the slop), the callback */
+	float press_x, press_y;
+	int press_moved;
+	RPdfLinkCallback link_callback;
+	void* link_user;
+	/* the outline, read when the document opens */
+	rvn_pdf_outline_t* outline;
+	int outline_count;
+	/* what Rpdf_view_get_page_label and _get_metadata give, until the next call */
+	char* scratch;
 } rvn_pdf_view_t;
 
 static void rvn_pdf_view_init(rvn_widget_t* widget) {
@@ -445,8 +497,93 @@ static void rvn_pdf_clear_matches(rvn_pdf_view_t* view) {
 	view->current_match = -1;
 }
 
+static void rvn_pdf_clear_outline(rvn_pdf_view_t* view);
+
+#define RVN_PDFACTION_GOTO 1
+#define RVN_PDFACTION_URI 3
+/** How far a press moves before it drags the pages rather than clicking a link. */
+#define RVN_PDF_CLICK_SLOP 4.0f
+#define RVN_PDF_OUTLINE_MAX 10000
+#define RVN_PDF_OUTLINE_DEPTH 64
+
+/* Where a destination goes: its page, and its spot when it gives one. R_FALSE when it goes nowhere here. */
+static int rvn_pdf_dest_spot(rvn_pdf_view_t* view, void* dest, rvn_pdf_spot_t* spot) {
+	int has_x = 0, has_y = 0, has_zoom = 0;
+	float x = 0.0f, y = 0.0f, zoom = 0.0f;
+	spot->page = -1;
+	spot->has_x = spot->has_y = R_FALSE;
+	if (!dest) return R_FALSE;
+	spot->page = g_pdfium.dest_get_page_index(view->document, dest);
+	if (spot->page < 0 || spot->page >= view->page_count) {
+		spot->page = -1;
+		return R_FALSE;
+	}
+	if (g_pdfium.dest_get_location_in_page(dest, &has_x, &has_y, &has_zoom, &x, &y, &zoom)) {
+		spot->has_x = has_x != 0;
+		spot->has_y = has_y != 0;
+		spot->x = x;
+		spot->y = y;
+	}
+	return R_TRUE;
+}
+
+/* A UTF-16 string PDFium writes into a buffer it measures first (`get` given the buffer and its size in bytes). */
+static char* rvn_pdf_read_utf16(unsigned long length, unsigned short* units) {
+	char* text = units ? rvn_pdf_utf16_to_utf8(units, (int)(length / 2)) : NULL;
+	return text;
+}
+
+static void rvn_pdf_read_outline_level(rvn_pdf_view_t* view, void* parent, int depth) {
+	void* item;
+	if (depth >= RVN_PDF_OUTLINE_DEPTH) return;
+	for (item = g_pdfium.bookmark_get_first_child(view->document, parent); item && view->outline_count < RVN_PDF_OUTLINE_MAX;
+		item = g_pdfium.bookmark_get_next_sibling(view->document, item)) {
+		rvn_pdf_outline_t* grown = (rvn_pdf_outline_t*)rvn_realloc(view->outline, sizeof(rvn_pdf_outline_t) * (size_t)(view->outline_count + 1));
+		rvn_pdf_outline_t* entry;
+		unsigned long length;
+		void* dest;
+		if (!grown) return;
+		view->outline = grown;
+		entry = &grown[view->outline_count++];
+		memset(entry, 0, sizeof(*entry));
+		entry->depth = depth;
+		length = g_pdfium.bookmark_get_title(item, NULL, 0);
+		if (length > 2) {
+			unsigned short* units = (unsigned short*)rvn_alloc(length);
+			if (units) {
+				g_pdfium.bookmark_get_title(item, units, length);
+				entry->title = rvn_pdf_read_utf16(length, units);
+				rvn_free(units);
+			}
+		}
+		dest = g_pdfium.bookmark_get_dest(view->document, item);
+		if (!dest) {
+			void* action = g_pdfium.bookmark_get_action(item);
+			if (action && g_pdfium.action_get_type(action) == RVN_PDFACTION_GOTO) dest = g_pdfium.action_get_dest(view->document, action);
+		}
+		rvn_pdf_dest_spot(view, dest, &entry->spot);
+		rvn_pdf_read_outline_level(view, item, depth + 1);
+	}
+}
+
+static void rvn_pdf_read_outline(rvn_pdf_view_t* view) {
+	rvn_pdf_clear_outline(view);
+	rvn_pdf_read_outline_level(view, NULL, 0);
+}
+
+static void rvn_pdf_clear_outline(rvn_pdf_view_t* view) {
+	int i;
+	for (i = 0; i < view->outline_count; i++) rvn_free(view->outline[i].title);
+	rvn_free(view->outline);
+	view->outline = NULL;
+	view->outline_count = 0;
+}
+
 static void rvn_pdf_close(rvn_pdf_view_t* view) {
 	rvn_pdf_clear_matches(view);
+	rvn_pdf_clear_outline(view);
+	rvn_free(view->scratch);
+	view->scratch = NULL;
 	rvn_pdf_release_textures(view, 1, 0);
 	if (view->document) g_pdfium.close_document(view->document);
 	view->document = NULL;
@@ -700,6 +837,80 @@ static const char* rvn_pdf_text(const char* key, const char* english) {
 	return Rtr_exists(key) ? Rtr(key) : english;
 }
 
+/* Scrolls to a spot: its top a little below the view's top, its x in view when given. */
+static void rvn_pdf_go_to_spot(rvn_widget_t* widget, const rvn_pdf_spot_t* spot) {
+	rvn_pdf_view_t* view = (rvn_pdf_view_t*)widget;
+	float unit = rvn_pdf_unit(view);
+	float y;
+	if (spot->page < 0 || spot->page >= view->page_count || !view->tops) return;
+	y = view->tops[spot->page] - RVN_PDF_GAP;
+	if (spot->has_y) y = view->tops[spot->page] + (view->pages[spot->page].height - spot->y) * unit - RVN_PDF_GAP;
+	rvn_scrollbar_set(&view->bar, y);
+	rvn_scrollbar_clamp(&view->bar);
+	if (spot->has_x && rvn_scrollbar_needed(&view->hbar)) {
+		rvn_scrollbar_set(&view->hbar, (view->widest - view->pages[spot->page].width) * 0.5f * unit + spot->x * unit);
+		rvn_scrollbar_clamp(&view->hbar);
+	}
+	rvn_widget_invalidate_paint(widget);
+	rvn_pdf_track_page(widget);
+}
+
+/* The link under a point of the widget: loaded page and link, or R_FALSE. *page_out is then to be closed. */
+static int rvn_pdf_link_at(rvn_pdf_view_t* view, float lx, float ly, void** page_out, void** link_out) {
+	float y_offset = view->bar.offset, x_offset = view->hbar.offset;
+	int index = rvn_pdf_page_at_y(view, ly + y_offset);
+	rvn_rect_t rect;
+	float unit;
+	void* page;
+	void* link;
+	if (index < 0 || view->status != R_PDF_LOADED) return R_FALSE;
+	rect = rvn_pdf_page_rect(view, index, x_offset, y_offset);
+	if (!rvn_rect_contains(rect, lx, ly)) return R_FALSE;
+	unit = rect.w / view->pages[index].width;
+	page = g_pdfium.load_page(view->document, index);
+	if (!page) return R_FALSE;
+	link = g_pdfium.link_get_link_at_point(page, (lx - rect.x) / unit, view->pages[index].height - (ly - rect.y) / unit);
+	if (!link) {
+		g_pdfium.close_page(page);
+		return R_FALSE;
+	}
+	*page_out = page;
+	*link_out = link;
+	return R_TRUE;
+}
+
+/* Follows the link under a point: a place in the document scrolled to, a URI given to the callback or opened. */
+static void rvn_pdf_follow_link(rvn_widget_t* widget, float lx, float ly) {
+	rvn_pdf_view_t* view = (rvn_pdf_view_t*)widget;
+	void* page;
+	void* link;
+	void* dest;
+	void* action;
+	rvn_pdf_spot_t spot;
+	char* uri = NULL;
+	if (!rvn_pdf_link_at(view, lx, ly, &page, &link)) return;
+	dest = g_pdfium.link_get_dest(view->document, link);
+	action = dest ? NULL : g_pdfium.link_get_action(link);
+	if (!dest && action && g_pdfium.action_get_type(action) == RVN_PDFACTION_GOTO) dest = g_pdfium.action_get_dest(view->document, action);
+	if (!dest && action && g_pdfium.action_get_type(action) == RVN_PDFACTION_URI) {
+		unsigned long length = g_pdfium.action_get_uri_path(view->document, action, NULL, 0);
+		if (length > 1) {
+			uri = (char*)rvn_alloc(length);
+			if (uri) g_pdfium.action_get_uri_path(view->document, action, uri, length);
+		}
+	}
+	if (dest && rvn_pdf_dest_spot(view, dest, &spot)) rvn_pdf_go_to_spot(widget, &spot);
+	g_pdfium.close_page(page);
+	if (uri) {
+		if (view->link_callback) {
+			view->link_callback(widget->id, uri, view->link_user);
+		} else if (strncmp(uri, "http://", 7) == 0 || strncmp(uri, "https://", 8) == 0 || strncmp(uri, "mailto:", 7) == 0) {
+			Ropen_url(uri);
+		}
+		rvn_free(uri);
+	}
+}
+
 static void rvn_pdf_view_paint(rvn_widget_t* widget, RPainter* painter) {
 	rvn_pdf_view_t* view = (rvn_pdf_view_t*)widget;
 	float y_offset = rvn_scrollbar_shown(&view->bar, painter);
@@ -847,9 +1058,21 @@ static int rvn_pdf_view_event(rvn_widget_t* widget, const REvent* event) {
 			view->dragging = R_TRUE;
 			view->drag_x = event->local_x;
 			view->drag_y = event->local_y;
+			view->press_x = event->local_x;
+			view->press_y = event->local_y;
+			view->press_moved = R_FALSE;
 			return R_TRUE;
 		case R_EVENT_MOUSE_MOVE:
-			if (!view->dragging) return R_FALSE;
+			if (!view->dragging) {
+				/* the hand over a link */
+				void* page;
+				void* link;
+				int over = view->status == R_PDF_LOADED && rvn_pdf_link_at(view, event->local_x, event->local_y, &page, &link);
+				if (over) g_pdfium.close_page(page);
+				widget->cursor = over ? R_CURSOR_HAND : (RCursor)0;
+				return R_FALSE;
+			}
+			if (fabsf(event->local_x - view->press_x) > RVN_PDF_CLICK_SLOP || fabsf(event->local_y - view->press_y) > RVN_PDF_CLICK_SLOP) view->press_moved = R_TRUE;
 			changed = rvn_scrollbar_set(&view->bar, view->bar.offset - (event->local_y - view->drag_y));
 			changed |= rvn_scrollbar_set(&view->hbar, view->hbar.offset - (event->local_x - view->drag_x));
 			view->drag_x = event->local_x;
@@ -864,6 +1087,8 @@ static int rvn_pdf_view_event(rvn_widget_t* widget, const REvent* event) {
 		case R_EVENT_MOUSE_UP:
 			if (!view->dragging) return R_FALSE;
 			view->dragging = R_FALSE;
+			/* a press that didn't pass the slop is a click: on a link, it is followed */
+			if (!view->press_moved && event->button == R_MOUSE_LEFT) rvn_pdf_follow_link(widget, event->local_x, event->local_y);
 			return R_TRUE;
 		case R_EVENT_MOUSE_WHEEL:
 			if (view->page_count == 0) return R_FALSE;
@@ -1078,6 +1303,7 @@ static int rvn_pdf_open_document(rvn_widget_t* widget, char* data, size_t size, 
 			rvn_free(units);
 		}
 	}
+	rvn_pdf_read_outline(view);
 	view->status = R_PDF_LOADED;
 	view->page = 0;
 	if (view->reveal >= view->page_count) view->reveal = view->page_count - 1;
@@ -1430,4 +1656,93 @@ int Rpdf_view_get_match_page(Rid id, int index) {
 	RVN_WIDGET(widget, id, R_WIDGET_PDF_VIEW, -1);
 	view = (rvn_pdf_view_t*)widget;
 	return index >= 0 && index < view->match_count ? view->matches[index].page : -1;
+}
+
+/* ---------------------------------------------------------------------------
+ *  Links, outline, page labels and metadata
+ * ------------------------------------------------------------------------- */
+
+void Rpdf_view_set_link_callback(Rid id, RPdfLinkCallback callback, void* user_data) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_PDF_VIEW);
+	((rvn_pdf_view_t*)widget)->link_callback = callback;
+	((rvn_pdf_view_t*)widget)->link_user = callback ? user_data : NULL;
+}
+
+static const rvn_pdf_outline_t* rvn_pdf_outline_item(Rid id, int index) {
+	rvn_widget_t* widget = rvn_widget_check(id, R_WIDGET_PDF_VIEW, "Rpdf_view outline");
+	rvn_pdf_view_t* view = (rvn_pdf_view_t*)widget;
+	if (!widget || index < 0 || index >= view->outline_count) return NULL;
+	return &view->outline[index];
+}
+
+int Rpdf_view_get_outline_count(Rid id) {
+	RVN_WIDGET(widget, id, R_WIDGET_PDF_VIEW, 0);
+	return ((rvn_pdf_view_t*)widget)->outline_count;
+}
+
+const char* Rpdf_view_get_outline_title(Rid id, int index) {
+	const rvn_pdf_outline_t* item = rvn_pdf_outline_item(id, index);
+	return item && item->title ? item->title : "";
+}
+
+int Rpdf_view_get_outline_depth(Rid id, int index) {
+	const rvn_pdf_outline_t* item = rvn_pdf_outline_item(id, index);
+	return item ? item->depth : 0;
+}
+
+int Rpdf_view_get_outline_page(Rid id, int index) {
+	const rvn_pdf_outline_t* item = rvn_pdf_outline_item(id, index);
+	return item ? item->spot.page : -1;
+}
+
+void Rpdf_view_show_outline_item(Rid id, int index) {
+	const rvn_pdf_outline_t* item;
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_PDF_VIEW);
+	item = rvn_pdf_outline_item(id, index);
+	if (!item) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rpdf_view_show_outline_item: no item %d", index);
+		return;
+	}
+	rvn_pdf_go_to_spot(widget, &item->spot);
+}
+
+/* Keeps text as the view's scratch string, valid until the next call. */
+static const char* rvn_pdf_scratch(rvn_pdf_view_t* view, char* text) {
+	rvn_free(view->scratch);
+	view->scratch = text;
+	return text ? text : "";
+}
+
+const char* Rpdf_view_get_page_label(Rid id, int page) {
+	rvn_pdf_view_t* view;
+	unsigned long length;
+	unsigned short* units;
+	char* text = NULL;
+	RVN_WIDGET(widget, id, R_WIDGET_PDF_VIEW, "");
+	view = (rvn_pdf_view_t*)widget;
+	if (view->status != R_PDF_LOADED || page < 0 || page >= view->page_count) return rvn_pdf_scratch(view, NULL);
+	length = g_pdfium.get_page_label(view->document, page, NULL, 0);
+	if (length > 2 && (units = (unsigned short*)rvn_alloc(length)) != NULL) {
+		g_pdfium.get_page_label(view->document, page, units, length);
+		text = rvn_pdf_read_utf16(length, units);
+		rvn_free(units);
+	}
+	return rvn_pdf_scratch(view, text);
+}
+
+const char* Rpdf_view_get_metadata(Rid id, const char* key) {
+	rvn_pdf_view_t* view;
+	unsigned long length;
+	unsigned short* units;
+	char* text = NULL;
+	RVN_WIDGET(widget, id, R_WIDGET_PDF_VIEW, "");
+	view = (rvn_pdf_view_t*)widget;
+	if (view->status != R_PDF_LOADED || !key || !key[0]) return rvn_pdf_scratch(view, NULL);
+	length = g_pdfium.get_meta_text(view->document, key, NULL, 0);
+	if (length > 2 && (units = (unsigned short*)rvn_alloc(length)) != NULL) {
+		g_pdfium.get_meta_text(view->document, key, units, length);
+		text = rvn_pdf_read_utf16(length, units);
+		rvn_free(units);
+	}
+	return rvn_pdf_scratch(view, text);
 }

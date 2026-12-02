@@ -4447,6 +4447,15 @@ namespace Raven
     public delegate void RChartCellCallback(uint chart, int row, int column, float value, IntPtr user_data);
 
     /// <summary>
+    /// Called when the user clicks a link to a web page, a mail or
+    /// anything but a place in the document (which the view goes to itself),
+    /// with its URI. Without a callback, http, https and mailto links are
+    /// opened with Ropen_url and the others ignored.
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void RPdfLinkCallback(uint view, IntPtr uri, IntPtr user_data);
+
+    /// <summary>
     /// Called when the current page changes as the user scrolls. This also fires the action of the widget.
     /// </summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -10206,6 +10215,54 @@ namespace Raven
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Rpdf_view_get_match_page(uint view, int index);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rpdf_view_set_link_callback(uint view, RPdfLinkCallback callback, IntPtr user_data);
+
+        /// <summary>
+        /// How many items the document's outline (its bookmarks) has, flattened depth first.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rpdf_view_get_outline_count(uint view);
+
+        /// <summary>
+        /// The title of an outline item (UTF-8), "" for no such item. Valid until the document changes.
+        /// </summary>
+        [DllImport(Lib, EntryPoint = "Rpdf_view_get_outline_title", CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr Rpdf_view_get_outline_title_(uint view, int index);
+        public static string Rpdf_view_get_outline_title(uint view, int index) { return Text(Rpdf_view_get_outline_title_(view, index)); }
+
+        /// <summary>
+        /// How deep an outline item is: 0 for a top one.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rpdf_view_get_outline_depth(uint view, int index);
+
+        /// <summary>
+        /// The page an outline item goes to, from 0; -1 when it goes nowhere in this document.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rpdf_view_get_outline_page(uint view, int index);
+
+        /// <summary>
+        /// Goes to the exact spot an outline item points at.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rpdf_view_show_outline_item(uint view, int index);
+
+        /// <summary>
+        /// A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view.
+        /// </summary>
+        [DllImport(Lib, EntryPoint = "Rpdf_view_get_page_label", CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr Rpdf_view_get_page_label_(uint view, int page);
+        public static string Rpdf_view_get_page_label(uint view, int page) { return Text(Rpdf_view_get_page_label_(view, page)); }
+
+        /// <summary>
+        /// An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view.
+        /// </summary>
+        [DllImport(Lib, EntryPoint = "Rpdf_view_get_metadata", CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr Rpdf_view_get_metadata_(uint view, [MarshalAs(Utf8.Str)] string key);
+        public static string Rpdf_view_get_metadata(uint view, string key) { return Text(Rpdf_view_get_metadata_(view, key)); }
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rpdf_view_set_page_changed_callback(uint view, RPdfPageChangedCallback callback, IntPtr user_data);

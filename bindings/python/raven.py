@@ -3227,6 +3227,14 @@ def _adapt_RChartCellCallback(function):
         function(chart, row, column, value, user_data)
     return call
 
+RPdfLinkCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_char_p, ctypes.c_void_p)
+
+
+def _adapt_RPdfLinkCallback(function):
+    def call(view, uri, user_data):
+        function(view, _r(uri), user_data)
+    return call
+
 RPdfPageChangedCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_void_p)
 
 
@@ -12452,6 +12460,77 @@ _lib.Rpdf_view_get_match_page.restype = ctypes.c_int
 def Rpdf_view_get_match_page(view, index):
     """The page a match is on, from 0; -1 for no such match."""
     return _lib.Rpdf_view_get_match_page(view, index)
+
+
+_lib.Rpdf_view_set_link_callback.argtypes = [ctypes.c_uint32, RPdfLinkCallback, ctypes.c_void_p]
+_lib.Rpdf_view_set_link_callback.restype = None
+
+
+def Rpdf_view_set_link_callback(view, callback, user_data=None):
+    _lib.Rpdf_view_set_link_callback(view, _callback(RPdfLinkCallback, _adapt_RPdfLinkCallback, callback), user_data)
+
+
+_lib.Rpdf_view_get_outline_count.argtypes = [ctypes.c_uint32]
+_lib.Rpdf_view_get_outline_count.restype = ctypes.c_int
+
+
+def Rpdf_view_get_outline_count(view):
+    """How many items the document's outline (its bookmarks) has, flattened depth first."""
+    return _lib.Rpdf_view_get_outline_count(view)
+
+
+_lib.Rpdf_view_get_outline_title.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rpdf_view_get_outline_title.restype = ctypes.c_char_p
+
+
+def Rpdf_view_get_outline_title(view, index):
+    """The title of an outline item (UTF-8), "" for no such item. Valid until the document changes."""
+    return _r(_lib.Rpdf_view_get_outline_title(view, index))
+
+
+_lib.Rpdf_view_get_outline_depth.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rpdf_view_get_outline_depth.restype = ctypes.c_int
+
+
+def Rpdf_view_get_outline_depth(view, index):
+    """How deep an outline item is: 0 for a top one."""
+    return _lib.Rpdf_view_get_outline_depth(view, index)
+
+
+_lib.Rpdf_view_get_outline_page.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rpdf_view_get_outline_page.restype = ctypes.c_int
+
+
+def Rpdf_view_get_outline_page(view, index):
+    """The page an outline item goes to, from 0; -1 when it goes nowhere in this document."""
+    return _lib.Rpdf_view_get_outline_page(view, index)
+
+
+_lib.Rpdf_view_show_outline_item.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rpdf_view_show_outline_item.restype = None
+
+
+def Rpdf_view_show_outline_item(view, index):
+    """Goes to the exact spot an outline item points at."""
+    _lib.Rpdf_view_show_outline_item(view, index)
+
+
+_lib.Rpdf_view_get_page_label.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rpdf_view_get_page_label.restype = ctypes.c_char_p
+
+
+def Rpdf_view_get_page_label(view, page):
+    """A page's label as the document names it ("iv", "A-1"), "" without one. Valid until the next call for this view."""
+    return _r(_lib.Rpdf_view_get_page_label(view, page))
+
+
+_lib.Rpdf_view_get_metadata.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.Rpdf_view_get_metadata.restype = ctypes.c_char_p
+
+
+def Rpdf_view_get_metadata(view, key):
+    """An entry of the document's information ("Author", "Subject", "Keywords", "Creator"...), "" when missing. Valid until the next call for this view."""
+    return _r(_lib.Rpdf_view_get_metadata(view, _s(key)))
 
 
 _lib.Rpdf_view_set_page_changed_callback.argtypes = [ctypes.c_uint32, RPdfPageChangedCallback, ctypes.c_void_p]
