@@ -358,6 +358,15 @@ R_EVENT_TEXT :: 0x00C9
 R_EVENT_FOCUS_GAINED :: 0x00CA
 R_EVENT_FOCUS_LOST :: 0x00CB
 
+// What made a mouse event (REvent::pointer_type): a mouse, or a finger or pen Raven turned into the mouse.
+RPointerType :: i32
+// A mouse, a trackpad's pointer, or anything that reports no other (0: a zeroed REvent is a mouse's).
+R_POINTER_MOUSE :: 0
+R_POINTER_TOUCH :: 0x0C90
+R_POINTER_PEN :: 0x0C91
+// A pen's eraser end, or a pen used as an eraser.
+R_POINTER_ERASER :: 0x0C92
+
 // Moments of a drag coming from another application (files from the file manager, text...).
 RDropPhase :: i32
 // The pointer came over the target.
@@ -2047,8 +2056,6 @@ RNativeWindow :: struct {
 	transparent: i32,
 }
 
-// Input event delivered to a widget. Mouse and key events bubble from the
-// target widget to its parents until one of them handles the event.
 REvent :: struct {
 	type: REventType,
 	window: Rid,
@@ -2084,6 +2091,17 @@ REvent :: struct {
 	// a line, a line being 48 logical units the fingers moved: what follows the
 	// fingers moves 48 units per line, and a canvas pans rather than zooms.
 	wheel_precise: i32,
+	// Mouse events: what moved the pointer, Raven emulating the mouse from a
+	// finger or a pen too (the touch and pen callbacks have their own events).
+	pointer_type: RPointerType,
+	// Mouse events: 0 to 1 for a pen or a finger (1 when it gives none), 1 for a mouse.
+	pressure: f32,
+	// Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+	tilt_x: f32,
+	// Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+	tilt_y: f32,
+	// Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else.
+	rotation: f32,
 }
 
 // What a drop target receives. The files and the text are only known when

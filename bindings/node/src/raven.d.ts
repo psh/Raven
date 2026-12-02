@@ -596,6 +596,20 @@ export const R_EVENT_TEXT: REventType.R_EVENT_TEXT;
 export const R_EVENT_FOCUS_GAINED: REventType.R_EVENT_FOCUS_GAINED;
 export const R_EVENT_FOCUS_LOST: REventType.R_EVENT_FOCUS_LOST;
 
+/** What made a mouse event (REvent::pointer_type): a mouse, or a finger or pen Raven turned into the mouse. */
+export enum RPointerType {
+	/** A mouse, a trackpad's pointer, or anything that reports no other (0: a zeroed REvent is a mouse's). */
+	R_POINTER_MOUSE = 0,
+	R_POINTER_TOUCH = 0x0C90,
+	R_POINTER_PEN = 0x0C91,
+	/** A pen's eraser end, or a pen used as an eraser. */
+	R_POINTER_ERASER = 0x0C92,
+}
+export const R_POINTER_MOUSE: RPointerType.R_POINTER_MOUSE;
+export const R_POINTER_TOUCH: RPointerType.R_POINTER_TOUCH;
+export const R_POINTER_PEN: RPointerType.R_POINTER_PEN;
+export const R_POINTER_ERASER: RPointerType.R_POINTER_ERASER;
+
 /** Moments of a drag coming from another application (files from the file manager, text...). */
 export enum RDropPhase {
 	/** The pointer came over the target. */
@@ -2686,12 +2700,8 @@ export class RNativeWindow extends RStruct {
 	set transparent(value: number);
 }
 
-/**
- * Input event delivered to a widget. Mouse and key events bubble from the
- * target widget to its parents until one of them handles the event.
- */
 export class REvent extends RStruct {
-	static readonly SIZE = 72;
+	static readonly SIZE = 92;
 	constructor(pointer?: Pointer);
 	/** The structure at an address of the library, or null. */
 	static from(pointer: Pointer | null): REvent | null;
@@ -2749,6 +2759,24 @@ export class REvent extends RStruct {
 	 */
 	get wheel_precise(): number;
 	set wheel_precise(value: number);
+	/**
+	 * Mouse events: what moved the pointer, Raven emulating the mouse from a
+	 * finger or a pen too (the touch and pen callbacks have their own events).
+	 */
+	get pointer_type(): RPointerType;
+	set pointer_type(value: RPointerType);
+	/** Mouse events: 0 to 1 for a pen or a finger (1 when it gives none), 1 for a mouse. */
+	get pressure(): number;
+	set pressure(value: number);
+	/** Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else. */
+	get tilt_x(): number;
+	set tilt_x(value: number);
+	/** Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else. */
+	get tilt_y(): number;
+	set tilt_y(value: number);
+	/** Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else. */
+	get rotation(): number;
+	set rotation(value: number);
 }
 
 /**

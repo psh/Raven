@@ -1,3 +1,4 @@
+#include <string.h>
 /**
  * Raven tests - fingers and pens (raven_touch.h), injected as the platforms
  * would send them: taps, scrolling and its inertia, the long press, the
@@ -941,6 +942,72 @@ static void test_drawn_offset(void) {
 	Rwindow_destroy(window);
 }
 
+/* REvent::pointer_type, pressure, tilt and rotation on the mouse events, a finger's and a pen's included. */
+static int g_pointer_events;
+static REvent g_pointer_last_down, g_pointer_last_move;
+
+static int on_pointer_event(Rid widget, const REvent* event, void* user_data) {
+	(void)widget;
+	(void)user_data;
+	if (event->type == R_EVENT_MOUSE_DOWN) g_pointer_last_down = *event;
+	if (event->type == R_EVENT_MOUSE_MOVE) g_pointer_last_move = *event;
+	if (event->type == R_EVENT_MOUSE_DOWN || event->type == R_EVENT_MOUSE_MOVE || event->type == R_EVENT_MOUSE_UP) g_pointer_events++;
+	return R_FALSE;
+}
+
+static void test_pointer_data(void) {
+	Rid window = Rwindow_create("t", 300, 200, R_WINDOW_DEFAULT);
+	Rid custom = Rwidget_create(R_WIDGET_CUSTOM);
+	Rwindow_set_content(window, custom);
+	Rwidget_set_event_callback(custom, on_pointer_event, NULL);
+	Rdraw_frame();
+
+	/* the mouse */
+	Rwindow_inject_mouse_move(window, 100, 100);
+	Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_TRUE);
+	CHECK(g_pointer_last_down.pointer_type == R_POINTER_MOUSE);
+	CHECK_NEAR(g_pointer_last_down.pressure, 1.0f);
+	CHECK_NEAR(g_pointer_last_down.tilt_x, 0.0f);
+	Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_FALSE);
+
+	/* a finger's tap and drag */
+	memset(&g_pointer_last_down, 0, sizeof(g_pointer_last_down));
+	Rwindow_inject_touch(window, 1, R_TOUCH_DOWN, 120, 100);
+	Rwindow_inject_touch(window, 1, R_TOUCH_MOVE, 160, 100);
+	Rwindow_inject_touch(window, 1, R_TOUCH_MOVE, 200, 100);
+	CHECK(g_pointer_last_down.pointer_type == R_POINTER_TOUCH);
+	CHECK_NEAR(g_pointer_last_down.pressure, 1.0f);
+	CHECK(g_pointer_last_move.pointer_type == R_POINTER_TOUCH);
+	Rwindow_inject_touch(window, 1, R_TOUCH_UP, 200, 100);
+
+	/* a pen's stroke: its pressure and tilt */
+	Rwindow_inject_pen(window, R_PEN_HOVER, 100, 50, 0.0f, 0, 0, 0, R_FALSE);
+	Rwindow_inject_pen(window, R_PEN_DOWN, 100, 50, 0.5f, 20, -10, 0, R_FALSE);
+	CHECK(g_pointer_last_down.pointer_type == R_POINTER_PEN);
+	CHECK_NEAR(g_pointer_last_down.pressure, 0.5f);
+	CHECK_NEAR(g_pointer_last_down.tilt_x, 20.0f);
+	CHECK_NEAR(g_pointer_last_down.tilt_y, -10.0f);
+	Rwindow_inject_pen(window, R_PEN_MOVE, 130, 50, 0.8f, 20, -10, 0, R_FALSE);
+	CHECK(g_pointer_last_move.pointer_type == R_POINTER_PEN);
+	CHECK_NEAR(g_pointer_last_move.pressure, 0.8f);
+	Rwindow_inject_pen(window, R_PEN_UP, 130, 50, 0.0f, 0, 0, 0, R_FALSE);
+
+	/* the eraser */
+	Rwindow_inject_pen(window, R_PEN_DOWN, 100, 150, 0.3f, 0, 0, 0, R_TRUE);
+	CHECK(g_pointer_last_down.pointer_type == R_POINTER_ERASER);
+	Rwindow_inject_pen(window, R_PEN_UP, 100, 150, 0.0f, 0, 0, 0, R_TRUE);
+	Rwindow_inject_pen(window, R_PEN_LEAVE, 100, 150, 0.0f, 0, 0, 0, R_TRUE);
+
+	/* and the mouse again */
+	Rwindow_inject_mouse_move(window, 50, 50);
+	Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_TRUE);
+	CHECK(g_pointer_last_down.pointer_type == R_POINTER_MOUSE);
+	CHECK_NEAR(g_pointer_last_down.pressure, 1.0f);
+	Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_FALSE);
+	CHECK(g_pointer_events > 6);
+	Rwindow_destroy(window);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("cannot start Raven\n");
@@ -958,6 +1025,7 @@ int main(void) {
 	RUN(test_xml_settings);
 	RUN(test_min_touch_size);
 	RUN(test_touch_callback_on_panel);
+	RUN(test_pointer_data);
 	Rshutdown();
 	return test_report("test_touch");
 }

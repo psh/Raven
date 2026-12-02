@@ -603,6 +603,21 @@ pattern R_EVENT_FOCUS_GAINED = REventType 202
 pattern R_EVENT_FOCUS_LOST :: REventType
 pattern R_EVENT_FOCUS_LOST = REventType 203
 
+-- | What made a mouse event (REvent::pointer_type): a mouse, or a finger or pen Raven turned into the mouse.
+newtype RPointerType = RPointerType CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+-- | A mouse, a trackpad's pointer, or anything that reports no other (0: a zeroed REvent is a mouse's).
+pattern R_POINTER_MOUSE :: RPointerType
+pattern R_POINTER_MOUSE = RPointerType 0
+pattern R_POINTER_TOUCH :: RPointerType
+pattern R_POINTER_TOUCH = RPointerType 3216
+pattern R_POINTER_PEN :: RPointerType
+pattern R_POINTER_PEN = RPointerType 3217
+-- | A pen's eraser end, or a pen used as an eraser.
+pattern R_POINTER_ERASER :: RPointerType
+pattern R_POINTER_ERASER = RPointerType 3218
+
 -- | Moments of a drag coming from another application (files from the file manager, text...).
 newtype RDropPhase = RDropPhase CInt
     deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
@@ -3781,8 +3796,6 @@ instance Storable RNativeWindow where
         pokeByteOff p 24 (rNativeWindow_visual v)
         pokeByteOff p 32 (rNativeWindow_transparent v)
 
--- | Input event delivered to a widget. Mouse and key events bubble from the
--- target widget to its parents until one of them handles the event.
 data REvent = REvent
     { rEvent_type :: REventType
     , rEvent_window :: Rid
@@ -3818,14 +3831,25 @@ data REvent = REvent
       -- mouse that scrolls smoothly). wheel_x, wheel_y are then small fractions of
       -- a line, a line being 48 logical units the fingers moved: what follows the
       -- fingers moves 48 units per line, and a canvas pans rather than zooms.
+    , rEvent_pointer_type :: RPointerType
+      -- ^ Mouse events: what moved the pointer, Raven emulating the mouse from a
+      -- finger or a pen too (the touch and pen callbacks have their own events).
+    , rEvent_pressure :: CFloat
+      -- ^ Mouse events: 0 to 1 for a pen or a finger (1 when it gives none), 1 for a mouse.
+    , rEvent_tilt_x :: CFloat
+      -- ^ Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+    , rEvent_tilt_y :: CFloat
+      -- ^ Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+    , rEvent_rotation :: CFloat
+      -- ^ Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else.
     } deriving (Eq, Show)
 
 -- | The zeroed structure (what @REvent x = {0};@ is in C).
 rEvent :: REvent
-rEvent = REvent (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0)
+rEvent = REvent (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0)
 
 instance Storable REvent where
-    sizeOf _ = 72
+    sizeOf _ = 92
     alignment _ = 4
     peek p = REvent
         <$> peekByteOff p 0
@@ -3846,6 +3870,11 @@ instance Storable REvent where
         <*> peekByteOff p 60
         <*> peekByteOff p 64
         <*> peekByteOff p 68
+        <*> peekByteOff p 72
+        <*> peekByteOff p 76
+        <*> peekByteOff p 80
+        <*> peekByteOff p 84
+        <*> peekByteOff p 88
     poke p v = do
         pokeByteOff p 0 (rEvent_type v)
         pokeByteOff p 4 (rEvent_window v)
@@ -3865,6 +3894,11 @@ instance Storable REvent where
         pokeByteOff p 60 (rEvent_repeat v)
         pokeByteOff p 64 (rEvent_codepoint v)
         pokeByteOff p 68 (rEvent_wheel_precise v)
+        pokeByteOff p 72 (rEvent_pointer_type v)
+        pokeByteOff p 76 (rEvent_pressure v)
+        pokeByteOff p 80 (rEvent_tilt_x v)
+        pokeByteOff p 84 (rEvent_tilt_y v)
+        pokeByteOff p 88 (rEvent_rotation v)
 
 -- | What a drop target receives. The files and the text are only known when
 -- the drop happens (R_DROP_DROPPED), and are valid during the callback.

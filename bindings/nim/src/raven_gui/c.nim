@@ -73,6 +73,8 @@ type
   RKey* = cint
     ## Keyboard keys. Printable keys use their upper-case ASCII code.
   REventType* = cint
+  RPointerType* = cint
+    ## What made a mouse event (REvent::pointer_type): a mouse, or a finger or pen Raven turned into the mouse.
   RDropPhase* = cint
     ## Moments of a drag coming from another application (files from the file manager, text...).
   RDragOperation* = cint
@@ -733,8 +735,6 @@ type
       ## carry alpha (premultiplied), which a rendering backend asks for when
       ## it creates its surface.
   REvent* {.bycopy.} = object
-    ## Input event delivered to a widget. Mouse and key events bubble from the
-    ## target widget to its parents until one of them handles the event.
     `type`*: REventType
     window*: Rid
     target*: Rid
@@ -769,6 +769,17 @@ type
       ## mouse that scrolls smoothly). wheel_x, wheel_y are then small fractions of
       ## a line, a line being 48 logical units the fingers moved: what follows the
       ## fingers moves 48 units per line, and a canvas pans rather than zooms.
+    pointer_type*: RPointerType
+      ## Mouse events: what moved the pointer, Raven emulating the mouse from a
+      ## finger or a pen too (the touch and pen callbacks have their own events).
+    pressure*: cfloat
+      ## Mouse events: 0 to 1 for a pen or a finger (1 when it gives none), 1 for a mouse.
+    tilt_x*: cfloat
+      ## Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+    tilt_y*: cfloat
+      ## Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+    rotation*: cfloat
+      ## Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else.
   RDropEvent* {.bycopy.} = object
     ## What a drop target receives. The files and the text are only known when
     ## the drop happens (R_DROP_DROPPED), and are valid during the callback.
@@ -1597,6 +1608,14 @@ const
     ## A character was typed. `codepoint` holds the Unicode scalar value.
   R_EVENT_FOCUS_GAINED*: REventType = 0x00CA
   R_EVENT_FOCUS_LOST*: REventType = 0x00CB
+
+  # RPointerType
+  R_POINTER_MOUSE*: RPointerType = 0
+    ## A mouse, a trackpad's pointer, or anything that reports no other (0: a zeroed REvent is a mouse's).
+  R_POINTER_TOUCH*: RPointerType = 0x0C90
+  R_POINTER_PEN*: RPointerType = 0x0C91
+  R_POINTER_ERASER*: RPointerType = 0x0C92
+    ## A pen's eraser end, or a pen used as an eraser.
 
   # RDropPhase
   R_DROP_ENTER*: RDropPhase = 0x00E0

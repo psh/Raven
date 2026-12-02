@@ -480,6 +480,17 @@ constset EventType : CInt
 	FOCUS_LOST = 0x00CB,
 }
 
+<* What made a mouse event (REvent::pointer_type): a mouse, or a finger or pen Raven turned into the mouse. *>
+constset PointerType : CInt
+{
+	<* A mouse, a trackpad's pointer, or anything that reports no other (0: a zeroed REvent is a mouse's). *>
+	MOUSE = 0,
+	TOUCH = 0x0C90,
+	PEN = 0x0C91,
+	<* A pen's eraser end, or a pen used as an eraser. *>
+	ERASER = 0x0C92,
+}
+
 <* Moments of a drag coming from another application (files from the file manager, text...). *>
 constset DropPhase : CInt
 {
@@ -2620,10 +2631,6 @@ struct NativeWindow
 	CInt transparent;
 }
 
-<*
- Input event delivered to a widget. Mouse and key events bubble from the
- target widget to its parents until one of them handles the event.
-*>
 struct Event
 {
 	EventType type;
@@ -2662,6 +2669,19 @@ struct Event
 	 fingers moves 48 units per line, and a canvas pans rather than zooms.
 	*>
 	CInt wheel_precise;
+	<*
+	 Mouse events: what moved the pointer, Raven emulating the mouse from a
+	 finger or a pen too (the touch and pen callbacks have their own events).
+	*>
+	PointerType pointer_type;
+	<* Mouse events: 0 to 1 for a pen or a finger (1 when it gives none), 1 for a mouse. *>
+	float pressure;
+	<* Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else. *>
+	float tilt_x;
+	<* Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else. *>
+	float tilt_y;
+	<* Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else. *>
+	float rotation;
 }
 
 <*

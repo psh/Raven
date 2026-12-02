@@ -276,6 +276,12 @@ typedef enum REventType {
 	R_EVENT_FOCUS_GAINED = 202,
 	R_EVENT_FOCUS_LOST = 203,
 } REventType;
+typedef enum RPointerType {
+	R_POINTER_MOUSE = 0,
+	R_POINTER_TOUCH = 3216,
+	R_POINTER_PEN = 3217,
+	R_POINTER_ERASER = 3218,
+} RPointerType;
 typedef enum RDropPhase {
 	R_DROP_ENTER = 224,
 	R_DROP_MOVE = 225,
@@ -1239,6 +1245,11 @@ struct REvent {
 	int repeat;
 	Ruint codepoint;
 	int wheel_precise;
+	RPointerType pointer_type;
+	float pressure;
+	float tilt_x;
+	float tilt_y;
+	float rotation;
 };
 struct RDropEvent {
 	RDropPhase phase;

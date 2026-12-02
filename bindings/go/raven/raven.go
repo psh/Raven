@@ -421,6 +421,17 @@ const (
 	R_EVENT_FOCUS_LOST   REventType = 0x00CB
 )
 
+// RPointerType: What made a mouse event (REvent::pointer_type): a mouse, or a finger or pen Raven turned into
+// the mouse.
+type RPointerType int32
+
+const (
+	R_POINTER_MOUSE  RPointerType = 0
+	R_POINTER_TOUCH  RPointerType = 0x0C90
+	R_POINTER_PEN    RPointerType = 0x0C91
+	R_POINTER_ERASER RPointerType = 0x0C92
+)
+
 // RDropPhase: Moments of a drag coming from another application (files from the file manager, text...).
 type RDropPhase int32
 

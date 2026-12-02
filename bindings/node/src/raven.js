@@ -423,6 +423,14 @@ export const REventType = _enum({
 });
 export const { R_EVENT_NONE, R_EVENT_MOUSE_MOVE, R_EVENT_MOUSE_DOWN, R_EVENT_MOUSE_UP, R_EVENT_MOUSE_WHEEL, R_EVENT_MOUSE_ENTER, R_EVENT_MOUSE_LEAVE, R_EVENT_KEY_DOWN, R_EVENT_KEY_UP, R_EVENT_TEXT, R_EVENT_FOCUS_GAINED, R_EVENT_FOCUS_LOST } = REventType;
 
+export const RPointerType = _enum({
+	R_POINTER_MOUSE: 0,
+	R_POINTER_TOUCH: 3216,
+	R_POINTER_PEN: 3217,
+	R_POINTER_ERASER: 3218,
+});
+export const { R_POINTER_MOUSE, R_POINTER_TOUCH, R_POINTER_PEN, R_POINTER_ERASER } = RPointerType;
+
 export const RDropPhase = _enum({
 	R_DROP_ENTER: 224,
 	R_DROP_MOVE: 225,
@@ -1739,7 +1747,7 @@ export class RNativeWindow extends RStruct {
 }
 
 export class REvent extends RStruct {
-	static SIZE = 72;
+	static SIZE = 92;
 
 	constructor(pointer) {
 		super(REvent.SIZE, pointer);
@@ -1874,6 +1882,41 @@ export class REvent extends RStruct {
 	}
 	set wheel_precise(value) {
 		this._view.setInt32(68, value, true);
+	}
+
+	get pointer_type() {
+		return this._view.getInt32(72, true);
+	}
+	set pointer_type(value) {
+		this._view.setInt32(72, value, true);
+	}
+
+	get pressure() {
+		return this._view.getFloat32(76, true);
+	}
+	set pressure(value) {
+		this._view.setFloat32(76, value, true);
+	}
+
+	get tilt_x() {
+		return this._view.getFloat32(80, true);
+	}
+	set tilt_x(value) {
+		this._view.setFloat32(80, value, true);
+	}
+
+	get tilt_y() {
+		return this._view.getFloat32(84, true);
+	}
+	set tilt_y(value) {
+		this._view.setFloat32(84, value, true);
+	}
+
+	get rotation() {
+		return this._view.getFloat32(88, true);
+	}
+	set rotation(value) {
+		this._view.setFloat32(88, value, true);
 	}
 }
 

@@ -63,6 +63,11 @@ static REvent rvn_window_event(rvn_window_t* window, REventType type) {
 	event.x = window->mouse_x;
 	event.y = window->mouse_y;
 	event.modifiers = window->modifiers;
+	event.pointer_type = window->pointer_type;
+	event.pressure = window->pointer_type == R_POINTER_MOUSE ? 1.0f : window->pointer_pressure;
+	event.tilt_x = window->pointer_tilt_x;
+	event.tilt_y = window->pointer_tilt_y;
+	event.rotation = window->pointer_rotation;
 	return event;
 }
 
@@ -2341,6 +2346,14 @@ static void rvn_window_resized(rvn_window_t* window, int width_px, int height_px
  *  The mouse as fingers and pens drive it (widget/touch.c)
  * ------------------------------------------------------------------------- */
 
+void rvn_window_set_pointer(rvn_window_t* window, RPointerType type, float pressure, float tilt_x, float tilt_y, float rotation) {
+	window->pointer_type = type;
+	window->pointer_pressure = pressure;
+	window->pointer_tilt_x = type == R_POINTER_TOUCH || type == R_POINTER_MOUSE ? 0.0f : tilt_x;
+	window->pointer_tilt_y = type == R_POINTER_TOUCH || type == R_POINTER_MOUSE ? 0.0f : tilt_y;
+	window->pointer_rotation = type == R_POINTER_TOUCH || type == R_POINTER_MOUSE ? 0.0f : rotation;
+}
+
 void rvn_window_emulate_move(rvn_window_t* window, float x, float y) {
 	if (!window->dead) rvn_window_mouse_move(window, x, y);
 }
@@ -2509,18 +2522,21 @@ void rvn_window_on_platform_event(const rvn_pevent_t* pevent) {
 			break;
 		case RVN_PEVENT_MOUSE_MOVE:
 			window->modifiers = pevent->modifiers;
+			rvn_window_set_pointer(window, R_POINTER_MOUSE, 1.0f, 0.0f, 0.0f, 0.0f);
 			/* (picking for the inspector: the window sees nothing of the pointer) */
 			if (rvn_inspector_pick_move(window, (float)pevent->x / scale, (float)pevent->y / scale)) break;
 			rvn_window_mouse_move(window, (float)pevent->x / scale, (float)pevent->y / scale);
 			break;
 		case RVN_PEVENT_MOUSE_BUTTON:
 			window->modifiers = pevent->modifiers;
+			rvn_window_set_pointer(window, R_POINTER_MOUSE, 1.0f, 0.0f, 0.0f, 0.0f);
 			if (rvn_inspector_pick_move(window, (float)pevent->x / scale, (float)pevent->y / scale) | rvn_inspector_pick_button(window, pevent->pressed)) break;
 			rvn_window_mouse_move(window, (float)pevent->x / scale, (float)pevent->y / scale);
 			if (!window->dead) rvn_window_mouse_button(window, (RMouseButton)pevent->button, pevent->pressed);
 			break;
 		case RVN_PEVENT_MOUSE_WHEEL:
 			window->modifiers = pevent->modifiers;
+			rvn_window_set_pointer(window, R_POINTER_MOUSE, 1.0f, 0.0f, 0.0f, 0.0f);
 			/* (a trackpad: measured for the inertia; the end of a scroll is no wheel) */
 			if (rvn_touch_on_wheel(window, pevent) || window->dead) break;
 			rvn_window_mouse_wheel(window, pevent->wheel_x, pevent->wheel_y, pevent->wheel_precise);
@@ -3535,6 +3551,7 @@ static rvn_window_t* rvn_window_inject_begin(Rid id, const char* function) {
 void Rwindow_inject_mouse_move(Rid id, float x, float y) {
 	rvn_window_t* window = rvn_window_inject_begin(id, __func__);
 	if (!window) return;
+	rvn_window_set_pointer(window, R_POINTER_MOUSE, 1.0f, 0.0f, 0.0f, 0.0f);
 	if (!rvn_inspector_pick_move(window, x, y)) rvn_window_mouse_move(window, x, y);
 	rvn_dispatch_end();
 }
@@ -3542,6 +3559,7 @@ void Rwindow_inject_mouse_move(Rid id, float x, float y) {
 void Rwindow_inject_mouse_button(Rid id, RMouseButton button, int pressed) {
 	rvn_window_t* window = rvn_window_inject_begin(id, __func__);
 	if (!window) return;
+	rvn_window_set_pointer(window, R_POINTER_MOUSE, 1.0f, 0.0f, 0.0f, 0.0f);
 	if (!rvn_inspector_pick_button(window, pressed)) rvn_window_mouse_button(window, button, pressed);
 	rvn_dispatch_end();
 }

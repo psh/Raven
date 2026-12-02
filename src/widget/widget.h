@@ -884,6 +884,9 @@ struct rvn_window_t {
 	/** R_TRUE when the focus was moved with the keyboard: widgets then draw a focus outline. */
 	int focus_visible;
 	float mouse_x, mouse_y;
+	/** What drives the mouse now (REvent::pointer_type, pressure, tilt, rotation): a finger or a pen sets it, the mouse sets it back. */
+	RPointerType pointer_type;
+	float pointer_pressure, pointer_tilt_x, pointer_tilt_y, pointer_rotation;
 	int mouse_inside;
 	uint32_t modifiers;
 	uint32_t buttons;
@@ -1025,6 +1028,8 @@ rvn_vec2_t rvn_window_size(const rvn_window_t* window);
 
 /* ---- the mouse as fingers and pens drive it (widget/window.c, for widget/touch.c) ---- */
 
+/** What drives the mouse from now: the mouse itself, a finger or a pen, with its data (REvent::pointer_type...). */
+void rvn_window_set_pointer(rvn_window_t* window, RPointerType type, float pressure, float tilt_x, float tilt_y, float rotation);
 void rvn_window_emulate_move(rvn_window_t* window, float x, float y);
 void rvn_window_emulate_button(rvn_window_t* window, RMouseButton button, int pressed);
 void rvn_window_emulate_leave(rvn_window_t* window);

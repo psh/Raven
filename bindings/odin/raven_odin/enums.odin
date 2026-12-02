@@ -334,6 +334,16 @@ Event_Type :: enum i32 {
 	Focus_Lost = 0x00CB,
 }
 
+// What made a mouse event (REvent::pointer_type): a mouse, or a finger or pen Raven turned into the mouse.
+Pointer_Type :: enum i32 {
+	// A mouse, a trackpad's pointer, or anything that reports no other (0: a zeroed REvent is a mouse's).
+	Mouse = 0,
+	Touch = 0x0C90,
+	Pen = 0x0C91,
+	// A pen's eraser end, or a pen used as an eraser.
+	Eraser = 0x0C92,
+}
+
 // Moments of a drag coming from another application (files from the file manager, text...).
 Drop_Phase :: enum i32 {
 	// The pointer came over the target.

@@ -332,6 +332,15 @@ pub const R_EVENT_TEXT: REventType = 0x00C9;
 pub const R_EVENT_FOCUS_GAINED: REventType = 0x00CA;
 pub const R_EVENT_FOCUS_LOST: REventType = 0x00CB;
 
+/// What made a mouse event (REvent::pointer_type): a mouse, or a finger or pen Raven turned into the mouse.
+pub type RPointerType = c_int;
+/// A mouse, a trackpad's pointer, or anything that reports no other (0: a zeroed REvent is a mouse's).
+pub const R_POINTER_MOUSE: RPointerType = 0;
+pub const R_POINTER_TOUCH: RPointerType = 0x0C90;
+pub const R_POINTER_PEN: RPointerType = 0x0C91;
+/// A pen's eraser end, or a pen used as an eraser.
+pub const R_POINTER_ERASER: RPointerType = 0x0C92;
+
 /// Moments of a drag coming from another application (files from the file manager, text...).
 pub type RDropPhase = c_int;
 /// The pointer came over the target.
@@ -2037,8 +2046,6 @@ pub struct RNativeWindow {
     pub transparent: c_int,
 }
 
-/// Input event delivered to a widget. Mouse and key events bubble from the
-/// target widget to its parents until one of them handles the event.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct REvent {
@@ -2076,6 +2083,17 @@ pub struct REvent {
     /// a line, a line being 48 logical units the fingers moved: what follows the
     /// fingers moves 48 units per line, and a canvas pans rather than zooms.
     pub wheel_precise: c_int,
+    /// Mouse events: what moved the pointer, Raven emulating the mouse from a
+    /// finger or a pen too (the touch and pen callbacks have their own events).
+    pub pointer_type: RPointerType,
+    /// Mouse events: 0 to 1 for a pen or a finger (1 when it gives none), 1 for a mouse.
+    pub pressure: f32,
+    /// Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+    pub tilt_x: f32,
+    /// Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+    pub tilt_y: f32,
+    /// Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else.
+    pub rotation: f32,
 }
 
 /// What a drop target receives. The files and the text are only known when

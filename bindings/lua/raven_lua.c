@@ -4812,6 +4812,16 @@ static void rl_set_REvent(lua_State* L, int t, const REvent* s) {
 	lua_setfield(L, t, "codepoint");
 	lua_pushinteger(L, (lua_Integer)s->wheel_precise);
 	lua_setfield(L, t, "wheel_precise");
+	lua_pushinteger(L, (lua_Integer)s->pointer_type);
+	lua_setfield(L, t, "pointer_type");
+	lua_pushnumber(L, (lua_Number)s->pressure);
+	lua_setfield(L, t, "pressure");
+	lua_pushnumber(L, (lua_Number)s->tilt_x);
+	lua_setfield(L, t, "tilt_x");
+	lua_pushnumber(L, (lua_Number)s->tilt_y);
+	lua_setfield(L, t, "tilt_y");
+	lua_pushnumber(L, (lua_Number)s->rotation);
+	lua_setfield(L, t, "rotation");
 }
 
 static void rl_push_REvent(lua_State* L, const REvent* s) {
@@ -4819,7 +4829,7 @@ static void rl_push_REvent(lua_State* L, const REvent* s) {
 		lua_pushnil(L);
 		return;
 	}
-	lua_createtable(L, 0, 18);
+	lua_createtable(L, 0, 23);
 	rl_set_REvent(L, lua_gettop(L), s);
 }
 
@@ -37947,6 +37957,10 @@ static const rl_constant rl_constants[] = {
 	{"R_EVENT_TEXT", 201.0},
 	{"R_EVENT_FOCUS_GAINED", 202.0},
 	{"R_EVENT_FOCUS_LOST", 203.0},
+	{"R_POINTER_MOUSE", 0.0},
+	{"R_POINTER_TOUCH", 3216.0},
+	{"R_POINTER_PEN", 3217.0},
+	{"R_POINTER_ERASER", 3218.0},
 	{"R_DROP_ENTER", 224.0},
 	{"R_DROP_MOVE", 225.0},
 	{"R_DROP_LEAVE", 226.0},

@@ -532,6 +532,18 @@ public final class R {
     public static final int R_EVENT_FOCUS_GAINED = 0x00CA;
     public static final int R_EVENT_FOCUS_LOST = 0x00CB;
 
+    // RPointerType: What made a mouse event (REvent::pointer_type): a mouse, or a finger or pen Raven turned into the mouse.
+    /**
+     * A mouse, a trackpad's pointer, or anything that reports no other (0: a zeroed REvent is a mouse's).
+     */
+    public static final int R_POINTER_MOUSE = 0;
+    public static final int R_POINTER_TOUCH = 0x0C90;
+    public static final int R_POINTER_PEN = 0x0C91;
+    /**
+     * A pen's eraser end, or a pen used as an eraser.
+     */
+    public static final int R_POINTER_ERASER = 0x0C92;
+
     // RDropPhase: Moments of a drag coming from another application (files from the file manager, text...).
     /**
      * The pointer came over the target.
@@ -2840,13 +2852,9 @@ public final class R {
         public RNativeWindow transparent(int value) { s.set(JAVA_INT, 32, value); return this; }
     }
 
-    /**
-     * Input event delivered to a widget. Mouse and key events bubble from the
-     * target widget to its parents until one of them handles the event.
-     */
     public static final class REvent {
         /** The size of the structure in C, in bytes. */
-        public static final long SIZE = 72;
+        public static final long SIZE = 92;
         private final MemorySegment s;
         private Arena arena;
 
@@ -2978,6 +2986,37 @@ public final class R {
          */
         public int wheel_precise() { return s.get(JAVA_INT, 68); }
         public REvent wheel_precise(int value) { s.set(JAVA_INT, 68, value); return this; }
+
+        /**
+         * Mouse events: what moved the pointer, Raven emulating the mouse from a
+         * finger or a pen too (the touch and pen callbacks have their own events).
+         */
+        public int pointer_type() { return s.get(JAVA_INT, 72); }
+        public REvent pointer_type(int value) { s.set(JAVA_INT, 72, value); return this; }
+
+        /**
+         * Mouse events: 0 to 1 for a pen or a finger (1 when it gives none), 1 for a mouse.
+         */
+        public float pressure() { return s.get(JAVA_FLOAT, 76); }
+        public REvent pressure(float value) { s.set(JAVA_FLOAT, 76, value); return this; }
+
+        /**
+         * Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+         */
+        public float tilt_x() { return s.get(JAVA_FLOAT, 80); }
+        public REvent tilt_x(float value) { s.set(JAVA_FLOAT, 80, value); return this; }
+
+        /**
+         * Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+         */
+        public float tilt_y() { return s.get(JAVA_FLOAT, 84); }
+        public REvent tilt_y(float value) { s.set(JAVA_FLOAT, 84, value); return this; }
+
+        /**
+         * Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else.
+         */
+        public float rotation() { return s.get(JAVA_FLOAT, 88); }
+        public REvent rotation(float value) { s.set(JAVA_FLOAT, 88, value); return this; }
     }
 
     /**

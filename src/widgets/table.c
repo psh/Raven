@@ -1298,11 +1298,11 @@ static int rvn_table_event(rvn_widget_t* widget, const REvent* event) {
 			if (table->resizing >= 0) {
 				rvn_table_column_t* column = &table->columns[table->resizing];
 				float width = rvn_maxf(RVN_TABLE_MIN_COLUMN, roundf(table->resize_from_width + event->local_x - table->resize_from_x));
-				int changed = width != column->width || column->fill != 0.0f;
+				int resized = width != column->width || column->fill != 0.0f;
 				column->width = width;
 				column->fill = 0.0f;
 				rvn_widget_invalidate_layout(widget);
-				if (changed && table->resized_callback) table->resized_callback(widget->id, table->resizing, width, table->resized_user);
+				if (resized && table->resized_callback) table->resized_callback(widget->id, table->resizing, width, table->resized_user);
 				return R_TRUE;
 			}
 			header = rvn_table_header_at(widget, event->local_x, event->local_y, &edge);

@@ -445,6 +445,23 @@ namespace Raven
     }
 
     /// <summary>
+    /// What made a mouse event (REvent::pointer_type): a mouse, or a finger or pen Raven turned into the mouse.
+    /// </summary>
+    public enum RPointerType : int
+    {
+        /// <summary>
+        /// A mouse, a trackpad's pointer, or anything that reports no other (0: a zeroed REvent is a mouse's).
+        /// </summary>
+        R_POINTER_MOUSE = 0,
+        R_POINTER_TOUCH = 0x0C90,
+        R_POINTER_PEN = 0x0C91,
+        /// <summary>
+        /// A pen's eraser end, or a pen used as an eraser.
+        /// </summary>
+        R_POINTER_ERASER = 0x0C92,
+    }
+
+    /// <summary>
     /// Moments of a drag coming from another application (files from the file manager, text...).
     /// </summary>
     public enum RDropPhase : int
@@ -2771,10 +2788,6 @@ namespace Raven
         public int transparent;
     }
 
-    /// <summary>
-    /// Input event delivered to a widget. Mouse and key events bubble from the
-    /// target widget to its parents until one of them handles the event.
-    /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct REvent
     {
@@ -2838,6 +2851,27 @@ namespace Raven
         /// fingers moves 48 units per line, and a canvas pans rather than zooms.
         /// </summary>
         public int wheel_precise;
+        /// <summary>
+        /// Mouse events: what moved the pointer, Raven emulating the mouse from a
+        /// finger or a pen too (the touch and pen callbacks have their own events).
+        /// </summary>
+        public RPointerType pointer_type;
+        /// <summary>
+        /// Mouse events: 0 to 1 for a pen or a finger (1 when it gives none), 1 for a mouse.
+        /// </summary>
+        public float pressure;
+        /// <summary>
+        /// Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+        /// </summary>
+        public float tilt_x;
+        /// <summary>
+        /// Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
+        /// </summary>
+        public float tilt_y;
+        /// <summary>
+        /// Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else.
+        /// </summary>
+        public float rotation;
     }
 
     /// <summary>

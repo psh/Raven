@@ -730,6 +730,8 @@ static void rvn_touch_finger(rvn_window_t* window, int id, RTouchPhase phase, fl
 	rvn_finger_t* finger;
 	RTouchEvent event;
 	float dx, dy;
+	/* the mouse Raven emulates from here on is this finger's */
+	rvn_window_set_pointer(window, R_POINTER_TOUCH, pressure > 0.0f ? rvn_minf(pressure, 1.0f) : 1.0f, 0.0f, 0.0f, 0.0f);
 
 	if (phase == R_TOUCH_DOWN) {
 		int i;
@@ -826,6 +828,8 @@ static void rvn_pen(rvn_window_t* window, RPenPhase phase, float x, float y, flo
 
 	raw = rvn_clampf(raw, 0.0f, 1.0f);
 	if (contact) pressure = powf(raw, settings->pressure_curve);
+	/* the mouse Raven emulates from here on is this pen's (no pressure while it hovers) */
+	rvn_window_set_pointer(window, eraser ? R_POINTER_ERASER : R_POINTER_PEN, pressure, tilt_x, tilt_y, rotation);
 	pressed = contact && (settings->pressure_threshold <= 0.0f || pressure >= settings->pressure_threshold);
 	state->pen_seen = rvn_touch_now(state);
 	state->pen_in_range = phase != R_PEN_LEAVE;

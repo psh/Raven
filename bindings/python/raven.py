@@ -609,6 +609,18 @@ R_EVENT_TEXT = REventType.R_EVENT_TEXT
 R_EVENT_FOCUS_GAINED = REventType.R_EVENT_FOCUS_GAINED
 R_EVENT_FOCUS_LOST = REventType.R_EVENT_FOCUS_LOST
 
+class RPointerType(enum.IntEnum):
+    """What made a mouse event (REvent::pointer_type): a mouse, or a finger or pen Raven turned into the mouse."""
+    R_POINTER_MOUSE = 0
+    R_POINTER_TOUCH = 0x0C90
+    R_POINTER_PEN = 0x0C91
+    R_POINTER_ERASER = 0x0C92
+
+R_POINTER_MOUSE = RPointerType.R_POINTER_MOUSE
+R_POINTER_TOUCH = RPointerType.R_POINTER_TOUCH
+R_POINTER_PEN = RPointerType.R_POINTER_PEN
+R_POINTER_ERASER = RPointerType.R_POINTER_ERASER
+
 class RDropPhase(enum.IntEnum):
     """Moments of a drag coming from another application (files from the file manager, text...)."""
     R_DROP_ENTER = 0x00E0
@@ -2181,8 +2193,6 @@ class RNativeWindow(ctypes.Structure):
 
 
 class REvent(ctypes.Structure):
-    """Input event delivered to a widget. Mouse and key events bubble from the
-    target widget to its parents until one of them handles the event."""
     _fields_ = [
         ("type", ctypes.c_int),
         ("window", ctypes.c_uint32),
@@ -2202,6 +2212,11 @@ class REvent(ctypes.Structure):
         ("repeat", ctypes.c_int),
         ("codepoint", ctypes.c_uint32),
         ("wheel_precise", ctypes.c_int),
+        ("pointer_type", ctypes.c_int),
+        ("pressure", ctypes.c_float),
+        ("tilt_x", ctypes.c_float),
+        ("tilt_y", ctypes.c_float),
+        ("rotation", ctypes.c_float),
     ]
 
 
