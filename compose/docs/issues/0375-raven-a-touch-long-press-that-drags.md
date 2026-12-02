@@ -6,7 +6,7 @@ status: open
 
 Let a touch long press turn into a held left button the finger then drags, so long-press drags and touch transfers can start. Spec: [11: change 30](../spec.md#11-required-raven-changes). Planned in [Touch and pen: long press](archive/0370-touch-and-pen-long-press.md).
 
-**Depends on:** [Raven: pointer data in REvent](0373-raven-pointer-data-in-revent.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: pointer data in REvent](archive/0373-raven-pointer-data-in-revent.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

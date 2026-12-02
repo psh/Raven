@@ -3378,8 +3378,9 @@ for change 6, which only a real macOS window reaches.
 29. **`REvent.pointer_type`** (`R_POINTER_MOUSE`, `_TOUCH`, `_PEN`, `_ERASER`), **`REvent.pressure`**,
     **`REvent.tilt_x`, `tilt_y`** and **`rotation`** (required for Compose's pointer types and
     pressure): set on every mouse event, the ones Raven emulates from fingers and pens included.
-    Only the window-wide `Rwindow_is_touch_active` hinted at the pointer before. With a C test.
+    Only the window-wide `Rwindow_is_touch_active` hinted at the pointer before. With a C test. Made in `e4121bb`.
     Planned in [Touch and pen: pointers from Raven's fingers](issues/archive/0368-touch-and-pen-pointers-from-ravens-fingers.md) and [Touch and pen: the pen](issues/archive/0371-touch-and-pen-the-pen.md).
+    Built in [Raven: pointer data in REvent](issues/archive/0373-raven-pointer-data-in-revent.md).
 
 30. **`Rwidget_set_touch_long_press(Rid widget, RTouchLongPress mode)`** (`R_TOUCH_LONG_PRESS_CLICK`,
     the default, or `R_TOUCH_LONG_PRESS_DRAG`) and **`REvent.long_press`** (required for long-press
