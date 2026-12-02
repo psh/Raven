@@ -2,6 +2,7 @@
 
 package raven.compose.ui
 
+import raven.compose.ui.input.pointer.PointerHandlerElement
 import raven.cinterop.R_HALIGN_CENTER
 import raven.cinterop.R_HALIGN_FILL
 import raven.cinterop.R_HALIGN_LEFT
@@ -111,6 +112,8 @@ internal data class FoldedModifier(
     val clipToBounds: Boolean = false,
     /** The input elements, in chain order: the order they see each event in. */
     val inputs: List<InputElement> = emptyList(),
+    /** The pointer handlers, in chain order; called innermost (last) first. */
+    val pointerHandlers: List<PointerHandlerElement> = emptyList(),
     /** The pointer icon over the widget; null leaves it to the widget. */
     val pointerIcon: PointerIcon? = null,
     /** Whether `focusable` lets the widget take the focus; null when the chain has none. */
@@ -123,7 +126,10 @@ internal data class FoldedModifier(
     val transitionRequesters: List<TransitionRequester> = emptyList(),
     /** The elements told which widget they are on, in the chain's order. */
     val attached: List<WidgetAttachedElement> = emptyList(),
-)
+) {
+    /** Whether the widget needs Raven's event callback: the chain has an input element or a pointer handler. */
+    val handlesInput: Boolean get() = inputs.isNotEmpty() || pointerHandlers.isNotEmpty()
+}
 
 /**
  * A chain element that needs the widget it is on, as a requester does: [attach] when the chain is
@@ -147,7 +153,7 @@ public interface WidgetAttachedElement : Modifier.Element {
 public fun Modifier.splitAroundWidget(): Pair<Modifier, Modifier> = foldIn(Pair<Modifier, Modifier>(Modifier, Modifier)) { (outer, inner), element ->
     when (element) {
         is TestTagElement, is SemanticsElement, is FocusableElement, is FocusRequesterElement, is InputElement,
-        is TooltipElement, is PointerHoverIconElement, is WidgetAttachedElement,
+        is PointerHandlerElement, is TooltipElement, is PointerHoverIconElement, is WidgetAttachedElement,
         -> outer to inner.then(element)
         else -> outer.then(element) to inner
     }
@@ -196,6 +202,7 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
         is AlphaElement -> folded.copy(alpha = element.alpha)
         is ClipToBoundsElement -> folded.copy(clipToBounds = true)
         is InputElement -> folded.copy(inputs = folded.inputs + element)
+        is PointerHandlerElement -> folded.copy(pointerHandlers = folded.pointerHandlers + element)
         is PointerHoverIconElement -> folded.copy(pointerIcon = element.icon)
         is FocusableElement -> folded.copy(focusable = element.enabled)
         is FocusRequesterElement -> folded.copy(focusRequesters = folded.focusRequesters + element.requester)

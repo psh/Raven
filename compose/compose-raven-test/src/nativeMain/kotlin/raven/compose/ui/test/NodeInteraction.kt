@@ -200,6 +200,16 @@ public class NodeInteraction internal constructor(
 
     /** Moves the pointer out of the node's window, so it leaves the node's widget. */
     public fun performMouseExit(): NodeInteraction = apply { on { performMouseExit() } }
+
+    /**
+     * Drives the mouse over the node with [block], as Compose's `performMouseInput`: moves, presses,
+     * releases and the wheel, relative to the node, then waits until the UI is idle.
+     */
+    public fun performMouseInput(block: MouseInjectionScope.() -> Unit): NodeInteraction = apply {
+        val widget = fetchWidget()
+        reported { MouseInjectionScope(scope, widget).block() }
+        scope.waitForIdle()
+    }
 }
 
 /** Every node a finder selects, as Compose's `SemanticsNodeInteractionCollection`. */

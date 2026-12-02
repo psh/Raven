@@ -17,9 +17,9 @@ import raven.cinterop.Rwidget_create
 import raven.cinterop.Rwidget_destroy
 import raven.cinterop.Rwidget_is_valid
 import raven.compose.ui.ChildKind
-import raven.compose.ui.InputElement
-import raven.compose.ui.InputEvent
-import raven.compose.ui.InputKind
+import raven.compose.ui.input.pointer.PointerEvent
+import raven.compose.ui.input.pointer.PointerEventListenerElement
+import raven.compose.ui.input.pointer.PointerEventType
 import raven.compose.ui.RavenWidget
 import raven.compose.ui.WidgetDescriptor
 import raven.compose.ui.input.pointer.PointerButton
@@ -53,17 +53,19 @@ public fun ContextMenuArea(
     RavenWidget(ContextMenuAreaWidget, OpenContextMenuElement(menu, items, enabled), {}) { content() }
 }
 
-/** Opens [menu] with [items] on a click of the secondary button. */
+/** Opens [menu] with [items] on a click of the secondary button that nothing else consumed. */
 private data class OpenContextMenuElement(
     val menu: ContextMenu,
     val items: () -> List<ContextMenuItem>,
     val enabled: Boolean,
-) : InputElement {
-    override fun onInput(event: InputEvent): Boolean {
-        if (!enabled || event.button != PointerButton.Secondary) return false
+) : PointerEventListenerElement {
+    override fun onPointerEvent(event: PointerEvent) {
+        if (!enabled || event.button != PointerButton.Secondary) return
+        val change = event.changes[0]
+        if (change.isConsumed) return
         // Raven opens its own context menus on the release, so this one does too.
-        if (event.kind == InputKind.Release) menu.open(items(), event.window, event.windowX, event.windowY)
-        return event.kind == InputKind.Press || event.kind == InputKind.Release
+        if (event.type == PointerEventType.Release) menu.open(items(), event.window, event.windowPosition.x, event.windowPosition.y)
+        if (event.type == PointerEventType.Press || event.type == PointerEventType.Release) change.consume()
     }
 }
 

@@ -309,12 +309,12 @@ private fun SpringsPanel(state: Animations) {
         var width by remember { mutableStateOf(0f) }
         Canvas(
             Modifier.weight(1f).fillMaxWidth().testTag("springs")
-                .onPointerEvent(PointerEventType.Move) { springs.moveTo(it.position.x, width) }
+                .onPointerEvent(PointerEventType.Move) { springs.moveTo(it.changes.first().position.x, width) }
                 .onPointerEvent(PointerEventType.Enter) { springs.glow(on = true) }
                 .onPointerEvent(PointerEventType.Exit) { springs.glow(on = false) }
                 .onPointerEvent(PointerEventType.Press) {
                     springs.pull(kick = Springs.KICK)
-                    it.consume()
+                    it.changes.first().consume()
                 },
         ) {
             width = size.width

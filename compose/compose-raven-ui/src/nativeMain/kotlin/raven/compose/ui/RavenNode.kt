@@ -2,6 +2,18 @@
 
 package raven.compose.ui
 
+import kotlinx.cinterop.CPointer
+import kotlinx.cinterop.FloatVar
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.pointed
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
+import raven.cinterop.Rwidget_get_rect
+import raven.compose.ui.input.pointer.PointerEventListenerElement
+import raven.compose.ui.input.pointer.PointerInputSession
+import raven.compose.ui.input.pointer.SuspendingPointerInputElement
+import raven.compose.ui.unit.IntSize
 import androidx.compose.runtime.ComposeNodeLifecycleCallback
 import kotlinx.cinterop.COpaquePointer
 import raven.cinterop.RAccessibleRole
@@ -40,7 +52,6 @@ import raven.cinterop.Rwidget_set_material
 import raven.cinterop.Rwidget_set_tooltip
 import raven.compose.ui.graphics.Material
 import raven.compose.ui.graphics.toRaven
-import raven.compose.ui.input.pointer.PointerButton
 import raven.compose.ui.semantics.SemanticsElement
 import raven.compose.ui.semantics.accessibilityCalls
 import raven.compose.ui.text.font.font
@@ -207,15 +218,15 @@ public class RavenNode internal constructor(
      * cursor and no focus, and still taking the pointer.
      */
     private fun applyInput(previous: FoldedModifier) {
-        val handlesInput = modifier.inputs.isNotEmpty()
-        if (handlesInput != previous.inputs.isNotEmpty()) {
+        val handlesInput = modifier.handlesInput
+        if (handlesInput != previous.handlesInput) {
             Rwidget_set_event_callback(widget, if (handlesInput) onWidgetInput else null, userData)
-            if (!handlesInput) primaryPressed = false
         }
+        reconcilePointerSessions()
         // Panels and labels let the pointer through to what is under them. One that handles input,
         // or that a click can focus, takes it.
         val takesPointer = handlesInput || modifier.focusable == true
-        if (takesPointer && !(previous.inputs.isNotEmpty() || previous.focusable == true)) Rwidget_set_hit_testable(widget, R_TRUE)
+        if (takesPointer && !(previous.handlesInput || previous.focusable == true)) Rwidget_set_hit_testable(widget, R_TRUE)
         if (modifier.pointerIcon != previous.pointerIcon) Rwidget_set_cursor(widget, modifier.pointerIcon?.cursor ?: NO_CURSOR)
         if (modifier.focusable != previous.focusable) Rwidget_set_focusable(widget, if (modifier.focusable == true) R_TRUE else R_FALSE)
         if (modifier.focusRequesters != previous.focusRequesters) {
@@ -224,28 +235,82 @@ public class RavenNode internal constructor(
         }
     }
 
-    // Whether the primary button went down over the widget, and hasn't come up or left it since.
-    private var primaryPressed = false
+    // The coroutines of the chain's suspending pointer handlers, in chain order.
+    private var pointerSessions: List<PointerInputSession> = emptyList()
 
     /**
-     * Hands a Raven event to the input elements, in chain order, until one consumes it. Returns
-     * whether one did.
+     * Keeps the coroutine of each suspending pointer handler that an element of the same class and
+     * keys still stands for, handing it the new element; cancels the others and makes new ones.
      */
-    internal fun dispatchInput(raw: REvent): Boolean {
-        val kind = raw.inputKind() ?: return false
-        val primary = raw.pointerButton() == PointerButton.Primary
-        var completesClick = false
-        when (kind) {
-            InputKind.Press -> if (primary) primaryPressed = true
-            InputKind.Release -> if (primary) {
-                completesClick = primaryPressed
-                primaryPressed = false
+    private fun reconcilePointerSessions() {
+        val elements = modifier.pointerHandlers.filterIsInstance<SuspendingPointerInputElement>()
+        if (elements.isEmpty() && pointerSessions.isEmpty()) return
+        val old = pointerSessions
+        pointerSessions = elements.mapIndexed { i, element ->
+            val session = old.getOrNull(i)
+            if (session != null && session.element::class == element::class && session.element.keys == element.keys) {
+                session.also { it.element = element }
+            } else {
+                session?.let { end(it) }
+                PointerInputSession(this, element)
             }
-            InputKind.Exit -> primaryPressed = false
-            else -> {}
         }
-        val event = inputEvent(raw, kind, completesClick)
+        old.drop(elements.size).forEach { end(it) }
+    }
+
+    private fun end(session: PointerInputSession) {
+        session.cancel()
+        host?.pointer?.forget(session)
+    }
+
+    /**
+     * Hands a Raven event to the input elements. A key or focus event goes to them in chain order
+     * until one consumes it. A pointer event goes to every pointer handler, innermost first, with
+     * one consumed flag; consumed, it still goes on up while an ancestor's node handles the pointer.
+     * Returns whether Raven should stop it here.
+     */
+    internal fun dispatchInput(raw: CPointer<REvent>): Boolean {
+        val kind = raw.pointed.inputKind() ?: return false
+        if (kind in POINTER_KINDS) return dispatchPointer(raw)
+        val event = inputEvent(raw.pointed, kind)
         return modifier.inputs.any { it.onInput(event) }
+    }
+
+    private fun dispatchPointer(raw: CPointer<REvent>): Boolean {
+        val handlers = modifier.pointerHandlers
+        if (handlers.isEmpty()) return false
+        val dispatcher = checkNotNull(host) { "a pointer handler needs a node made through the binding layer" }.pointer
+        val event = dispatcher.eventFor(raw, this) ?: return false
+        val sessions = pointerSessions
+        var session = sessions.size
+        for (handler in handlers.asReversed()) {
+            when (handler) {
+                is PointerEventListenerElement -> handler.onPointerEvent(event)
+                is SuspendingPointerInputElement -> sessions[--session].let {
+                    dispatcher.received(it, event)
+                    it.offer(event)
+                }
+            }
+        }
+        return event.changes.any { it.isConsumed } && !ancestorHandlesPointer()
+    }
+
+    /** Whether a node above this one has a pointer handler, which a consumed event still goes on to. */
+    private fun ancestorHandlesPointer(): Boolean {
+        var walk = parent
+        while (walk != null) {
+            if (walk.modifier.pointerHandlers.isNotEmpty()) return true
+            walk = walk.parent
+        }
+        return false
+    }
+
+    /** The widget's size, in logical units. */
+    internal fun widgetSize(): IntSize = memScoped {
+        val w = alloc<FloatVar>()
+        val h = alloc<FloatVar>()
+        Rwidget_get_rect(widget, null, null, w.ptr, h.ptr)
+        IntSize(w.value.toInt(), h.value.toInt())
     }
 
     // The subtree settings this node last applied: none, outside a themed subtree.
@@ -399,6 +464,8 @@ public class RavenNode internal constructor(
         Rwidget_is_valid(widget) == R_TRUE && Rwidget_get_parent(widget) == parent.widget
 
     override fun onRelease() {
+        pointerSessions.forEach { end(it) }
+        pointerSessions = emptyList()
         follower = null
         modifier.focusRequesters.forEach { it.detach(widget) }
         modifier.transitionRequesters.forEach { if (it.widget == widget) it.widget = null }
@@ -412,6 +479,9 @@ public class RavenNode internal constructor(
 
     override fun onDeactivate() {}
 }
+
+/** The kinds of input event that are the pointer's. */
+private val POINTER_KINDS = setOf(InputKind.Press, InputKind.Release, InputKind.Move, InputKind.Enter, InputKind.Exit, InputKind.Scroll)
 
 /** No semantics: Raven's own name and role, no description, not hidden. */
 private val NO_SEMANTICS = SemanticsElement()

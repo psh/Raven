@@ -143,13 +143,13 @@ class InputTest {
         onNodeWithTag("area").performRightClick()
         val press = events.single()
         assertEquals(PointerButton.Secondary, press.button)
-        assertEquals(Offset(40f, 40f), press.position)
+        assertEquals(Offset(40f, 40f), press.changes.single().position)
 
         Rwindow_inject_mouse_wheel(Rwidget_get_window(onNodeWithTag("area").fetchWidget()), 0f, 2f)
         val scroll = events.last()
         assertEquals(PointerEventType.Scroll, scroll.type)
         // Raven's wheel up is a scroll up, negative in Compose.
-        assertEquals(Offset(0f, -2f), scroll.scrollDelta)
+        assertEquals(Offset(0f, -2f), scroll.changes.single().scrollDelta)
     }
 
     @Test
@@ -158,7 +158,7 @@ class InputTest {
         var clicks = 0
         setContent {
             Box(Modifier.size(80.dp).clickable { clicks++ }) {
-                Box(Modifier.size(40.dp).testTag("inner").onPointerEvent(PointerEventType.Press) { if (consume) it.consume() }) {}
+                Box(Modifier.size(40.dp).testTag("inner").onPointerEvent(PointerEventType.Press) { if (consume) it.changes.single().consume() }) {}
             }
         }
         onNodeWithTag("inner").performClick()

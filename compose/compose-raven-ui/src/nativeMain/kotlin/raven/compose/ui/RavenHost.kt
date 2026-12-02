@@ -28,6 +28,9 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import androidx.compose.runtime.withFrameNanos
+import raven.compose.ui.input.pointer.PointerDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.cancel
@@ -99,6 +102,27 @@ public class RavenHost(
         dispatcher + clock + job + CoroutineExceptionHandler { _, t -> reportError(t) },
     )
     private val recomposer = Recomposer(scope.coroutineContext)
+
+    /**
+     * Where `pointerInput` coroutines run: the host's dispatcher and frame clock, under a supervisor,
+     * so a gesture that fails reports its error without cancelling the composition.
+     */
+    internal val pointerScope: CoroutineScope = CoroutineScope(scope.coroutineContext + SupervisorJob(job))
+
+    /** Builds each pointer event once, as it bubbles through the nodes. */
+    internal val pointer: PointerDispatcher = PointerDispatcher(::nowMillis)
+
+    /**
+     * The time a pointer event happens at, in milliseconds: the frame clock's under a fixed
+     * animation time step (a test's `mainClock`), Raven's clock otherwise.
+     */
+    internal fun nowMillis(): Long =
+        if (animationTimeStep > 0.0) frameTimeNanos / 1_000_000 else (Rget_time() * 1000).toLong()
+
+    /** Suspends until the frame clock reaches [deadlineMillis], a [nowMillis] time. */
+    internal suspend fun awaitTime(deadlineMillis: Long) {
+        while (nowMillis() < deadlineMillis) withFrameNanos { }
+    }
     private val applyPending = AtomicInt(0)
     private var writeObserver: ObserverHandle? = null
     private var composition: Composition? = null

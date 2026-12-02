@@ -6,7 +6,7 @@ status: open
 
 The gesture detectors over `pointerInput`, and `clickable` rebuilt on them. Spec: [7: Gestures](../spec.md#gestures-phase-5) and section 12. Planned in [Gestures and drag: pointerInput and drag gestures](archive/0288-gestures-and-drag-pointerinput-and-drag-gestures.md).
 
-**Depends on:** [Gestures: pointerInput and PointerEvent in Compose's shape](0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Gestures: pointerInput and PointerEvent in Compose's shape](archive/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

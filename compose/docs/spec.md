@@ -672,12 +672,19 @@ Compose's coroutine pointer input, over Raven's single event callback per widget
 - **`PointerEvent`** has Compose's shape: `changes: List<PointerInputChange>`, `type`, `buttons`,
   `keyboardModifiers`, and Compose Desktop's `button`. `onPointerEvent` hands over the same type.
   `PointerInputChange` has `id` (one pointer, the mouse, until touch and pen), `position`,
-  `previousPosition`, `pressed`, `previousPressed`, `uptimeMillis`, `type` (`Mouse`),
-  `isConsumed`, `consume()`, `positionChange()` and `scrollDelta`. The types are Press, Release,
-  Move, Enter, Exit and Scroll; hovering is Move with `pressed = false`.
+  `previousPosition`, `pressed`, `previousPressed`, `uptimeMillis`, `previousUptimeMillis`, `type`
+  (`Mouse`), `isConsumed`, `consume()` and `scrollDelta`, with Compose's helpers
+  (`positionChange()`, `changedToDown()`, `changedToUp()`, their `IgnoreConsumed` forms,
+  `positionChanged()`, `isOutOfBounds(size)`). `buttons` is Compose Desktop's `PointerButtons`
+  (`isPrimaryPressed` …, `areAnyPressed`), read from Raven (`Rwindow_is_mouse_button_down`).
+  The types are Press, Release, Move, Enter, Exit and Scroll; hovering is Move with
+  `pressed = false`. Positions are in logical units (dp), as before, so `PointerInputScope` is not
+  a `Density`.
 - **`Modifier.pointerInput(keys) { awaitPointerEventScope { } }`**, with `awaitPointerEvent()` and
-  `awaitFirstDown()`. The block runs on `RavenDispatcher`, restarts when its keys change and is
-  cancelled when its node leaves. `AwaitPointerEventScope` is restricted, as in Compose, to
+  `awaitFirstDown(requireUnconsumed)`; the scopes have `size`, `currentEvent` and
+  `viewConfiguration`. The block starts with the widget's first pointer event (which it receives),
+  runs on `RavenDispatcher`, restarts when its keys change and is cancelled when its node leaves;
+  it fails into the host's error path without cancelling the composition. `AwaitPointerEventScope` is restricted, as in Compose, to
   awaiting events and `withTimeout` / `withTimeoutOrNull`, and it is resumed inside Raven's
   callback, so a `consume()` reaches Raven's return value. There is no `PointerEventPass`: Raven
   only bubbles, which is Compose's Main pass.
@@ -689,8 +696,10 @@ Compose's coroutine pointer input, over Raven's single event callback per widget
 - **`clickable` and `combinedClickable(onClick, onDoubleClick, onLongClick)`** are built on
   `detectTapGestures`: they respect consumption, and a release outside the widget cancels the
   click. `onDoubleClick` keeps Raven's click count. A right-click still opens `ContextMenuArea`.
-- **`LocalViewConfiguration`**: a long press of 400 ms, the double-tap window from Raven's click
-  timing, and a touch slop of 8 dp. Its timers run on `mainClock` in tests.
+- **`LocalViewConfiguration`** (`ViewConfiguration.Default`): a long press of 400 ms, the
+  double-tap window from Raven's click timing (400 ms), and a touch slop of 8 dp. A
+  `pointerInput` block isn't composed, so its scope's `viewConfiguration` is always the default.
+  `withTimeout` runs on the frame clock, so `mainClock` drives it in tests.
 - **Dispatch**:
   - Every pointer handler on a node (`pointerInput`, `onPointerEvent`, `clickable`…) sees the
     event, innermost (last in the chain) first, with one consumed flag and no early stop. Key
@@ -704,12 +713,21 @@ Compose's coroutine pointer input, over Raven's single event callback per widget
     fires) through `Rwidget_capture_pointer` ([change 18](#11-required-raven-changes)). From then
     until the release, its widget alone gets the pointer's events, and the window's pointer
     dispatcher hands every other waiting gesture one final consumed event, so it cancels. An Exit
-    cancels a tap nobody has claimed, since its release will land elsewhere.
-- **Tests**: `performMouseInput { moveTo, moveBy, press, release, click, doubleClick, longClick,
-  scroll }` in `compose-raven-test`, over `Rwindow_inject_mouse_*`, inside the node.
-  `performTouchInput` waits for touch and pen.
+    cancels a tap nobody has claimed, since its release will land elsewhere. Raven delivers one
+    event at a time, so one dispatcher per host serves every window: it builds each event once,
+    at the first widget's callback, and hands each node it bubbles to the same changes in its own
+    coordinates. Claiming is `claimPointer()` in `AwaitPointerEventScope`, for the detectors
+    (`@InternalComposeRavenApi`).
+- **Tests**: `performMouseInput { moveTo, moveBy, press, release, exit, scroll, advanceEventTime }`
+  in `compose-raven-test`, with the `click`, `rightClick`, `doubleClick` and `longClick` helpers,
+  over `Rwindow_inject_mouse_*`, positions relative to the node, `MouseButton` and `ScrollWheel` as
+  in Compose. Time passes only through `advanceEventTime` and a move's `delayMillis` (0 by
+  default), as `mainClock` frames. `performTouchInput` waits for touch and pen.
 
 Decided in: [Gestures and drag: pointerInput and drag gestures](issues/archive/0288-gestures-and-drag-pointerinput-and-drag-gestures.md).
+Built in [Gestures: pointerInput and PointerEvent in Compose's shape](issues/archive/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md):
+until the detectors, `clickable` and `combinedClickable` already run as a `pointerInput` tap
+(a primary press nothing consumed, released over the widget).
 
 ### Drag and drop (phase 5)
 

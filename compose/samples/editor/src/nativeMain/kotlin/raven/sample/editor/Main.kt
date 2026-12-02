@@ -274,17 +274,19 @@ private fun ScenePanel(editor: Editor, stats: androidx.compose.runtime.MutableSt
                 // Positions are in dp, the viewport's size in pixels.
                 val width = pixels.width / density
                 val height = pixels.height / density
-                val hit = editor.objectAt(event.position.x / width, event.position.y / height, width / height)
+                val position = event.changes.first().position
+                val hit = editor.objectAt(position.x / width, position.y / height, width / height)
                 editor.selectedId = hit?.id
                 dragging = hit != null
-                event.consume()
+                event.changes.first().consume()
             }
             .onPointerEvent(PointerEventType.Move) { event ->
                 val selected = editor.selected
                 if (!dragging || selected == null || pixels.width == 0) return@onPointerEvent
-                selected.x = (event.position.x * density / pixels.width).coerceIn(0f, 1f)
-                selected.y = (event.position.y * density / pixels.height).coerceIn(0f, 1f)
-                event.consume()
+                val position = event.changes.first().position
+                selected.x = (position.x * density / pixels.width).coerceIn(0f, 1f)
+                selected.y = (position.y * density / pixels.height).coerceIn(0f, 1f)
+                event.changes.first().consume()
             }
             .onPointerEvent(PointerEventType.Release) { dragging = false },
         onSizeChanged = { pixels = it },

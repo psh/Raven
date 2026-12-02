@@ -4,7 +4,6 @@ package raven.compose.ui
 
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
-import kotlinx.cinterop.pointed
 import kotlinx.cinterop.staticCFunction
 import raven.cinterop.REvent
 import raven.cinterop.RKey
@@ -131,7 +130,7 @@ internal fun inputEvent(raw: REvent, kind: InputKind, completesClick: Boolean = 
 internal val onWidgetInput = staticCFunction { _: Rid, event: CPointer<REvent>?, userData: COpaquePointer? ->
     val node = userData!!.callbackTarget<RavenNode>()
     try {
-        if (node.dispatchInput(event!!.pointed)) R_TRUE else R_FALSE
+        if (node.dispatchInput(event!!)) R_TRUE else R_FALSE
     } catch (t: Throwable) {
         checkNotNull(node.host) { "an input element needs a node made through the binding layer" }.reportError(t)
         R_FALSE
