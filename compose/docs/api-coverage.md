@@ -14,7 +14,7 @@ the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 965 of 1,745 (55%) |
+| Functions used | 370 of 1,157 (31%) | 970 of 1,745 (55%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the

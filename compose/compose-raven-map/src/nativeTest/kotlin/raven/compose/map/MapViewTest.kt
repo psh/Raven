@@ -2,6 +2,7 @@
 
 package raven.compose.map
 
+import raven.compose.foundation.gestures.transformable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -222,5 +223,20 @@ class MapViewTest {
     private companion object {
         /** A 1 x 1 PNG, as every tile. */
         val Png: ByteArray = Base64.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+    }
+
+    @Test
+    fun aMapInsideATransformableKeepsItsOwnPinch() = runRavenTest {
+        var zoomed = 1f
+        val transform = raven.compose.foundation.gestures.TransformableState { z, _, _ -> zoomed *= z }
+        val state = MapViewState(0.0, 0.0, 2.0)
+        setContent {
+            raven.compose.foundation.layout.Box(Modifier.size(600.dp, 500.dp).transformable(transform)) {
+                MapView(PngSource(), Modifier.size(500.dp, 400.dp).testTag("map"), state)
+            }
+        }
+        onNodeWithTag("map").performTrackpadInput { pinch(2f) }
+        assertEquals(1f, zoomed, "the transformable left the map's pinch alone")
+        assertTrue(state.zoom > 2.5, "the map zoomed: ${state.zoom}")
     }
 }

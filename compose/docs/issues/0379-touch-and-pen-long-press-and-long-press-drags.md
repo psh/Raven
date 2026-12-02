@@ -6,7 +6,7 @@ status: open
 
 A touch long press as Compose's, and drags after it. Spec: [7: Touch and pen](../spec.md#touch-and-pen-phase-5) and section 12. Planned in [Touch and pen: long press](archive/0370-touch-and-pen-long-press.md).
 
-**Depends on:** [Touch and pen: transformable](0378-touch-and-pen-transformable.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Touch and pen: transformable](archive/0378-touch-and-pen-transformable.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

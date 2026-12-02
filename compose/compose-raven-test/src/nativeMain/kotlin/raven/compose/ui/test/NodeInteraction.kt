@@ -244,6 +244,13 @@ public class NodeInteraction internal constructor(
         scope.waitForIdle()
     }
 
+    /** Drives a trackpad's two-finger gestures over the node with [block], then waits until the UI is idle. */
+    public fun performTrackpadInput(block: TrackpadInjectionScope.() -> Unit): NodeInteraction = apply {
+        val widget = fetchWidget()
+        reported { TrackpadInjectionScope(scope, widget).block() }
+        scope.waitForIdle()
+    }
+
     /** Drives a pen over the node with [block], then waits until the UI is idle. */
     public fun performPenInput(block: PenInjectionScope.() -> Unit): NodeInteraction = apply {
         val widget = fetchWidget()

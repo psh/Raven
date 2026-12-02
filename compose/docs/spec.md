@@ -846,7 +846,16 @@ Fingers and pens ride on Raven's mouse emulation, so `pointerInput` keeps one po
 - **`Modifier.transformable(state, lockRotationOnZoomPan, enabled)`** takes Raven's gesture (a touch
   pinch, a trackpad pinch) and Ctrl+scroll, and declines a gesture over a nested Raven widget that
   zooms or pans by itself (MapView, NodeGraph, the lists…), which keeps its own pinch.
-  `TransformableState` is Compose's. There is no `detectTransformGestures`.
+  `TransformableState` is Compose's. There is no `detectTransformGestures`. *As built*
+  ([Touch and pen: transformable](issues/archive/0378-touch-and-pen-transformable.md)): the gesture callback is set on the
+  widget through a widget-attached element, and a pinch gesture is taken at `R_GESTURE_BEGIN`
+  unless a widget between the target and this one is a map, a vector map, a node graph, a
+  timeline, a plot, a PDF view, a list, tree, tile view or table, a scroll box or a text editor.
+  The state gets `scale_delta`, the pan and `rotation_delta` (no centroid, as Compose's three-value
+  `onTransformation`). Ctrl with the wheel zooms by `2^(lines * 48 / 545)`, up zooming in.
+  `lockRotationOnZoomPan` decides per gesture: one that zooms or pans first doesn't turn.
+  `performTrackpadInput { pinch(scale), rotate(degrees), pan(offset) }` drives
+  `Rwindow_inject_trackpad_gesture`.
 - **Long press**: Raven's touch long press (0.5 s) is `onLongPress` and `onLongClick`, or a right
   click opening `ContextMenuArea` when nothing takes it. `detectDragGesturesAfterLongPress`,
   `dragAndDropSource` on touch, and TreeView's and TileView's `draggable` start after a long press,

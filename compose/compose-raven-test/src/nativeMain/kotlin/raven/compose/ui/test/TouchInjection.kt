@@ -3,6 +3,11 @@
 package raven.compose.ui.test
 
 import raven.cinterop.R_FALSE
+import raven.cinterop.R_GESTURE_BEGIN
+import raven.cinterop.R_GESTURE_END
+import raven.cinterop.R_GESTURE_PINCH
+import raven.cinterop.R_GESTURE_UPDATE
+import raven.cinterop.Rwindow_inject_trackpad_gesture
 import raven.cinterop.R_PEN_BUTTON_BARREL
 import raven.cinterop.R_PEN_DOWN
 import raven.cinterop.R_PEN_HOVER
@@ -218,6 +223,41 @@ public fun PenInjectionScope.stroke(start: Offset, end: Offset, pressure: Float 
     down(start, pressure, tilt)
     for (i in 1..steps) moveTo(start + (end - start) * (i.toFloat() / steps), pressure, tilt)
     up()
+}
+
+/**
+ * Drives a trackpad's two-finger gestures over one node, as the system recognizes them
+ * (`Rwindow_inject_trackpad_gesture`): a pinch, a turn and a pan, at the node's [center] by default.
+ */
+public class TrackpadInjectionScope internal constructor(private val scope: RavenTestScope, private val widget: Rid) {
+    private val window: Rid = Rwidget_get_window(widget)
+    private val rect: WidgetRect get() = widgetRect(widget)
+
+    public val center: Offset get() = Offset(rect.width / 2, rect.height / 2)
+
+    private fun gesture(at: Offset, steps: Int, update: (Int) -> Triple<Float, Float, Offset>) {
+        val r = rect
+        val x = r.x + at.x
+        val y = r.y + at.y
+        Rwindow_inject_trackpad_gesture(window, R_GESTURE_PINCH, R_GESTURE_BEGIN, x, y, 1f, 0f, 0f, 0f, 2)
+        for (i in 0 until steps) {
+            val (scale, rotation, pan) = update(i)
+            Rwindow_inject_trackpad_gesture(window, R_GESTURE_PINCH, R_GESTURE_UPDATE, x, y, scale, rotation, pan.x, pan.y, 2)
+        }
+        Rwindow_inject_trackpad_gesture(window, R_GESTURE_PINCH, R_GESTURE_END, x, y, 1f, 0f, 0f, 0f, 2)
+    }
+
+    /** Pinches by [scale] in all (2 spreads the fingers to twice as far apart), in [steps]. */
+    public fun pinch(scale: Float, at: Offset = center, steps: Int = 4) {
+        val each = kotlin.math.exp(kotlin.math.ln(scale) / steps)
+        gesture(at, steps) { Triple(each, 0f, Offset.Zero) }
+    }
+
+    /** Turns the fingers by [degrees] in all, clockwise, in [steps]. */
+    public fun rotate(degrees: Float, at: Offset = center, steps: Int = 4): Unit = gesture(at, steps) { Triple(1f, degrees / steps, Offset.Zero) }
+
+    /** Moves the fingers together by [offset] in all, in [steps]. */
+    public fun pan(offset: Offset, at: Offset = center, steps: Int = 4): Unit = gesture(at, steps) { Triple(1f, 0f, offset * (1f / steps)) }
 }
 
 private const val FRAME_MILLIS = 16L
