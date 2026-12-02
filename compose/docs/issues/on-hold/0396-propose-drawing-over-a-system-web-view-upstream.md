@@ -7,9 +7,9 @@ status: on-hold
 > **On hold (2026-12-01).** Nothing is released beyond the local machine for now, and opening a
 > pull request on Raven's `main` publishes it.
 
-Propose to Raven's `main`, on its own, what [Raven: drawing over a system web view](../0395-raven-drawing-over-a-system-web-view.md) builds (spec section 11, change 36), so any application's menus and popups show over a web view. It doesn't mention compose-raven. Planned in [Widget extras: web view extras](../archive/0305-widget-extras-web-view-extras.md).
+Propose to Raven's `main`, on its own, what [Raven: drawing over a system web view](../archive/0395-raven-drawing-over-a-system-web-view.md) built in commit `1242f53` (spec section 11, change 36), so any application's menus and popups show over a web view. It doesn't mention compose-raven. Planned in [Widget extras: web view extras](../archive/0305-widget-extras-web-view-extras.md).
 
-**Depends on:** [Raven: drawing over a system web view](../0395-raven-drawing-over-a-system-web-view.md).
+**Depends on:** [Raven: drawing over a system web view](../archive/0395-raven-drawing-over-a-system-web-view.md).
 
 ## Deliverables
 

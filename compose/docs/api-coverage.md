@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-02, when [Raven: system web view navigation callback](issues/archive/0393-raven-system-web-view-navigation-callback.md) was built (fork change 35).*
+*Last updated 2026-12-02, when [Raven: drawing over a system web view](issues/archive/0395-raven-drawing-over-a-system-web-view.md) was built (fork change 36).*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 986 of 1,761 (56%) |
+| Functions used | 370 of 1,157 (31%) | 986 of 1,762 (56%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the

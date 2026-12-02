@@ -6,7 +6,7 @@ status: open
 
 Bind changes 34 to 36: calls from the page with replies, intercepted navigations, and the native handle. Spec: [8: WebView](../spec.md#webview-phase-5), section 10's [samples/web-view](../spec.md#samplesweb-view-phase-5) and section 12. Planned in [Widget extras: web view extras](archive/0305-widget-extras-web-view-extras.md).
 
-**Depends on:** [Raven: drawing over a system web view](0395-raven-drawing-over-a-system-web-view.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: drawing over a system web view](archive/0395-raven-drawing-over-a-system-web-view.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

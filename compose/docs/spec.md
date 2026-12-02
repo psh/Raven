@@ -3475,7 +3475,8 @@ for change 6, which only a real macOS window reaches.
 36. **Raven's drawing cut out of a SystemWebView** (required for menus and popups over a
     `WebView`): what Raven paints over the widget tree, cut out of a native view it overlaps as
     rectangles (a window region on Windows, a mask layer on macOS). It went under the view. With a C
-    test of the rectangles. Planned in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md).
+    test of the rectangles. Made in `1242f53`. Planned in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md).
+    Built in [Raven: drawing over a system web view](issues/archive/0395-raven-drawing-over-a-system-web-view.md); the rectangles and the WebKit mask tested, not looked at by eye, WebView2's region not run.
 
 37. **`Rnode_graph_set_view_changed_callback(Rid graph, RNodeGraphViewChangedCallback callback,
     void* user_data)`** (required for an observable `NodeGraphState.view`): the user's pans and
