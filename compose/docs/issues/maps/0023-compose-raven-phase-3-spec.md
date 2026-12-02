@@ -116,7 +116,7 @@ patches below are the fog that remains. They seeded the phase 5 map (renumbered 
 - **Lottie animations**: an opt-in `compose-raven-lottie` module over ThorVG's C API, with Compose's
   `rememberLottieComposition` / `animateLottieCompositionAsState` / `LottieAnimation` API; the
   spike passes, and the findings, design sketch and open questions are kept in
-  [A compose-raven-lottie module](../0111-compose-raven-lottie-module.md). ThorVG's SVG loader could
+  [A compose-raven-lottie module](../archive/0111-compose-raven-lottie-module.md). ThorVG's SVG loader could
   also serve the vector-icons patch.
 - **Popups**: Compose's `Popup(alignment, offset, onDismissRequest) { }`. Raven now has a generic
   popup (upstream, pulled in 2026-11-12): `Rpopup_open(window, content, x, y, closed, user_data)`

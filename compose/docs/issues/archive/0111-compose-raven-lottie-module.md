@@ -1,5 +1,5 @@
 ---
-status: open
+status: closed
 ---
 
 # A compose-raven-lottie module
@@ -107,3 +107,7 @@ LottieAnimation(composition, progress = { progress }, modifier = Modifier.size(1
 - **API scope**: which parts of `lottie-compose` to keep (clip specs, markers, `LottieConstants`,
   `LottieCompositionSpec` kinds) under "keep it slim" and "favour Compose conventions".
 - **Vector icons**: whether to fold SVG icons into this module or keep them separate.
+
+## Resolution
+
+Closed on 2026-12-01 with [Opt-in modules: compose-raven-lottie](0308-opt-in-modules-compose-raven-lottie.md), which answered its open questions.

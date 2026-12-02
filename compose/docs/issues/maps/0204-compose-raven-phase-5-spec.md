@@ -91,7 +91,7 @@ The patches below are the fog that remains, moved on 2026-11-27 to
 - **Table extras**: composable cells (a table over the lazy lists), several rows selected, a
   context menu, and widths the app controls (a Raven change to report a resize).
 - **Lottie**: an opt-in `compose-raven-lottie` module over ThorVG; the spike passes, and the
-  design sketch and open questions are in [A compose-raven-lottie module](../0111-compose-raven-lottie-module.md).
+  design sketch and open questions are in [A compose-raven-lottie module](../archive/0111-compose-raven-lottie-module.md).
   ThorVG's SVG loader could also serve vector icons.
 - **Graphics extras**: a `MetalViewport` convenience, zero-copy GL textures
   (`GL_EXT_memory_object`), a Vulkan-headers cinterop for `compose-raven-vulkan`; a queue lock for

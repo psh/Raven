@@ -54,6 +54,7 @@ compose-raven is a standalone Gradle build rooted at `compose/`, with these modu
 | `compose-raven-test` | The public test harness, package `raven.compose.ui.test`: `runRavenTest`, finders, actions, assertions, `mainClock`, leak checks ([section 9](#9-testing)) | `compose-raven-ui-test` (`api`), `compose-raven-foundation` (`api`), `compose-raven-native` (`implementation`) |
 | `compose-raven-vulkan` (phase 3, opt-in) | Cinterop over `raven_vulkan.h` (`raven.vulkan.cinterop`, public by design), `VulkanViewport`, Vulkan-backed textures, device access and sharing ([section 8](#8-component-vocabulary)) | `compose-raven-foundation` |
 | `compose-raven-opengl` (phase 3, opt-in) | `OpenGLViewport` with a managed context (EGL on Linux, `NSOpenGLContext` on macOS), `OpenGLTexture` | `compose-raven-foundation` |
+| `compose-raven-lottie` (phase 5, opt-in) | Lottie animations over ThorVG, package `raven.compose.lottie`: `rememberLottieComposition`, `animateLottieCompositionAsState` and `LottieAnimation` ([section 8](#lottie-animations-phase-5-compose-raven-lottie)). ThorVG is built from source and linked statically, so apps without the module don't link it | `compose-raven-foundation` |
 | `samples/hello`, `samples/xml-translator` | Executable samples ([section 10](#10-samples)) | `compose-raven-foundation`, plus `compose-raven-xml` for `xml-translator` from phase 5 |
 
 The core and the composables are separate modules from the start: almost all of the complexity is
@@ -2315,6 +2316,51 @@ NavDisplay(
     native without Compose UI from 2.11; lifecycle is 2.11.1), and every `Window` provides
     `LocalViewModelStoreOwner`, cleared when it closes.
 
+### Lottie animations (phase 5, `compose-raven-lottie`)
+
+- **The module** is opt-in, like `compose-raven-vulkan`, package `raven.compose.lottie`, with its own
+  cinterop over ThorVG's C API (`thorvg_capi.h`, `thorvg.cinterop`, internal). It needs only
+  `Viewport(image)`, `ImageBitmap.update`, `onSizeChanged` and the frame clock.
+- **ThorVG** is built from source at a pinned version by the same Gradle native-build step as
+  libraven, into `compose/build/thorvg/<target>`, with only the CPU engine and the Lottie loader
+  (no SVG or other loaders, no GPU engines, no threads or OpenMP), and linked statically into the
+  module's cinterop (`staticLibraries`), on `macosArm64`, `linuxX64` and `mingwX64` alike. Nothing
+  is installed at run time. SVG stays Raven's (`Rtexture_create_from_svg`, [Images and
+  resources](#images-and-resources-phase-3)).
+- **Formats**: plain Lottie JSON. dotLottie (`.lottie`) is left out, as are images and fonts
+  embedded in a file.
+- **API**, the part lottie-compose and Compottie share:
+  - `rememberLottieComposition(spec: LottieCompositionSpec): LottieCompositionResult`, with
+    `LottieCompositionSpec.JsonString(json)` and `.File(path)` (read through `Rfile_read`). A
+    resource is `JsonString(Res.readBytes("files/x.json").decodeToString())`, as with Compottie.
+    `LottieCompositionResult` is `State<LottieComposition?>` with `isLoading`, `isComplete`,
+    `isFailure`, `error` and `suspend await()`. Parsing runs off the UI thread; the composition is
+    remembered per spec and freed when it leaves the composition or the host ends.
+  - `LottieComposition` holds the parsed ThorVG animation: `durationFrames`, `frameRate`,
+    `duration` (ms) and its size.
+  - `animateLottieCompositionAsState(composition, isPlaying = true, restartOnPlay = true,
+    iterations = 1, speed = 1f): State<Float>`, progress from 0 to 1, a `withFrameNanos` loop on
+    the frame clock, so it obeys `RavenAnimation.speed`/`.enabled` and reduced motion, and tests
+    drive it with `mainClock`. `LottieConstants.IterateForever`; a negative `speed` plays backwards.
+  - `LottieAnimation(composition, progress: () -> Float, modifier, alignment = Center,
+    contentScale = ContentScale.Fit)`, and the overload that animates itself,
+    `LottieAnimation(composition, modifier, isPlaying, restartOnPlay, iterations, speed, alignment,
+    contentScale)`. Nothing is drawn until the composition loads.
+- **Drawing**: `LottieAnimation` is a `Viewport(image)` over an `ImageBitmap` it owns, an ordinary
+  widget, so it layers in a `Box` over a `Canvas`. It renders on the UI thread with ThorVG's CPU
+  canvas (straight-alpha RGBA, `TVG_COLORSPACE_ABGR8888S`) into native memory it keeps for the
+  canvas's life, at the viewport's size in pixels (`onSizeChanged`), so edges stay sharp, with the
+  picture placed by `contentScale` and `alignment`. `progress` is read in the frame, and a frame is
+  rendered only when the frame number (`progress` times `durationFrames`) or the size changes. No
+  rendering thread and no frame cache: a small frame takes about 0.07 ms.
+- **Left out**: `clipSpec` and markers, `LottieAnimatable`, dynamic properties (colours and text
+  changed at run time), merge paths and other renderer flags, and the `Url` and `Asset` specs.
+- **Tests**: headless, with a hand-made animation; frames checked at set progress values, and
+  `mainClock` driving `animateLottieCompositionAsState` through iterations, pause and speed.
+
+Decided in: [A compose-raven-lottie module](issues/archive/0111-compose-raven-lottie-module.md),
+[Opt-in modules: compose-raven-lottie](issues/archive/0308-opt-in-modules-compose-raven-lottie.md).
+
 ### Typography (phase 3)
 
 `RavenTheme(typography = Typography.fromTheme())` provides `RavenTheme.typography`, with roles
@@ -2819,6 +2865,14 @@ header sits over the board (`nestedScroll`, animating its own height); and a dra
 resizes a column (`draggable`). The headless test drives it with `performMouseInput`
 ([Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md)).
 
+### `samples/lottie` (phase 5)
+
+A sample of compose-raven's own proving `compose-raven-lottie`, as no C example plays Lottie: a
+hand-made animation (`files/` in its resources, no licence to track) looping in a
+`LottieAnimation` over a `Canvas` that paints behind it, with a play/pause button and a speed
+slider. The headless tests drive it with `mainClock`
+([Opt-in modules: compose-raven-lottie](issues/archive/0308-opt-in-modules-compose-raven-lottie.md)).
+
 ### `compose-raven-xml` and `raven-xml2compose` (phase 5; published in phase 4)
 
 The translator moves out of the sample into the library module `compose-raven-xml` (package
@@ -3157,6 +3211,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | A `Layout`'s children don't measure differently under constraints (their desired size is clamped), and its policy runs twice | children measured under any constraints | [6](#custom-layout-phase-5) |
 | No intrinsics, alignment lines, `SubcomposeLayout` or `Modifier.layout`; `BoxWithConstraints` settles a frame late | all of them | [6](#custom-layout-phase-5) |
 | `RavenLocale` rather than `Locale.current`; no `stringArrayResource`, and numbers and times are formatted by the app | Compose's intl and resources | [6](#right-to-left-phase-5) |
+| Lottie: plain JSON only, no dynamic properties, `clipSpec` or markers; ThorVG renders it, not Compose UI | lottie-compose and Compottie: dotLottie, dynamic properties, clip specs | [8](#lottie-animations-phase-5-compose-raven-lottie) |
 | `VerticalScroll {}` / `HorizontalScroll {}` containers | `Modifier.verticalScroll(rememberScrollState())` | [8](#8-component-vocabulary) |
 | `ScrollState` has no `maxValue` or `isScrollInProgress`, and has `scrollToEnd()`; `LazyListState` has no `isScrollInProgress`; `animateScrollTo`/`animateScrollToItem` jump until phase 5's [Nested scroll](#nested-scroll-phase-5) | the full scroll state, animated | [8](#scroll-position-phase-3), [8](#lazy-virtualisation-phase-5) |
 | `ListView` takes a `ListViewState` that can only reveal a row | n/a (no `ListView` in Compose) | [8](#scroll-position-phase-3) |

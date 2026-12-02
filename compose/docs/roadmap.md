@@ -280,7 +280,7 @@ Batch sixteen, touch and pen, follows (spec section 7, changes 29 and 30), its t
 Batch seventeen, widget extras, follows (spec section 8, changes 31 to 38), its tickets running from
 [Raven: plot series toggled callback](issues/0382-raven-plot-series-toggled-callback.md) to
 [Printing: PrintResult](issues/0403-printing-printresult.md), proved by `samples/plot`, `samples/pdf`,
-`samples/web-view` and `samples/studio` rather than a new sample. The list below is the fog as it stood when the first
+`samples/web-view` and `samples/studio` rather than a new sample. Batch eighteen, opt-in modules, begins with `compose-raven-lottie` (spec sections 2, 8 and 10, no Raven change), its tickets running from [compose-raven-lottie: ThorVG and the composition](issues/0404-compose-raven-lottie-thorvg-and-the-composition.md) to [samples/lottie](issues/0406-samples-lottie.md), after Printing: PrintResult. The list below is the fog as it stood when the first
 map was charted.
 
 **Phase 5 fog** (not yet designed): specialist widgets (for `studio` and `browser`), custom
@@ -294,7 +294,7 @@ callback before the scroll box applies it and reports what is left, and a getter
 drawn offset, so an effect follows Raven's smooth scroll rather than its target; until then
 `ScrollState.value` reaches the target at once, a frame late), popups (over Raven's new
 `Rpopup_open`), and Lottie animations in an
-opt-in `compose-raven-lottie` module over ThorVG ([A compose-raven-lottie module](issues/0111-compose-raven-lottie-module.md)).
+opt-in `compose-raven-lottie` module over ThorVG ([A compose-raven-lottie module](issues/archive/0111-compose-raven-lottie-module.md)).
 
 - `effects` (shader effects), `viewport_opengl` (`compose-raven-opengl`), `viewport_vulkan`
   (`compose-raven-vulkan`): designed in [Custom drawing and custom layout](issues/archive/0028-custom-drawing-and-layout.md)

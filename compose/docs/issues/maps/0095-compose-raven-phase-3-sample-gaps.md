@@ -86,7 +86,7 @@ match upstream, and phase 3 is broken into implementation tickets, listed on `ro
 table. The remaining fog stays on
 [compose-raven phase 3 spec](0023-compose-raven-phase-3-spec.md#not-yet-specified), for a phase 5
 map; this map added three patches to it: a Navigation 3 docking scene, a window brought to the
-front, and Lottie animations ([A compose-raven-lottie module](../0111-compose-raven-lottie-module.md)).
+front, and Lottie animations ([A compose-raven-lottie module](../archive/0111-compose-raven-lottie-module.md)).
 
 ## Out of scope
 
