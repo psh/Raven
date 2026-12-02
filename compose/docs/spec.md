@@ -3449,7 +3449,8 @@ for change 6, which only a real macOS window reaches.
     `pageLabel` and `metadata`): a link clicked (inside ones followed, web ones to
     `Rpdf_view_set_link_callback` or `Ropen_url`), `Rpdf_view_get_outline_count`, `_title`,
     `_depth`, `_page` and `Rpdf_view_show_outline_item`, `Rpdf_view_get_page_label` and
-    `Rpdf_view_get_metadata`. With a C test. Planned in [Widget extras: links, outline and labels in a PDF](issues/archive/0381-widget-extras-links-outline-and-labels-in-a-pdf.md).
+    `Rpdf_view_get_metadata`. With a C test. Made in `d0dbff9`. Planned in [Widget extras: links, outline and labels in a PDF](issues/archive/0381-widget-extras-links-outline-and-labels-in-a-pdf.md).
+    Built in [Raven: PDF view links, outline, page labels and metadata](issues/archive/0388-raven-pdf-view-links-outline-page-labels-and-metadata.md), verified with PDFium.
 
 34. **`window.raven.call(name, value)`**, **`Rsystem_web_view_set_call_callback`** and
     **`Rsystem_web_view_reply(Rid view, uint64_t id, const char* result, const char* error)`**

@@ -6,7 +6,7 @@ status: open
 
 Bind change 33: links, the outline, page labels and the document's information. Spec: [8: PdfView](../spec.md#pdfview-phase-5), section 10's [samples/pdf](../spec.md#samplespdf-phase-5) and section 12. Planned in [Widget extras: links, outline and labels in a PDF](archive/0381-widget-extras-links-outline-and-labels-in-a-pdf.md).
 
-**Depends on:** [Raven: PDF view links, outline, page labels and metadata](0388-raven-pdf-view-links-outline-page-labels-and-metadata.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: PDF view links, outline, page labels and metadata](archive/0388-raven-pdf-view-links-outline-page-labels-and-metadata.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 
