@@ -970,6 +970,15 @@ RPdfPrintFlags :: i32
 // No dialog: printed at once on the printer named, else the default one.
 R_PDF_PRINT_NO_DIALOG :: 1
 
+// How the last print ended (Rpdf_print_get_last_result).
+RPdfPrintResult :: i32
+// The job was sent to the printer (or written to the output file).
+R_PDF_PRINT_SENT :: 0x05E0
+// The user cancelled the print dialog.
+R_PDF_PRINT_CANCELLED :: 0x05E1
+// It could not print: Rerror_get_last says why.
+R_PDF_PRINT_FAILED :: 0x05E2
+
 // Where a tile of a MapView stands (Rmap_view_get_tile_state).
 RMapTileState :: i32
 // Not in the view's cache: never asked for, no longer wanted, or evicted.
@@ -5161,11 +5170,16 @@ foreign lib {
 	// PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
 	// dialog of Raven that chooses the printer. It waits until the job is
 	// sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
-	// cannot print. Not in the browser.
+	// cannot print: Rpdf_print_get_last_result tells which. Not in the
+	// browser.
 	Rpdf_print :: proc(desc: ^RPdfPrintDesc, data: cstring, data_size: uint) -> i32 ---
 	Rpdf_print_file :: proc(desc: ^RPdfPrintDesc, path: cstring) -> i32 ---
 	// Prints a document written by the application.
 	Rpdf_document_print :: proc(document: Rid, desc: ^RPdfPrintDesc) -> i32 ---
+	// How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+	// or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+	// (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
+	Rpdf_print_get_last_result :: proc() -> RPdfPrintResult ---
 	// text Initial content, or NULL.
 	Rtext_editor_create :: proc(text: cstring) -> Rid ---
 	// Replaces the whole text. The history of undo is cleared; the changed callback is not called.

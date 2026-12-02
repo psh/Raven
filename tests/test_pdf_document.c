@@ -143,6 +143,8 @@ static void test_errors(void) {
 	Rpdf_document_draw_image(doc, 0, 0, 10, 10, NULL, 4, 4);
 	CHECK(!Rpdf_print(NULL, "plain text, not a PDF", 21));
 	EXPECT_ERRORS_END(6);
+	/* bytes that aren't a PDF: failed, the detail in the last error */
+	CHECK(Rpdf_print_get_last_result() == R_PDF_PRINT_FAILED);
 	CHECK(Rpdf_document_get_page_count(doc) == 0);
 
 	Rpdf_document_delete(doc);
@@ -185,8 +187,8 @@ static void test_save_file(void) {
 	remove(path);
 }
 
-#if !defined(_WIN32) && !defined(__APPLE__) && !defined(__EMSCRIPTEN__)
-/* CUPS: a job sent to a file is the document itself (no printer is needed). */
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+/* No dialog, to a file: sent. CUPS writes the document itself (no printer is needed), macOS a PDF the print system makes. */
 static void test_print_to_file(void) {
 	char path[512];
 	const char* dir = getenv("TMPDIR");
@@ -199,9 +201,15 @@ static void test_print_to_file(void) {
 	memset(&desc, 0, sizeof(desc));
 	desc.output = path;
 	desc.flags = R_PDF_PRINT_NO_DIALOG;
+	remove(path);
 	CHECK(Rpdf_print(&desc, data, size));
+	CHECK(Rpdf_print_get_last_result() == R_PDF_PRINT_SENT);
 	printed = Rfile_read(path, &printed_size);
+#if defined(__APPLE__)
+	CHECK(printed && printed_size > 5 && memcmp(printed, "%PDF-", 5) == 0);
+#else
 	CHECK(printed && printed_size == size && memcmp(printed, data, size) == 0);
+#endif
 	Rmemory_free(printed);
 	remove(path);
 	Rmemory_free(data);
@@ -250,7 +258,7 @@ int main(void) {
 	RUN(test_errors);
 	RUN(test_add_font);
 	RUN(test_save_file);
-#if !defined(_WIN32) && !defined(__APPLE__) && !defined(__EMSCRIPTEN__)
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 	RUN(test_print_to_file);
 #endif
 	if (Rpdf_is_available()) RUN(test_read_back);

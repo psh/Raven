@@ -1501,6 +1501,7 @@ int Rpdf_view_print(Rid id, const RPdfPrintDesc* desc) {
 	view = (rvn_pdf_view_t*)widget;
 	if (view->status != R_PDF_LOADED || !view->data) {
 		rvn_error(R_ERROR_INVALID_OPERATION, R_SEVERITY_ERROR, "Rpdf_view_print: no document is shown");
+		rvn_print_set_result(R_PDF_PRINT_FAILED);
 		return R_FALSE;
 	}
 	if (!desc || !desc->title) {

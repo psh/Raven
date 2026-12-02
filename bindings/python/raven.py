@@ -1314,6 +1314,16 @@ class RPdfPrintFlags(enum.IntEnum):
 
 R_PDF_PRINT_NO_DIALOG = RPdfPrintFlags.R_PDF_PRINT_NO_DIALOG
 
+class RPdfPrintResult(enum.IntEnum):
+    """How the last print ended (Rpdf_print_get_last_result)."""
+    R_PDF_PRINT_SENT = 0x05E0
+    R_PDF_PRINT_CANCELLED = 0x05E1
+    R_PDF_PRINT_FAILED = 0x05E2
+
+R_PDF_PRINT_SENT = RPdfPrintResult.R_PDF_PRINT_SENT
+R_PDF_PRINT_CANCELLED = RPdfPrintResult.R_PDF_PRINT_CANCELLED
+R_PDF_PRINT_FAILED = RPdfPrintResult.R_PDF_PRINT_FAILED
+
 class RMapTileState(enum.IntEnum):
     """Where a tile of a MapView stands (Rmap_view_get_tile_state)."""
     R_MAP_TILE_NONE = 0x0600
@@ -13480,7 +13490,8 @@ def Rpdf_print(desc, data):
     PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
     dialog of Raven that chooses the printer. It waits until the job is
     sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
-    cannot print. Not in the browser."""
+    cannot print: Rpdf_print_get_last_result tells which. Not in the
+    browser."""
     data = _s(data)
     return _lib.Rpdf_print(_p(desc), data, len(data) if data is not None else 0)
 
@@ -13500,6 +13511,17 @@ _lib.Rpdf_document_print.restype = ctypes.c_int
 def Rpdf_document_print(document, desc):
     """Prints a document written by the application."""
     return _lib.Rpdf_document_print(document, _p(desc))
+
+
+_lib.Rpdf_print_get_last_result.argtypes = []
+_lib.Rpdf_print_get_last_result.restype = ctypes.c_int
+
+
+def Rpdf_print_get_last_result():
+    """How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+    or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+    (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print."""
+    return _e(RPdfPrintResult, _lib.Rpdf_print_get_last_result())
 
 
 _lib.Rtext_editor_create.argtypes = [ctypes.c_char_p]

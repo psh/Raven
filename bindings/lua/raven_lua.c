@@ -1108,6 +1108,7 @@ typedef struct rl_table {
 	int (*Rpdf_print)(const RPdfPrintDesc*, const char*, size_t);
 	int (*Rpdf_print_file)(const RPdfPrintDesc*, const char*);
 	int (*Rpdf_document_print)(Rid, const RPdfPrintDesc*);
+	RPdfPrintResult (*Rpdf_print_get_last_result)(void);
 	Rid (*Rtext_editor_create)(const char*);
 	void (*Rtext_editor_set_text)(Rid, const char*);
 	const char* (*Rtext_editor_get_text)(Rid);
@@ -2840,6 +2841,7 @@ static const struct {
 	{"Rpdf_print", offsetof(rl_table, Rpdf_print)},
 	{"Rpdf_print_file", offsetof(rl_table, Rpdf_print_file)},
 	{"Rpdf_document_print", offsetof(rl_table, Rpdf_document_print)},
+	{"Rpdf_print_get_last_result", offsetof(rl_table, Rpdf_print_get_last_result)},
 	{"Rtext_editor_create", offsetof(rl_table, Rtext_editor_create)},
 	{"Rtext_editor_set_text", offsetof(rl_table, Rtext_editor_set_text)},
 	{"Rtext_editor_get_text", offsetof(rl_table, Rtext_editor_get_text)},
@@ -25402,6 +25404,17 @@ static int rl_w_Rpdf_document_print(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rpdf_print_get_last_result(lua_State* L) {
+	int results_ = 0;
+	(void)L;
+	{
+		RPdfPrintResult value_ = RL(Rpdf_print_get_last_result)();
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
 static int rl_w_Rtext_editor_create(lua_State* L) {
 	const char* a0;
 	int results_ = 0;
@@ -37436,6 +37449,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rpdf_print", rl_w_Rpdf_print},
 	{"Rpdf_print_file", rl_w_Rpdf_print_file},
 	{"Rpdf_document_print", rl_w_Rpdf_document_print},
+	{"Rpdf_print_get_last_result", rl_w_Rpdf_print_get_last_result},
 	{"Rtext_editor_create", rl_w_Rtext_editor_create},
 	{"Rtext_editor_set_text", rl_w_Rtext_editor_set_text},
 	{"Rtext_editor_get_text", rl_w_Rtext_editor_get_text},
@@ -38741,6 +38755,9 @@ static const rl_constant rl_constants[] = {
 	{"R_PDF_TEXT_ITALIC", 2.0},
 	{"R_PDF_TEXT_UNDERLINE", 4.0},
 	{"R_PDF_PRINT_NO_DIALOG", 1.0},
+	{"R_PDF_PRINT_SENT", 1504.0},
+	{"R_PDF_PRINT_CANCELLED", 1505.0},
+	{"R_PDF_PRINT_FAILED", 1506.0},
 	{"R_MAP_TILE_NONE", 1536.0},
 	{"R_MAP_TILE_PENDING", 1537.0},
 	{"R_MAP_TILE_LOADED", 1538.0},

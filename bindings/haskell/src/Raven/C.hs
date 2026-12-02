@@ -1565,6 +1565,20 @@ newtype RPdfPrintFlags = RPdfPrintFlags CInt
 pattern R_PDF_PRINT_NO_DIALOG :: RPdfPrintFlags
 pattern R_PDF_PRINT_NO_DIALOG = RPdfPrintFlags 1
 
+-- | How the last print ended (Rpdf_print_get_last_result).
+newtype RPdfPrintResult = RPdfPrintResult CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+-- | The job was sent to the printer (or written to the output file).
+pattern R_PDF_PRINT_SENT :: RPdfPrintResult
+pattern R_PDF_PRINT_SENT = RPdfPrintResult 1504
+-- | The user cancelled the print dialog.
+pattern R_PDF_PRINT_CANCELLED :: RPdfPrintResult
+pattern R_PDF_PRINT_CANCELLED = RPdfPrintResult 1505
+-- | It could not print: Rerror_get_last says why.
+pattern R_PDF_PRINT_FAILED :: RPdfPrintResult
+pattern R_PDF_PRINT_FAILED = RPdfPrintResult 1506
+
 -- | Where a tile of a MapView stands (Rmap_view_get_tile_state).
 newtype RMapTileState = RMapTileState CInt
     deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
@@ -8820,13 +8834,19 @@ foreign import ccall safe "Rpdf_document_save_memory" rpdf_document_save_memory 
 -- PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
 -- dialog of Raven that chooses the printer. It waits until the job is
 -- sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
--- cannot print. Not in the browser.
+-- cannot print: Rpdf_print_get_last_result tells which. Not in the
+-- browser.
 foreign import ccall safe "Rpdf_print" rpdf_print :: Ptr RPdfPrintDesc -> CString -> CSize -> IO CInt
 
 foreign import ccall safe "Rpdf_print_file" rpdf_print_file :: Ptr RPdfPrintDesc -> CString -> IO CInt
 
 -- | Prints a document written by the application.
 foreign import ccall safe "Rpdf_document_print" rpdf_document_print :: Rid -> Ptr RPdfPrintDesc -> IO CInt
+
+-- | How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+-- or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+-- (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
+foreign import ccall safe "Rpdf_print_get_last_result" rpdf_print_get_last_result :: IO RPdfPrintResult
 
 -- | text Initial content, or NULL.
 foreign import ccall safe "Rtext_editor_create" rtext_editor_create :: CString -> IO Rid

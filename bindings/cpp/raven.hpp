@@ -5109,13 +5109,19 @@ inline char* pdf_document_save_memory(Rid document, size_t* size) { return Rpdf_
 /// PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
 /// dialog of Raven that chooses the printer. It waits until the job is
 /// sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
-/// cannot print. Not in the browser.
+/// cannot print: Rpdf_print_get_last_result tells which. Not in the
+/// browser.
 inline int pdf_print(const RPdfPrintDesc* desc, const char* data, size_t data_size) { return Rpdf_print(desc, data, data_size); }
 
 inline int pdf_print_file(const RPdfPrintDesc* desc, const char* path) { return Rpdf_print_file(desc, path); }
 
 /// Prints a document written by the application.
 inline int pdf_document_print(Rid document, const RPdfPrintDesc* desc) { return Rpdf_document_print(document, desc); }
+
+/// How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+/// or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+/// (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
+inline RPdfPrintResult pdf_print_get_last_result() { return Rpdf_print_get_last_result(); }
 
 /// Declares a language, or replaces the one that has this name: to
 /// add words to a built-in language, read it with Rlanguage_get, change

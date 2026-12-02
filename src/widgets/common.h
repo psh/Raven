@@ -336,6 +336,10 @@ int rvn_pdfium_page_count(void* document);
 int rvn_pdfium_page_size(void* document, int index, double* width, double* height);
 int rvn_pdfium_render_bgra(void* document, int index, uint8_t* pixels, int width, int height);
 void rvn_pdfium_close(void* document);
+/* A print's dialog was cancelled (widgets/pdf_print.c): Rpdf_print_get_last_result says so. */
+void rvn_print_note_cancelled(void);
+/* What Rpdf_print_get_last_result gives, for a print that couldn't start (Rpdf_view_print with no document). */
+void rvn_print_set_result(RPdfPrintResult result);
 #if defined(RAVEN_PLATFORM_COCOA)
 /* The print panel of macOS (platform/cocoa/cocoa_print.m); `window` is an NSWindow or NULL. */
 int rvn_cocoa_print_pdf(const char* data, size_t size, const char* title, const char* printer, int copies,

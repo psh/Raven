@@ -1559,6 +1559,19 @@ export enum RPdfPrintFlags {
 }
 export const R_PDF_PRINT_NO_DIALOG: RPdfPrintFlags.R_PDF_PRINT_NO_DIALOG;
 
+/** How the last print ended (Rpdf_print_get_last_result). */
+export enum RPdfPrintResult {
+	/** The job was sent to the printer (or written to the output file). */
+	R_PDF_PRINT_SENT = 0x05E0,
+	/** The user cancelled the print dialog. */
+	R_PDF_PRINT_CANCELLED = 0x05E1,
+	/** It could not print: Rerror_get_last says why. */
+	R_PDF_PRINT_FAILED = 0x05E2,
+}
+export const R_PDF_PRINT_SENT: RPdfPrintResult.R_PDF_PRINT_SENT;
+export const R_PDF_PRINT_CANCELLED: RPdfPrintResult.R_PDF_PRINT_CANCELLED;
+export const R_PDF_PRINT_FAILED: RPdfPrintResult.R_PDF_PRINT_FAILED;
+
 /** Where a tile of a MapView stands (Rmap_view_get_tile_state). */
 export enum RMapTileState {
 	/** Not in the view's cache: never asked for, no longer wanted, or evicted. */
@@ -8328,7 +8341,8 @@ export function Rpdf_document_save_memory(document: Rid): Uint8Array | null;
  * PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
  * dialog of Raven that chooses the printer. It waits until the job is
  * sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
- * cannot print. Not in the browser.
+ * cannot print: Rpdf_print_get_last_result tells which. Not in the
+ * browser.
  */
 export function Rpdf_print(desc: RPdfPrintDesc | null, data: string | null): number;
 
@@ -8336,6 +8350,13 @@ export function Rpdf_print_file(desc: RPdfPrintDesc | null, path: string | null)
 
 /** Prints a document written by the application. */
 export function Rpdf_document_print(document: Rid, desc: RPdfPrintDesc | null): number;
+
+/**
+ * How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+ * or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+ * (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
+ */
+export function Rpdf_print_get_last_result(): RPdfPrintResult;
 
 /** text Initial content, or NULL. */
 export function Rtext_editor_create(text: string | null): Rid;

@@ -1018,6 +1018,15 @@ alias RPdfPrintFlags = CInt;
 <* No dialog: printed at once on the printer named, else the default one. *>
 const RPdfPrintFlags R_PDF_PRINT_NO_DIALOG = 1;
 
+<* How the last print ended (Rpdf_print_get_last_result). *>
+alias RPdfPrintResult = CInt;
+<* The job was sent to the printer (or written to the output file). *>
+const RPdfPrintResult R_PDF_PRINT_SENT = 0x05E0;
+<* The user cancelled the print dialog. *>
+const RPdfPrintResult R_PDF_PRINT_CANCELLED = 0x05E1;
+<* It could not print: Rerror_get_last says why. *>
+const RPdfPrintResult R_PDF_PRINT_FAILED = 0x05E2;
+
 <* Where a tile of a MapView stands (Rmap_view_get_tile_state). *>
 alias RMapTileState = CInt;
 <* Not in the view's cache: never asked for, no longer wanted, or evicted. *>
@@ -7103,7 +7112,8 @@ extern fn char* r_pdf_document_save_memory(Rid document, usz* size) @cname("Rpdf
  PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
  dialog of Raven that chooses the printer. It waits until the job is
  sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
- cannot print. Not in the browser.
+ cannot print: Rpdf_print_get_last_result tells which. Not in the
+ browser.
 *>
 extern fn CInt r_pdf_print(RPdfPrintDesc* desc, char* data, usz data_size) @cname("Rpdf_print");
 
@@ -7111,6 +7121,13 @@ extern fn CInt r_pdf_print_file(RPdfPrintDesc* desc, char* path) @cname("Rpdf_pr
 
 <* Prints a document written by the application. *>
 extern fn CInt r_pdf_document_print(Rid document, RPdfPrintDesc* desc) @cname("Rpdf_document_print");
+
+<*
+ How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+ or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+ (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
+*>
+extern fn RPdfPrintResult r_pdf_print_get_last_result() @cname("Rpdf_print_get_last_result");
 
 extern fn Rid r_text_editor_create(char* text) @cname("Rtext_editor_create");
 

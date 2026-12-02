@@ -132,6 +132,16 @@ typedef enum RPdfPrintFlags{
 	R_PDF_PRINT_NO_DIALOG = (1 << 0)
 }RPdfPrintFlags;
 
+/** How the last print ended (Rpdf_print_get_last_result). */
+typedef enum RPdfPrintResult{
+	/** The job was sent to the printer (or written to the output file). */
+	R_PDF_PRINT_SENT = 0x05E0,
+	/** The user cancelled the print dialog. */
+	R_PDF_PRINT_CANCELLED,
+	/** It could not print: Rerror_get_last says why. */
+	R_PDF_PRINT_FAILED
+}RPdfPrintResult;
+
 /** How a PDF document is printed. Every field may be left to zero. */
 typedef struct RPdfPrintDesc {
 	/** Window the print dialog belongs to (0 or R_INVALID_ID: none). */
@@ -2356,12 +2366,19 @@ extern "C" {
 	 * PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
 	 * dialog of Raven that chooses the printer. It waits until the job is
 	 * sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
-	 * cannot print. Not in the browser.
+	 * cannot print: Rpdf_print_get_last_result tells which. Not in the
+	 * browser.
 	 */
 	RAVEN_API int Rpdf_print(const RPdfPrintDesc* desc, const char* data, size_t data_size);
 	RAVEN_API int Rpdf_print_file(const RPdfPrintDesc* desc, const char* path);
 	/** @brief Prints a document written by the application. */
 	RAVEN_API int Rpdf_document_print(Rid document, const RPdfPrintDesc* desc);
+	/**
+	 * @brief How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+	 * or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+	 * (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
+	 */
+	RAVEN_API RPdfPrintResult Rpdf_print_get_last_result(void);
 
 #ifdef __cplusplus
 } /* extern "C" */

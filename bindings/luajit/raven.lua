@@ -626,6 +626,11 @@ typedef enum RPdfTextStyle {
 typedef enum RPdfPrintFlags {
 	R_PDF_PRINT_NO_DIALOG = 1,
 } RPdfPrintFlags;
+typedef enum RPdfPrintResult {
+	R_PDF_PRINT_SENT = 1504,
+	R_PDF_PRINT_CANCELLED = 1505,
+	R_PDF_PRINT_FAILED = 1506,
+} RPdfPrintResult;
 typedef enum RMapTileState {
 	R_MAP_TILE_NONE = 1536,
 	R_MAP_TILE_PENDING = 1537,
@@ -2615,6 +2620,7 @@ char* Rpdf_document_save_memory(Rid document, size_t* size);
 int Rpdf_print(const RPdfPrintDesc* desc, const char* data, size_t data_size);
 int Rpdf_print_file(const RPdfPrintDesc* desc, const char* path);
 int Rpdf_document_print(Rid document, const RPdfPrintDesc* desc);
+RPdfPrintResult Rpdf_print_get_last_result(void);
 Rid Rtext_editor_create(const char* text);
 void Rtext_editor_set_text(Rid editor, const char* text);
 const char* Rtext_editor_get_text(Rid editor);

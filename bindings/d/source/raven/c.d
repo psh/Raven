@@ -1125,6 +1125,18 @@ enum : RPdfPrintFlags
     R_PDF_PRINT_NO_DIALOG = 1,
 }
 
+/// How the last print ended (Rpdf_print_get_last_result).
+alias RPdfPrintResult = int;
+enum : RPdfPrintResult
+{
+    /// The job was sent to the printer (or written to the output file).
+    R_PDF_PRINT_SENT = 0x05E0,
+    /// The user cancelled the print dialog.
+    R_PDF_PRINT_CANCELLED = 0x05E1,
+    /// It could not print: Rerror_get_last says why.
+    R_PDF_PRINT_FAILED = 0x05E2,
+}
+
 /// Where a tile of a MapView stands (Rmap_view_get_tile_state).
 alias RMapTileState = int;
 enum : RMapTileState
@@ -5504,11 +5516,16 @@ char* Rpdf_document_save_memory(Rid document, size_t* size);
 /// PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
 /// dialog of Raven that chooses the printer. It waits until the job is
 /// sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
-/// cannot print. Not in the browser.
+/// cannot print: Rpdf_print_get_last_result tells which. Not in the
+/// browser.
 int Rpdf_print(const(RPdfPrintDesc)* desc, const(char)* data, size_t data_size);
 int Rpdf_print_file(const(RPdfPrintDesc)* desc, const(char)* path);
 /// Prints a document written by the application.
 int Rpdf_document_print(Rid document, const(RPdfPrintDesc)* desc);
+/// How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+/// or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+/// (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
+RPdfPrintResult Rpdf_print_get_last_result();
 /// text Initial content, or NULL.
 Rid Rtext_editor_create(const(char)* text);
 /// Replaces the whole text. The history of undo is cleared; the changed callback is not called.

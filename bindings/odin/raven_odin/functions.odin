@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1226 of the 1724 functions of the C API are here, 32 are written by hand (the other files of this
+// 1227 of the 1725 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 466 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -4195,6 +4195,13 @@ pdf_document_draw_window :: proc(document: Xml_Document, window: Window, x: f32,
 pdf_document_save :: proc(document: Xml_Document, path: string) -> i32 {
 	buffer_path: [cstring_buffer_size]u8
 	return raw.Rpdf_document_save(raw.Rid(document), to_cstring(path, &buffer_path))
+}
+
+// How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+// or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+// (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
+pdf_print_get_last_result :: proc() -> Pdf_Print_Result {
+	return Pdf_Print_Result(raw.Rpdf_print_get_last_result())
 }
 
 // text Initial content, or NULL.

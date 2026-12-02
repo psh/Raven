@@ -160,6 +160,8 @@ type
   RPdfTextStyle* = cint
     ## A bitmask of styles of the text of a PDF document.
   RPdfPrintFlags* = cint
+  RPdfPrintResult* = cint
+    ## How the last print ended (Rpdf_print_get_last_result).
   RMapTileState* = cint
     ## Where a tile of a MapView stands (Rmap_view_get_tile_state).
   RPlotScale* = cint
@@ -2203,6 +2205,14 @@ const
   # RPdfPrintFlags
   R_PDF_PRINT_NO_DIALOG*: RPdfPrintFlags = 1
     ## No dialog: printed at once on the printer named, else the default one.
+
+  # RPdfPrintResult
+  R_PDF_PRINT_SENT*: RPdfPrintResult = 0x05E0
+    ## The job was sent to the printer (or written to the output file).
+  R_PDF_PRINT_CANCELLED*: RPdfPrintResult = 0x05E1
+    ## The user cancelled the print dialog.
+  R_PDF_PRINT_FAILED*: RPdfPrintResult = 0x05E2
+    ## It could not print: Rerror_get_last says why.
 
   # RMapTileState
   R_MAP_TILE_NONE*: RMapTileState = 0x0600
@@ -5186,10 +5196,15 @@ proc Rpdf_print*(desc: ptr RPdfPrintDesc, data: cstring, data_size: csize_t): ci
   ## PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
   ## dialog of Raven that chooses the printer. It waits until the job is
   ## sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
-  ## cannot print. Not in the browser.
+  ## cannot print: Rpdf_print_get_last_result tells which. Not in the
+  ## browser.
 proc Rpdf_print_file*(desc: ptr RPdfPrintDesc, path: cstring): cint {.rapi.}
 proc Rpdf_document_print*(document: Rid, desc: ptr RPdfPrintDesc): cint {.rapi.}
   ## Prints a document written by the application.
+proc Rpdf_print_get_last_result*(): RPdfPrintResult {.rapi.}
+  ## How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+  ## or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+  ## (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
 proc Rtext_editor_create*(text: cstring): Rid {.rapi.}
   ## text Initial content, or NULL.
 proc Rtext_editor_set_text*(editor: Rid, text: cstring) {.rapi.}

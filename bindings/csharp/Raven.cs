@@ -1539,6 +1539,25 @@ namespace Raven
     }
 
     /// <summary>
+    /// How the last print ended (Rpdf_print_get_last_result).
+    /// </summary>
+    public enum RPdfPrintResult : int
+    {
+        /// <summary>
+        /// The job was sent to the printer (or written to the output file).
+        /// </summary>
+        R_PDF_PRINT_SENT = 0x05E0,
+        /// <summary>
+        /// The user cancelled the print dialog.
+        /// </summary>
+        R_PDF_PRINT_CANCELLED = 0x05E1,
+        /// <summary>
+        /// It could not print: Rerror_get_last says why.
+        /// </summary>
+        R_PDF_PRINT_FAILED = 0x05E2,
+    }
+
+    /// <summary>
     /// Where a tile of a MapView stands (Rmap_view_get_tile_state).
     /// </summary>
     public enum RMapTileState : int
@@ -10820,7 +10839,8 @@ namespace Raven
         /// PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
         /// dialog of Raven that chooses the printer. It waits until the job is
         /// sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
-        /// cannot print. Not in the browser.
+        /// cannot print: Rpdf_print_get_last_result tells which. Not in the
+        /// browser.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Rpdf_print(ref RPdfPrintDesc desc, byte[] data, UIntPtr data_size);
@@ -10831,7 +10851,8 @@ namespace Raven
         /// PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
         /// dialog of Raven that chooses the printer. It waits until the job is
         /// sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
-        /// cannot print. Not in the browser.
+        /// cannot print: Rpdf_print_get_last_result tells which. Not in the
+        /// browser.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Rpdf_print(IntPtr desc, byte[] data, UIntPtr data_size);
@@ -10853,6 +10874,14 @@ namespace Raven
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Rpdf_document_print(uint document, IntPtr desc);
+
+        /// <summary>
+        /// How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+        /// or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+        /// (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern RPdfPrintResult Rpdf_print_get_last_result();
 
         /// <summary>
         /// text Initial content, or NULL.

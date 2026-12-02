@@ -1062,6 +1062,7 @@ static struct {
 	int (*Rpdf_print)(const RPdfPrintDesc*, const char*, size_t);
 	int (*Rpdf_print_file)(const RPdfPrintDesc*, const char*);
 	int (*Rpdf_document_print)(Rid, const RPdfPrintDesc*);
+	RPdfPrintResult (*Rpdf_print_get_last_result)(void);
 	Rid (*Rtext_editor_create)(const char*);
 	void (*Rtext_editor_set_text)(Rid, const char*);
 	const char* (*Rtext_editor_get_text)(Rid);
@@ -2792,6 +2793,7 @@ static const struct {
 	{"Rpdf_print", offsetof(__typeof__(rn), Rpdf_print)},
 	{"Rpdf_print_file", offsetof(__typeof__(rn), Rpdf_print_file)},
 	{"Rpdf_document_print", offsetof(__typeof__(rn), Rpdf_document_print)},
+	{"Rpdf_print_get_last_result", offsetof(__typeof__(rn), Rpdf_print_get_last_result)},
 	{"Rtext_editor_create", offsetof(__typeof__(rn), Rtext_editor_create)},
 	{"Rtext_editor_set_text", offsetof(__typeof__(rn), Rtext_editor_set_text)},
 	{"Rtext_editor_get_text", offsetof(__typeof__(rn), Rtext_editor_get_text)},
@@ -23243,6 +23245,17 @@ static napi_value rn_w_Rpdf_document_print(napi_env env, napi_callback_info info
 	return result_;
 }
 
+static napi_value rn_w_Rpdf_print_get_last_result(napi_env env, napi_callback_info info) {
+	napi_value result_ = NULL;
+	(void)env;
+	(void)info;
+	{
+		int value_ = (int)rn.Rpdf_print_get_last_result();
+		napi_create_int32(env, value_, &result_);
+	}
+	return result_;
+}
+
 static napi_value rn_w_Rtext_editor_create(napi_env env, napi_callback_info info) {
 	size_t argc = 1;
 	napi_value argv[1];
@@ -36136,6 +36149,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rpdf_print", NULL, rn_w_Rpdf_print, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rpdf_print_file", NULL, rn_w_Rpdf_print_file, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rpdf_document_print", NULL, rn_w_Rpdf_document_print, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rpdf_print_get_last_result", NULL, rn_w_Rpdf_print_get_last_result, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtext_editor_create", NULL, rn_w_Rtext_editor_create, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtext_editor_set_text", NULL, rn_w_Rtext_editor_set_text, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtext_editor_get_text", NULL, rn_w_Rtext_editor_get_text, NULL, NULL, NULL, napi_enumerable, NULL},

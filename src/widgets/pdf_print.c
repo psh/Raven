@@ -35,6 +35,18 @@
 #endif
 
 /* A PDF file begins with %PDF- (within its first kilobyte, the specification allows some bytes before). */
+/* How the last print ended, and whether the one running was cancelled. */
+static RPdfPrintResult g_print_result = R_PDF_PRINT_FAILED;
+static int g_print_cancelled;
+
+void rvn_print_note_cancelled(void) {
+	g_print_cancelled = R_TRUE;
+}
+
+void rvn_print_set_result(RPdfPrintResult result) {
+	g_print_result = result;
+}
+
 static int rvn_print_is_pdf(const char* data, size_t size) {
 	size_t i, limit = size < 1024 ? size : 1024;
 	for (i = 0; i + 5 <= limit; i++) {
@@ -190,8 +202,11 @@ static int rvn_print_system(const RPdfPrintDesc* desc, const char* data, size_t 
 					last = rvn_clampi((int)dialog.nToPage - 1, first, page_count - 1);
 				}
 			}
-		} else if (CommDlgExtendedError() != 0) {
-			rvn_error(R_ERROR_PLATFORM, R_SEVERITY_ERROR, "Rpdf_print: no printer (error %lu)", (unsigned long)CommDlgExtendedError());
+		} else {
+			DWORD error = CommDlgExtendedError();
+			/* no error: the user cancelled */
+			if (error == 0) rvn_print_note_cancelled();
+			else rvn_error(R_ERROR_PLATFORM, R_SEVERITY_ERROR, "Rpdf_print: no printer (error %lu)", (unsigned long)error);
 		}
 	}
 	if (devmode) GlobalFree(devmode);
@@ -424,6 +439,7 @@ static int rvn_print_dialog(const RPdfPrintDesc* desc, char** printer, int* copi
 	*printer = NULL;
 	window = rvn_dialog_window(rvn_print_has_window(desc->window) ? desc->window : R_INVALID_ID, "Print", 460, 240, &created);
 	if (!window) {
+		rvn_error(R_ERROR_PLATFORM, R_SEVERITY_ERROR, "Rpdf_print: the print dialog cannot be shown");
 		rvn_free(names);
 		return R_FALSE;
 	}
@@ -479,6 +495,7 @@ static int rvn_print_dialog(const RPdfPrintDesc* desc, char** printer, int* copi
 		*copies = g_print_choice.copy_count;
 	} else {
 		rvn_free(g_print_choice.printer);
+		rvn_print_note_cancelled();
 	}
 	g_print_choice.printer = NULL;
 	window = rvn_window_get(id);
@@ -550,14 +567,23 @@ static int rvn_print_system(const RPdfPrintDesc* desc, const char* data, size_t 
 
 int Rpdf_print(const RPdfPrintDesc* user_desc, const char* data, size_t data_size) {
 	RPdfPrintDesc desc;
+	int ok;
 	RVN_API_GUARD(R_FALSE);
+	g_print_result = R_PDF_PRINT_FAILED;
 	if (!data || data_size == 0 || !rvn_print_is_pdf(data, data_size)) {
 		rvn_error(R_ERROR_INVALID_FILE_FORMAT, R_SEVERITY_ERROR, "Rpdf_print: the data is not a PDF document");
 		return R_FALSE;
 	}
 	if (user_desc) desc = *user_desc;
 	else memset(&desc, 0, sizeof(desc));
-	return rvn_print_system(&desc, data, data_size);
+	g_print_cancelled = R_FALSE;
+	ok = rvn_print_system(&desc, data, data_size);
+	g_print_result = ok ? R_PDF_PRINT_SENT : g_print_cancelled ? R_PDF_PRINT_CANCELLED : R_PDF_PRINT_FAILED;
+	return ok;
+}
+
+RPdfPrintResult Rpdf_print_get_last_result(void) {
+	return g_print_result;
 }
 
 int Rpdf_print_file(const RPdfPrintDesc* user_desc, const char* path) {
@@ -566,6 +592,7 @@ int Rpdf_print_file(const RPdfPrintDesc* user_desc, const char* path) {
 	char* data;
 	int ok;
 	RVN_API_GUARD(R_FALSE);
+	g_print_result = R_PDF_PRINT_FAILED;
 	data = path ? Rfile_read(path, &size) : NULL;
 	if (!data) {
 		rvn_error(R_ERROR_FILE_NOT_FOUND, R_SEVERITY_ERROR, "Rpdf_print_file: cannot read '%s'", path ? path : "");
@@ -588,6 +615,7 @@ int Rpdf_document_print(Rid id, const RPdfPrintDesc* desc) {
 	size_t size = 0;
 	char* data;
 	int ok;
+	g_print_result = R_PDF_PRINT_FAILED;
 	data = Rpdf_document_save_memory(id, &size);
 	if (!data) return R_FALSE;
 	ok = Rpdf_print(desc, data, size);

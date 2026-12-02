@@ -935,6 +935,15 @@ const (
 	R_PDF_PRINT_NO_DIALOG RPdfPrintFlags = 1
 )
 
+// RPdfPrintResult: How the last print ended (Rpdf_print_get_last_result).
+type RPdfPrintResult int32
+
+const (
+	R_PDF_PRINT_SENT      RPdfPrintResult = 0x05E0
+	R_PDF_PRINT_CANCELLED RPdfPrintResult = 0x05E1
+	R_PDF_PRINT_FAILED    RPdfPrintResult = 0x05E2
+)
+
 // RMapTileState: Where a tile of a MapView stands (Rmap_view_get_tile_state).
 type RMapTileState int32
 
@@ -6666,6 +6675,13 @@ func PdfDocumentSave(document ID, path string) int {
 	path_ := C.CString(path)
 	defer C.free(unsafe.Pointer(path_))
 	return int(C.Rpdf_document_save(C.Rid(document), path_))
+}
+
+// PdfPrintGetLastResult: How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print or Rpdf_view_print
+// ended: sent, cancelled in the dialog, or failed (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED
+// before any print.
+func PdfPrintGetLastResult() RPdfPrintResult {
+	return RPdfPrintResult(C.Rpdf_print_get_last_result())
 }
 
 // TextEditorCreate: text Initial content, or NULL.

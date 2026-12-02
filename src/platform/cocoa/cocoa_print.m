@@ -145,11 +145,21 @@ int rvn_cocoa_print_pdf(const char* data, size_t size, const char* title, const 
 
 		operation = [NSPrintOperation printOperationWithView:view printInfo:info];
 		[operation setJobTitle:[NSString stringWithUTF8String:title && title[0] ? title : "Document"]];
-		[operation setShowsPrintPanel:show_panel ? YES : NO];
-		[operation setShowsProgressPanel:show_panel ? YES : NO];
 		[[operation printPanel] setOptions:NSPrintPanelShowsCopies | NSPrintPanelShowsPageRange |
 			NSPrintPanelShowsPaperSize | NSPrintPanelShowsOrientation | NSPrintPanelShowsPreview];
-		ok = [operation runOperation] ? R_TRUE : R_FALSE;
+		/*
+		 * The panel is run apart from the operation, so that a Cancel is told
+		 * from a job that failed: the operation then runs without it, on the
+		 * print info the panel set (printer, copies, pages, paper).
+		 */
+		[operation setShowsPrintPanel:NO];
+		[operation setShowsProgressPanel:show_panel ? YES : NO];
+		if (show_panel && [[operation printPanel] runModalWithPrintInfo:[operation printInfo]] != NSModalResponseOK) {
+			rvn_print_note_cancelled();
+		} else {
+			ok = [operation runOperation] ? R_TRUE : R_FALSE;
+			if (!ok) rvn_error(R_ERROR_PLATFORM, R_SEVERITY_ERROR, "Rpdf_print: the print system could not print the job");
+		}
 		CGPDFDocumentRelease(document);
 	}
 	return ok;

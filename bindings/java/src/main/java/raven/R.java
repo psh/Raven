@@ -1444,6 +1444,20 @@ public final class R {
      */
     public static final int R_PDF_PRINT_NO_DIALOG = 1;
 
+    // RPdfPrintResult: How the last print ended (Rpdf_print_get_last_result).
+    /**
+     * The job was sent to the printer (or written to the output file).
+     */
+    public static final int R_PDF_PRINT_SENT = 0x05E0;
+    /**
+     * The user cancelled the print dialog.
+     */
+    public static final int R_PDF_PRINT_CANCELLED = 0x05E1;
+    /**
+     * It could not print: Rerror_get_last says why.
+     */
+    public static final int R_PDF_PRINT_FAILED = 0x05E2;
+
     // RMapTileState: Where a tile of a MapView stands (Rmap_view_get_tile_state).
     /**
      * Not in the view's cache: never asked for, no longer wanted, or evicted.
@@ -24708,7 +24722,8 @@ public final class R {
      * PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
      * dialog of Raven that chooses the printer. It waits until the job is
      * sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
-     * cannot print. Not in the browser.
+     * cannot print: Rpdf_print_get_last_result tells which. Not in the
+     * browser.
      */
     public static int Rpdf_print(RPdfPrintDesc desc, byte[] data) {
         MethodHandle $h = Rpdf_print$;
@@ -24746,6 +24761,24 @@ public final class R {
         if ($h == null) Rpdf_document_print$ = $h = find("Rpdf_document_print", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS));
         try {
             int $r = (int) $h.invokeExact(document, (MemorySegment) (desc == null ? MemorySegment.NULL : desc.segment()));
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_print_get_last_result$;
+
+    /**
+     * How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+     * or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+     * (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
+     */
+    public static int Rpdf_print_get_last_result() {
+        MethodHandle $h = Rpdf_print_get_last_result$;
+        if ($h == null) Rpdf_print_get_last_result$ = $h = find("Rpdf_print_get_last_result", FunctionDescriptor.of(JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact();
             return $r;
         } catch (Throwable $t) {
             throw fail($t);

@@ -855,6 +855,13 @@ export const RPdfPrintFlags = _enum({
 });
 export const { R_PDF_PRINT_NO_DIALOG } = RPdfPrintFlags;
 
+export const RPdfPrintResult = _enum({
+	R_PDF_PRINT_SENT: 1504,
+	R_PDF_PRINT_CANCELLED: 1505,
+	R_PDF_PRINT_FAILED: 1506,
+});
+export const { R_PDF_PRINT_SENT, R_PDF_PRINT_CANCELLED, R_PDF_PRINT_FAILED } = RPdfPrintResult;
+
 export const RMapTileState = _enum({
 	R_MAP_TILE_NONE: 1536,
 	R_MAP_TILE_PENDING: 1537,
@@ -5436,6 +5443,7 @@ export function Rpdf_print_file(desc, path) {
 export function Rpdf_document_print(document, desc) {
 	return _lib.Rpdf_document_print(document, _p(desc));
 }
+export const Rpdf_print_get_last_result = _lib.Rpdf_print_get_last_result;
 export const Rtext_editor_create = _lib.Rtext_editor_create;
 export const Rtext_editor_set_text = _lib.Rtext_editor_set_text;
 export const Rtext_editor_get_text = _lib.Rtext_editor_get_text;

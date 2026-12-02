@@ -991,6 +991,16 @@ Pdf_Print_Flag :: enum u32 {
 }
 Pdf_Print_Flags :: bit_set[Pdf_Print_Flag; u32]
 
+// How the last print ended (Rpdf_print_get_last_result).
+Pdf_Print_Result :: enum i32 {
+	// The job was sent to the printer (or written to the output file).
+	Sent = 0x05E0,
+	// The user cancelled the print dialog.
+	Cancelled = 0x05E1,
+	// It could not print: Rerror_get_last says why.
+	Failed = 0x05E2,
+}
+
 // Where a tile of a MapView stands (Rmap_view_get_tile_state).
 Map_Tile_State :: enum i32 {
 	// Not in the view's cache: never asked for, no longer wanted, or evicted.

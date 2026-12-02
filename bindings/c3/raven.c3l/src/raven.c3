@@ -1228,6 +1228,17 @@ constset PdfPrintFlags : CInt
 	NO_DIALOG = 1,
 }
 
+<* How the last print ended (Rpdf_print_get_last_result). *>
+constset PdfPrintResult : CInt
+{
+	<* The job was sent to the printer (or written to the output file). *>
+	SENT = 0x05E0,
+	<* The user cancelled the print dialog. *>
+	CANCELLED = 0x05E1,
+	<* It could not print: Rerror_get_last says why. *>
+	FAILED = 0x05E2,
+}
+
 <* Where a tile of a MapView stands (Rmap_view_get_tile_state). *>
 constset MapTileState : CInt
 {
@@ -9738,7 +9749,8 @@ fn ZString pdf_document_save_memory(Id document, usz* size) @inline => (ZString)
  PDF VIEW), on Linux and the other systems CUPS (lp or lpr) after a
  dialog of Raven that chooses the printer. It waits until the job is
  sent. `desc` may be NULL. Returns R_FALSE when cancelled or when it
- cannot print. Not in the browser.
+ cannot print: Rpdf_print_get_last_result tells which. Not in the
+ browser.
 *>
 fn CInt pdf_print(PdfPrintDesc* desc, ZString data, usz data_size) @inline => c::r_pdf_print((c::RPdfPrintDesc*)desc, (char*)data, data_size);
 
@@ -9746,6 +9758,13 @@ fn CInt pdf_print_file(PdfPrintDesc* desc, ZString path) @inline => c::r_pdf_pri
 
 <* Prints a document written by the application. *>
 fn CInt pdf_document_print(Id document, PdfPrintDesc* desc) @inline => c::r_pdf_document_print((c::Rid)document, (c::RPdfPrintDesc*)desc);
+
+<*
+ How the last Rpdf_print, Rpdf_print_file, Rpdf_document_print
+ or Rpdf_view_print ended: sent, cancelled in the dialog, or failed
+ (Rerror_get_last gives the detail). R_PDF_PRINT_FAILED before any print.
+*>
+fn PdfPrintResult pdf_print_get_last_result() @inline => (PdfPrintResult)c::r_pdf_print_get_last_result();
 
 <*
  Declares a language, or replaces the one that has this name: to
