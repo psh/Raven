@@ -1617,7 +1617,17 @@ when it changes; Raven keeps drawing, pan and zoom, the legend and the glides ([
   click to fit). The state exposes each axis's visible range as observable state, read on Raven's
   view callback, with `fit()` and `setRange(axis, range)`.
 - **The legend** is Raven's, at one of its nine positions or `Hidden`; a click on a series toggles
-  it, which stays Raven's and isn't reported.
+  it, Raven's own unless the series' visibility is controlled (below).
+- **Live data** ([Widget extras: Plot extras](issues/archive/0303-widget-extras-plot-extras.md)): `PlotSeriesData(maxPoints = 0)`, a remembered holder with
+  `append(y, x?)`, `appendAll(ys, xs?)` and `clear()`, used through `series(key, data:
+  PlotSeriesData, …)`. Only what was appended since the last frame reaches Raven
+  (`Rplot_append_series_data`), and `maxPoints` keeps a rolling window
+  (`Rplot_set_series_max_points`). The array form stays for data replaced whole.
+- **Series visibility, optionally controlled** ([change 31](#11-required-raven-changes)):
+  `series(…, visible: Boolean? = null)` and `Plot(onSeriesVisibleChange: (key: Any, visible:
+  Boolean) -> Unit)`. `null` leaves the toggling to Raven; with a value, a click in the legend calls
+  `onSeriesVisibleChange`, and a toggle the app doesn't take reverts. Filed as
+  [Plot: PlotSeriesData and controlled series visibility](issues/0384-plot-plotseriesdata-and-controlled-series-visibility.md).
 - **`PieChart(slices: List<PieSlice>, modifier, selectedSlice: Int? = null, onSelectedSliceChange:
   (Int?) -> Unit = {}, hole = 0f, centerText: String? = null, centerCaption: String? = null, title
   = "", format = "%g", legend = true)`**, `PieSlice(label, value, color = Color.Unspecified)`: a
@@ -1683,7 +1693,19 @@ are decided with batch ten.
 - **`PdfStatus`**: `None`, `Loaded`, `NeedsPassword`, `Unreadable`, `NoPdfium`. Raven draws its own
   message in the view for the last three; on `NeedsPassword` the app asks the user and passes
   `password`, which reloads.
-- No search: Raven has none (page text only).
+- **Find** ([change 32](#11-required-raven-changes), [Widget extras: search in a PDF](issues/archive/0304-widget-extras-search-in-a-pdf.md)): `suspend find(query,
+  matchCase = false, wholeWord = false)` searches every page through PDFium and scrolls to the first
+  match at or after `currentPage`; observable `matchCount` and `currentMatch` (-1 for none);
+  `suspend nextMatch()` and `previousMatch()`, wrapping round; `clearFind()`. Raven highlights the
+  matches in theme colours, the current one stronger. The app owns the field and the keys; the query
+  isn't saved, and a new source clears the matches. Filed as [PdfView: find](issues/0387-pdfview-find.md).
+- **Links, outline, page labels and metadata** ([change 33](#11-required-raven-changes), [Widget extras: links, outline and labels in a PDF](issues/archive/0381-widget-extras-links-outline-and-labels-in-a-pdf.md)):
+  a click on a link inside the document is followed by Raven to its exact spot; a web or mail link
+  goes to `PdfView(onLinkClick: ((String) -> Unit)? = null)`, `null` opening it through
+  `LocalUriHandler`, as `MarkdownText` does. `outline: List<PdfOutlineItem>` (`title`, `page`,
+  `children`) with `suspend scrollTo(item)`; `pageLabel(page)`, falling back to the page number;
+  observable `metadata: PdfMetadata(author, subject, keywords, creator, producer, created: Instant?,
+  modified: Instant?)`. Filed as [PdfView: links, outline, page labels and metadata](issues/0390-pdfview-links-outline-page-labels-and-metadata.md).
 - Tests are headless: the `NoPdfium` status always; the tests of a loaded document return early,
   saying so, when `Rpdf_is_available()` is false, as Raven's `test_pdf` skips.
 - The XML translator turns `<PdfView Source Fit Zoom Page Password>` into
@@ -1756,9 +1778,19 @@ Web pages shown by the system's engine (WKWebView, WebView2) over Raven's System
 - **Where the system has no engine** (Linux, headless runs, Windows without WebView2's runtime) the
   same composable shows Raven's message, `url` keeps what it was given and scripts throw;
   `WebView.isSupported` tells which.
-- **Raven can't draw over the view**: menus, popups and tooltips that cross it go under it.
-- Not bound: navigation interception, replies to the page, the native view's handle, and the back
-  key.
+- **Raven draws over the view** ([change 36](#11-required-raven-changes)): menus, popups and
+  tooltips that cross it are cut out of the native view as rectangles, so they show over the page.
+- **Calls from the page** ([change 34](#11-required-raven-changes)): the page awaits
+  `window.raven.call(name, value)`; `rememberWebViewBridge { on("name") { value: String -> "reply" } }`,
+  passed as `WebView(…, bridge)`, answers it with suspend handlers run in the view's composition
+  scope. A throw rejects with its message, an unknown name with "no handler for name"; strings both
+  ways.
+- **`onNavigate: (WebNavigation) -> Boolean = { true }`** ([change 35](#11-required-raven-changes)),
+  `WebNavigation(url, isNewWindow)`: the page's own main-frame navigations, allowed or refused; the
+  app's loads aren't asked.
+- **`WebViewState.nativeHandle: COpaquePointer?`**: the `WKWebView*` or `ICoreWebView2Controller*`,
+  null without one. Not bound: the back key. Designed in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md), filed as
+  [WebView: bridge, onNavigate and nativeHandle](issues/0397-webview-bridge-onnavigate-and-nativehandle.md).
 - Tests are headless: the unsupported path's state and scripts, and Raven's events and messages sent
   as its callbacks; no new harness API.
 - The XML translator turns `<SystemWebView>` into `WebView(rememberWebViewState...)` from its
@@ -1840,11 +1872,15 @@ Raven prints PDFs only, so compose-raven prints PDFs and writes them with a buil
 - **`suspend fun printPdf(source: PdfSource, title: String? = null, printer: String? = null, copies
   = 1, dialog = true, output: String? = null, password: String? = null): Boolean`** over
   `Rpdf_print` and `Rpdf_print_file`, through `awaitNativeDialog`: the system's print dialog (macOS's
-  panel, Windows' dialog, Raven's own over CUPS on Linux), `false` when nothing was printed,
-  cancelled or failed, as Raven can't tell them apart. `dialog = false` prints at once; `output`
+  panel, Windows' dialog, Raven's own over CUPS on Linux). Batch 17 makes it return a `PrintResult`
+  (below). `dialog = false` prints at once; `output`
   writes the job to a file instead.
 - **`PdfViewState.print(title, printer, copies, dialog, output): Boolean`** prints what a `PdfView`
   shows (`Rpdf_view_print`).
+- **`PrintResult`** ([change 38](#11-required-raven-changes), [Widget extras: printing's result](issues/archive/0307-widget-extras-printings-result.md)): `printPdf` and
+  `PdfViewState.print` return `Sent` (handed to the print system), `Cancelled` or `Failed(message)`
+  (Raven's error detail; `Failed("no document")` with nothing loaded) instead of a `Boolean`. Filed as
+  [Printing: PrintResult](issues/0403-printing-printresult.md).
 - Tests are headless: `buildPdf`'s bytes (`%PDF-`, the pages drawn, their text read back through a
   `PdfView` where PDFium is, returning early without it) and `printPdf` with `dialog = false` to an
   `output` file; no new harness API. Whether Compose keeps drawing behind macOS's print panel is
@@ -1892,7 +1928,10 @@ as `ListView`'s selection is ([Specialist widgets: NodeGraph](issues/archive/027
   let go on the empty canvas, to add a node linked to it) and `onPinClick(pin: PinRef)`.
 - **`NodeGraphState`** (`rememberNodeGraphState()`): the view stays Raven's; `frameAll()`,
   `setView(x, y, zoom)`, `view()` (read when asked: Raven reports no change of view), `toCanvas` and
-  `fromCanvas`.
+  `fromCanvas`. Batch 17 ([change 37](#11-required-raven-changes), [Widget extras: NodeGraph's view observed](issues/archive/0306-widget-extras-nodegraphs-view-observed.md)) replaces `view()` and
+  `setView` with one observable `var view: NodeGraphView`, written by Raven's callback on the user's
+  pans and zooms and set by the app, and `rememberNodeGraphState(center = Offset.Zero, zoom = 1f)`,
+  saveable. Filed as [NodeGraph: view observed](issues/0400-nodegraph-view-observed.md).
 - **Styling**: `preset` (`Auto`, `Modern`, `Blueprint`, `Blender`, `Neon`) and `pinTypes`
   (`PinType(color, shape)`); the finer parts (link shapes, pin sizes, grids, headers) stay with
   Raven's theme styles (`<Style Widget="NodeGraph" Part=...>`).
@@ -2672,6 +2711,8 @@ and a million-point random walk on a symlog Y, its view read back through `PlotS
 gaps; the headless test checks each plot ([Charts: one model for Plot and Chart](issues/archive/0245-charts-one-model-for-plot-and-chart.md)).
 Built: the C example's readings plot, written in its XML, is a fourth `Plot`; Fit all fits the four
 `PlotState`s, and the Bode plot's locked ranges stay, as `Rplot_fit` leaves locked axes.
+Batch 17 ([Widget extras: Plot extras](issues/archive/0303-widget-extras-plot-extras.md)): the live stream moves to `PlotSeriesData`, and a checkbox per series follows the
+legend.
 
 ### `samples/charts` (phase 5)
 
@@ -2702,7 +2743,9 @@ Raven's message. No port gaps; the headless test checks the controls on the unsu
 ([The web: SystemWebView](issues/archive/0249-the-web-systemwebview.md)).
 Built: the address bar follows the page only when its address changes, as the C example's does;
 the tint's colour picker is compact, as there, so the harness can't type a colour into it, and the
-test checks the rest.
+test checks the rest. Batch 17 ([Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md)): a page button awaits `raven.call("pickColor")`, answered
+from Raven's color picker; external links are refused by `onNavigate` and opened with
+`LocalUriHandler`; and a `DropdownMenu` crosses the page.
 
 ### `samples/map` (phase 5)
 
@@ -2728,7 +2771,9 @@ returning early without it ([Printing and PDF documents: what Kotlin exposes](is
 Built: Open reads the file's bytes, as the C example does, so Save writes whatever is shown; the
 file dialogs are compose-raven's own (`openFileDialog`, `saveFileDialog`), which on macOS is the
 file browser Raven's native one shows too. A document that needs a password is told in a
-`messageBox`, as there.
+`messageBox`, as there. Batch 17 ([Widget extras: search in a PDF](issues/archive/0304-widget-extras-search-in-a-pdf.md), [Widget extras: links, outline and labels in a PDF](issues/archive/0381-widget-extras-links-outline-and-labels-in-a-pdf.md), [Widget extras: printing's result](issues/archive/0307-widget-extras-printings-result.md)): a find field with the match
+count, Previous and Next; a bundled "manual" PDF beside the invoice, with an outline sidebar
+(`TreeView`), "Page *label* of *count*" and a web link; and the print's result under the toolbar.
 
 ### `samples/studio` (phase 5)
 
@@ -2741,7 +2786,8 @@ headless test checks each control ([Specialist widgets: Timeline](issues/archive
 [Specialist widgets: NodeGraph](issues/archive/0276-specialist-widgets-nodegraph.md)). **Built**: the Time node's `clock.svg` comes through
 `composeResources/`; the theme box's seven entries are looks, dark or light, in an
 application-level `RavenTheme`; the node bodies (Noise's slider, the ramp's box and checkbox, a
-slider in each added node) are the graph's `content`, their values hoisted.
+slider in each added node) are the graph's `content`, their values hoisted. Batch 17
+([Widget extras: NodeGraph's view observed](issues/archive/0306-widget-extras-nodegraphs-view-observed.md)): a zoom readout in the toolbar follows the wheel, and `addNode` reads `graphState.view`.
 
 ### `samples/blocks` (phase 5)
 
@@ -3052,6 +3098,48 @@ for change 6, which only a real macOS window reaches.
     then drags, so `Rdrag_begin` works; a swipe still scrolls. A long press was only a right click.
     With a C test. Planned in [Touch and pen: long press](issues/archive/0370-touch-and-pen-long-press.md).
 
+31. **`Rplot_set_series_toggled_callback(Rid plot, RPlotSeriesToggledCallback callback, void*
+    user_data)`** (required for controlled series visibility): called when the user toggles a series
+    in the legend, not for `Rplot_set_series_visible`. Raven toggled it and reported nothing. With a C
+    test. Planned in [Widget extras: Plot extras](issues/archive/0303-widget-extras-plot-extras.md).
+
+32. **`Rpdf_view_find(Rid view, const char* text, int flags)`** (`R_PDF_FIND_MATCH_CASE`,
+    `_WHOLE_WORD`), **`_get_match_count`**, **`_set_current_match`**, **`_get_current_match`** and
+    **`_get_match_page`** (required for `PdfViewState.find`): every page searched through PDFium,
+    synchronously, the matches highlighted and the current one scrolled into view. Raven gave only a
+    page's text. With a C test. Planned in [Widget extras: search in a PDF](issues/archive/0304-widget-extras-search-in-a-pdf.md).
+
+33. **PdfView links, outline, page labels and metadata** (required for `onLinkClick`, `outline`,
+    `pageLabel` and `metadata`): a link clicked (inside ones followed, web ones to
+    `Rpdf_view_set_link_callback` or `Ropen_url`), `Rpdf_view_get_outline_count`, `_title`,
+    `_depth`, `_page` and `Rpdf_view_show_outline_item`, `Rpdf_view_get_page_label` and
+    `Rpdf_view_get_metadata`. With a C test. Planned in [Widget extras: links, outline and labels in a PDF](issues/archive/0381-widget-extras-links-outline-and-labels-in-a-pdf.md).
+
+34. **`window.raven.call(name, value)`**, **`Rsystem_web_view_set_call_callback`** and
+    **`Rsystem_web_view_reply(Rid view, uint64_t id, const char* result, const char* error)`**
+    (required for `rememberWebViewBridge`): a page's call awaiting the application's reply, rejected
+    by Raven without a callback or when the page navigates first. Messages were one-way. With a C
+    test. Planned in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md).
+
+35. **`Rsystem_web_view_set_navigation_callback(Rid view, RSystemWebViewNavigationCallback callback,
+    void* user_data)`**, the callback given the URL and `new_window` and returning whether to go
+    (required for `onNavigate`): main-frame navigations the page starts, on the UI thread. With a C
+    test. Planned in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md).
+
+36. **Raven's drawing cut out of a SystemWebView** (required for menus and popups over a
+    `WebView`): what Raven paints over the widget tree, cut out of a native view it overlaps as
+    rectangles (a window region on Windows, a mask layer on macOS). It went under the view. With a C
+    test of the rectangles. Planned in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md).
+
+37. **`Rnode_graph_set_view_changed_callback(Rid graph, RNodeGraphViewChangedCallback callback,
+    void* user_data)`** (required for an observable `NodeGraphState.view`): the user's pans and
+    zooms, the target view, not for `Rnode_graph_set_view` or `_frame_all`. With a C test. Planned in
+    [Widget extras: NodeGraph's view observed](issues/archive/0306-widget-extras-nodegraphs-view-observed.md).
+
+38. **`Rpdf_print_get_last_result(void)`** (`R_PDF_PRINT_SENT`, `_CANCELLED`, `_FAILED`) (required
+    for `PrintResult`): the last print's result, the functions' returns unchanged; macOS's print panel
+    run apart from the operation so a cancel is known. With a C test. Planned in [Widget extras: printing's result](issues/archive/0307-widget-extras-printings-result.md).
+
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
 [Kotlin highlighting in CodeEditor](issues/archive/0017-kotlin-highlighting.md),
@@ -3079,13 +3167,13 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `HorizontalPager`/`VerticalPager` take `loop`, `indicators`, `arrows` and `autoplay`; no `contentPadding`, `pageSpacing`, `pageSize`, `flingBehavior` or `userScrollEnabled` | those parameters; dots, loops and autoplay are the app's to build | [8](#pagers-phase-5) |
 | `PagerState` has only `currentPage`, `pageCount`, `scrollToPage` and `animateScrollToPage` | `currentPageOffsetFraction`, `settledPage`, `targetPage`, `isScrollInProgress` and more | [8](#pagers-phase-5) |
 | `showSnackbar` takes a `kind` (`SnackbarKind`), `SnackbarHost` a `maxVisible` that stacks messages; no `withDismissAction`, `currentSnackbarData` or `snackbar` slot | no kinds, one message at a time, a dismiss button and custom snackbars | [8](#snackbars-phase-5) |
-| `Plot`, `PieChart`, `Gauge`, `Heatmap` and `Sparkline`, drawn by Raven; labels formatted by printf strings; the view and the legend's series visibility are Raven's | no charts (libraries format labels with lambdas, and hoist their views) | [8](#charts-phase-5) |
-| `PdfView` with a `PdfViewState`; no search | no PDF view | [8](#pdfview-phase-5) |
-| `buildPdf { page { } }` returning bytes and `suspend printPdf(...)`: Boolean, no widget | AWT's `PrinterJob`/`Printable` and Android's `PrintManager` | [8](#printing-and-pdf-documents-phase-5) |
+| `Plot`, `PieChart`, `Gauge`, `Heatmap` and `Sparkline`, drawn by Raven; labels formatted by printf strings; the view is Raven's, and the legend's series visibility unless controlled | no charts (libraries format labels with lambdas, and hoist their views) | [8](#charts-phase-5) |
+| `PdfView` with a `PdfViewState`: find, links, an outline, page labels and metadata from PDFium; no text selection | no PDF view | [8](#pdfview-phase-5) |
+| `buildPdf { page { } }` returning bytes and `suspend printPdf(...)`: `PrintResult`, no widget | AWT's `PrinterJob`/`Printable` and Android's `PrintManager` | [8](#printing-and-pdf-documents-phase-5) |
 | `DiffView` with a `DiffViewState` whose `currentChange` follows navigation only; Raven's rows unbound | no diff view | [8](#diffview-phase-5) |
-| `WebView(state)` with one `WebViewState` for observed values and commands; no progress, interception, replies, native handle or back key; popups go under the view | compose-webview-multiplatform's `WebViewState` and `WebViewNavigator`, loading progress, a request interceptor and a JS bridge with replies | [8](#webview-phase-5) |
+| `WebView(state)` with one `WebViewState` for observed values and commands; calls from the page with replies (`rememberWebViewBridge`), `onNavigate` allowing or refusing, `nativeHandle`; no progress or back key; Raven's popups cut out of the native view | compose-webview-multiplatform's `WebViewState` and `WebViewNavigator`, loading progress, a request interceptor and a JS bridge with replies | [8](#webview-phase-5) |
 | `MapView` (raster, markers) and `VectorMapView` (a MapLibre style), sharing `TileSource` | no maps | [8](#maps-phase-5) |
-| `NodeGraph` over app-owned nodes and links, edits controlled; its view not observable; no click on a pin's tag | no node graph | [8](#nodegraph-phase-5) |
+| `NodeGraph` over app-owned nodes and links, edits controlled; its view an observable `var`; no click on a pin's tag | no node graph | [8](#nodegraph-phase-5) |
 | `Timeline` over app-owned tracks and items, edits controlled; the playhead in a `TimelineState` Raven plays; its view not observable; the header's mute and lock toggles Raven's, not reported | no timeline | [8](#timeline-phase-5) |
 | `BlockEditor` controlled by its program as text, the tree read through a snapshot; undeletable blocks not bound | no block editor | [8](#blockeditor-phase-5) |
 | `SyntaxTheme` and `LocalSyntaxTheme` colour `CodeEditor`'s tokens | no code editor | [8](#phase-2-codeeditors-editing-extras) |

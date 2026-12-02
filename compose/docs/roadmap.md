@@ -276,7 +276,11 @@ Batch fifteen, layout and direction, follows (spec sections 6 and 8, change 28),
 [Raven: custom widget layout callbacks](issues/0362-raven-custom-widget-layout-callbacks.md) to
 [samples/notes: localised, right to left, and staggered](issues/0367-samples-notes-localised-right-to-left-and-staggered.md).
 Batch sixteen, touch and pen, follows (spec section 7, changes 29 and 30), its tickets running from
-[Raven: pointer data in REvent](issues/0373-raven-pointer-data-in-revent.md) to [samples/sketch](issues/0380-samples-sketch.md). The list below is the fog as it stood when the first
+[Raven: pointer data in REvent](issues/0373-raven-pointer-data-in-revent.md) to [samples/sketch](issues/0380-samples-sketch.md).
+Batch seventeen, widget extras, follows (spec section 8, changes 31 to 38), its tickets running from
+[Raven: plot series toggled callback](issues/0382-raven-plot-series-toggled-callback.md) to
+[Printing: PrintResult](issues/0403-printing-printresult.md), proved by `samples/plot`, `samples/pdf`,
+`samples/web-view` and `samples/studio` rather than a new sample. The list below is the fog as it stood when the first
 map was charted.
 
 **Phase 5 fog** (not yet designed): specialist widgets (for `studio` and `browser`), custom
