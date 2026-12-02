@@ -1087,6 +1087,10 @@ static void test_plot(void) {
 	CHECK(g_toggled == 0 && !Rplot_is_series_visible(plot, 0));
 	test_click_at(g_window, wx + px + 22.0f, wy + py + 8.0f + 5.0f + 6.0f);
 	CHECK(g_toggled == 1 && Rplot_is_series_visible(plot, 0));
+	/* the application's own toggle isn't reported (it would leave 0) */
+	Rplot_set_series_visible(plot, 0, R_FALSE);
+	CHECK(g_toggled == 1 && !Rplot_is_series_visible(plot, 0));
+	Rplot_set_series_visible(plot, 0, R_TRUE);
 
 	/* logarithmic axes leave out what is not above zero */
 	Rplot_clear(plot);
