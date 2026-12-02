@@ -27,22 +27,22 @@ internal class LazySizes {
 
     /** Records [key]'s size; true when it differs from what was known. */
     fun put(key: Any, size: Float): Boolean {
-        val before = sizes.put(key, size)
+        // (removed first, so the most recently measured are last, the ones [trimTo] keeps)
+        val before = sizes.remove(key)
+        sizes[key] = size
         if (before == size) return false
         sum += size - (before ?: 0f)
         return true
     }
 
-    /** Forgets the sizes of keys no longer in the list, once there are many more of them than items. */
-    fun retainOnly(keys: Set<Any>) {
-        if (sizes.size <= 2 * keys.size + 64) return
+    /** Forgets the sizes put longest ago, beyond [limit]: a list scrolled through keeps the recent ones. */
+    fun trimTo(limit: Int) {
+        if (sizes.size <= limit) return
         val iterator = sizes.entries.iterator()
-        while (iterator.hasNext()) {
+        while (sizes.size > limit && iterator.hasNext()) {
             val entry = iterator.next()
-            if (entry.key !in keys) {
-                sum -= entry.value
-                iterator.remove()
-            }
+            sum -= entry.value
+            iterator.remove()
         }
     }
 }
@@ -136,9 +136,11 @@ internal fun lazyListWindow(
     viewport: Float,
     pinned: Int? = null,
     beyond: Int = 1,
+    keyNear: (Int) -> Any? = keyOf,
 ): LazyWindow {
     if (count == 0) return LazyWindow.Empty.copy(viewport = viewport)
-    val places = LazyPlaces(count, gap) { sizes.sizeOf(keyOf(it)) }
+    // (an item whose key isn't known near the view counts as the estimate: its key isn't asked for)
+    val places = LazyPlaces(count, gap) { index -> keyNear(index)?.let(sizes::sizeOf) ?: sizes.estimate }
     val index = anchor.index.coerceIn(0, count - 1)
     val wanted = places.start(index) + anchor.offset
     val offset = wanted.coerceIn(0f, (places.total - viewport).coerceAtLeast(0f))
@@ -170,3 +172,6 @@ internal fun lazyListWindow(
     val visible = (first..last).map { LazyWindowItem(it, keyOf(it), places.start(it) - offset, places.size(it)) }
     return LazyWindow(slots, offset, kept, first, offset - places.start(first), visible, places.total, viewport)
 }
+
+/** How many measured sizes a lazy list keeps: the most recent ones. */
+internal const val LazySizeLimit: Int = 2000

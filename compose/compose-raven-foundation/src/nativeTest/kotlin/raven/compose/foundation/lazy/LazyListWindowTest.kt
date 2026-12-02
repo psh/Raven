@@ -136,13 +136,13 @@ class LazyListWindowTest {
     }
 
     @Test
-    fun sizesOfKeysGoneAreForgottenOnceTheyAreMany() {
+    fun theSizesKeptAreTheMostRecentlyMeasured() {
         val sizes = sizes(*(0 until 200).map { it to 10f }.toTypedArray())
-        sizes.retainOnly(setOf(0, 1, 2))
+        sizes.put(5, 30f)
+        sizes.trimTo(3)
         assertEquals(3, sizes.measuredCount)
-        assertEquals(10f, sizes.estimate)
-        val few = sizes(0 to 10f, 1 to 30f)
-        few.retainOnly(setOf(0))
-        assertEquals(2, few.measuredCount, "a few aren't worth the sweep")
+        assertEquals(30f, sizes.measured(5), "measured last, kept")
+        assertNull(sizes.measured(0), "measured first, forgotten")
+        assertEquals((10f + 10f + 30f) / 3, sizes.estimate)
     }
 }

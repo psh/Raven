@@ -66,6 +66,8 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
 
     // The item holding the focus, kept composed while it is scrolled out of view.
     private var pinnedKey: Any? = null
+    // Its index then, for when its key is no longer near the view.
+    private var pinnedIndex: Int? = null
     private var viewport = 0f
     private val sizes = LazySizes()
 
@@ -131,7 +133,8 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
 
     private fun windowOf(items: LazyListItems, gap: Float): LazyWindow {
         val index = anchorKey?.let(items::indexOf) ?: anchor.index
-        return lazyListWindow(items.count, items::keyOf, sizes, gap, LazyAnchor(index, anchor.offset), viewport, pinnedKey?.let(items::indexOf))
+        val pinned = pinnedKey?.let { items.indexOf(it) ?: pinnedIndex?.takeIf { i -> i < items.count } }
+        return lazyListWindow(items.count, items::keyOf, sizes, gap, LazyAnchor(index, anchor.offset), viewport, pinned, keyNear = items::keyNear)
     }
 
     /** The list [owner] applied [window] over [items]: its box's children are the window's slots now. */
@@ -139,7 +142,7 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
         if (this.owner != null && this.owner !== owner) return
         this.owner = owner
         composed = Composed(items, window, gap)
-        sizes.retainOnly(items.keys)
+        sizes.trimTo(LazySizeLimit)
         // With no items yet, the position waits for them.
         if (items.count > 0) {
             anchor = window.anchor
@@ -224,6 +227,7 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
         val focused = focusedKey(widget, composed)
         if (focused != pinnedKey) {
             pinnedKey = focused
+            pinnedIndex = focused?.let { composed.items.indexOf(it) }
             changed = true
         }
         if (changed && windowOf(composed.items, composed.gap).slots != composed.window.slots) generation++
@@ -252,12 +256,12 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
             is LazySlot.Item -> LazyAnchor(slot.index, offset - span.start)
             is LazySlot.Space -> {
                 // The Spacer was sized by the estimates of when it was composed: the place within it is near enough.
-                val places = LazyPlaces(items.count, composed.gap) { sizes.sizeOf(items.keyOf(it)) }
+                val places = LazyPlaces(items.count, composed.gap) { i -> items.keyNear(i)?.let(sizes::sizeOf) ?: sizes.estimate }
                 val position = places.start(slot.from) + (offset - span.start).coerceAtLeast(0f)
                 val index = places.itemAt(position).coerceIn(slot.from, slot.to)
                 LazyAnchor(index, position - places.start(index))
             }
-            null -> LazyPlaces(items.count, composed.gap) { sizes.sizeOf(items.keyOf(it)) }.anchorAt(offset)
+            null -> LazyPlaces(items.count, composed.gap) { i -> items.keyNear(i)?.let(sizes::sizeOf) ?: sizes.estimate }.anchorAt(offset)
         }
         anchor = at
         anchorKey = items.keyOf(at.index.coerceIn(0, items.count - 1))

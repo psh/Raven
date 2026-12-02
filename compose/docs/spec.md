@@ -1412,7 +1412,11 @@ of rows is cheap, with no Raven change ([Lists at scale: lazy virtualisation](is
   it, so `items(count) { }` over paged data costs only what is near the screen. Duplicate keys are
   checked within the range. The anchor kept across inserts, and the focused item, are looked up in
   the range and fall back to their index. The size cache is limited by count, least recently used
-  first.
+  first. As built ([Lazy lists: keys near the view](issues/archive/0342-lazy-lists-keys-near-the-view.md)): the range is the
+  100-item block of the first visible item with one block each side; the list makes new items
+  when the first visible item enters another block. A size outside the range counts as the
+  estimate, its key not asked for; a key outside it is asked of the app only when needed (an item
+  in view, a jump). The size cache keeps the 2,000 most recently measured.
 - **`stickyHeader(key, contentType) { }`**: the current section's header (the last one at or before
   the first visible item) is held at the viewport's start, and the next header pushes it out. A
   layer over the list's scroll box holds it: while stuck it is composed only there, and its place

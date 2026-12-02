@@ -79,7 +79,7 @@ private class LazyInterval(
  * The items [content] declares, as intervals rather than an object each, so ten thousand of them
  * cost little; each item's key (its place without one) and its index by key.
  */
-internal class LazyListItems(content: LazyListScope.() -> Unit) : LazyListScope {
+internal class LazyListItems(content: LazyListScope.() -> Unit, near: Int = 0) : LazyListScope {
     private val intervals = ArrayList<LazyInterval>()
 
     var count: Int = 0
@@ -104,15 +104,23 @@ internal class LazyListItems(content: LazyListScope.() -> Unit) : LazyListScope 
 
     private val indexOfKey = HashMap<Any, Int>()
 
-    // The keys as they were when these items were made: an app's list can change under them (an item
-    // removed) before the frame that composes the new ones, and the state still asks about these.
+    /**
+     * The items whose keys are known, as Compose's `NearestRangeKeyIndexMap` knows them: a range of
+     * blocks around [near] (the first item in view), so a list of a hundred thousand items asks for a
+     * few hundred keys, and the list makes new items when the view leaves the range's middle block.
+     */
+    val keyRange: IntRange
+
+    // The keys of [keyRange] as they were when these items were made: an app's list can change under
+    // them (an item removed) before the frame that composes the new ones, and the state still asks.
     private val keyAt: Array<Any>
 
     init {
         content()
-        keyAt = Array(count) { index -> liveKeyOf(index) }
-        keyAt.forEachIndexed { index, key ->
-            require(indexOfKey.put(key, index) == null) { "the key $key is used by two items: keys must be unique" }
+        keyRange = nearRange(near, count)
+        keyAt = Array(keyRange.last - keyRange.first + 1) { liveKeyOf(keyRange.first + it) }
+        keyAt.forEachIndexed { i, key ->
+            require(indexOfKey.put(key, keyRange.first + i) == null) { "the key $key is used by two items: keys must be unique" }
         }
     }
 
@@ -126,23 +134,38 @@ internal class LazyListItems(content: LazyListScope.() -> Unit) : LazyListScope 
         return intervals[low]
     }
 
-    /** The item's key, or its place when the DSL gave none, as it was when these items were made. */
-    fun keyOf(index: Int): Any = keyAt[index]
+    /**
+     * The item's key, or its place when the DSL gave none: as it was when these items were made in
+     * [keyRange], asked of the app outside it.
+     */
+    fun keyOf(index: Int): Any = if (index in keyRange) keyAt[index - keyRange.first] else liveKeyOf(index)
+
+    /** The item's key when it is in [keyRange], without asking the app; null outside it. */
+    fun keyNear(index: Int): Any? = if (index in keyRange) keyAt[index - keyRange.first] else null
 
     private fun liveKeyOf(index: Int): Any {
         val interval = intervalOf(index)
         return interval.key?.invoke(index - interval.start) ?: PlaceKey(index)
     }
 
+    /** The index of [key] in [keyRange]; null for a key outside it, or not in the list. */
     fun indexOf(key: Any): Int? = indexOfKey[key]
-
-    val keys: Set<Any> get() = indexOfKey.keys
 
     @Composable
     fun Content(index: Int) {
         val interval = intervalOf(index)
         interval.content(LazyItemScopeInstance, index - interval.start)
     }
+}
+
+/** The keys a lazy list knows come in blocks of this many items. */
+internal const val LazyKeyBlock: Int = 100
+
+/** The block [near] is in, with one block before it and one after, within [count]. */
+internal fun nearRange(near: Int, count: Int): IntRange {
+    if (count == 0) return IntRange.EMPTY
+    val block = (near.coerceIn(0, count - 1) / LazyKeyBlock) * LazyKeyBlock
+    return (block - LazyKeyBlock).coerceAtLeast(0)..(block + 2 * LazyKeyBlock - 1).coerceAtMost(count - 1)
 }
 
 /** The key of the [n]th Spacer of a list's scroll box. */
@@ -182,7 +205,9 @@ private fun LazyList(
     scroll: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val latest = rememberUpdatedState(content)
-    val items by remember { derivedStateOf { LazyListItems(latest.value) } }
+    // New items only when the view leaves the middle block of the range whose keys they know.
+    val near by remember { derivedStateOf { state.firstVisibleItemIndex / LazyKeyBlock * LazyKeyBlock } }
+    val items by remember { derivedStateOf { LazyListItems(latest.value, near) } }
     val holder = rememberSaveableStateHolder()
     val owner = remember { Any() }
     val window = state.windowFor(items, spacing)
