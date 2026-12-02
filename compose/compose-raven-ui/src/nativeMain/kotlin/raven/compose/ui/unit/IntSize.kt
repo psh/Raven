@@ -17,3 +17,14 @@ public data class IntOffset(public val x: Int, public val y: Int) {
         public val Zero: IntOffset = IntOffset(0, 0)
     }
 }
+
+/** A rectangle in whole units, as Compose's `IntRect`: [left] and [top] included, [right] and [bottom] not. */
+public data class IntRect(public val left: Int, public val top: Int, public val right: Int, public val bottom: Int) {
+    public val width: Int get() = right - left
+    public val height: Int get() = bottom - top
+    public val size: IntSize get() = IntSize(width, height)
+    public val topLeft: IntOffset get() = IntOffset(left, top)
+}
+
+/** Which way text and layouts run, as Compose's `LayoutDirection`. */
+public enum class LayoutDirection { Ltr, Rtl }

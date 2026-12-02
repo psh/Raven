@@ -267,6 +267,13 @@ fun main() = singleWindowApplication(title = "Hello", width = 800, height = 600)
     `focusable` focuses the first focusable widget inside on open and gives the focus back on
     close; the flags go by the reason Raven gives. The click outside that dismisses a popup isn't
     passed on. `DropdownMenu` stays on Raven's Menu ([Popups and motion: Popup](issues/archive/0291-popups-and-motion-popup.md)).
+  - As built ([Popups: Popup](issues/archive/0337-popups-popup.md)): in `raven.compose.ui`, with
+    `PopupPositionProvider` (a `fun interface`), and `IntRect` and `LayoutDirection` in
+    `raven.compose.ui.unit` (the direction read from Raven's for the parent). `offset` is in dp.
+    The popup's place in its parent is a marker node kept out of the parent's widget, as a
+    `DropdownMenu`'s is; its follower opens the popup once the parent is in a window and moves it
+    after. A popup not yet where it should be keeps the host from idle. The finders and the UI
+    tools see its content (`dialogRoots` includes popups).
 - **Message boxes and file dialogs** are suspend functions: `messageBox(title, text, buttons):
   MessageResult`, `openFileDialog(filters, multiple): List<String>`, `saveFileDialog(...)` and
   `selectFolderDialog(...)`.

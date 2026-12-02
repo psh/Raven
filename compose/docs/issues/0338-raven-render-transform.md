@@ -6,7 +6,7 @@ status: open
 
 Let the application move and scale what a widget draws, so compose-raven can run Compose's enter and exit transitions and `graphicsLayer` itself. Spec: [11: change 25](../spec.md#11-required-raven-changes). Planned in [Popups and motion: exit transitions](archive/0292-popups-and-motion-exit-transitions.md).
 
-**Depends on:** [Popups: Popup](0337-popups-popup.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Popups: Popup](archive/0337-popups-popup.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 
