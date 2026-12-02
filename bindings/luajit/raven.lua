@@ -1939,6 +1939,8 @@ void Rscroll_box_set_orientation(Rid scroll_box, ROrientation orientation);
 void Rscroll_box_set_scroll_both(Rid scroll_box, int enabled);
 void Rscroll_box_set_offset(Rid scroll_box, float x, float y);
 void Rscroll_box_get_offset(Rid scroll_box, float* x, float* y);
+void Rscroll_box_get_drawn_offset(Rid scroll_box, float* x, float* y);
+void Rscroll_box_animate_offset(Rid scroll_box, float x, float y);
 void Rscroll_box_scroll_to_end(Rid scroll_box);
 void Rscroll_box_set_scroll_hook(Rid scroll_box, RScrollHook hook, void* user_data);
 void Rwidget_scroll_into_view(Rid widget);

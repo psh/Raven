@@ -7550,6 +7550,7 @@ _lib.Rscroll_box_set_offset.restype = None
 
 
 def Rscroll_box_set_offset(scroll_box, x, y):
+    """Scrolls to an offset; what is drawn glides there (Rscroll_box_get_drawn_offset)."""
     _lib.Rscroll_box_set_offset(scroll_box, x, y)
 
 
@@ -7558,10 +7559,36 @@ _lib.Rscroll_box_get_offset.restype = None
 
 
 def Rscroll_box_get_offset(scroll_box):
+    """The offset scrolled to: where a glide goes, the wheel's or Rscroll_box_animate_offset's."""
     x_ = ctypes.c_float()
     y_ = ctypes.c_float()
     _lib.Rscroll_box_get_offset(scroll_box, ctypes.byref(x_), ctypes.byref(y_))
     return (x_.value, y_.value)
+
+
+_lib.Rscroll_box_get_drawn_offset.argtypes = [ctypes.c_uint32, ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_float)]
+_lib.Rscroll_box_get_drawn_offset.restype = None
+
+
+def Rscroll_box_get_drawn_offset(scroll_box):
+    """The offset drawn this frame: while the box glides (the wheel,
+    Rscroll_box_animate_offset) it lies between where it was and
+    Rscroll_box_get_offset, which it reaches when the glide settles."""
+    x_ = ctypes.c_float()
+    y_ = ctypes.c_float()
+    _lib.Rscroll_box_get_drawn_offset(scroll_box, ctypes.byref(x_), ctypes.byref(y_))
+    return (x_.value, y_.value)
+
+
+_lib.Rscroll_box_animate_offset.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.Rscroll_box_animate_offset.restype = None
+
+
+def Rscroll_box_animate_offset(scroll_box, x, y):
+    """Scrolls to an offset with the box's glide, as the wheel does: the
+    same as Rscroll_box_set_offset, named for what a binding's animated
+    scroll asks for."""
+    _lib.Rscroll_box_animate_offset(scroll_box, x, y)
 
 
 _lib.Rscroll_box_scroll_to_end.argtypes = [ctypes.c_uint32]

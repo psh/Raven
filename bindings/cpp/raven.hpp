@@ -1306,9 +1306,21 @@ public:
 	/// R_TRUE also scrolls across the stacking direction when the content is too large.
 	void set_scroll_both(int enabled) const { Rscroll_box_set_scroll_both(id_, enabled); }
 
+	/// Scrolls to an offset; what is drawn glides there (Rscroll_box_get_drawn_offset).
 	void set_offset(float x, float y) const { Rscroll_box_set_offset(id_, x, y); }
 
+	/// The offset scrolled to: where a glide goes, the wheel's or Rscroll_box_animate_offset's.
 	void get_offset(float* x, float* y) const { Rscroll_box_get_offset(id_, x, y); }
+
+	/// The offset drawn this frame: while the box glides (the wheel,
+	/// Rscroll_box_animate_offset) it lies between where it was and
+	/// Rscroll_box_get_offset, which it reaches when the glide settles.
+	void get_drawn_offset(float* x, float* y) const { Rscroll_box_get_drawn_offset(id_, x, y); }
+
+	/// Scrolls to an offset with the box's glide, as the wheel does: the
+	/// same as Rscroll_box_set_offset, named for what a binding's animated
+	/// scroll asks for.
+	void animate_offset(float x, float y) const { Rscroll_box_animate_offset(id_, x, y); }
 
 	void scroll_to_end() const { Rscroll_box_scroll_to_end(id_); }
 

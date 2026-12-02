@@ -14616,6 +14616,9 @@ public final class R {
 
     private static MethodHandle Rscroll_box_set_offset$;
 
+    /**
+     * Scrolls to an offset; what is drawn glides there (Rscroll_box_get_drawn_offset).
+     */
     public static void Rscroll_box_set_offset(int scroll_box, float x, float y) {
         MethodHandle $h = Rscroll_box_set_offset$;
         if ($h == null) Rscroll_box_set_offset$ = $h = find("Rscroll_box_set_offset", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT));
@@ -14628,6 +14631,9 @@ public final class R {
 
     private static MethodHandle Rscroll_box_get_offset$;
 
+    /**
+     * The offset scrolled to: where a glide goes, the wheel's or Rscroll_box_animate_offset's.
+     */
     public static void Rscroll_box_get_offset(int scroll_box, float[] x, float[] y) {
         MethodHandle $h = Rscroll_box_get_offset$;
         if ($h == null) Rscroll_box_get_offset$ = $h = find("Rscroll_box_get_offset", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
@@ -14637,6 +14643,44 @@ public final class R {
             $h.invokeExact(scroll_box, x$, y$);
             if (x != null && x.length > 0) x[0] = x$.get(JAVA_FLOAT, 0);
             if (y != null && y.length > 0) y[0] = y$.get(JAVA_FLOAT, 0);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rscroll_box_get_drawn_offset$;
+
+    /**
+     * The offset drawn this frame: while the box glides (the wheel,
+     * Rscroll_box_animate_offset) it lies between where it was and
+     * Rscroll_box_get_offset, which it reaches when the glide settles.
+     */
+    public static void Rscroll_box_get_drawn_offset(int scroll_box, float[] x, float[] y) {
+        MethodHandle $h = Rscroll_box_get_drawn_offset$;
+        if ($h == null) Rscroll_box_get_drawn_offset$ = $h = find("Rscroll_box_get_drawn_offset", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment x$ = x == null ? MemorySegment.NULL : $a.allocate(JAVA_FLOAT);
+            MemorySegment y$ = y == null ? MemorySegment.NULL : $a.allocate(JAVA_FLOAT);
+            $h.invokeExact(scroll_box, x$, y$);
+            if (x != null && x.length > 0) x[0] = x$.get(JAVA_FLOAT, 0);
+            if (y != null && y.length > 0) y[0] = y$.get(JAVA_FLOAT, 0);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rscroll_box_animate_offset$;
+
+    /**
+     * Scrolls to an offset with the box's glide, as the wheel does: the
+     * same as Rscroll_box_set_offset, named for what a binding's animated
+     * scroll asks for.
+     */
+    public static void Rscroll_box_animate_offset(int scroll_box, float x, float y) {
+        MethodHandle $h = Rscroll_box_animate_offset$;
+        if ($h == null) Rscroll_box_animate_offset$ = $h = find("Rscroll_box_animate_offset", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(scroll_box, x, y);
         } catch (Throwable $t) {
             throw fail($t);
         }

@@ -3475,10 +3475,13 @@ func ScrollBoxSetScrollBoth(scroll_box ID, enabled int) {
 	C.Rscroll_box_set_scroll_both(C.Rid(scroll_box), C.int(enabled))
 }
 
+// ScrollBoxSetOffset: Scrolls to an offset; what is drawn glides there (Rscroll_box_get_drawn_offset).
 func ScrollBoxSetOffset(scroll_box ID, x float32, y float32) {
 	C.Rscroll_box_set_offset(C.Rid(scroll_box), C.float(x), C.float(y))
 }
 
+// ScrollBoxGetOffset: The offset scrolled to: where a glide goes, the wheel's or
+// Rscroll_box_animate_offset's.
 func ScrollBoxGetOffset(scroll_box ID) (x float32, y float32) {
 	var x_ C.float
 	var y_ C.float
@@ -3486,6 +3489,24 @@ func ScrollBoxGetOffset(scroll_box ID) (x float32, y float32) {
 	x = float32(x_)
 	y = float32(y_)
 	return
+}
+
+// ScrollBoxGetDrawnOffset: The offset drawn this frame: while the box glides (the wheel,
+// Rscroll_box_animate_offset) it lies between where it was and Rscroll_box_get_offset, which it reaches when
+// the glide settles.
+func ScrollBoxGetDrawnOffset(scroll_box ID) (x float32, y float32) {
+	var x_ C.float
+	var y_ C.float
+	C.Rscroll_box_get_drawn_offset(C.Rid(scroll_box), &x_, &y_)
+	x = float32(x_)
+	y = float32(y_)
+	return
+}
+
+// ScrollBoxAnimateOffset: Scrolls to an offset with the box's glide, as the wheel does: the same as
+// Rscroll_box_set_offset, named for what a binding's animated scroll asks for.
+func ScrollBoxAnimateOffset(scroll_box ID, x float32, y float32) {
+	C.Rscroll_box_animate_offset(C.Rid(scroll_box), C.float(x), C.float(y))
 }
 
 func ScrollBoxScrollToEnd(scroll_box ID) {

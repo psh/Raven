@@ -4690,6 +4690,8 @@ export const Rscroll_box_set_orientation = _lib.Rscroll_box_set_orientation;
 export const Rscroll_box_set_scroll_both = _lib.Rscroll_box_set_scroll_both;
 export const Rscroll_box_set_offset = _lib.Rscroll_box_set_offset;
 export const Rscroll_box_get_offset = _lib.Rscroll_box_get_offset;
+export const Rscroll_box_get_drawn_offset = _lib.Rscroll_box_get_drawn_offset;
+export const Rscroll_box_animate_offset = _lib.Rscroll_box_animate_offset;
 export const Rscroll_box_scroll_to_end = _lib.Rscroll_box_scroll_to_end;
 export function Rscroll_box_set_scroll_hook(scroll_box, hook, user_data = null) {
 	return _lib.Rscroll_box_set_scroll_hook(scroll_box, _adapt_RScrollHook(hook), user_data);

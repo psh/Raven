@@ -418,6 +418,8 @@ static struct {
 	void (*Rscroll_box_set_scroll_both)(Rid, int);
 	void (*Rscroll_box_set_offset)(Rid, float, float);
 	void (*Rscroll_box_get_offset)(Rid, float*, float*);
+	void (*Rscroll_box_get_drawn_offset)(Rid, float*, float*);
+	void (*Rscroll_box_animate_offset)(Rid, float, float);
 	void (*Rscroll_box_scroll_to_end)(Rid);
 	void (*Rscroll_box_set_scroll_hook)(Rid, RScrollHook, void*);
 	void (*Rwidget_scroll_into_view)(Rid);
@@ -2117,6 +2119,8 @@ static const struct {
 	{"Rscroll_box_set_scroll_both", offsetof(__typeof__(rn), Rscroll_box_set_scroll_both)},
 	{"Rscroll_box_set_offset", offsetof(__typeof__(rn), Rscroll_box_set_offset)},
 	{"Rscroll_box_get_offset", offsetof(__typeof__(rn), Rscroll_box_get_offset)},
+	{"Rscroll_box_get_drawn_offset", offsetof(__typeof__(rn), Rscroll_box_get_drawn_offset)},
+	{"Rscroll_box_animate_offset", offsetof(__typeof__(rn), Rscroll_box_animate_offset)},
 	{"Rscroll_box_scroll_to_end", offsetof(__typeof__(rn), Rscroll_box_scroll_to_end)},
 	{"Rscroll_box_set_scroll_hook", offsetof(__typeof__(rn), Rscroll_box_set_scroll_hook)},
 	{"Rwidget_scroll_into_view", offsetof(__typeof__(rn), Rwidget_scroll_into_view)},
@@ -12311,6 +12315,46 @@ static napi_value rn_w_Rscroll_box_get_offset(napi_env env, napi_callback_info i
 			result_ = rn_tuple(env, 2, values_);
 		}
 	}
+	return result_;
+}
+
+static napi_value rn_w_Rscroll_box_get_drawn_offset(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1 = 0;
+	float a2 = 0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	rn.Rscroll_box_get_drawn_offset((Rid)a0, &a1, &a2);
+	{
+		napi_value o0_;
+		napi_create_double(env, (double)a1, &o0_);
+		napi_value o1_;
+		napi_create_double(env, (double)a2, &o1_);
+		{
+			const napi_value values_[2] = {o0_, o1_};
+			result_ = rn_tuple(env, 2, values_);
+		}
+	}
+	return result_;
+}
+
+static napi_value rn_w_Rscroll_box_animate_offset(napi_env env, napi_callback_info info) {
+	size_t argc = 3;
+	napi_value argv[3];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	float a2;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	if (!rn_get_float(env, argv[2], &a2)) return NULL;
+	rn.Rscroll_box_animate_offset((Rid)a0, (float)a1, (float)a2);
 	return result_;
 }
 
@@ -34689,6 +34733,8 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rscroll_box_set_scroll_both", NULL, rn_w_Rscroll_box_set_scroll_both, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rscroll_box_set_offset", NULL, rn_w_Rscroll_box_set_offset, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rscroll_box_get_offset", NULL, rn_w_Rscroll_box_get_offset, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rscroll_box_get_drawn_offset", NULL, rn_w_Rscroll_box_get_drawn_offset, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rscroll_box_animate_offset", NULL, rn_w_Rscroll_box_animate_offset, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rscroll_box_scroll_to_end", NULL, rn_w_Rscroll_box_scroll_to_end, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rscroll_box_set_scroll_hook", NULL, rn_w_Rscroll_box_set_scroll_hook, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_scroll_into_view", NULL, rn_w_Rwidget_scroll_into_view, NULL, NULL, NULL, napi_enumerable, NULL},

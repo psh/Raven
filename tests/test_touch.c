@@ -877,6 +877,63 @@ static void test_scroll_hook(void) {
 	Rwindow_destroy(window);
 }
 
+/* Rscroll_box_get_drawn_offset and Rscroll_box_animate_offset: the glide drawn frame by frame. */
+static float drawn_y(Rid scroll) {
+	float x, y;
+	Rscroll_box_get_drawn_offset(scroll, &x, &y);
+	return y;
+}
+
+static void settle(void) {
+	int i;
+	for (i = 0; i < 240; i++) Rdraw_frame();
+}
+
+static void test_drawn_offset(void) {
+	Rid scroll, first;
+	Rid window = make_list(&scroll, &first);
+	float x, y, w, h, between;
+	Rset_animations_enabled(R_TRUE);
+	Rset_animation_time_step(1.0 / 60.0);
+	Rwidget_get_rect(scroll, &x, &y, &w, &h);
+	Rwindow_inject_mouse_move(window, x + 50, y + 50);
+	settle();
+	CHECK_NEAR(drawn_y(scroll), 0.0f);
+
+	/* a wheel step: the target at once, what is drawn gliding to it */
+	Rwindow_inject_mouse_wheel(window, 0.0f, -1.0f);
+	CHECK_NEAR(scroll_y(scroll), 48.0f);
+	Rdraw_frame();
+	between = drawn_y(scroll);
+	CHECK(between > 0.0f && between < 48.0f);
+	Rdraw_frame();
+	CHECK(drawn_y(scroll) > between);
+	settle();
+	CHECK_NEAR(drawn_y(scroll), 48.0f);
+
+	/* an animated offset glides the same way */
+	Rscroll_box_animate_offset(scroll, 0.0f, 200.0f);
+	CHECK_NEAR(scroll_y(scroll), 200.0f);
+	Rdraw_frame();
+	between = drawn_y(scroll);
+	CHECK(between > 48.0f && between < 200.0f);
+	settle();
+	CHECK_NEAR(drawn_y(scroll), 200.0f);
+
+	/* a set offset glides there too */
+	Rscroll_box_set_offset(scroll, 0.0f, 10.0f);
+	CHECK_NEAR(scroll_y(scroll), 10.0f);
+	Rdraw_frame();
+	between = drawn_y(scroll);
+	CHECK(between > 10.0f && between < 200.0f);
+	settle();
+	CHECK_NEAR(drawn_y(scroll), 10.0f);
+
+	Rset_animation_time_step(0.0);
+	Rset_animations_enabled(R_FALSE);
+	Rwindow_destroy(window);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("cannot start Raven\n");
@@ -884,6 +941,7 @@ int main(void) {
 	}
 	RUN(test_tap_and_scroll);
 	RUN(test_scroll_hook);
+	RUN(test_drawn_offset);
 	RUN(test_long_press);
 	RUN(test_pinch);
 	RUN(test_pen);

@@ -4681,9 +4681,25 @@ fn void ScrollBox.set_orientation(self, Orientation orientation) @inline => c::r
 <* R_TRUE also scrolls across the stacking direction when the content is too large. *>
 fn void ScrollBox.set_scroll_both(self, bool enabled) @inline => c::r_scroll_box_set_scroll_both((c::Rid)self, (CInt)enabled);
 
+<* Scrolls to an offset; what is drawn glides there (Rscroll_box_get_drawn_offset). *>
 fn void ScrollBox.set_offset(self, float x, float y) @inline => c::r_scroll_box_set_offset((c::Rid)self, x, y);
 
+<* The offset scrolled to: where a glide goes, the wheel's or Rscroll_box_animate_offset's. *>
 fn void ScrollBox.get_offset(self, float* x, float* y) @inline => c::r_scroll_box_get_offset((c::Rid)self, x, y);
+
+<*
+ The offset drawn this frame: while the box glides (the wheel,
+ Rscroll_box_animate_offset) it lies between where it was and
+ Rscroll_box_get_offset, which it reaches when the glide settles.
+*>
+fn void ScrollBox.get_drawn_offset(self, float* x, float* y) @inline => c::r_scroll_box_get_drawn_offset((c::Rid)self, x, y);
+
+<*
+ Scrolls to an offset with the box's glide, as the wheel does: the
+ same as Rscroll_box_set_offset, named for what a binding's animated
+ scroll asks for.
+*>
+fn void ScrollBox.animate_offset(self, float x, float y) @inline => c::r_scroll_box_animate_offset((c::Rid)self, x, y);
 
 fn void ScrollBox.scroll_to_end(self) @inline => c::r_scroll_box_scroll_to_end((c::Rid)self);
 

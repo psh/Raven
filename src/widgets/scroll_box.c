@@ -316,6 +316,37 @@ void Rscroll_box_set_offset(Rid id, float x, float y) {
 	rvn_scroll_box_apply(widget);
 }
 
+void Rscroll_box_animate_offset(Rid id, float x, float y) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_SCROLL_BOX);
+	rvn_scroll_box_t* box = (rvn_scroll_box_t*)widget;
+	int vertical = rvn_scroll_box_vertical(widget);
+	rvn_scroll_box_sync(widget);
+	/* the drawn position glides after the target, as it does after the wheel's and Rscroll_box_set_offset's */
+	rvn_scrollbar_set(&box->main_bar, vertical ? y : x);
+	rvn_scrollbar_set(&box->cross_bar, vertical ? x : y);
+	rvn_scroll_box_apply(widget);
+}
+
+void Rscroll_box_get_drawn_offset(Rid id, float* x, float* y) {
+	rvn_widget_t* widget;
+	rvn_scroll_box_t* box;
+	float main, cross;
+	if (x) *x = 0.0f;
+	if (y) *y = 0.0f;
+	widget = rvn_widget_check(id, R_WIDGET_SCROLL_BOX, __func__);
+	if (!widget) return;
+	box = (rvn_scroll_box_t*)widget;
+	main = box->main_bar.shown.started ? box->main_bar.shown.value : box->main_bar.offset;
+	cross = box->cross_bar.shown.started ? box->cross_bar.shown.value : box->cross_bar.offset;
+	if (rvn_scroll_box_vertical(widget)) {
+		if (x) *x = cross;
+		if (y) *y = main;
+	} else {
+		if (x) *x = main;
+		if (y) *y = cross;
+	}
+}
+
 void Rscroll_box_get_offset(Rid id, float* x, float* y) {
 	rvn_widget_t* widget;
 	rvn_scroll_box_t* box;

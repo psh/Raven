@@ -542,6 +542,8 @@ const _symbols = {
 	Rscroll_box_set_scroll_both: { args: ["u32", "i32"], returns: "void" },
 	Rscroll_box_set_offset: { args: ["u32", "f32", "f32"], returns: "void" },
 	Rscroll_box_get_offset: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rscroll_box_get_drawn_offset: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rscroll_box_animate_offset: { args: ["u32", "f32", "f32"], returns: "void" },
 	Rscroll_box_scroll_to_end: { args: ["u32"], returns: "void" },
 	Rscroll_box_set_scroll_hook: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rwidget_scroll_into_view: { args: ["u32"], returns: "void" },
@@ -12316,15 +12318,38 @@ export function Rscroll_box_set_scroll_both(scroll_box: Rid, enabled: number): v
 	_lib.Rscroll_box_set_scroll_both(scroll_box, enabled);
 }
 
+/** Scrolls to an offset; what is drawn glides there (Rscroll_box_get_drawn_offset). */
 export function Rscroll_box_set_offset(scroll_box: Rid, x: number, y: number): void {
 	_lib.Rscroll_box_set_offset(scroll_box, x, y);
 }
 
+/** The offset scrolled to: where a glide goes, the wheel's or Rscroll_box_animate_offset's. */
 export function Rscroll_box_get_offset(scroll_box: Rid): [x: number, y: number] {
 	const x_ = new Float32Array(1);
 	const y_ = new Float32Array(1);
 	_lib.Rscroll_box_get_offset(scroll_box, x_, y_);
 	return [x_[0]!, y_[0]!];
+}
+
+/**
+ * The offset drawn this frame: while the box glides (the wheel,
+ * Rscroll_box_animate_offset) it lies between where it was and
+ * Rscroll_box_get_offset, which it reaches when the glide settles.
+ */
+export function Rscroll_box_get_drawn_offset(scroll_box: Rid): [x: number, y: number] {
+	const x_ = new Float32Array(1);
+	const y_ = new Float32Array(1);
+	_lib.Rscroll_box_get_drawn_offset(scroll_box, x_, y_);
+	return [x_[0]!, y_[0]!];
+}
+
+/**
+ * Scrolls to an offset with the box's glide, as the wheel does: the
+ * same as Rscroll_box_set_offset, named for what a binding's animated
+ * scroll asks for.
+ */
+export function Rscroll_box_animate_offset(scroll_box: Rid, x: number, y: number): void {
+	_lib.Rscroll_box_animate_offset(scroll_box, x, y);
 }
 
 export function Rscroll_box_scroll_to_end(scroll_box: Rid): void {

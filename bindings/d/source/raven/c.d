@@ -4177,8 +4177,18 @@ void Rspacer_set_size(Rid spacer, float width, float height);
 void Rscroll_box_set_orientation(Rid scroll_box, ROrientation orientation);
 /// R_TRUE also scrolls across the stacking direction when the content is too large.
 void Rscroll_box_set_scroll_both(Rid scroll_box, int enabled);
+/// Scrolls to an offset; what is drawn glides there (Rscroll_box_get_drawn_offset).
 void Rscroll_box_set_offset(Rid scroll_box, float x, float y);
+/// The offset scrolled to: where a glide goes, the wheel's or Rscroll_box_animate_offset's.
 void Rscroll_box_get_offset(Rid scroll_box, float* x, float* y);
+/// The offset drawn this frame: while the box glides (the wheel,
+/// Rscroll_box_animate_offset) it lies between where it was and
+/// Rscroll_box_get_offset, which it reaches when the glide settles.
+void Rscroll_box_get_drawn_offset(Rid scroll_box, float* x, float* y);
+/// Scrolls to an offset with the box's glide, as the wheel does: the
+/// same as Rscroll_box_set_offset, named for what a binding's animated
+/// scroll asks for.
+void Rscroll_box_animate_offset(Rid scroll_box, float x, float y);
 void Rscroll_box_scroll_to_end(Rid scroll_box);
 /// Offers each scroll of the user (the wheel, a finger, a glide's
 /// steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and

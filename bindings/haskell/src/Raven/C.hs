@@ -6792,9 +6792,21 @@ foreign import ccall safe "Rscroll_box_set_orientation" rscroll_box_set_orientat
 -- | R_TRUE also scrolls across the stacking direction when the content is too large.
 foreign import ccall safe "Rscroll_box_set_scroll_both" rscroll_box_set_scroll_both :: Rid -> CInt -> IO ()
 
+-- | Scrolls to an offset; what is drawn glides there (Rscroll_box_get_drawn_offset).
 foreign import ccall safe "Rscroll_box_set_offset" rscroll_box_set_offset :: Rid -> CFloat -> CFloat -> IO ()
 
+-- | The offset scrolled to: where a glide goes, the wheel's or Rscroll_box_animate_offset's.
 foreign import ccall safe "Rscroll_box_get_offset" rscroll_box_get_offset :: Rid -> Ptr CFloat -> Ptr CFloat -> IO ()
+
+-- | The offset drawn this frame: while the box glides (the wheel,
+-- Rscroll_box_animate_offset) it lies between where it was and
+-- Rscroll_box_get_offset, which it reaches when the glide settles.
+foreign import ccall safe "Rscroll_box_get_drawn_offset" rscroll_box_get_drawn_offset :: Rid -> Ptr CFloat -> Ptr CFloat -> IO ()
+
+-- | Scrolls to an offset with the box's glide, as the wheel does: the
+-- same as Rscroll_box_set_offset, named for what a binding's animated
+-- scroll asks for.
+foreign import ccall safe "Rscroll_box_animate_offset" rscroll_box_animate_offset :: Rid -> CFloat -> CFloat -> IO ()
 
 foreign import ccall safe "Rscroll_box_scroll_to_end" rscroll_box_scroll_to_end :: Rid -> IO ()
 
