@@ -280,7 +280,7 @@ Batch fifteen, layout and direction, follows (spec sections 6 and 8, change 28),
 Batch sixteen, touch and pen, follows (spec section 7, changes 29 and 30), its tickets running from
 [Raven: pointer data in REvent](issues/archive/0373-raven-pointer-data-in-revent.md) to [samples/sketch](issues/archive/0380-samples-sketch.md).
 Batch seventeen, widget extras, follows (spec section 8, changes 31 to 38), its tickets running from
-[Raven: plot series toggled callback](issues/0382-raven-plot-series-toggled-callback.md) to
+[Raven: plot series toggled callback](issues/archive/0382-raven-plot-series-toggled-callback.md) to
 [Printing: PrintResult](issues/0403-printing-printresult.md), proved by `samples/plot`, `samples/pdf`,
 `samples/web-view` and `samples/studio` rather than a new sample. Batch eighteen, opt-in modules, begins with `compose-raven-lottie` (spec sections 2, 8 and 10, no Raven change), its tickets running from [compose-raven-lottie: ThorVG and the composition](issues/0404-compose-raven-lottie-thorvg-and-the-composition.md) to [samples/lottie](issues/0406-samples-lottie.md), after Printing: PrintResult, and ends with graphics extras: [Vulkan: the queue lock and invalidate](issues/0407-vulkan-the-queue-lock-and-invalidate.md), proved by `samples/viewport-vulkan`. With it, phase 5 is wholly designed (2026-12-01) and the map is closed. The list below is the fog as it stood when the first
 map was charted.

@@ -6,7 +6,7 @@ status: open
 
 Stream live points into a `Plot` without handing whole arrays over, and let an app control which series show. Spec: [8: Charts](../spec.md#charts-phase-5), section 10's [samples/plot](../spec.md#samplesplot-phase-5) and section 12. Planned in [Widget extras: Plot extras](archive/0303-widget-extras-plot-extras.md).
 
-**Depends on:** [Raven: plot series toggled callback](0382-raven-plot-series-toggled-callback.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: plot series toggled callback](archive/0382-raven-plot-series-toggled-callback.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

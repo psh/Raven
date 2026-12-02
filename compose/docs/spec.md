@@ -3424,10 +3424,12 @@ for change 6, which only a real macOS window reaches.
     Built in [Raven: a touch long press that drags](issues/archive/0375-raven-a-touch-long-press-that-drags.md); the XML attribute is
     `Touch.LongPressMode`, the window's `Touch.LongPress` being the delay.
 
-31. **`Rplot_set_series_toggled_callback(Rid plot, RPlotSeriesToggledCallback callback, void*
+31. **`Rplot_set_series_toggled_callback(Rid plot, RPlotSeriesCallback callback, void*
     user_data)`** (required for controlled series visibility): called when the user toggles a series
-    in the legend, not for `Rplot_set_series_visible`. Raven toggled it and reported nothing. With a C
-    test. Planned in [Widget extras: Plot extras](issues/archive/0303-widget-extras-plot-extras.md).
+    in the legend, not for `Rplot_set_series_visible`. **Already in Raven**: the Plot widget has had it
+    since it arrived (as `RPlotSeriesCallback`), so no fork change was needed; the C test gained a check
+    that the app's own toggle is silent (commit `f13c988`), in [Raven: plot series toggled callback](issues/archive/0382-raven-plot-series-toggled-callback.md).
+    Planned in [Widget extras: Plot extras](issues/archive/0303-widget-extras-plot-extras.md).
 
 32. **`Rpdf_view_find(Rid view, const char* text, int flags)`** (`R_PDF_FIND_MATCH_CASE`,
     `_WHOLE_WORD`), **`_get_match_count`**, **`_set_current_match`**, **`_get_current_match`** and
