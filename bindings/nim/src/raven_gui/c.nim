@@ -3783,6 +3783,13 @@ proc Rwidget_pick*(root: Rid, x: cfloat, y: cfloat): Rid {.rapi.}
   ## button. What a design tool selects with a click.
 proc Rwidget_set_context_menu*(widget: Rid, menu: Rid) {.rapi.}
   ## Menu opened by a right click on the widget. The widget does not own it.
+proc Rwidget_set_render_transform*(widget: Rid, translate_x: cfloat, translate_y: cfloat, scale_x: cfloat, scale_y: cfloat, origin_x: cfloat, origin_y: cfloat) {.rapi.}
+  ## Moves and scales what the widget and its children draw: scaled by
+  ## `scale_x`, `scale_y` about the point `origin_x`, `origin_y` (in the
+  ## widget's units, from its top-left), then moved by `translate_x`,
+  ## `translate_y`. Its layout and hit-testing are untouched, as a
+  ## transition's are, and it combines with a transition playing. (0, 0, 1,
+  ## 1) is the identity, the default.
 proc Rwidget_invalidate*(widget: Rid) {.rapi.}
   ## Asks for the widget to be laid out and painted again.
 proc Rwidget_set_color*(widget: Rid, role: RColorRole, r: cfloat, g: cfloat, b: cfloat, a: cfloat) {.rapi.}

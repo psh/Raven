@@ -3809,6 +3809,13 @@ extern "C" {
     pub fn Rwidget_pick(root: Rid, x: f32, y: f32) -> Rid;
     /// Menu opened by a right click on the widget. The widget does not own it.
     pub fn Rwidget_set_context_menu(widget: Rid, menu: Rid);
+    /// Moves and scales what the widget and its children draw: scaled by
+    /// `scale_x`, `scale_y` about the point `origin_x`, `origin_y` (in the
+    /// widget's units, from its top-left), then moved by `translate_x`,
+    /// `translate_y`. Its layout and hit-testing are untouched, as a
+    /// transition's are, and it combines with a transition playing. (0, 0, 1,
+    /// 1) is the identity, the default.
+    pub fn Rwidget_set_render_transform(widget: Rid, translate_x: f32, translate_y: f32, scale_x: f32, scale_y: f32, origin_x: f32, origin_y: f32);
     /// Asks for the widget to be laid out and painted again.
     pub fn Rwidget_invalidate(widget: Rid);
     /// Overrides a theme color for one widget. R_COLOR_TEXT is also

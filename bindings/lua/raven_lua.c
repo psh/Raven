@@ -425,6 +425,7 @@ typedef struct rl_table {
 	Rid (*Rwidget_hit_test)(Rid, float, float);
 	Rid (*Rwidget_pick)(Rid, float, float);
 	void (*Rwidget_set_context_menu)(Rid, Rid);
+	void (*Rwidget_set_render_transform)(Rid, float, float, float, float, float, float);
 	void (*Rwidget_invalidate)(Rid);
 	void (*Rwidget_set_color)(Rid, RColorRole, float, float, float, float);
 	void (*Rwidget_clear_color)(Rid, RColorRole);
@@ -2131,6 +2132,7 @@ static const struct {
 	{"Rwidget_hit_test", offsetof(rl_table, Rwidget_hit_test)},
 	{"Rwidget_pick", offsetof(rl_table, Rwidget_pick)},
 	{"Rwidget_set_context_menu", offsetof(rl_table, Rwidget_set_context_menu)},
+	{"Rwidget_set_render_transform", offsetof(rl_table, Rwidget_set_render_transform)},
 	{"Rwidget_invalidate", offsetof(rl_table, Rwidget_invalidate)},
 	{"Rwidget_set_color", offsetof(rl_table, Rwidget_set_color)},
 	{"Rwidget_clear_color", offsetof(rl_table, Rwidget_clear_color)},
@@ -14844,6 +14846,28 @@ static int rl_w_Rwidget_set_context_menu(lua_State* L) {
 	a0 = rl_u32(L, 1, NULL);
 	a1 = rl_u32(L, 2, NULL);
 	RL(Rwidget_set_context_menu)((Rid)a0, (Rid)a1);
+	return results_;
+}
+
+static int rl_w_Rwidget_set_render_transform(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	float a3;
+	float a4;
+	float a5;
+	float a6;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 7);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	a2 = (float)rl_number(L, 3, NULL);
+	a3 = (float)rl_number(L, 4, NULL);
+	a4 = (float)rl_number(L, 5, NULL);
+	a5 = (float)rl_number(L, 6, NULL);
+	a6 = (float)rl_number(L, 7, NULL);
+	RL(Rwidget_set_render_transform)((Rid)a0, (float)a1, (float)a2, (float)a3, (float)a4, (float)a5, (float)a6);
 	return results_;
 }
 
@@ -36017,6 +36041,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rwidget_hit_test", rl_w_Rwidget_hit_test},
 	{"Rwidget_pick", rl_w_Rwidget_pick},
 	{"Rwidget_set_context_menu", rl_w_Rwidget_set_context_menu},
+	{"Rwidget_set_render_transform", rl_w_Rwidget_set_render_transform},
 	{"Rwidget_invalidate", rl_w_Rwidget_invalidate},
 	{"Rwidget_set_color", rl_w_Rwidget_set_color},
 	{"Rwidget_clear_color", rl_w_Rwidget_clear_color},

@@ -4096,6 +4096,13 @@ Rid Rwidget_hit_test(Rid root, float x, float y);
 Rid Rwidget_pick(Rid root, float x, float y);
 /// Menu opened by a right click on the widget. The widget does not own it.
 void Rwidget_set_context_menu(Rid widget, Rid menu);
+/// Moves and scales what the widget and its children draw: scaled by
+/// `scale_x`, `scale_y` about the point `origin_x`, `origin_y` (in the
+/// widget's units, from its top-left), then moved by `translate_x`,
+/// `translate_y`. Its layout and hit-testing are untouched, as a
+/// transition's are, and it combines with a transition playing. (0, 0, 1,
+/// 1) is the identity, the default.
+void Rwidget_set_render_transform(Rid widget, float translate_x, float translate_y, float scale_x, float scale_y, float origin_x, float origin_y);
 /// Asks for the widget to be laid out and painted again.
 void Rwidget_invalidate(Rid widget);
 /// Overrides a theme color for one widget. R_COLOR_TEXT is also

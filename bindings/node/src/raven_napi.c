@@ -379,6 +379,7 @@ static struct {
 	Rid (*Rwidget_hit_test)(Rid, float, float);
 	Rid (*Rwidget_pick)(Rid, float, float);
 	void (*Rwidget_set_context_menu)(Rid, Rid);
+	void (*Rwidget_set_render_transform)(Rid, float, float, float, float, float, float);
 	void (*Rwidget_invalidate)(Rid);
 	void (*Rwidget_set_color)(Rid, RColorRole, float, float, float, float);
 	void (*Rwidget_clear_color)(Rid, RColorRole);
@@ -2083,6 +2084,7 @@ static const struct {
 	{"Rwidget_hit_test", offsetof(__typeof__(rn), Rwidget_hit_test)},
 	{"Rwidget_pick", offsetof(__typeof__(rn), Rwidget_pick)},
 	{"Rwidget_set_context_menu", offsetof(__typeof__(rn), Rwidget_set_context_menu)},
+	{"Rwidget_set_render_transform", offsetof(__typeof__(rn), Rwidget_set_render_transform)},
 	{"Rwidget_invalidate", offsetof(__typeof__(rn), Rwidget_invalidate)},
 	{"Rwidget_set_color", offsetof(__typeof__(rn), Rwidget_set_color)},
 	{"Rwidget_clear_color", offsetof(__typeof__(rn), Rwidget_clear_color)},
@@ -11658,6 +11660,30 @@ static napi_value rn_w_Rwidget_set_context_menu(napi_env env, napi_callback_info
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	if (!rn_get_uint32(env, argv[1], &a1)) return NULL;
 	rn.Rwidget_set_context_menu((Rid)a0, (Rid)a1);
+	return result_;
+}
+
+static napi_value rn_w_Rwidget_set_render_transform(napi_env env, napi_callback_info info) {
+	size_t argc = 7;
+	napi_value argv[7];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	float a2;
+	float a3;
+	float a4;
+	float a5;
+	float a6;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	if (!rn_get_float(env, argv[2], &a2)) return NULL;
+	if (!rn_get_float(env, argv[3], &a3)) return NULL;
+	if (!rn_get_float(env, argv[4], &a4)) return NULL;
+	if (!rn_get_float(env, argv[5], &a5)) return NULL;
+	if (!rn_get_float(env, argv[6], &a6)) return NULL;
+	rn.Rwidget_set_render_transform((Rid)a0, (float)a1, (float)a2, (float)a3, (float)a4, (float)a5, (float)a6);
 	return result_;
 }
 
@@ -34777,6 +34803,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rwidget_hit_test", NULL, rn_w_Rwidget_hit_test, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_pick", NULL, rn_w_Rwidget_pick, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_context_menu", NULL, rn_w_Rwidget_set_context_menu, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwidget_set_render_transform", NULL, rn_w_Rwidget_set_render_transform, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_invalidate", NULL, rn_w_Rwidget_invalidate, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_color", NULL, rn_w_Rwidget_set_color, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_clear_color", NULL, rn_w_Rwidget_clear_color, NULL, NULL, NULL, napi_enumerable, NULL},

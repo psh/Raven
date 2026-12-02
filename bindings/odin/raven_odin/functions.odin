@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1220 of the 1698 functions of the C API are here, 32 are written by hand (the other files of this
+// 1221 of the 1699 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 446 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -1889,6 +1889,16 @@ widget_pick :: proc(root: Widget, x: f32, y: f32) -> (handle: Widget, ok: bool) 
 // Menu opened by a right click on the widget. The widget does not own it.
 widget_set_context_menu :: proc(widget: Widget, menu: Menu) {
 	raw.Rwidget_set_context_menu(raw.Rid(widget), raw.Rid(menu))
+}
+
+// Moves and scales what the widget and its children draw: scaled by
+// `scale_x`, `scale_y` about the point `origin_x`, `origin_y` (in the
+// widget's units, from its top-left), then moved by `translate_x`,
+// `translate_y`. Its layout and hit-testing are untouched, as a
+// transition's are, and it combines with a transition playing. (0, 0, 1,
+// 1) is the identity, the default.
+widget_set_render_transform :: proc(widget: Widget, translate_x: f32, translate_y: f32, scale_x: f32, scale_y: f32, origin_x: f32, origin_y: f32) {
+	raw.Rwidget_set_render_transform(raw.Rid(widget), translate_x, translate_y, scale_x, scale_y, origin_x, origin_y)
 }
 
 // Asks for the widget to be laid out and painted again.

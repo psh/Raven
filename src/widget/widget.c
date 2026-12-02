@@ -948,6 +948,19 @@ int Rwidget_has_pointer_capture(Rid id) {
 	return widget->window && widget->window->capture == widget;
 }
 
+void Rwidget_set_render_transform(Rid id, float translate_x, float translate_y, float scale_x, float scale_y,
+	float origin_x, float origin_y) {
+	RVN_WIDGET_VOID(widget, id, 0);
+	widget->render_tx = translate_x;
+	widget->render_ty = translate_y;
+	widget->render_sx = scale_x;
+	widget->render_sy = scale_y;
+	widget->render_ox = origin_x;
+	widget->render_oy = origin_y;
+	widget->has_render_transform = translate_x != 0.0f || translate_y != 0.0f || scale_x != 1.0f || scale_y != 1.0f;
+	rvn_widget_invalidate_paint(widget);
+}
+
 void Rwidget_invalidate(Rid id) {
 	RVN_WIDGET_VOID(widget, id, 0);
 	rvn_widget_invalidate_layout(widget);

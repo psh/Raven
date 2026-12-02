@@ -1615,6 +1615,43 @@ static void test_default_backend(void) {
 }
 #endif
 
+/* Rwidget_set_render_transform: what a widget draws moves and scales; its layout and hit area don't. */
+static void test_render_transform(void) {
+	Rid window = window_from(
+		"<Window Width=\"400\" Height=\"300\" ClearColor=\"#336699\">"
+		"  <Canvas>"
+		"    <Border Name=\"b\" Slot.Position=\"10,10\" Slot.Size=\"100,60\" Background=\"#FF0000\" CornerRadius=\"0\" BorderWidth=\"0\"/>"
+		"  </Canvas>"
+		"</Window>");
+	Rid b = Rwidget_find(window, "b");
+	float x, y, w, h;
+	/* moved 200 right */
+	Rwidget_set_render_transform(b, 200.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f);
+	capture(window);
+	CHECK_PIXEL(60, 40, 0x33, 0x66, 0x99);
+	CHECK_PIXEL(260, 40, 255, 0, 0);
+	Rwidget_get_rect(b, &x, &y, &w, &h);
+	CHECK_NEAR(x, 10.0f);
+	CHECK(Rwidget_hit_test(Rwindow_get_content(window), 60, 40) == b);
+	/* doubled about its top-left: it reaches 210, 130 */
+	Rwidget_set_render_transform(b, 0.0f, 0.0f, 2.0f, 2.0f, 0.0f, 0.0f);
+	capture(window);
+	CHECK_PIXEL(200, 120, 255, 0, 0);
+	CHECK_PIXEL(215, 40, 0x33, 0x66, 0x99);
+	CHECK_PIXEL(12, 12, 255, 0, 0);
+	/* halved about its centre (60, 40): 35..85 across */
+	Rwidget_set_render_transform(b, 0.0f, 0.0f, 0.5f, 0.5f, 50.0f, 30.0f);
+	capture(window);
+	CHECK_PIXEL(60, 40, 255, 0, 0);
+	CHECK_PIXEL(30, 40, 0x33, 0x66, 0x99);
+	CHECK_PIXEL(90, 40, 0x33, 0x66, 0x99);
+	/* back to the identity */
+	Rwidget_set_render_transform(b, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f);
+	capture(window);
+	CHECK_PIXEL(30, 40, 255, 0, 0);
+	Rwindow_destroy(window);
+}
+
 int main(void) {
 	/* failures to start are expected on machines without a GPU: stay quiet */
 	/* RAVEN_TEST_WINDOWED=1 forces a real window, to test the window system path too */
@@ -1638,6 +1675,7 @@ int main(void) {
 	g_test_failures = 0;
 
 	RUN(test_shapes);
+	RUN(test_render_transform);
 	RUN(test_clipping);
 	RUN(test_textures);
 	RUN(test_mipmaps);

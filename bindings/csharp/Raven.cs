@@ -7173,6 +7173,17 @@ namespace Raven
         public static extern void Rwidget_set_context_menu(uint widget, uint menu);
 
         /// <summary>
+        /// Moves and scales what the widget and its children draw: scaled by
+        /// `scale_x`, `scale_y` about the point `origin_x`, `origin_y` (in the
+        /// widget's units, from its top-left), then moved by `translate_x`,
+        /// `translate_y`. Its layout and hit-testing are untouched, as a
+        /// transition's are, and it combines with a transition playing. (0, 0, 1,
+        /// 1) is the identity, the default.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rwidget_set_render_transform(uint widget, float translate_x, float translate_y, float scale_x, float scale_y, float origin_x, float origin_y);
+
+        /// <summary>
         /// Asks for the widget to be laid out and painted again.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]

@@ -286,7 +286,7 @@ static void rvn_widget_paint_scoped(rvn_widget_t* widget, const RPainter* parent
 
 	/* squash, stretch, fly: applied to everything the subtree has just drawn */
 	if (transition.active || widget->xform.grow_x != 0.0f || widget->xform.grow_y != 0.0f ||
-		widget->xform.dx != 0.0f || widget->xform.dy != 0.0f) {
+		widget->xform.dx != 0.0f || widget->xform.dy != 0.0f || widget->has_render_transform) {
 		float sx = 1.0f + widget->xform.grow_x, sy = 1.0f + widget->xform.grow_y;
 		float dx = widget->xform.dx, dy = widget->xform.dy;
 		float pivot_x = 0.5f, pivot_y = 0.5f;
@@ -297,6 +297,19 @@ static void rvn_widget_paint_scoped(rvn_widget_t* widget, const RPainter* parent
 			dy += transition.dy;
 			pivot_x += transition.pivot_x;
 			pivot_y += transition.pivot_y;
+		}
+		if (widget->has_render_transform) {
+			/* the application's transform, around the class's and the transition's: each is
+			 * v -> v * s + c; composed, it is expressed again about the same pivot */
+			float px = painter.ox + widget->rect.w * pivot_x, py = painter.oy + widget->rect.h * pivot_y;
+			float ox = painter.ox + widget->render_ox, oy = painter.oy + widget->render_oy;
+			float cx = px * (1.0f - sx) + dx, cy = py * (1.0f - sy) + dy;
+			cx = cx * widget->render_sx + ox * (1.0f - widget->render_sx) + widget->render_tx;
+			cy = cy * widget->render_sy + oy * (1.0f - widget->render_sy) + widget->render_ty;
+			sx *= widget->render_sx;
+			sy *= widget->render_sy;
+			dx = cx - px * (1.0f - sx);
+			dy = cy - py * (1.0f - sy);
 		}
 		rvn_drawlist_transform(painter.list, first_instance, first_command, sx, sy,
 			(painter.ox + widget->rect.w * pivot_x) * painter.scale, (painter.oy + widget->rect.h * pivot_y) * painter.scale,

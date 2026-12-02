@@ -3241,6 +3241,14 @@ func WidgetSetContextMenu(widget ID, menu ID) {
 	C.Rwidget_set_context_menu(C.Rid(widget), C.Rid(menu))
 }
 
+// WidgetSetRenderTransform: Moves and scales what the widget and its children draw: scaled by `scale_x`,
+// `scale_y` about the point `origin_x`, `origin_y` (in the widget's units, from its top-left), then moved by
+// `translate_x`, `translate_y`. Its layout and hit-testing are untouched, as a transition's are, and it
+// combines with a transition playing. (0, 0, 1, 1) is the identity, the default.
+func WidgetSetRenderTransform(widget ID, translate_x float32, translate_y float32, scale_x float32, scale_y float32, origin_x float32, origin_y float32) {
+	C.Rwidget_set_render_transform(C.Rid(widget), C.float(translate_x), C.float(translate_y), C.float(scale_x), C.float(scale_y), C.float(origin_x), C.float(origin_y))
+}
+
 // WidgetInvalidate: Asks for the widget to be laid out and painted again.
 func WidgetInvalidate(widget ID) {
 	C.Rwidget_invalidate(C.Rid(widget))

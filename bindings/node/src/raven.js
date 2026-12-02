@@ -4657,6 +4657,7 @@ export const Rwidget_set_window_drag = _lib.Rwidget_set_window_drag;
 export const Rwidget_hit_test = _lib.Rwidget_hit_test;
 export const Rwidget_pick = _lib.Rwidget_pick;
 export const Rwidget_set_context_menu = _lib.Rwidget_set_context_menu;
+export const Rwidget_set_render_transform = _lib.Rwidget_set_render_transform;
 export const Rwidget_invalidate = _lib.Rwidget_invalidate;
 export const Rwidget_set_color = _lib.Rwidget_set_color;
 export const Rwidget_clear_color = _lib.Rwidget_clear_color;

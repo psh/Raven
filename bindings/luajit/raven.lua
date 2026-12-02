@@ -1905,6 +1905,7 @@ void Rwidget_set_window_drag(Rid widget, int enabled);
 Rid Rwidget_hit_test(Rid root, float x, float y);
 Rid Rwidget_pick(Rid root, float x, float y);
 void Rwidget_set_context_menu(Rid widget, Rid menu);
+void Rwidget_set_render_transform(Rid widget, float translate_x, float translate_y, float scale_x, float scale_y, float origin_x, float origin_y);
 void Rwidget_invalidate(Rid widget);
 void Rwidget_set_color(Rid widget, RColorRole role, float r, float g, float b, float a);
 void Rwidget_clear_color(Rid widget, RColorRole role);

@@ -3755,6 +3755,16 @@ fn Id Widget.pick(self, float x, float y) @inline => (Id)c::r_widget_pick((c::Ri
 <* Menu opened by a right click on the widget. The widget does not own it. *>
 fn void Widget.set_context_menu(self, Id menu) @inline => c::r_widget_set_context_menu((c::Rid)self, (c::Rid)menu);
 
+<*
+ Moves and scales what the widget and its children draw: scaled by
+ `scale_x`, `scale_y` about the point `origin_x`, `origin_y` (in the
+ widget's units, from its top-left), then moved by `translate_x`,
+ `translate_y`. Its layout and hit-testing are untouched, as a
+ transition's are, and it combines with a transition playing. (0, 0, 1,
+ 1) is the identity, the default.
+*>
+fn void Widget.set_render_transform(self, float translate_x, float translate_y, float scale_x, float scale_y, float origin_x, float origin_y) @inline => c::r_widget_set_render_transform((c::Rid)self, translate_x, translate_y, scale_x, scale_y, origin_x, origin_y);
+
 <* Asks for the widget to be laid out and painted again. *>
 fn void Widget.invalidate(self) @inline => c::r_widget_invalidate((c::Rid)self);
 

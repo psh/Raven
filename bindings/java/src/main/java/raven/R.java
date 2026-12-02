@@ -14047,6 +14047,26 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rwidget_set_render_transform$;
+
+    /**
+     * Moves and scales what the widget and its children draw: scaled by
+     * `scale_x`, `scale_y` about the point `origin_x`, `origin_y` (in the
+     * widget's units, from its top-left), then moved by `translate_x`,
+     * `translate_y`. Its layout and hit-testing are untouched, as a
+     * transition's are, and it combines with a transition playing. (0, 0, 1,
+     * 1) is the identity, the default.
+     */
+    public static void Rwidget_set_render_transform(int widget, float translate_x, float translate_y, float scale_x, float scale_y, float origin_x, float origin_y) {
+        MethodHandle $h = Rwidget_set_render_transform$;
+        if ($h == null) Rwidget_set_render_transform$ = $h = find("Rwidget_set_render_transform", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(widget, translate_x, translate_y, scale_x, scale_y, origin_x, origin_y);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rwidget_invalidate$;
 
     /**

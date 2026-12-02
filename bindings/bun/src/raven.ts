@@ -503,6 +503,7 @@ const _symbols = {
 	Rwidget_hit_test: { args: ["u32", "f32", "f32"], returns: "u32" },
 	Rwidget_pick: { args: ["u32", "f32", "f32"], returns: "u32" },
 	Rwidget_set_context_menu: { args: ["u32", "u32"], returns: "void" },
+	Rwidget_set_render_transform: { args: ["u32", "f32", "f32", "f32", "f32", "f32", "f32"], returns: "void" },
 	Rwidget_invalidate: { args: ["u32"], returns: "void" },
 	Rwidget_set_color: { args: ["u32", "i32", "f32", "f32", "f32", "f32"], returns: "void" },
 	Rwidget_clear_color: { args: ["u32", "i32"], returns: "void" },
@@ -12101,6 +12102,18 @@ export function Rwidget_pick(root: Rid, x: number, y: number): Rid {
 /** Menu opened by a right click on the widget. The widget does not own it. */
 export function Rwidget_set_context_menu(widget: Rid, menu: Rid): void {
 	_lib.Rwidget_set_context_menu(widget, menu);
+}
+
+/**
+ * Moves and scales what the widget and its children draw: scaled by
+ * `scale_x`, `scale_y` about the point `origin_x`, `origin_y` (in the
+ * widget's units, from its top-left), then moved by `translate_x`,
+ * `translate_y`. Its layout and hit-testing are untouched, as a
+ * transition's are, and it combines with a transition playing. (0, 0, 1,
+ * 1) is the identity, the default.
+ */
+export function Rwidget_set_render_transform(widget: Rid, translate_x: number, translate_y: number, scale_x: number, scale_y: number, origin_x: number, origin_y: number): void {
+	_lib.Rwidget_set_render_transform(widget, translate_x, translate_y, scale_x, scale_y, origin_x, origin_y);
 }
 
 /** Asks for the widget to be laid out and painted again. */

@@ -6680,6 +6680,14 @@ foreign import ccall safe "Rwidget_pick" rwidget_pick :: Rid -> CFloat -> CFloat
 -- | Menu opened by a right click on the widget. The widget does not own it.
 foreign import ccall safe "Rwidget_set_context_menu" rwidget_set_context_menu :: Rid -> Rid -> IO ()
 
+-- | Moves and scales what the widget and its children draw: scaled by
+-- `scale_x`, `scale_y` about the point `origin_x`, `origin_y` (in the
+-- widget's units, from its top-left), then moved by `translate_x`,
+-- `translate_y`. Its layout and hit-testing are untouched, as a
+-- transition's are, and it combines with a transition playing. (0, 0, 1,
+-- 1) is the identity, the default.
+foreign import ccall safe "Rwidget_set_render_transform" rwidget_set_render_transform :: Rid -> CFloat -> CFloat -> CFloat -> CFloat -> CFloat -> CFloat -> IO ()
+
 -- | Asks for the widget to be laid out and painted again.
 foreign import ccall safe "Rwidget_invalidate" rwidget_invalidate :: Rid -> IO ()
 

@@ -7187,6 +7187,20 @@ def Rwidget_set_context_menu(widget, menu):
     _lib.Rwidget_set_context_menu(widget, menu)
 
 
+_lib.Rwidget_set_render_transform.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.Rwidget_set_render_transform.restype = None
+
+
+def Rwidget_set_render_transform(widget, translate_x, translate_y, scale_x, scale_y, origin_x, origin_y):
+    """Moves and scales what the widget and its children draw: scaled by
+    `scale_x`, `scale_y` about the point `origin_x`, `origin_y` (in the
+    widget's units, from its top-left), then moved by `translate_x`,
+    `translate_y`. Its layout and hit-testing are untouched, as a
+    transition's are, and it combines with a transition playing. (0, 0, 1,
+    1) is the identity, the default."""
+    _lib.Rwidget_set_render_transform(widget, translate_x, translate_y, scale_x, scale_y, origin_x, origin_y)
+
+
 _lib.Rwidget_invalidate.argtypes = [ctypes.c_uint32]
 _lib.Rwidget_invalidate.restype = None
 

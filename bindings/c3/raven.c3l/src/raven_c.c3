@@ -4841,6 +4841,16 @@ extern fn Rid r_widget_pick(Rid root, float x, float y) @cname("Rwidget_pick");
 <* Menu opened by a right click on the widget. The widget does not own it. *>
 extern fn void r_widget_set_context_menu(Rid widget, Rid menu) @cname("Rwidget_set_context_menu");
 
+<*
+ Moves and scales what the widget and its children draw: scaled by
+ `scale_x`, `scale_y` about the point `origin_x`, `origin_y` (in the
+ widget's units, from its top-left), then moved by `translate_x`,
+ `translate_y`. Its layout and hit-testing are untouched, as a
+ transition's are, and it combines with a transition playing. (0, 0, 1,
+ 1) is the identity, the default.
+*>
+extern fn void r_widget_set_render_transform(Rid widget, float translate_x, float translate_y, float scale_x, float scale_y, float origin_x, float origin_y) @cname("Rwidget_set_render_transform");
+
 <* Asks for the widget to be laid out and painted again. *>
 extern fn void r_widget_invalidate(Rid widget) @cname("Rwidget_invalidate");
 
