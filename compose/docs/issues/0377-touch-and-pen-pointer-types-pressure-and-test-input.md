@@ -6,7 +6,7 @@ status: open
 
 Fingers and pens in `pointerInput`, with their types and pressure, and the test input that drives them. Spec: [7: Touch and pen](../spec.md#touch-and-pen-phase-5) and section 12. Planned in [Touch and pen: pointers from Raven's fingers](archive/0368-touch-and-pen-pointers-from-ravens-fingers.md) and [Touch and pen: the pen](archive/0371-touch-and-pen-the-pen.md).
 
-**Depends on:** [Raven: a touch long press that drags](0375-raven-a-touch-long-press-that-drags.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: a touch long press that drags](archive/0375-raven-a-touch-long-press-that-drags.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

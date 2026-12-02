@@ -3386,7 +3386,9 @@ for change 6, which only a real macOS window reaches.
     the default, or `R_TOUCH_LONG_PRESS_DRAG`) and **`REvent.long_press`** (required for long-press
     drags and touch transfers): in `DRAG` mode a long press becomes a held left button the finger
     then drags, so `Rdrag_begin` works; a swipe still scrolls. A long press was only a right click.
-    With a C test. Planned in [Touch and pen: long press](issues/archive/0370-touch-and-pen-long-press.md).
+    With a C test. Made in `ce2891d`. Planned in [Touch and pen: long press](issues/archive/0370-touch-and-pen-long-press.md).
+    Built in [Raven: a touch long press that drags](issues/archive/0375-raven-a-touch-long-press-that-drags.md); the XML attribute is
+    `Touch.LongPressMode`, the window's `Touch.LongPress` being the delay.
 
 31. **`Rplot_set_series_toggled_callback(Rid plot, RPlotSeriesToggledCallback callback, void*
     user_data)`** (required for controlled series visibility): called when the user toggles a series

@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-02, when [Localisation: strings and RavenLocale](issues/archive/0366-localisation-strings-and-ravenlocale.md) was built.*
+*Last updated 2026-12-02, when [Raven: a touch long press that drags](issues/archive/0375-raven-a-touch-long-press-that-drags.md) was built (fork change 30).*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 965 of 1,743 (55%) |
+| Functions used | 370 of 1,157 (31%) | 965 of 1,745 (55%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
