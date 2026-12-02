@@ -121,6 +121,14 @@ static int test_empty(void) {
 		CHECK(!Rpdf_view_load_memory(root, g_pdf, g_pdf_size, NULL));
 		CHECK(Rpdf_view_get_status(root) == R_PDF_UNAVAILABLE);
 		CHECK(Rpdf_view_get_page_count(root) == 0);
+		/* nothing to find without a document */
+		CHECK(Rpdf_view_find(root, "Raven", 0) == 0);
+		CHECK(Rpdf_view_get_match_count(root) == 0);
+		CHECK(Rpdf_view_get_current_match(root) == -1);
+		CHECK(Rpdf_view_get_match_page(root, 0) == -1);
+		EXPECT_ERRORS_BEGIN();
+		Rpdf_view_set_current_match(root, 0);
+		EXPECT_ERRORS_END(1);
 		Rdraw_frame();
 	}
 	return available;
@@ -149,6 +157,28 @@ static void test_document(void) {
 	EXPECT_ERRORS_BEGIN();
 	CHECK_STR(Rpdf_view_get_page_text(view, 2), "");
 	EXPECT_ERRORS_END(1);
+
+	/* find: every page, its flags, the current match and its page, clearing */
+	CHECK(Rpdf_view_find(view, "Raven", 0) == 1);
+	CHECK(Rpdf_view_get_match_page(view, 0) == 0);
+	CHECK(Rpdf_view_get_current_match(view) == -1);
+	CHECK(Rpdf_view_find(view, "raven", R_PDF_FIND_MATCH_CASE) == 0);
+	CHECK(Rpdf_view_find(view, "raven", 0) == 1);
+	CHECK(Rpdf_view_find(view, "Rav", R_PDF_FIND_WHOLE_WORD) == 0);
+	CHECK(Rpdf_view_find(view, "page", 0) >= 1);
+	CHECK(Rpdf_view_get_match_page(view, Rpdf_view_get_match_count(view) - 1) == 1);
+	Rpdf_view_set_current_match(view, Rpdf_view_get_match_count(view) - 1);
+	Rdraw_frame();
+	CHECK(Rpdf_view_get_current_match(view) == Rpdf_view_get_match_count(view) - 1);
+	CHECK(Rpdf_view_get_page(view) == 1);
+	EXPECT_ERRORS_BEGIN();
+	Rpdf_view_set_current_match(view, 99);
+	EXPECT_ERRORS_END(1);
+	CHECK(Rpdf_view_find(view, "", 0) == 0);
+	CHECK(Rpdf_view_get_current_match(view) == -1);
+	CHECK(Rpdf_view_find(view, "Raven", 0) == 1);
+	Rpdf_view_set_page(view, 0);
+	Rdraw_frame();
 
 	/* fit to the width: the widest page (300 points = 400 units at 1) in the width less 2 x 12 */
 	Rdraw_frame();

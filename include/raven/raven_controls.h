@@ -1883,6 +1883,28 @@ extern "C" {
 	 * the next call for this view.
 	 */
 	RAVEN_API const char* Rpdf_view_get_page_text(Rid view, int page);
+	/** How Rpdf_view_find compares (a bitmask). */
+	typedef enum RPdfFindFlags {
+		/** Only the same letters in the same case. */
+		R_PDF_FIND_MATCH_CASE = 0x0001,
+		/** Only whole words. */
+		R_PDF_FIND_WHOLE_WORD = 0x0002
+	} RPdfFindFlags;
+	/**
+	 * @brief Finds `text` in every page of the document, at once: every match
+	 * is highlighted (the theme's selection colour), none is current yet.
+	 * NULL or "" clears the matches, as a new document or closing it does.
+	 * There is no find bar: the application has its own field. `flags` is a
+	 * bitmask of RPdfFindFlags. @return The number of matches.
+	 */
+	RAVEN_API int Rpdf_view_find(Rid view, const char* text, Ruint flags);
+	RAVEN_API int Rpdf_view_get_match_count(Rid view);
+	/** @brief Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none. */
+	RAVEN_API void Rpdf_view_set_current_match(Rid view, int index);
+	/** @brief The current match, -1 for none. */
+	RAVEN_API int Rpdf_view_get_current_match(Rid view);
+	/** @brief The page a match is on, from 0; -1 for no such match. */
+	RAVEN_API int Rpdf_view_get_match_page(Rid view, int index);
 	/** @brief Called when the current page changes as the user scrolls. This also fires the action of the widget. */
 	typedef void (*RPdfPageChangedCallback)(Rid view, int page, void* user_data);
 	RAVEN_API void Rpdf_view_set_page_changed_callback(Rid view, RPdfPageChangedCallback callback, void* user_data);

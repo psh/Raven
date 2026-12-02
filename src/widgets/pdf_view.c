@@ -83,6 +83,13 @@ typedef struct rvn_pdfium_t {
 	void (RVN_PDF_CALL *text_close_page)(void* text_page);
 	int (RVN_PDF_CALL *text_count_chars)(void* text_page);
 	int (RVN_PDF_CALL *text_get_text)(void* text_page, int start, int count, unsigned short* result);
+	void* (RVN_PDF_CALL *text_find_start)(void* text_page, const unsigned short* find_what, unsigned long flags, int start_index);
+	int (RVN_PDF_CALL *text_find_next)(void* handle);
+	int (RVN_PDF_CALL *text_get_sch_result_index)(void* handle);
+	int (RVN_PDF_CALL *text_get_sch_count)(void* handle);
+	void (RVN_PDF_CALL *text_find_close)(void* handle);
+	int (RVN_PDF_CALL *text_count_rects)(void* text_page, int start_index, int count);
+	int (RVN_PDF_CALL *text_get_rect)(void* text_page, int rect_index, double* left, double* top, double* right, double* bottom);
 } rvn_pdfium_t;
 
 static rvn_pdfium_t g_pdfium;
@@ -230,6 +237,13 @@ static int rvn_pdfium_load(void) {
 	RVN_PDF_LOAD(text_close_page, "FPDFText_ClosePage");
 	RVN_PDF_LOAD(text_count_chars, "FPDFText_CountChars");
 	RVN_PDF_LOAD(text_get_text, "FPDFText_GetText");
+	RVN_PDF_LOAD(text_find_start, "FPDFText_FindStart");
+	RVN_PDF_LOAD(text_find_next, "FPDFText_FindNext");
+	RVN_PDF_LOAD(text_get_sch_result_index, "FPDFText_GetSchResultIndex");
+	RVN_PDF_LOAD(text_get_sch_count, "FPDFText_GetSchCount");
+	RVN_PDF_LOAD(text_find_close, "FPDFText_FindClose");
+	RVN_PDF_LOAD(text_count_rects, "FPDFText_CountRects");
+	RVN_PDF_LOAD(text_get_rect, "FPDFText_GetRect");
 #undef RVN_PDF_LOAD
 	if (!ok) {
 		rvn_error(R_ERROR_PLATFORM, R_SEVERITY_WARNING, "PdfView: the PDFium library found lacks functions; it is not used");
@@ -343,6 +357,17 @@ typedef struct rvn_pdf_page_t {
 	float region_x, region_y;
 } rvn_pdf_page_t;
 
+/** A match of Rpdf_view_find: its page and its rectangles (in rects, from first, count of them). */
+typedef struct rvn_pdf_match_t {
+	int page;
+	int first, count;
+} rvn_pdf_match_t;
+
+/** A rectangle of a match, in points of its page, as PDFium gives it (y up from the bottom). */
+typedef struct rvn_pdf_match_rect_t {
+	float left, top, right, bottom;
+} rvn_pdf_match_rect_t;
+
 typedef struct rvn_pdf_view_t {
 	rvn_widget_t base;
 	void* document;
@@ -380,6 +405,12 @@ typedef struct rvn_pdf_view_t {
 	int quiet_layout;
 	/** The user asked for a fit (Ctrl + 0): the next layout reports it, its zoom changed or not. */
 	int user_fit;
+	/* Rpdf_view_find: the matches, their rectangles, and the current one (-1: none) */
+	rvn_pdf_match_t* matches;
+	int match_count;
+	rvn_pdf_match_rect_t* match_rects;
+	int match_rect_count;
+	int current_match;
 } rvn_pdf_view_t;
 
 static void rvn_pdf_view_init(rvn_widget_t* widget) {
@@ -388,6 +419,7 @@ static void rvn_pdf_view_init(rvn_widget_t* widget) {
 	view->fit = R_PDF_FIT_WIDTH;
 	view->reveal = -1;
 	view->status = R_PDF_EMPTY;
+	view->current_match = -1;
 }
 
 static void rvn_pdf_release_textures(rvn_pdf_view_t* view, int keep_first, int keep_last) {
@@ -402,7 +434,19 @@ static void rvn_pdf_release_textures(rvn_pdf_view_t* view, int keep_first, int k
 	}
 }
 
+/* Forgets the matches of Rpdf_view_find. */
+static void rvn_pdf_clear_matches(rvn_pdf_view_t* view) {
+	rvn_free(view->matches);
+	view->matches = NULL;
+	view->match_count = 0;
+	rvn_free(view->match_rects);
+	view->match_rects = NULL;
+	view->match_rect_count = 0;
+	view->current_match = -1;
+}
+
 static void rvn_pdf_close(rvn_pdf_view_t* view) {
+	rvn_pdf_clear_matches(view);
 	rvn_pdf_release_textures(view, 1, 0);
 	if (view->document) g_pdfium.close_document(view->document);
 	view->document = NULL;
@@ -736,6 +780,25 @@ static void rvn_pdf_view_paint(rvn_widget_t* widget, RPainter* painter) {
 				(float)page->texture_w * sx, (float)page->texture_h * sy);
 			static const float uv[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
 			rvn_paint_image(painter, shown, page->texture, uv, 0xFFFFFFFFu, 0.0f);
+		}
+	}
+	/* the matches of Rpdf_view_find over the pages seen, the current one stronger */
+	if (view->match_count > 0) {
+		rvn_color_t found = rvn_color_fade(rvn_widget_color(widget, R_COLOR_SELECTION), 0.45f);
+		rvn_color_t current = rvn_color_fade(rvn_widget_color(widget, R_COLOR_ACCENT), 0.55f);
+		int m, r;
+		for (m = 0; m < view->match_count; m++) {
+			const rvn_pdf_match_t* match = &view->matches[m];
+			rvn_rect_t rect;
+			float unit;
+			if (match->page < first || match->page > last) continue;
+			rect = rvn_pdf_page_rect(view, match->page, x_offset, y_offset);
+			unit = rect.w / view->pages[match->page].width;
+			for (r = match->first; r < match->first + match->count; r++) {
+				const rvn_pdf_match_rect_t* box = &view->match_rects[r];
+				rvn_paint_rect(painter, rvn_rect(rect.x + box->left * unit, rect.y + (view->pages[match->page].height - box->top) * unit,
+					(box->right - box->left) * unit, (box->top - box->bottom) * unit), m == view->current_match ? current : found);
+			}
 		}
 	}
 	rvn_paint_pop_clip(painter);
@@ -1230,4 +1293,141 @@ int Rpdf_view_print(Rid id, const RPdfPrintDesc* desc) {
 		return Rpdf_print(&unlocked, view->data, view->size);
 	}
 	return Rpdf_print(desc, view->data, view->size);
+}
+
+/* ---------------------------------------------------------------------------
+ *  Find
+ * ------------------------------------------------------------------------- */
+
+#define RVN_FPDF_MATCHCASE 0x00000001
+#define RVN_FPDF_MATCHWHOLEWORD 0x00000002
+
+/* UTF-8 as PDFium's FPDF_WIDESTRING: UTF-16, ended by a 0. */
+static unsigned short* rvn_pdf_utf8_to_utf16(const char* text) {
+	size_t length = strlen(text);
+	unsigned short* units = (unsigned short*)rvn_alloc((length * 2 + 1) * sizeof(unsigned short));
+	const char* walk = text;
+	const char* end = text + length;
+	size_t n = 0;
+	if (!units) return NULL;
+	while (walk < end) {
+		uint32_t c = rvn_utf8_decode(&walk, end);
+		if (c >= 0x10000) {
+			c -= 0x10000;
+			units[n++] = (unsigned short)(0xD800 + (c >> 10));
+			units[n++] = (unsigned short)(0xDC00 + (c & 0x3FF));
+		} else {
+			units[n++] = (unsigned short)c;
+		}
+	}
+	units[n] = 0;
+	return units;
+}
+
+static int rvn_pdf_add_match(rvn_pdf_view_t* view, int page, void* text_page, int start, int count) {
+	int rects = g_pdfium.text_count_rects(text_page, start, count);
+	int i;
+	rvn_pdf_match_t* matches;
+	rvn_pdf_match_rect_t* boxes;
+	if (rects <= 0) return R_TRUE;
+	matches = (rvn_pdf_match_t*)rvn_realloc(view->matches, sizeof(rvn_pdf_match_t) * (size_t)(view->match_count + 1));
+	if (!matches) return R_FALSE;
+	view->matches = matches;
+	boxes = (rvn_pdf_match_rect_t*)rvn_realloc(view->match_rects, sizeof(rvn_pdf_match_rect_t) * (size_t)(view->match_rect_count + rects));
+	if (!boxes) return R_FALSE;
+	view->match_rects = boxes;
+	matches[view->match_count].page = page;
+	matches[view->match_count].first = view->match_rect_count;
+	matches[view->match_count].count = 0;
+	for (i = 0; i < rects; i++) {
+		double left = 0.0, top = 0.0, right = 0.0, bottom = 0.0;
+		if (!g_pdfium.text_get_rect(text_page, i, &left, &top, &right, &bottom)) continue;
+		boxes[view->match_rect_count].left = (float)left;
+		boxes[view->match_rect_count].top = (float)top;
+		boxes[view->match_rect_count].right = (float)right;
+		boxes[view->match_rect_count].bottom = (float)bottom;
+		view->match_rect_count++;
+		matches[view->match_count].count++;
+	}
+	view->match_count++;
+	return R_TRUE;
+}
+
+int Rpdf_view_find(Rid id, const char* text, Ruint flags) {
+	rvn_pdf_view_t* view;
+	unsigned short* wide;
+	unsigned long pdf_flags = 0;
+	int page, ok = R_TRUE;
+	RVN_WIDGET(widget, id, R_WIDGET_PDF_VIEW, 0);
+	view = (rvn_pdf_view_t*)widget;
+	rvn_pdf_clear_matches(view);
+	rvn_widget_invalidate_paint(widget);
+	if (!text || !text[0] || view->status != R_PDF_LOADED) return 0;
+	if (flags & R_PDF_FIND_MATCH_CASE) pdf_flags |= RVN_FPDF_MATCHCASE;
+	if (flags & R_PDF_FIND_WHOLE_WORD) pdf_flags |= RVN_FPDF_MATCHWHOLEWORD;
+	wide = rvn_pdf_utf8_to_utf16(text);
+	if (!wide) return 0;
+	for (page = 0; page < view->page_count && ok; page++) {
+		void* pdf_page = g_pdfium.load_page(view->document, page);
+		void* text_page;
+		void* search;
+		if (!pdf_page) continue;
+		text_page = g_pdfium.text_load_page(pdf_page);
+		if (text_page) {
+			search = g_pdfium.text_find_start(text_page, wide, pdf_flags, 0);
+			if (search) {
+				while (ok && g_pdfium.text_find_next(search)) {
+					ok = rvn_pdf_add_match(view, page, text_page,
+						g_pdfium.text_get_sch_result_index(search), g_pdfium.text_get_sch_count(search));
+				}
+				g_pdfium.text_find_close(search);
+			}
+			g_pdfium.text_close_page(text_page);
+		}
+		g_pdfium.close_page(pdf_page);
+	}
+	rvn_free(wide);
+	if (!ok) rvn_error(R_ERROR_OUT_OF_MEMORY, R_SEVERITY_ERROR, "Rpdf_view_find: out of memory");
+	return view->match_count;
+}
+
+int Rpdf_view_get_match_count(Rid id) {
+	RVN_WIDGET(widget, id, R_WIDGET_PDF_VIEW, 0);
+	return ((rvn_pdf_view_t*)widget)->match_count;
+}
+
+void Rpdf_view_set_current_match(Rid id, int index) {
+	rvn_pdf_view_t* view;
+	const rvn_pdf_match_t* match;
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_PDF_VIEW);
+	view = (rvn_pdf_view_t*)widget;
+	if (index < -1 || index >= view->match_count) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rpdf_view_set_current_match: no match %d", index);
+		return;
+	}
+	view->current_match = index;
+	rvn_widget_invalidate_paint(widget);
+	if (index < 0) return;
+	match = &view->matches[index];
+	if (match->count > 0 && view->tops) {
+		/* scrolled so the match's top is a third down the view */
+		const rvn_pdf_match_rect_t* box = &view->match_rects[match->first];
+		float unit = rvn_pdf_unit(view);
+		float y = view->tops[match->page] + (view->pages[match->page].height - box->top) * unit;
+		rvn_scrollbar_set(&view->bar, y - widget->rect.h / 3.0f);
+		rvn_scrollbar_clamp(&view->bar);
+		rvn_pdf_track_page(widget);
+	}
+}
+
+int Rpdf_view_get_current_match(Rid id) {
+	RVN_WIDGET(widget, id, R_WIDGET_PDF_VIEW, -1);
+	return ((rvn_pdf_view_t*)widget)->current_match;
+}
+
+int Rpdf_view_get_match_page(Rid id, int index) {
+	rvn_pdf_view_t* view;
+	RVN_WIDGET(widget, id, R_WIDGET_PDF_VIEW, -1);
+	view = (rvn_pdf_view_t*)widget;
+	return index >= 0 && index < view->match_count ? view->matches[index].page : -1;
 }
