@@ -144,7 +144,7 @@ Found while doing them:
 | BlockEditor | 36 | specialist, no example | built: [Specialist widgets: BlockEditor, the composable](issues/archive/0285-specialist-widgets-blockeditor-the-composable.md), shown in [samples/blocks](issues/archive/0286-samples-blocks.md); the blocks made, attached and moved one by one, undeletable blocks and the getters left out |
 | MapView | 34 | raster slippy-map tiles with markers; compose-raven's vector map is `VectorMapView` ([Maps: VectorMapView](issues/archive/0273-maps-vectormapview.md)), which has the same flights, markers, coordinates and file tiles since [Vector map: features from upstream's MapView](issues/archive/0271-vector-map-features-from-upstreams-mapview.md) | built: [Maps: MapView over upstream's raster map](issues/archive/0274-maps-mapview-over-upstreams-raster-map.md), shown in [samples/map](issues/archive/0275-samples-map.md); `set_tile` (RGBA pixels), `clear_tiles`, the tile states and the getters left out |
 | DiffView | 32 | two texts or a patch compared | built: [Documents: DiffView](issues/archive/0266-documents-diffview.md), shown in [samples/diff-view](issues/archive/0267-samples-diff-view.md); its rows (`get_row`, `get_row_text`, `expand`, the first visible row, `scroll_to_row`) and `get_change` left out, as are the getters |
-| TileView | 29 | virtualised grid of items. With lazy virtualisation | built: [Lists at scale: TileView](issues/archive/0236-lists-at-scale-tileview.md); sections left out; drags and `get_item_at` filed as [Drag and drop: TreeView and TileView](issues/0326-drag-and-drop-treeview-and-tileview.md) |
+| TileView | 29 | virtualised grid of items. With lazy virtualisation | built: [Lists at scale: TileView](issues/archive/0236-lists-at-scale-tileview.md); sections left out; drags and `get_item_at` built in [Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md) |
 | SystemWebView | 19 | the system's web engine in a view | built: [The web: WebView and WebViewState](issues/archive/0269-the-web-webview-and-webviewstate.md), shown in [samples/web-view](issues/archive/0270-samples-web-view.md); the native handle left out, as the spec says; it, calls with replies, navigation interception and drawing over the view designed in batch 17: [WebView: bridge, onNavigate and nativeHandle](issues/0397-webview-bridge-onnavigate-and-nativehandle.md), over changes 34 to 36 |
 | Carousel | 17 | pages swiped one at a time | built: [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md); lazy pages filed as [Pagers: lazy pages](issues/0345-pagers-lazy-pages.md) |
 | TimePicker | 15 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md) |
@@ -174,8 +174,8 @@ SizeBox and Canvas are the other unbound widget types, which Compose idioms cove
 - **TreeView, ListView**: item-level operations. `ListViewState.revealItem` covers scrolling a
   ListView row into view; `TreeViewState.revealItem` and controlled expansion, over Raven's new
   expand callback, are bound ([Lists at scale: TreeView expansion and revealItem](issues/archive/0238-lists-at-scale-treeview-expansion-and-revealitem.md)).
-  The selected item is controlled state already; the item at a point and dragging items are filed
-  as [Drag and drop: TreeView and TileView](issues/0326-drag-and-drop-treeview-and-tileview.md).
+  The selected item is controlled state already; the item at a point and dragging items are built
+  as [Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md).
 - **Textures**: no SVG data in memory or async loading from bytes (`Rtexture_create_from_svg`,
   `_create_async`); `painterResource` reads SVG files, and `Icon` draws them as masks.
 
