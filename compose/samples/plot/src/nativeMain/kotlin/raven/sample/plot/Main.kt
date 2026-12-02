@@ -1,5 +1,8 @@
 package raven.sample.plot
 
+import androidx.compose.runtime.mutableStateMapOf
+import raven.compose.foundation.Checkbox
+import raven.compose.foundation.PlotSeriesData
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -53,7 +56,8 @@ import kotlin.math.sin
 // A port of Raven's examples/plot: four plots, one per thing they do.
 //
 //   readings   series with markers, a scatter, a limit the user drags
-//   stream     data that streams in (60 points a second, the last 600 kept), a second Y axis
+//   stream     data that streams in (60 points a second appended to PlotSeriesData, the last 600
+//              kept), a second Y axis, a box per series kept with the legend
 //   bode       a logarithmic X axis; dragging the cutoff computes the curve again
 //   large      a million points, thinned as Raven draws them, on a symmetric logarithm
 //
@@ -85,19 +89,17 @@ internal class Noise(private var seed: UInt = 12345u) {
 /** The points the stream keeps: the last 10 seconds at 60 a second. */
 internal const val StreamPoints = 600
 
-/** The arrays the stream's series are given: new ones at each update, so the plot sets them. */
-internal class StreamData(val t: DoubleArray, val wave: DoubleArray, val slow: DoubleArray, val temperature: DoubleArray)
-
-/** The stream: a point a sixtieth of a second, in a ring of [StreamPoints], published as new arrays. */
+/**
+ * The stream: a point a sixtieth of a second, appended to each series' [PlotSeriesData], which keeps
+ * the last [StreamPoints] as Raven does: only the new points reach the plot each frame.
+ */
 @Stable
 internal class Stream(private val noise: Noise) {
-    private val ring = Array(4) { DoubleArray(StreamPoints) }
-    private var head = 0
-    private var count = 0
     private var time = 0.0
 
-    var data: StreamData by mutableStateOf(StreamData(DoubleArray(0), DoubleArray(0), DoubleArray(0), DoubleArray(0)))
-        private set
+    val wave = PlotSeriesData(StreamPoints)
+    val slow = PlotSeriesData(StreamPoints)
+    val temperature = PlotSeriesData(StreamPoints)
 
     var paused: Boolean by mutableStateOf(false)
 
@@ -105,22 +107,9 @@ internal class Stream(private val noise: Noise) {
     fun tick() {
         time += 1.0 / 60.0
         val t = time
-        val values = doubleArrayOf(
-            t,
-            sin(2.0 * PI * 0.5 * t) + noise.next() * 0.25,
-            0.6 * sin(2.0 * PI * 0.13 * t) + 0.3 * sin(2.0 * PI * 1.7 * t),
-            21.0 + 2.5 * sin(0.21 * t) + noise.next() * 0.1,
-        )
-        for (i in ring.indices) ring[i][head] = values[i]
-        head = (head + 1) % StreamPoints
-        if (count < StreamPoints) count++
-    }
-
-    /** The points kept, oldest first, as new arrays. */
-    fun publish() {
-        val start = (head - count + StreamPoints) % StreamPoints
-        val arrays = Array(4) { which -> DoubleArray(count) { ring[which][(start + it) % StreamPoints] } }
-        data = StreamData(arrays[0], arrays[1], arrays[2], arrays[3])
+        wave.append(sin(2.0 * PI * 0.5 * t) + noise.next() * 0.25, t)
+        slow.append(0.6 * sin(2.0 * PI * 0.13 * t) + 0.3 * sin(2.0 * PI * 1.7 * t), t)
+        temperature.append(21.0 + 2.5 * sin(0.21 * t) + noise.next() * 0.1, t)
     }
 }
 
@@ -215,10 +204,7 @@ fun PlotSample(paused: Boolean = false) {
             last = now
             val ticks = owed.toInt().coerceAtMost(StreamPoints)
             owed -= owed.toInt()
-            if (ticks > 0) {
-                repeat(ticks) { stream.tick() }
-                stream.publish()
-            }
+            repeat(ticks) { stream.tick() }
         }
     }
 
@@ -243,7 +229,7 @@ fun PlotSample(paused: Boolean = false) {
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Readings(Modifier.weight(1f).fillMaxSize(), states[0], crosshair)
-                LiveSignal(Modifier.weight(1f).fillMaxSize(), states[1], crosshair, stream.data)
+                LiveSignal(Modifier.weight(1f).fillMaxSize(), states[1], crosshair, stream)
             }
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Bode(Modifier.weight(1f).fillMaxSize(), states[2], crosshair)
@@ -284,18 +270,30 @@ private fun Readings(modifier: Modifier, state: PlotState, crosshair: Boolean) {
     }
 }
 
-/** 2. Data that streams in: the last 10 seconds, the temperature against a second vertical axis. */
+/** 2. Data that streams in: the last 10 seconds, the temperature against a second vertical axis; a box per series, kept with the legend. */
 @Composable
-private fun LiveSignal(modifier: Modifier, state: PlotState, crosshair: Boolean, data: StreamData) {
-    Plot(
-        modifier.testTag("stream"), state, title = "Live signal",
-        xAxis = PlotAxis(label = "time (s)"), yAxis = PlotAxis(label = "signal"),
-        y2Axis = PlotAxis(label = "temperature", format = "%.1f", grid = false),
-        legend = PlotLegend.TopLeft, crosshair = crosshair,
-    ) {
-        series("wave", data.wave, x = data.t, name = "wave")
-        series("slow", data.slow, x = data.t, name = "slow", lineWidth = 1.25f, fillOpacity = 0.18f)
-        series("temperature", data.temperature, x = data.t, name = "temperature", line = PlotLine.Dashed, lineWidth = 2f, axes = PlotAxes.XY2)
+private fun LiveSignal(modifier: Modifier, state: PlotState, crosshair: Boolean, stream: Stream) {
+    val shown = remember { mutableStateMapOf("wave" to true, "slow" to true, "temperature" to true) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Plot(
+            Modifier.weight(1f).fillMaxWidth().testTag("stream"), state, title = "Live signal",
+            xAxis = PlotAxis(label = "time (s)"), yAxis = PlotAxis(label = "signal"),
+            y2Axis = PlotAxis(label = "temperature", format = "%.1f", grid = false),
+            legend = PlotLegend.TopLeft, crosshair = crosshair,
+            onSeriesVisibleChange = { key, visible -> shown[key as String] = visible },
+        ) {
+            series("wave", stream.wave, name = "wave", visible = shown["wave"])
+            series("slow", stream.slow, name = "slow", lineWidth = 1.25f, fillOpacity = 0.18f, visible = shown["slow"])
+            series("temperature", stream.temperature, name = "temperature", line = PlotLine.Dashed, lineWidth = 2f, axes = PlotAxes.XY2, visible = shown["temperature"])
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (key in listOf("wave", "slow", "temperature")) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(shown.getValue(key), { shown[key] = it }, Modifier.testTag("show.$key"))
+                    Text(key)
+                }
+            }
+        }
     }
 }
 

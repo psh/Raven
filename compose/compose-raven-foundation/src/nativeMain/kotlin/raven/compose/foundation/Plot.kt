@@ -1,5 +1,10 @@
 package raven.compose.foundation
 
+import androidx.compose.runtime.mutableIntStateOf
+import raven.compose.ui.PlotSeriesToggled
+import raven.cinterop.Rplot_set_series_visible
+import raven.cinterop.Rplot_set_series_max_points
+import raven.cinterop.Rplot_append_series_data
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -98,7 +103,89 @@ import raven.compose.ui.bind
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.isSpecified
 
-private val PlotWidget = WidgetDescriptor("Plot", R_WIDGET_PLOT, events = listOf(PlotDragLineMoved, PlotViewChanged))
+private val PlotWidget = WidgetDescriptor("Plot", R_WIDGET_PLOT, events = listOf(PlotDragLineMoved, PlotViewChanged, PlotSeriesToggled))
+
+/**
+ * The points of a streaming series, appended to as they come: only what was appended since the last
+ * frame reaches Raven (`Rplot_append_series_data`). With [maxPoints] above 0 it keeps only the last
+ * ones, as Raven does (`Rplot_set_series_max_points`), for a rolling window. Give it to
+ * `PlotScope.series(key, data)`; remember it ([rememberPlotSeriesData]) so it outlives a composition.
+ */
+@Stable
+public class PlotSeriesData(public val maxPoints: Int = 0) {
+    init {
+        require(maxPoints >= 0) { "maxPoints is 0 (all) or more, not $maxPoints" }
+    }
+
+    internal val ys = ArrayList<Double>()
+    internal val xs = ArrayList<Double>()
+
+    // Whether the points have x: fixed by the first append after a clear.
+    internal var withX: Boolean? = null
+
+    /** How many points were ever appended since the last [clear]: what a plot has sent is counted against it. */
+    internal var appended = 0L
+        private set
+
+    /** Bumped by [clear]: a plot then sends the points again whole. */
+    internal var generation = 0
+        private set
+
+    // Read by the plot as it composes: a change recomposes it, which sends what is new.
+    internal var version by mutableIntStateOf(0)
+        private set
+
+    /** The points kept now. */
+    public val size: Int get() = ys.size
+
+    /** Adds a point: [y], at [x] (null: numbered after the last one, as every point of the series must be). */
+    public fun append(y: Double, x: Double? = null) {
+        checkX(x != null)
+        ys += y
+        if (x != null) xs += x
+        appended++
+        trim()
+        version++
+    }
+
+    /** Adds the points [ys], at [xs] (null: numbered after the last one). */
+    public fun appendAll(ys: DoubleArray, xs: DoubleArray? = null) {
+        if (ys.isEmpty()) return
+        checkX(xs != null)
+        require(xs == null || xs.size == ys.size) { "${xs!!.size} x for ${ys.size} y" }
+        ys.forEach { this.ys += it }
+        xs?.forEach { this.xs += it }
+        appended += ys.size
+        trim()
+        version++
+    }
+
+    /** Removes every point. */
+    public fun clear() {
+        ys.clear()
+        xs.clear()
+        withX = null
+        appended = 0
+        generation++
+        version++
+    }
+
+    private fun checkX(given: Boolean) {
+        val with = withX
+        if (with == null) withX = given else require(with == given) { "a series' points all have x, or none does" }
+    }
+
+    private fun trim() {
+        if (maxPoints == 0 || ys.size <= maxPoints) return
+        val extra = ys.size - maxPoints
+        ys.subList(0, extra).clear()
+        if (xs.isNotEmpty()) xs.subList(0, extra).clear()
+    }
+}
+
+/** A [PlotSeriesData] remembered across recompositions. */
+@Composable
+public fun rememberPlotSeriesData(maxPoints: Int = 0): PlotSeriesData = remember(maxPoints) { PlotSeriesData(maxPoints) }
 
 /** One of a plot's four axes: [X] under the data, [X2] over it, [Y] on the left, [Y2] on the right. */
 public enum class PlotAxisId(internal val raven: RPlotAxis) {
@@ -183,7 +270,7 @@ public interface PlotScope {
      * A series of points: `y`, and `x` (null: 0, 1, 2...); NaN leaves a gap. The arrays are given
      * to Raven only when they change, compared by reference, so live data is a new array each
      * update. An unspecified [color] is Raven's palette; [PlotLine.None] is a scatter; [axes] puts
-     * it on X2 or Y2.
+     * it on X2 or Y2. [visible] as the [PlotSeriesData] form's.
      */
     public fun series(
         key: Any,
@@ -199,6 +286,29 @@ public interface PlotScope {
         step: Boolean = false,
         fillOpacity: Float = 0f,
         axes: PlotAxes = PlotAxes.XY,
+        visible: Boolean? = null,
+    )
+
+    /**
+     * A series whose points stream in through [data] (appended to, cleared), as the array form's
+     * otherwise. [visible] null leaves showing it to the user (a click on its name in the legend);
+     * a value is controlled, the legend's click calling the plot's `onSeriesVisibleChange`, and a
+     * toggle the app doesn't take reverting.
+     */
+    public fun series(
+        key: Any,
+        data: PlotSeriesData,
+        name: String = "",
+        color: Color = Color.Unspecified,
+        line: PlotLine = PlotLine.Solid,
+        lineWidth: Float = 1.75f,
+        marker: PlotMarker = PlotMarker.None,
+        markerSize: Float = 4f,
+        markerFilled: Boolean = true,
+        step: Boolean = false,
+        fillOpacity: Float = 0f,
+        axes: PlotAxes = PlotAxes.XY,
+        visible: Boolean? = null,
     )
 
     /**
@@ -219,9 +329,11 @@ public interface PlotScope {
 /** A series as declared: what Raven is told of it, its data by reference. */
 private class SeriesDecl(
     val key: Any,
-    val y: DoubleArray,
+    val y: DoubleArray?,
     val x: DoubleArray?,
+    val data: PlotSeriesData?,
     val style: SeriesStyle,
+    val visible: Boolean?,
 )
 
 private data class SeriesStyle(
@@ -246,10 +358,20 @@ private class PlotDecls : PlotScope {
 
     override fun series(
         key: Any, y: DoubleArray, x: DoubleArray?, name: String, color: Color, line: PlotLine, lineWidth: Float,
-        marker: PlotMarker, markerSize: Float, markerFilled: Boolean, step: Boolean, fillOpacity: Float, axes: PlotAxes,
+        marker: PlotMarker, markerSize: Float, markerFilled: Boolean, step: Boolean, fillOpacity: Float, axes: PlotAxes, visible: Boolean?,
     ) {
         require(series.none { it.key == key }) { "the key $key is used by two series: keys must be unique" }
-        series += SeriesDecl(key, y, x, SeriesStyle(name, color, line, lineWidth, marker, markerSize, markerFilled, step, fillOpacity, axes))
+        series += SeriesDecl(key, y, x, null, SeriesStyle(name, color, line, lineWidth, marker, markerSize, markerFilled, step, fillOpacity, axes), visible)
+    }
+
+    override fun series(
+        key: Any, data: PlotSeriesData, name: String, color: Color, line: PlotLine, lineWidth: Float,
+        marker: PlotMarker, markerSize: Float, markerFilled: Boolean, step: Boolean, fillOpacity: Float, axes: PlotAxes, visible: Boolean?,
+    ) {
+        require(series.none { it.key == key }) { "the key $key is used by two series: keys must be unique" }
+        // Read as the plot composes: an append recomposes it.
+        data.version
+        series += SeriesDecl(key, null, null, data, SeriesStyle(name, color, line, lineWidth, marker, markerSize, markerFilled, step, fillOpacity, axes), visible)
     }
 
     override fun dragLine(key: Any, axis: PlotAxisId, value: Double, onValueChange: (Double) -> Unit, label: String, color: Color) {
@@ -269,7 +391,25 @@ private class PlotData(val axes: List<PlotAxis>, val decls: PlotDecls)
  * are removed and added again. An item's style, and a series' arrays, are set only when they change.
  */
 private class PlotMirror {
-    private class Series(val key: Any, var y: DoubleArray?, var x: DoubleArray?, var style: SeriesStyle?)
+    private class Series(val key: Any, var y: DoubleArray?, var x: DoubleArray?, var style: SeriesStyle?) {
+        // A streaming series: its holder, the generation and how many of its appends were sent, and its max points.
+        var data: PlotSeriesData? = null
+        var generation = -1
+        var sent = 0L
+        var maxPoints = 0
+        // The visibility last set on Raven by the app (null: never), for a controlled series.
+        var visible: Boolean? = null
+    }
+
+    /** The series of Raven's index [index], for the legend's toggles. */
+    fun keyAt(index: Int): Any? = series.getOrNull(index)?.key
+
+    /** Puts back the visibility the app gave the series at [index]: the user's toggle it doesn't take reverts. */
+    fun revertVisible(plot: Rid, index: Int, declared: Boolean?) {
+        if (declared == null) return
+        Rplot_set_series_visible(plot, index, declared.toRaven())
+        series.getOrNull(index)?.visible = declared
+    }
 
     private class Line(val key: Any, val axis: PlotAxisId, val label: String, var color: Color?)
 
@@ -336,12 +476,51 @@ private class PlotMirror {
             if (before == null || style.fillOpacity != before.fillOpacity) Rplot_set_series_fill(plot, i, style.fillOpacity)
             if (before == null || style.axes != before.axes) Rplot_set_series_axes(plot, i, style.axes.x.raven, style.axes.y.raven)
             mirrored.style = style
-            if (decl.y !== mirrored.y || decl.x !== mirrored.x) {
-                plotCalls.setData(plot, i, decl.x, decl.y)
-                mirrored.y = decl.y
-                mirrored.x = decl.x
+            val data = decl.data
+            if (data == null) {
+                if (decl.y !== mirrored.y || decl.x !== mirrored.x || mirrored.data != null) {
+                    plotCalls.setData(plot, i, decl.x, decl.y!!)
+                    mirrored.y = decl.y
+                    mirrored.x = decl.x
+                    mirrored.data = null
+                }
+                if (mirrored.maxPoints != 0) {
+                    Rplot_set_series_max_points(plot, i, 0)
+                    mirrored.maxPoints = 0
+                }
+            } else {
+                if (data.maxPoints != mirrored.maxPoints) {
+                    Rplot_set_series_max_points(plot, i, data.maxPoints)
+                    mirrored.maxPoints = data.maxPoints
+                }
+                syncStream(plot, i, mirrored, data)
+            }
+            if (decl.visible != null && decl.visible != mirrored.visible) {
+                Rplot_set_series_visible(plot, i, decl.visible.toRaven())
+                mirrored.visible = decl.visible
             }
         }
+    }
+
+    /** Sends what was appended to [data] since the last sync: only the new points, or all of them after a clear or a trim past them. */
+    private fun syncStream(plot: Rid, index: Int, mirrored: Series, data: PlotSeriesData) {
+        val fresh = mirrored.data !== data || mirrored.generation != data.generation
+        val pending = data.appended - mirrored.sent
+        if (fresh || pending > data.size) {
+            plotCalls.setData(plot, index, if (data.withX == true) data.xs.toDoubleArray() else null, data.ys.toDoubleArray())
+        } else if (pending > 0) {
+            val from = data.size - pending.toInt()
+            plotCalls.appendData(
+                plot, index,
+                if (data.withX == true) data.xs.subList(from, data.size).toDoubleArray() else null,
+                data.ys.subList(from, data.size).toDoubleArray(),
+            )
+        }
+        mirrored.data = data
+        mirrored.generation = data.generation
+        mirrored.sent = data.appended
+        mirrored.y = null
+        mirrored.x = null
     }
 
     private fun syncLines(plot: Rid, decls: List<LineDecl>) {
@@ -368,6 +547,17 @@ private class PlotMirror {
 
 /** How a series' points reach Raven; the tests replace [plotCalls] to count them. */
 internal open class PlotCalls {
+    open fun appendData(plot: Rid, series: Int, x: DoubleArray?, y: DoubleArray) {
+        if (y.isEmpty()) return
+        y.usePinned { ys ->
+            if (x == null) {
+                Rplot_append_series_data(plot, series, null, ys.addressOf(0), y.size)
+            } else {
+                x.usePinned { xs -> Rplot_append_series_data(plot, series, xs.addressOf(0), ys.addressOf(0), y.size) }
+            }
+        }
+    }
+
     open fun setData(plot: Rid, series: Int, x: DoubleArray?, y: DoubleArray) {
         val count = if (x == null) y.size else minOf(x.size, y.size)
         if (count == 0) {
@@ -506,6 +696,7 @@ public fun Plot(
     crosshair: Boolean = false,
     mouseText: Boolean = true,
     tooltips: Boolean = true,
+    onSeriesVisibleChange: (key: Any, visible: Boolean) -> Unit = { _, _ -> },
     content: PlotScope.() -> Unit,
 ) {
     val decls = PlotDecls().apply(content)
@@ -522,6 +713,13 @@ public fun Plot(
         bind(data, PlotDragLineValues) { lines.map { it.value } }
         bind({ line: Int, value: Double -> lines.getOrNull(line)?.onValueChange?.invoke(value) ?: Unit }, PlotDragLineMoved)
         bind({ state.plot?.let(state::read) ?: Unit }, PlotViewChanged)
+        bind({ index: Int, visible: Boolean ->
+            val key = mirror.keyAt(index)
+            val declared = decls.series.firstOrNull { it.key == key }
+            if (key != null) onSeriesVisibleChange(key, visible)
+            // Controlled: the app's value until it composes the user's; one it doesn't take reverts.
+            state.plot?.let { mirror.revertVisible(it, index, declared?.visible) }
+        }, PlotSeriesToggled)
         bind(legend, Legend)
         bind(crosshair, Crosshair)
         bind(mouseText, MouseText)

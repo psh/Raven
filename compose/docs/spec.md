@@ -1799,8 +1799,13 @@ when it changes; Raven keeps drawing, pan and zoom, the legend and the glides ([
 - **Series visibility, optionally controlled** ([change 31](#11-required-raven-changes)):
   `series(…, visible: Boolean? = null)` and `Plot(onSeriesVisibleChange: (key: Any, visible:
   Boolean) -> Unit)`. `null` leaves the toggling to Raven; with a value, a click in the legend calls
-  `onSeriesVisibleChange`, and a toggle the app doesn't take reverts. Filed as
-  [Plot: PlotSeriesData and controlled series visibility](issues/0384-plot-plotseriesdata-and-controlled-series-visibility.md).
+  `onSeriesVisibleChange`, and a toggle the app doesn't take reverts. *As built*
+  ([Plot: PlotSeriesData and controlled series visibility](issues/archive/0384-plot-plotseriesdata-and-controlled-series-visibility.md)): a
+  `PlotSeriesData`'s points all have x or none does; it counts what was ever appended, and a plot
+  sends what it hasn't sent (`Rplot_append_series_data`), or all of it after a `clear()` or a trim
+  past what it sent. `rememberPlotSeriesData(maxPoints)` remembers one. The legend's toggle reaches
+  the app, and a controlled series' value is put back on Raven at once, the app's recomposition
+  then applying what it took (Raven's setter reports nothing).
 - **`PieChart(slices: List<PieSlice>, modifier, selectedSlice: Int? = null, onSelectedSliceChange:
   (Int?) -> Unit = {}, hole = 0f, centerText: String? = null, centerCaption: String? = null, title
   = "", format = "%g", legend = true)`**, `PieSlice(label, value, color = Color.Unspecified)`: a

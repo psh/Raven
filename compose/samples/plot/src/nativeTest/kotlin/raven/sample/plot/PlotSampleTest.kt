@@ -2,6 +2,7 @@
 
 package raven.sample.plot
 
+import raven.cinterop.Rplot_is_series_visible
 import kotlinx.cinterop.DoubleVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -172,5 +173,18 @@ class PlotSampleTest {
         assertEquals("0", (-0.4).fixed(0))
         assertEquals("1000", 999.5.fixed(0))
         assertEquals("3.05", 3.049.fixed(2))
+    }
+
+    @Test
+    fun aBoxPerSeriesShowsAndHidesItWithTheLegend() = runRavenTest {
+        setContent { PlotSample(paused = true) }
+        val plot = plot("stream")
+        assertEquals(R_TRUE, Rplot_is_series_visible(plot, 1))
+        onNodeWithTag("show.slow").performClick()
+        waitForIdle()
+        assertEquals(R_FALSE, Rplot_is_series_visible(plot, 1))
+        onNodeWithTag("show.slow").performClick()
+        waitForIdle()
+        assertEquals(R_TRUE, Rplot_is_series_visible(plot, 1))
     }
 }

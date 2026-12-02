@@ -6,7 +6,7 @@ status: open
 
 Find text in a PdfView's document and highlight the matches, through PDFium's own find. Raven gives only a page's text today. Spec: [11: change 32](../spec.md#11-required-raven-changes). Planned in [Widget extras: search in a PDF](archive/0304-widget-extras-search-in-a-pdf.md).
 
-**Depends on:** [Plot: PlotSeriesData and controlled series visibility](0384-plot-plotseriesdata-and-controlled-series-visibility.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Plot: PlotSeriesData and controlled series visibility](archive/0384-plot-plotseriesdata-and-controlled-series-visibility.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

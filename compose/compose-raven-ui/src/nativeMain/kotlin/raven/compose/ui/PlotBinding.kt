@@ -2,6 +2,7 @@
 
 package raven.compose.ui
 
+import raven.cinterop.Rplot_set_series_toggled_callback
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.staticCFunction
 import raven.cinterop.Rid
@@ -30,6 +31,12 @@ public val PlotDragLineMoved: Event<(line: Int, value: Double) -> Unit> = Event(
     Rplot_set_drag_line_callback(widget, onPlotDragLineMoved, userData)
 }
 
+/** The user toggled a series from the legend: its index and whether it shows now. */
+@InternalComposeRavenApi
+public val PlotSeriesToggled: Event<(series: Int, visible: Boolean) -> Unit> = Event { widget, userData ->
+    Rplot_set_series_toggled_callback(widget, onPlotSeriesToggled, userData)
+}
+
 /** The user moved, zoomed or fitted the view. */
 @InternalComposeRavenApi
 public val PlotViewChanged: Event<() -> Unit> = Event { widget, userData ->
@@ -38,6 +45,10 @@ public val PlotViewChanged: Event<() -> Unit> = Event { widget, userData ->
 
 private val onPlotDragLineMoved = staticCFunction { _: Rid, line: Int, value: Double, userData: COpaquePointer? ->
     dispatchEvent(userData, PlotDragLineMoved) { it(line, value) }
+}
+
+private val onPlotSeriesToggled = staticCFunction { _: Rid, series: Int, visible: Int, userData: COpaquePointer? ->
+    dispatchEvent(userData, PlotSeriesToggled) { it(series, visible != 0) }
 }
 
 private val onPlotViewChanged = staticCFunction { _: Rid, userData: COpaquePointer? ->
