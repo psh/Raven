@@ -3499,7 +3499,8 @@ for change 6, which only a real macOS window reaches.
 
 38. **`Rpdf_print_get_last_result(void)`** (`R_PDF_PRINT_SENT`, `_CANCELLED`, `_FAILED`) (required
     for `PrintResult`): the last print's result, the functions' returns unchanged; macOS's print panel
-    run apart from the operation so a cancel is known. With a C test. Planned in [Widget extras: printing's result](issues/archive/0307-widget-extras-printings-result.md).
+    run apart from the operation so a cancel is known. With a C test. Made in `9487b42`. Planned in [Widget extras: printing's result](issues/archive/0307-widget-extras-printings-result.md).
+    Built in [Raven: a print's result](issues/archive/0401-raven-a-prints-result.md); the dialogs' Cancel not checked by hand.
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
