@@ -775,8 +775,19 @@ apps on any widget.
   items.
 - **Tests**: `performMouseInput` drives a transfer, and an Escape key press cancels one.
   `performExternalDrop(paths, text)` is also a method on a node.
+- **As built**: the types are in `raven.compose.ui.draganddrop` (`DragAndDropTransferData`,
+  `DragContent`, `DragAndDropTransferAction` with `Copy`, `Move` and `Link`, `DragAndDropEvent`,
+  `DragAndDropTarget`), the modifiers in `raven.compose.foundation.draganddrop`, as Compose splits
+  them. Files travel inside the app as Raven's type `compose-raven/files`; an `App` value's token is
+  dropped from the side table once its source is told the end. A drop target makes its widget
+  hit-testable, as an input handler does. `DragAndDropEvent.content` is null while a drag from
+  another application hovers, since its files or text are only known on the drop. A drag that
+  leaves a small source before the slop still starts when Raven's Exit lies past it, so the rows of
+  a `LazyColumn` can be dragged quickly. A text widget that refuses what another application drops
+  (files) lets the window's `onExternalDrop` take it (`fee505f`).
 
 Decided in: [Gestures and drag: drag and drop inside the app](issues/archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
+Built in [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/archive/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md).
 
 ### Touch and pen (phase 5)
 

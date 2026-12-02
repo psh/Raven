@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-01, when [Raven: a drag's result inside the app](issues/archive/0321-raven-drag-result-inside-the-app.md) was built (fork change 19).*
+*Last updated 2026-12-01, when [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/archive/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md) was built.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 907 of 1,731 (52%) |
+| Functions used | 370 of 1,157 (31%) | 911 of 1,731 (53%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
@@ -38,10 +38,10 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 |---|---:|---:|---:|---|
 | `raven_controls.h` | 339 | 579 | 59% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's editing, check and progress columns, cell colours, frozen columns and several rows selected; the tile view's sections, drags and `get_item_at`; the pickers' time zones and instants; getters |
 | `raven_tools.h` | 154 | 231 | 67% | the block editor's blocks made, attached and moved one by one (the saved program stands for them), undeletable blocks and the getters; the timeline's track and item styles by name and the getters; NodeGraph's node and pin styles by name, user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row |
-| `raven_window.h` | 48 | 110 | 44% | drag and drop inside the app, window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
+| `raven_window.h` | 51 | 110 | 46% | window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
 | `raven_text_editor.h` | 40 | 94 | 43% | find bar, folding, spell checking, several cursors, search, the language server; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
 | `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, vsync, actions with parameters |
-| `raven_widget.h` | 56 | 84 | 67% | getters, style classes, free-form slots, drop targets on widgets; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
+| `raven_widget.h` | 57 | 84 | 68% | getters, style classes, free-form slots, drop targets on widgets; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
 | `raven_xml.h` | 15 | 64 | 23% | the XML loader, replaced by the composition; `compose-raven-xml` reads documents with Raven's parser |
 | `raven_layout.h` | 34 | 61 | 56% | Switcher, SizeBox, Spacer (Compose idioms), layout direction |
 | `raven_shell.h` | 33 | 60 | 55% | the jump list (with the Windows target), the tray's title and position, parts of the header bar and dock area (floating panels filed as [Docking: floating panels](issues/0356-docking-floating-panels.md)) |

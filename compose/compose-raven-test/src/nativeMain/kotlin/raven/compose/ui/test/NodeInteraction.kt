@@ -1,6 +1,13 @@
 package raven.compose.ui.test
 
+import kotlinx.cinterop.cstr
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.toCValues
 import raven.cinterop.R_INVALID_ID
+import raven.cinterop.R_TRUE
+import raven.cinterop.Rwidget_get_window
+import raven.cinterop.Rwindow_inject_drop
 import raven.cinterop.R_VISIBLE
 import raven.cinterop.Rid
 import raven.cinterop.Rwidget_get_parent
@@ -200,6 +207,22 @@ public class NodeInteraction internal constructor(
 
     /** Moves the pointer out of the node's window, so it leaves the node's widget. */
     public fun performMouseExit(): NodeInteraction = apply { on { performMouseExit() } }
+
+    /**
+     * Drops [paths] and [text] on the middle of the node's widget from another application, as the
+     * user would, and returns whether a drop target there (`dragAndDropTarget`, or the window's
+     * `onExternalDrop`) took them.
+     */
+    public fun performExternalDrop(paths: List<String> = emptyList(), text: String? = null): Boolean {
+        val widget = fetchWidget()
+        val rect = widgetRect(widget)
+        val taken = memScoped {
+            val cPaths = paths.map { it.cstr.ptr }.toCValues()
+            Rwindow_inject_drop(Rwidget_get_window(widget), rect.x + rect.width / 2, rect.y + rect.height / 2, cPaths, paths.size, text)
+        } == R_TRUE
+        scope.waitForIdle()
+        return taken
+    }
 
     /**
      * Drives the mouse over the node with [block], as Compose's `performMouseInput`: moves, presses,

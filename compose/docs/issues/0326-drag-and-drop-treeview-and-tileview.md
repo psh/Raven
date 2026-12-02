@@ -6,7 +6,7 @@ status: open
 
 TreeView and TileView as drag sources and drop targets, over Raven's own drags of their items. Spec: [7: Drag and drop](../spec.md#drag-and-drop-phase-5). Planned in [Gestures and drag: drag and drop inside the app](archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
 
-**Depends on:** [Drag and drop: dragAndDropSource and dragAndDropTarget](0325-drag-and-drop-dragandropsource-and-draganddroptarget.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Drag and drop: dragAndDropSource and dragAndDropTarget](archive/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

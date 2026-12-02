@@ -76,10 +76,11 @@ class NotepadTest {
     }
 
     @Test
-    fun aDroppedTextIsTypedAtTheCursorAndRescannedOnceTypingPauses() = runRavenTest {
+    fun aDroppedTextGoesWhereItIsDroppedAndIsRescannedOnceTypingPauses() = runRavenTest {
         setNotepad()
+        // The editor takes text dropped on it where it lands (Raven's text widgets, change 20).
         assertTrue(performExternalDrop(text = "// FIXME dropped\n"))
-        assertTrue(editorText().startsWith("// FIXME dropped\n/* Raven Notepad"), editorText())
+        assertTrue("// FIXME dropped\n" in editorText(), editorText())
         assertEquals("Untitled * - Raven Notepad", title())
         // the notes are scanned 0.4 s after the last change
         waitUntil { labelShown("3 notes") }

@@ -75,7 +75,7 @@ internal suspend fun PointerInputScope.dragGestures(
  * [onSlopReached] with that move and the part of it beyond the slop; returns the move, or null
  * when the press ends first, is taken by another gesture, or the pointer leaves the widget.
  */
-private suspend fun AwaitPointerEventScope.awaitTouchSlop(
+internal suspend fun AwaitPointerEventScope.awaitTouchSlop(
     down: PointerInputChange,
     orientation: Orientation?,
     onSlopReached: (PointerInputChange, Offset) -> Unit,
@@ -84,8 +84,10 @@ private suspend fun AwaitPointerEventScope.awaitTouchSlop(
     while (true) {
         val event = awaitPointerEvent()
         val change = event.changes[0]
-        if (event.type == PointerEventType.Release || event.type == PointerEventType.Exit || !change.pressed) return null
+        if (event.type == PointerEventType.Release || !change.pressed) return null
         if (change.isConsumed) return null
+        // Raven's Exit has where the pointer went: a fast drag out of a small widget is still a drag
+        // when it went past the slop, and claiming the pointer then keeps its moves coming here.
         val total = change.position - down.position
         val beyond = when (orientation) {
             Orientation.Horizontal -> if (abs(total.x) > slop) Offset(total.x - slop * sign(total.x), 0f) else null
@@ -94,7 +96,7 @@ private suspend fun AwaitPointerEventScope.awaitTouchSlop(
                 val distance = sqrt(total.x * total.x + total.y * total.y)
                 if (distance > slop) total - total * (slop / distance) else null
             }
-        } ?: continue
+        } ?: if (event.type == PointerEventType.Exit) return null else continue
         onSlopReached(change, beyond)
         if (change.isConsumed) return change
     }

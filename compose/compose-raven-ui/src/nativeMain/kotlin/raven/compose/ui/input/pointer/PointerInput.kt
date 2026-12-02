@@ -122,6 +122,10 @@ public abstract class SuspendingPointerInputElement : PointerHandlerElement {
 @InternalComposeRavenApi
 public val PointerInputScope.currentElement: SuspendingPointerInputElement get() = (this as PointerInputSession).element
 
+/** The Raven widget the coroutine running in this scope handles the pointer of. */
+@InternalComposeRavenApi
+public val PointerInputScope.widget: raven.cinterop.Rid get() = (this as PointerInputSession).node.widget
+
 private class PointerInputElement(override val keys: List<Any?>, override val block: suspend PointerInputScope.() -> Unit) : SuspendingPointerInputElement()
 
 /**
@@ -146,7 +150,7 @@ public fun Modifier.pointerInput(vararg keys: Any?, block: suspend PointerInputS
  * directly, inside Raven's callback: their coroutines have no dispatcher of their own, as in
  * Compose, so what they consume is known before the callback returns.
  */
-internal class PointerInputSession(private val node: RavenNode, var element: SuspendingPointerInputElement) : PointerInputScope {
+internal class PointerInputSession(internal val node: RavenNode, var element: SuspendingPointerInputElement) : PointerInputScope {
     private val host = checkNotNull(node.host) { "pointerInput needs a node made through the binding layer" }
     private var job: Job? = null
     private val handlers = ArrayList<Handler<*>>()
