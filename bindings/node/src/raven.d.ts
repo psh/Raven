@@ -7044,6 +7044,13 @@ export function Rtable_clear_rows(table: Rid): void;
 
 export function Rtable_get_row_count(table: Rid): number;
 
+/**
+ * The row under a point relative to the table (as drop callbacks
+ * give local_x, local_y), scrolled as it is: -1 over the header, below the
+ * last row or over a scrollbar. A virtual table's rows too.
+ */
+export function Rtable_get_row_at(table: Rid, local_x: number, local_y: number): number;
+
 export function Rtable_set_virtual_rows(table: Rid, count: number, callback: RTableCellTextCallback | Pointer | null, user_data?: RPointer): void;
 
 export function Rtable_set_cell_color_callback(table: Rid, callback: RTableCellColorCallback | Pointer | null, user_data?: RPointer): void;

@@ -6354,6 +6354,13 @@ fn void Table.clear_rows(self) @inline => c::r_table_clear_rows((c::Rid)self);
 
 fn CInt Table.get_row_count(self) @inline => c::r_table_get_row_count((c::Rid)self);
 
+<*
+ The row under a point relative to the table (as drop callbacks
+ give local_x, local_y), scrolled as it is: -1 over the header, below the
+ last row or over a scrollbar. A virtual table's rows too.
+*>
+fn CInt Table.get_row_at(self, float local_x, float local_y) @inline => c::r_table_get_row_at((c::Rid)self, local_x, local_y);
+
 fn void Table.set_virtual_rows(self, CInt count, TableCellTextCallback callback, void* user_data) @inline => c::r_table_set_virtual_rows((c::Rid)self, count, (c::RTableCellTextCallback)callback, user_data);
 
 fn void Table.set_cell_color_callback(self, TableCellColorCallback callback, void* user_data) @inline => c::r_table_set_cell_color_callback((c::Rid)self, (c::RTableCellColorCallback)callback, user_data);

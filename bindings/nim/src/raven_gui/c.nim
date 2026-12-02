@@ -4406,6 +4406,10 @@ proc Rtable_get_cell*(table: Rid, row: cint, column: cint): cstring {.rapi.}
 proc Rtable_remove_row*(table: Rid, row: cint) {.rapi.}
 proc Rtable_clear_rows*(table: Rid) {.rapi.}
 proc Rtable_get_row_count*(table: Rid): cint {.rapi.}
+proc Rtable_get_row_at*(table: Rid, local_x: cfloat, local_y: cfloat): cint {.rapi.}
+  ## The row under a point relative to the table (as drop callbacks
+  ## give local_x, local_y), scrolled as it is: -1 over the header, below the
+  ## last row or over a scrollbar. A virtual table's rows too.
 proc Rtable_set_virtual_rows*(table: Rid, count: cint, callback: RTableCellTextCallback, user_data: pointer) {.rapi.}
 proc Rtable_set_cell_color_callback*(table: Rid, callback: RTableCellColorCallback, user_data: pointer) {.rapi.}
 proc Rtable_set_cell_text_color*(table: Rid, row: cint, column: cint, r: cfloat, g: cfloat, b: cfloat, a: cfloat) {.rapi.}

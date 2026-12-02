@@ -688,6 +688,7 @@ static struct {
 	void (*Rtable_remove_row)(Rid, int);
 	void (*Rtable_clear_rows)(Rid);
 	int (*Rtable_get_row_count)(Rid);
+	int (*Rtable_get_row_at)(Rid, float, float);
 	void (*Rtable_set_virtual_rows)(Rid, int, RTableCellTextCallback, void*);
 	void (*Rtable_set_cell_color_callback)(Rid, RTableCellColorCallback, void*);
 	void (*Rtable_set_cell_text_color)(Rid, int, int, float, float, float, float);
@@ -2393,6 +2394,7 @@ static const struct {
 	{"Rtable_remove_row", offsetof(__typeof__(rn), Rtable_remove_row)},
 	{"Rtable_clear_rows", offsetof(__typeof__(rn), Rtable_clear_rows)},
 	{"Rtable_get_row_count", offsetof(__typeof__(rn), Rtable_get_row_count)},
+	{"Rtable_get_row_at", offsetof(__typeof__(rn), Rtable_get_row_at)},
 	{"Rtable_set_virtual_rows", offsetof(__typeof__(rn), Rtable_set_virtual_rows)},
 	{"Rtable_set_cell_color_callback", offsetof(__typeof__(rn), Rtable_set_cell_color_callback)},
 	{"Rtable_set_cell_text_color", offsetof(__typeof__(rn), Rtable_set_cell_text_color)},
@@ -16675,6 +16677,23 @@ static napi_value rn_w_Rtable_get_row_count(napi_env env, napi_callback_info inf
 	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	int value_ = rn.Rtable_get_row_count((Rid)a0);
+	napi_create_int32(env, (int32_t)value_, &result_);
+	return result_;
+}
+
+static napi_value rn_w_Rtable_get_row_at(napi_env env, napi_callback_info info) {
+	size_t argc = 3;
+	napi_value argv[3];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	float a2;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	if (!rn_get_float(env, argv[2], &a2)) return NULL;
+	int value_ = rn.Rtable_get_row_at((Rid)a0, (float)a1, (float)a2);
 	napi_create_int32(env, (int32_t)value_, &result_);
 	return result_;
 }
@@ -35112,6 +35131,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rtable_remove_row", NULL, rn_w_Rtable_remove_row, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtable_clear_rows", NULL, rn_w_Rtable_clear_rows, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtable_get_row_count", NULL, rn_w_Rtable_get_row_count, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rtable_get_row_at", NULL, rn_w_Rtable_get_row_at, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtable_set_virtual_rows", NULL, rn_w_Rtable_set_virtual_rows, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtable_set_cell_color_callback", NULL, rn_w_Rtable_set_cell_color_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtable_set_cell_text_color", NULL, rn_w_Rtable_set_cell_text_color, NULL, NULL, NULL, napi_enumerable, NULL},

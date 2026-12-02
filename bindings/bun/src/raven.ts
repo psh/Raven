@@ -812,6 +812,7 @@ const _symbols = {
 	Rtable_remove_row: { args: ["u32", "i32"], returns: "void" },
 	Rtable_clear_rows: { args: ["u32"], returns: "void" },
 	Rtable_get_row_count: { args: ["u32"], returns: "i32" },
+	Rtable_get_row_at: { args: ["u32", "f32", "f32"], returns: "i32" },
 	Rtable_set_virtual_rows: { args: ["u32", "i32", "ptr", "ptr"], returns: "void" },
 	Rtable_set_cell_color_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rtable_set_cell_text_color: { args: ["u32", "i32", "i32", "f32", "f32", "f32", "f32"], returns: "void" },
@@ -13788,6 +13789,15 @@ export function Rtable_clear_rows(table: Rid): void {
 
 export function Rtable_get_row_count(table: Rid): number {
 	return _lib.Rtable_get_row_count(table);
+}
+
+/**
+ * The row under a point relative to the table (as drop callbacks
+ * give local_x, local_y), scrolled as it is: -1 over the header, below the
+ * last row or over a scrollbar. A virtual table's rows too.
+ */
+export function Rtable_get_row_at(table: Rid, local_x: number, local_y: number): number {
+	return _lib.Rtable_get_row_at(table, local_x, local_y);
 }
 
 export function Rtable_set_virtual_rows(table: Rid, count: number, callback: RTableCellTextCallback | Pointer | null, user_data: RPointer = null): void {

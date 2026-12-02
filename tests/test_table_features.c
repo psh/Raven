@@ -777,6 +777,40 @@ static void test_xml_columns(void) {
 	Rwidget_destroy(table);
 }
 
+/* Rtable_get_row_at: the row under a point, scrolled or not; -1 over the header, the empty space and the scrollbar. */
+static void test_row_at(void) {
+	Rid window = Rwindow_create("Rows", 300, 200, 0);
+	Rid table = Rwidget_create(R_WIDGET_TABLE);
+	float row_h = Rtheme_get_metric(R_METRIC_ROW_HEIGHT), header, x, y, w, h;
+	int i;
+	Rwindow_set_content(window, table);
+	Rtable_add_column(table, "Value", 200);
+	for (i = 0; i < 3; i++) Rtable_add_row(table, "row");
+	Rdraw_frame();
+	Rwidget_get_rect(table, &x, &y, &w, &h);
+	CHECK(Rtable_get_row_at(table, 20, 2) == -1);
+	/* the header is as tall as a row, at least: the first row starts past it */
+	header = row_h;
+	CHECK(Rtable_get_row_at(table, 20, header + row_h * 0.5f + 2) == 0);
+	CHECK(Rtable_get_row_at(table, 20, header + row_h * 2.5f + 2) == 2);
+	CHECK(Rtable_get_row_at(table, 20, h - 4) == -1);
+	/* many rows, scrolled: the row under the same point moves on */
+	for (i = 0; i < 100; i++) Rtable_add_row(table, "row");
+	Rdraw_frame();
+	CHECK(Rtable_get_row_at(table, 20, header + row_h * 0.5f + 2) == 0);
+	Rtable_scroll_to_row(table, 50);
+	Rdraw_frame();
+	CHECK(Rtable_get_row_at(table, 20, header + row_h * 0.5f + 2) > 0);
+	/* the vertical scrollbar, at the right edge */
+	CHECK(Rtable_get_row_at(table, w - 3, header + row_h * 0.5f + 2) == -1);
+	/* a virtual table */
+	Rtable_set_virtual_rows(table, 100000, virtual_text, NULL);
+	Rtable_scroll_to_row(table, 99999);
+	Rdraw_frame();
+	CHECK(Rtable_get_row_at(table, 20, h - row_h * 0.5f - 2) > 99000);
+	Rwindow_destroy(window);
+}
+
 int main(void) {
 	RBackendVTable backend = *rvn_backend_null();
 	RInitDesc desc;
@@ -794,6 +828,7 @@ int main(void) {
 	RUN(test_selection);
 	RUN(test_colors_and_sorting);
 	RUN(test_virtual_rows);
+	RUN(test_row_at);
 	RUN(test_multiple_selection);
 	RUN(test_no_selection);
 	RUN(test_finger_toggles);

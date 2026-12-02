@@ -8760,6 +8760,14 @@ namespace Raven
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Rtable_get_row_count(uint table);
 
+        /// <summary>
+        /// The row under a point relative to the table (as drop callbacks
+        /// give local_x, local_y), scrolled as it is: -1 over the header, below the
+        /// last row or over a scrollbar. A virtual table's rows too.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rtable_get_row_at(uint table, float local_x, float local_y);
+
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rtable_set_virtual_rows(uint table, int count, RTableCellTextCallback callback, IntPtr user_data);
 

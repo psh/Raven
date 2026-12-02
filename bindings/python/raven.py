@@ -10013,6 +10013,17 @@ def Rtable_get_row_count(table):
     return _lib.Rtable_get_row_count(table)
 
 
+_lib.Rtable_get_row_at.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.Rtable_get_row_at.restype = ctypes.c_int
+
+
+def Rtable_get_row_at(table, local_x, local_y):
+    """The row under a point relative to the table (as drop callbacks
+    give local_x, local_y), scrolled as it is: -1 over the header, below the
+    last row or over a scrollbar. A virtual table's rows too."""
+    return _lib.Rtable_get_row_at(table, local_x, local_y)
+
+
 _lib.Rtable_set_virtual_rows.argtypes = [ctypes.c_uint32, ctypes.c_int, RTableCellTextCallback, ctypes.c_void_p]
 _lib.Rtable_set_virtual_rows.restype = None
 

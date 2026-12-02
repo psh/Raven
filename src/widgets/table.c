@@ -1963,6 +1963,12 @@ void Rtable_clear_rows(Rid id) {
 	((rvn_table_t*)widget)->virtual_count = 0;
 }
 
+int Rtable_get_row_at(Rid id, float local_x, float local_y) {
+	RVN_WIDGET(widget, id, R_WIDGET_TABLE, -1);
+	if (widget->window && widget->window->needs_layout) rvn_window_layout(widget->window);
+	return rvn_table_row_at(widget, local_x, local_y);
+}
+
 int Rtable_get_row_count(Rid id) {
 	RVN_WIDGET(widget, id, R_WIDGET_TABLE, 0);
 	return rvn_table_count((rvn_table_t*)widget);

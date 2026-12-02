@@ -4763,6 +4763,12 @@ func TableGetRowCount(table ID) int {
 	return int(C.Rtable_get_row_count(C.Rid(table)))
 }
 
+// TableGetRowAt: The row under a point relative to the table (as drop callbacks give local_x, local_y),
+// scrolled as it is: -1 over the header, below the last row or over a scrollbar. A virtual table's rows too.
+func TableGetRowAt(table ID, local_x float32, local_y float32) int {
+	return int(C.Rtable_get_row_at(C.Rid(table), C.float(local_x), C.float(local_y)))
+}
+
 // TableSetCellTextColor: Stored rows: a fixed text color; column -1 colors the row; cells override it. Alpha
 // 0 restores the inherited/theme color. A color from the cell color callback wins over it.
 func TableSetCellTextColor(table ID, row int, column int, r float32, g float32, b float32, a float32) {

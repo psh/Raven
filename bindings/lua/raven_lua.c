@@ -734,6 +734,7 @@ typedef struct rl_table {
 	void (*Rtable_remove_row)(Rid, int);
 	void (*Rtable_clear_rows)(Rid);
 	int (*Rtable_get_row_count)(Rid);
+	int (*Rtable_get_row_at)(Rid, float, float);
 	void (*Rtable_set_virtual_rows)(Rid, int, RTableCellTextCallback, void*);
 	void (*Rtable_set_cell_color_callback)(Rid, RTableCellColorCallback, void*);
 	void (*Rtable_set_cell_text_color)(Rid, int, int, float, float, float, float);
@@ -2441,6 +2442,7 @@ static const struct {
 	{"Rtable_remove_row", offsetof(rl_table, Rtable_remove_row)},
 	{"Rtable_clear_rows", offsetof(rl_table, Rtable_clear_rows)},
 	{"Rtable_get_row_count", offsetof(rl_table, Rtable_get_row_count)},
+	{"Rtable_get_row_at", offsetof(rl_table, Rtable_get_row_at)},
 	{"Rtable_set_virtual_rows", offsetof(rl_table, Rtable_set_virtual_rows)},
 	{"Rtable_set_cell_color_callback", offsetof(rl_table, Rtable_set_cell_color_callback)},
 	{"Rtable_set_cell_text_color", offsetof(rl_table, Rtable_set_cell_text_color)},
@@ -19342,6 +19344,24 @@ static int rl_w_Rtable_get_row_count(lua_State* L) {
 	a0 = rl_u32(L, 1, NULL);
 	{
 		int value_ = RL(Rtable_get_row_count)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtable_get_row_at(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	a2 = (float)rl_number(L, 3, NULL);
+	{
+		int value_ = RL(Rtable_get_row_at)((Rid)a0, (float)a1, (float)a2);
 		lua_pushinteger(L, (lua_Integer)value_);
 		results_++;
 	}
@@ -36350,6 +36370,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rtable_remove_row", rl_w_Rtable_remove_row},
 	{"Rtable_clear_rows", rl_w_Rtable_clear_rows},
 	{"Rtable_get_row_count", rl_w_Rtable_get_row_count},
+	{"Rtable_get_row_at", rl_w_Rtable_get_row_at},
 	{"Rtable_set_virtual_rows", rl_w_Rtable_set_virtual_rows},
 	{"Rtable_set_cell_color_callback", rl_w_Rtable_set_cell_color_callback},
 	{"Rtable_set_cell_text_color", rl_w_Rtable_set_cell_text_color},

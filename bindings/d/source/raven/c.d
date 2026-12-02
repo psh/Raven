@@ -4719,6 +4719,10 @@ const(char)* Rtable_get_cell(Rid table, int row, int column);
 void Rtable_remove_row(Rid table, int row);
 void Rtable_clear_rows(Rid table);
 int Rtable_get_row_count(Rid table);
+/// The row under a point relative to the table (as drop callbacks
+/// give local_x, local_y), scrolled as it is: -1 over the header, below the
+/// last row or over a scrollbar. A virtual table's rows too.
+int Rtable_get_row_at(Rid table, float local_x, float local_y);
 void Rtable_set_virtual_rows(Rid table, int count, RTableCellTextCallback callback, void* user_data);
 void Rtable_set_cell_color_callback(Rid table, RTableCellColorCallback callback, void* user_data);
 /// Stored rows: a fixed text color; column -1 colors the row; cells override it.

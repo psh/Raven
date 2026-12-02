@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1221 of the 1699 functions of the C API are here, 32 are written by hand (the other files of this
+// 1222 of the 1700 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 446 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -3342,6 +3342,13 @@ table_clear_rows :: proc(table: Widget) {
 
 table_get_row_count :: proc(table: Widget) -> i32 {
 	return raw.Rtable_get_row_count(raw.Rid(table))
+}
+
+// The row under a point relative to the table (as drop callbacks
+// give local_x, local_y), scrolled as it is: -1 over the header, below the
+// last row or over a scrollbar. A virtual table's rows too.
+table_get_row_at :: proc(table: Widget, local_x: f32, local_y: f32) -> i32 {
+	return raw.Rtable_get_row_at(raw.Rid(table), local_x, local_y)
 }
 
 // Stored rows: a fixed text color; column -1 colors the row; cells override it.

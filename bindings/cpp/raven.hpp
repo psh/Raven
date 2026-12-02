@@ -3903,6 +3903,11 @@ inline void table_clear_rows(Rid table) { Rtable_clear_rows(table); }
 
 inline int table_get_row_count(Rid table) { return Rtable_get_row_count(table); }
 
+/// The row under a point relative to the table (as drop callbacks
+/// give local_x, local_y), scrolled as it is: -1 over the header, below the
+/// last row or over a scrollbar. A virtual table's rows too.
+inline int table_get_row_at(Rid table, float local_x, float local_y) { return Rtable_get_row_at(table, local_x, local_y); }
+
 inline void table_set_virtual_rows(Rid table, int count, RTableCellTextCallback callback, void* user_data) { Rtable_set_virtual_rows(table, count, callback, user_data); }
 inline void table_set_virtual_rows(Rid table, int count, std::function<const char*(Rid, int, int)> callback) {
 	Rtable_set_virtual_rows(table, count, [](Rid table, int row, int column, void* kept_) -> const char* { return (*static_cast<std::function<const char*(Rid, int, int)>*>(kept_))(table, row, column); }, detail::keep(table, 73, std::move(callback)));

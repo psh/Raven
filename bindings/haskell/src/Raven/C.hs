@@ -7612,6 +7612,11 @@ foreign import ccall safe "Rtable_clear_rows" rtable_clear_rows :: Rid -> IO ()
 
 foreign import ccall safe "Rtable_get_row_count" rtable_get_row_count :: Rid -> IO CInt
 
+-- | The row under a point relative to the table (as drop callbacks
+-- give local_x, local_y), scrolled as it is: -1 over the header, below the
+-- last row or over a scrollbar. A virtual table's rows too.
+foreign import ccall safe "Rtable_get_row_at" rtable_get_row_at :: Rid -> CFloat -> CFloat -> IO CInt
+
 foreign import ccall safe "Rtable_set_virtual_rows" rtable_set_virtual_rows :: Rid -> CInt -> RTableCellTextCallback -> Ptr () -> IO ()
 
 foreign import ccall safe "Rtable_set_cell_color_callback" rtable_set_cell_color_callback :: Rid -> RTableCellColorCallback -> Ptr () -> IO ()

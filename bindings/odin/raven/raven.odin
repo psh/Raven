@@ -4385,6 +4385,10 @@ foreign lib {
 	Rtable_remove_row :: proc(table: Rid, row: i32) ---
 	Rtable_clear_rows :: proc(table: Rid) ---
 	Rtable_get_row_count :: proc(table: Rid) -> i32 ---
+	// The row under a point relative to the table (as drop callbacks
+	// give local_x, local_y), scrolled as it is: -1 over the header, below the
+	// last row or over a scrollbar. A virtual table's rows too.
+	Rtable_get_row_at :: proc(table: Rid, local_x: f32, local_y: f32) -> i32 ---
 	Rtable_set_virtual_rows :: proc(table: Rid, count: i32, callback: RTableCellTextCallback, user_data: rawptr) ---
 	Rtable_set_cell_color_callback :: proc(table: Rid, callback: RTableCellColorCallback, user_data: rawptr) ---
 	// Stored rows: a fixed text color; column -1 colors the row; cells override it.

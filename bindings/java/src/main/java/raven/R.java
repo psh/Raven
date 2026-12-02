@@ -18772,6 +18772,24 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rtable_get_row_at$;
+
+    /**
+     * The row under a point relative to the table (as drop callbacks
+     * give local_x, local_y), scrolled as it is: -1 over the header, below the
+     * last row or over a scrollbar. A virtual table's rows too.
+     */
+    public static int Rtable_get_row_at(int table, float local_x, float local_y) {
+        MethodHandle $h = Rtable_get_row_at$;
+        if ($h == null) Rtable_get_row_at$ = $h = find("Rtable_get_row_at", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_FLOAT, JAVA_FLOAT));
+        try {
+            int $r = (int) $h.invokeExact(table, local_x, local_y);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rtable_set_virtual_rows$;
 
     public static void Rtable_set_virtual_rows(int table, int count, RTableCellTextCallback callback, MemorySegment user_data) {

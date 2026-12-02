@@ -5857,6 +5857,13 @@ extern fn void r_table_clear_rows(Rid table) @cname("Rtable_clear_rows");
 
 extern fn CInt r_table_get_row_count(Rid table) @cname("Rtable_get_row_count");
 
+<*
+ The row under a point relative to the table (as drop callbacks
+ give local_x, local_y), scrolled as it is: -1 over the header, below the
+ last row or over a scrollbar. A virtual table's rows too.
+*>
+extern fn CInt r_table_get_row_at(Rid table, float local_x, float local_y) @cname("Rtable_get_row_at");
+
 extern fn void r_table_set_virtual_rows(Rid table, CInt count, RTableCellTextCallback callback, void* user_data) @cname("Rtable_set_virtual_rows");
 
 extern fn void r_table_set_cell_color_callback(Rid table, RTableCellColorCallback callback, void* user_data) @cname("Rtable_set_cell_color_callback");

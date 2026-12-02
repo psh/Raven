@@ -4432,6 +4432,10 @@ extern "C" {
     pub fn Rtable_remove_row(table: Rid, row: c_int);
     pub fn Rtable_clear_rows(table: Rid);
     pub fn Rtable_get_row_count(table: Rid) -> c_int;
+    /// The row under a point relative to the table (as drop callbacks
+    /// give local_x, local_y), scrolled as it is: -1 over the header, below the
+    /// last row or over a scrollbar. A virtual table's rows too.
+    pub fn Rtable_get_row_at(table: Rid, local_x: f32, local_y: f32) -> c_int;
     pub fn Rtable_set_virtual_rows(table: Rid, count: c_int, callback: RTableCellTextCallback, user_data: *mut c_void);
     pub fn Rtable_set_cell_color_callback(table: Rid, callback: RTableCellColorCallback, user_data: *mut c_void);
     /// Stored rows: a fixed text color; column -1 colors the row; cells override it.

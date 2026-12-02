@@ -4974,6 +4974,7 @@ export const Rtable_get_cell = _lib.Rtable_get_cell;
 export const Rtable_remove_row = _lib.Rtable_remove_row;
 export const Rtable_clear_rows = _lib.Rtable_clear_rows;
 export const Rtable_get_row_count = _lib.Rtable_get_row_count;
+export const Rtable_get_row_at = _lib.Rtable_get_row_at;
 export const Rtable_set_virtual_rows = _lib.Rtable_set_virtual_rows;
 export function Rtable_set_cell_color_callback(table, callback, user_data = null) {
 	return _lib.Rtable_set_cell_color_callback(table, _adapt_RTableCellColorCallback(callback), user_data);

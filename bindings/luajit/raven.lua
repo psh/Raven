@@ -2214,6 +2214,7 @@ const char* Rtable_get_cell(Rid table, int row, int column);
 void Rtable_remove_row(Rid table, int row);
 void Rtable_clear_rows(Rid table);
 int Rtable_get_row_count(Rid table);
+int Rtable_get_row_at(Rid table, float local_x, float local_y);
 void Rtable_set_virtual_rows(Rid table, int count, RTableCellTextCallback callback, void* user_data);
 void Rtable_set_cell_color_callback(Rid table, RTableCellColorCallback callback, void* user_data);
 void Rtable_set_cell_text_color(Rid table, int row, int column, float r, float g, float b, float a);

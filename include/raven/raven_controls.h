@@ -1040,6 +1040,12 @@ extern "C" {
 	RAVEN_API void Rtable_remove_row(Rid table, int row);
 	RAVEN_API void Rtable_clear_rows(Rid table);
 	RAVEN_API int Rtable_get_row_count(Rid table);
+	/**
+	 * @brief The row under a point relative to the table (as drop callbacks
+	 * give local_x, local_y), scrolled as it is: -1 over the header, below the
+	 * last row or over a scrollbar. A virtual table's rows too.
+	 */
+	RAVEN_API int Rtable_get_row_at(Rid table, float local_x, float local_y);
 
 	/**
 	 * Virtual mode, for large or computed data: the table stores nothing and
