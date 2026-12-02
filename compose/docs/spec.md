@@ -3440,7 +3440,8 @@ for change 6, which only a real macOS window reaches.
     `_WHOLE_WORD`), **`_get_match_count`**, **`_set_current_match`**, **`_get_current_match`** and
     **`_get_match_page`** (required for `PdfViewState.find`): every page searched through PDFium,
     synchronously, the matches highlighted and the current one scrolled into view. Raven gave only a
-    page's text. With a C test. Planned in [Widget extras: search in a PDF](issues/archive/0304-widget-extras-search-in-a-pdf.md).
+    page's text. With a C test. Made in `bca316c` (bindings `bc7f3a2`). Planned in [Widget extras: search in a PDF](issues/archive/0304-widget-extras-search-in-a-pdf.md).
+    Built in [Raven: find in a PDF view](issues/archive/0385-raven-find-in-a-pdf-view.md); its PDFium half untested on the machine that built it, which has no PDFium.
 
 33. **PdfView links, outline, page labels and metadata** (required for `onLinkClick`, `outline`,
     `pageLabel` and `metadata`): a link clicked (inside ones followed, web ones to

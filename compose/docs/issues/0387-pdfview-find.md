@@ -6,7 +6,7 @@ status: open
 
 Search a `PdfView`'s document from `PdfViewState`. Spec: [8: PdfView](../spec.md#pdfview-phase-5), section 10's [samples/pdf](../spec.md#samplespdf-phase-5) and section 12. Planned in [Widget extras: search in a PDF](archive/0304-widget-extras-search-in-a-pdf.md).
 
-**Depends on:** [Raven: find in a PDF view](0385-raven-find-in-a-pdf-view.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: find in a PDF view](archive/0385-raven-find-in-a-pdf-view.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-02, when [Plot: PlotSeriesData and controlled series visibility](issues/archive/0384-plot-plotseriesdata-and-controlled-series-visibility.md) was built.*
+*Last updated 2026-12-02, when [Raven: find in a PDF view](issues/archive/0385-raven-find-in-a-pdf-view.md) was built (fork change 32).*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 975 of 1,745 (56%) |
+| Functions used | 370 of 1,157 (31%) | 975 of 1,750 (56%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
