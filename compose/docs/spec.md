@@ -3093,7 +3093,9 @@ for change 6, which only a real macOS window reaches.
     (required for gestures): the internal capture made public, so an application's event callback
     keeps a drag's moves and release once the pointer leaves its widget, as Raven's own widgets do.
     The captured widget alone gets the pointer's events, without bubbling, until the last button is
-    released. With a C test. Planned in [Gestures and drag: pointerInput and drag gestures](issues/archive/0288-gestures-and-drag-pointerinput-and-drag-gestures.md).
+    released. With a C test. Made in `378e8be`, with `Rwidget_has_pointer_capture(Rid widget)`
+    too; capture also ends when a drag and drop starts. Planned in [Gestures and drag: pointerInput and drag gestures](issues/archive/0288-gestures-and-drag-pointerinput-and-drag-gestures.md);
+    built in [Raven: pointer capture](issues/archive/0317-raven-pointer-capture.md).
 
 19. **`Rdrag_set_operations(Ruint operations)`**, **`Rdrag_set_finished_callback(RDragFinishedCallback
     callback, void* user_data)`** and **`RDropEvent.operation`** (required for

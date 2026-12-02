@@ -260,7 +260,7 @@ SystemWebView covers its web pages. The fog both maps left is charted on
 [compose-raven phase 5 remaining fog](issues/maps/0287-compose-raven-phase-5-remaining-fog.md)
 (2026-11-27) as batches eleven to eighteen. Batch eleven, gestures and drag, was designed on
 2026-11-30 (spec sections 7 and 8, changes 18 to 22), and its implementation tickets run from
-[Raven: pointer capture](issues/0317-raven-pointer-capture.md) to
+[Raven: pointer capture](issues/archive/0317-raven-pointer-capture.md) to
 [samples/board](issues/0332-samples-board.md), straight after samples/blocks. Batch twelve, popups and motion,
 was designed the same day (spec sections 4 and 8, changes 23 to 25), and its tickets run from
 [Raven: popup dismiss callback](issues/0333-raven-popup-dismiss-callback.md) to

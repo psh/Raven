@@ -6,7 +6,7 @@ status: open
 
 Offer Compose's coroutine pointer input, with `PointerEvent` in Compose's shape. Spec: [7: Gestures](../spec.md#gestures-phase-5) and section 12. Planned in [Gestures and drag: pointerInput and drag gestures](archive/0288-gestures-and-drag-pointerinput-and-drag-gestures.md).
 
-**Depends on:** [Raven: pointer capture](0317-raven-pointer-capture.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: pointer capture](archive/0317-raven-pointer-capture.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-11-30, when batches eleven to fourteen (gestures and drag, popups and motion, lists at scale continued, windows) were filed, and fifteen to seventeen (layout and direction, touch and pen, widget extras) after them.*
+*Last updated 2026-12-01, when [Raven: pointer capture](issues/archive/0317-raven-pointer-capture.md) was built, the first of batch eleven.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 904 of 1,726 (52%) |
+| Functions used | 370 of 1,157 (31%) | 904 of 1,729 (52%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
@@ -41,7 +41,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_window.h` | 46 | 108 | 43% | drag and drop inside the app, window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
 | `raven_text_editor.h` | 40 | 94 | 43% | find bar, folding, spell checking, several cursors, search, the language server; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
 | `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, vsync, actions with parameters |
-| `raven_widget.h` | 54 | 81 | 67% | getters, style classes, free-form slots, drop targets on widgets |
+| `raven_widget.h` | 55 | 84 | 65% | getters, style classes, free-form slots, drop targets on widgets; pointer capture (fork change 18), bound with the gestures ([Gestures: pointerInput and PointerEvent in Compose's shape](issues/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md)) |
 | `raven_xml.h` | 15 | 64 | 23% | the XML loader, replaced by the composition; `compose-raven-xml` reads documents with Raven's parser |
 | `raven_layout.h` | 34 | 61 | 56% | Switcher, SizeBox, Spacer (Compose idioms), layout direction |
 | `raven_shell.h` | 33 | 60 | 55% | the jump list (with the Windows target), the tray's title and position, parts of the header bar and dock area (floating panels filed as [Docking: floating panels](issues/0356-docking-floating-panels.md)) |
