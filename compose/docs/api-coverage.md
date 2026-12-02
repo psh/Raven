@@ -126,7 +126,7 @@ Found while doing them:
   filed as [Touch and pen: pointer types, pressure and test input](issues/0377-touch-and-pen-pointer-types-pressure-and-test-input.md) and the tickets after it.
 - **Drag and drop inside the app**: no drag source (`Rdrag_begin`) and no drop target on a widget
   (`Rwidget_set_drop_callback`); only files dropped on the window from outside. Designed in batch
-  eleven: [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md)
+  eleven: [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/archive/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md)
   and [Drag and drop: TreeView and TileView](issues/0326-drag-and-drop-treeview-and-tileview.md).
 - **Toasts and jump lists**: the tray and plain system notifications are bound ([Small widgets: Tray and notifications](issues/archive/0231-small-widgets-tray-and-notifications.md)), and the taskbar's progress, badge and Dock menu ([Small widgets: taskbar progress, badge and Dock menu](issues/archive/0232-small-widgets-taskbar-progress-badge-and-dock-menu.md)); Toast is bound as `SnackbarHost` ([Overlays and pagers: SnackbarHost](issues/archive/0257-overlays-and-pagers-snackbarhost.md)), and the jump list waits for the Windows target.
 - **Raven popups** (`Rpopup_open`): designed in batch twelve, filed as [Popups: Popup](issues/0337-popups-popup.md).
