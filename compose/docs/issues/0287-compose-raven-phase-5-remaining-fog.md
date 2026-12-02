@@ -76,6 +76,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 - [Widget extras: Plot extras](archive/0303-widget-extras-plot-extras.md): an explicit `PlotSeriesData` stream (appends forwarded, `maxPoints` rolling) instead of detected appends, and optionally controlled series visibility over a new Raven callback for legend toggles.
 - [Widget extras: search in a PDF](archive/0304-widget-extras-search-in-a-pdf.md): a fork change finds text through PDFium in every page at once and highlights the matches in theme colours, with a current match scrolled into view. `PdfViewState` gains `find`, `matchCount`, `currentMatch`, `nextMatch`, `previousMatch` and `clearFind`, and `samples/pdf` a find field. The app owns the field and the keys.
 - [Widget extras: web view extras](archive/0305-widget-extras-web-view-extras.md): three fork changes. The page awaits replies through `window.raven.call` (a `rememberWebViewBridge` of suspend string handlers), the app allows or refuses the page's navigations and new windows (`onNavigate`), and Raven's popups, menus and tooltips are cut out of the native view so they show over it. `WebViewState` gains `nativeHandle`, and `samples/web-view` all three.
+- [Widget extras: NodeGraph's view observed](archive/0306-widget-extras-nodegraphs-view-observed.md): a fork change reports the user's pans and zooms (the target view, not the glide), so `NodeGraphState.view` becomes one observable, settable `var` in place of `view()` and `setView`, with a saveable initial view. `samples/studio` gains a zoom readout.
 
 ## Not yet specified
 
