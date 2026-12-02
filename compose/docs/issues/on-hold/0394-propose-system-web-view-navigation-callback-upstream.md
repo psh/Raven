@@ -7,9 +7,9 @@ status: on-hold
 > **On hold (2026-12-01).** Nothing is released beyond the local machine for now, and opening a
 > pull request on Raven's `main` publishes it.
 
-Propose to Raven's `main`, on its own, what [Raven: system web view navigation callback](../0393-raven-system-web-view-navigation-callback.md) builds (spec section 11, change 35), so any application can keep its pages to the places it expects. It doesn't mention compose-raven. Planned in [Widget extras: web view extras](../archive/0305-widget-extras-web-view-extras.md).
+Propose to Raven's `main`, on its own, what [Raven: system web view navigation callback](../archive/0393-raven-system-web-view-navigation-callback.md) built in commit `677797b` (spec section 11, change 35), so any application can keep its pages to the places it expects. It doesn't mention compose-raven. Planned in [Widget extras: web view extras](../archive/0305-widget-extras-web-view-extras.md).
 
-**Depends on:** [Raven: system web view navigation callback](../0393-raven-system-web-view-navigation-callback.md).
+**Depends on:** [Raven: system web view navigation callback](../archive/0393-raven-system-web-view-navigation-callback.md).
 
 ## Deliverables
 

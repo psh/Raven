@@ -3469,7 +3469,8 @@ for change 6, which only a real macOS window reaches.
 35. **`Rsystem_web_view_set_navigation_callback(Rid view, RSystemWebViewNavigationCallback callback,
     void* user_data)`**, the callback given the URL and `new_window` and returning whether to go
     (required for `onNavigate`): main-frame navigations the page starts, on the UI thread. With a C
-    test. Planned in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md).
+    test. Made in `677797b`. Planned in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md).
+    Built in [Raven: system web view navigation callback](issues/archive/0393-raven-system-web-view-navigation-callback.md); tested over WKWebView, WebView2's hook not run.
 
 36. **Raven's drawing cut out of a SystemWebView** (required for menus and popups over a
     `WebView`): what Raven paints over the widget tree, cut out of a native view it overlaps as
