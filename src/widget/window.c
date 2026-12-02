@@ -1895,6 +1895,13 @@ static int rvn_window_drop(rvn_window_t* window, float x, float y, const char* c
 	int taken = R_FALSE;
 	/* (some window systems only tell about the drop: this finds the target) */
 	if (rvn_window_drag(window, x, y, R_TRUE)) taken = rvn_window_drop_send(window, R_DROP_DROPPED, x, y, paths, path_count, text);
+	/* a widget's own handling (a text field) that refused what another application dropped (files): the window's turn */
+	if (!taken && !window->dead && window->drop_target && !window->drop_target->drop_callback && window->drop_callback &&
+		!window->drag_active && !rvn_drag_out_returns()) {
+		window->drop_target = NULL;
+		window->drop_on_window = R_TRUE;
+		taken = rvn_window_drop_send(window, R_DROP_DROPPED, x, y, paths, path_count, text);
+	}
 	/* a drag of the application that came back: its source is told this drop's operation */
 	if (taken && rvn_drag_out_returns()) g_drag_out.inner_result = (int)rvn_drop_operation(g_drag_out.inner_operations, window->modifiers);
 	if (!window->dead) rvn_window_drop_clear(window);

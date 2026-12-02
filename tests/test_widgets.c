@@ -2052,6 +2052,14 @@ static void press_at(Rid window, float x, float y) {
 	Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_TRUE);
 }
 
+static int g_window_drops;
+static int on_window_drop(Rid target, const RDropEvent* event, void* user_data) {
+	(void)target;
+	(void)user_data;
+	if (event->phase == R_DROP_DROPPED) g_window_drops++;
+	return R_TRUE;
+}
+
 static void test_text_drag_and_drop(void) {
 	Rid box = column();
 	Rid a = Rwidget_add_child(box, Rwidget_create(R_WIDGET_TEXT_INPUT));
@@ -2144,6 +2152,21 @@ static void test_text_drag_and_drop(void) {
 	CHECK_STR(Rtext_editor_get_text(editor), "twoone\n");
 	Rtext_editor_undo(editor);
 	CHECK_STR(Rtext_editor_get_text(editor), "one\ntwo");
+
+	/* from another application: text into the field under the pointer, files it refuses to the window */
+	{
+		const char* files[] = { "/tmp/a.txt" };
+		Rtext_input_set_text(b, "");
+		Rwindow_set_drop_callback(g_window, on_window_drop, NULL);
+		g_window_drops = 0;
+		CHECK(Rwindow_inject_drop(g_window, bx + 20, by + bh * 0.5f, NULL, 0, "from outside"));
+		CHECK_STR(Rtext_input_get_text(b), "from outside");
+		CHECK(g_window_drops == 0);
+		CHECK(Rwindow_inject_drop(g_window, bx + 20, by + bh * 0.5f, files, 1, NULL));
+		CHECK(g_window_drops == 1);
+		CHECK_STR(Rtext_input_get_text(b), "from outside");
+		Rwindow_set_drop_callback(g_window, NULL, NULL);
+	}
 }
 
 int main(void) {
