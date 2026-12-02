@@ -1420,7 +1420,11 @@ of rows is cheap, with no Raven change ([Lists at scale: lazy virtualisation](is
 - **`stickyHeader(key, contentType) { }`**: the current section's header (the last one at or before
   the first visible item) is held at the viewport's start, and the next header pushes it out. A
   layer over the list's scroll box holds it: while stuck it is composed only there, and its place
-  in the list is a Spacer of its size.
+  in the list is a Spacer of its size. As built ([Lazy lists: stickyHeader](issues/archive/0343-lazy-lists-stickyheader.md)): a list with headers
+  is a Box around its scroll box and the layer, the list's modifier split as a `TextField`'s is
+  (layout to the Box; tag, semantics and input to the scroll box). Each header in the window is
+  movable content (`movableContentOf`), called in the list or in the layer, so it keeps all its
+  state as it moves; the next header's offset pushes the stuck one back.
 - **`Modifier.animateItem(fadeInSpec, placementSpec, fadeOutSpec)`**, over the render transform
   ([change 25](#11-required-raven-changes)) and opacity: a moved item glides from its old place, an
   inserted one fades in, a removed one stays composed while it fades out and takes no input. Only

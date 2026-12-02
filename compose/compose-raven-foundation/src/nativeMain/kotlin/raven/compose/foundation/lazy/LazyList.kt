@@ -6,6 +6,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
@@ -19,7 +20,11 @@ import raven.compose.foundation.layout.VerticalScroll
 import raven.compose.ui.Alignment
 import raven.cinterop.R_ROLE_NONE
 import raven.cinterop.R_WIDGET_OVERLAY
+import raven.compose.foundation.layout.Box
 import raven.compose.foundation.layout.fillMaxHeight
+import raven.compose.foundation.layout.fillMaxSize
+import raven.compose.foundation.layout.offset
+import raven.compose.ui.splitAroundWidget
 import raven.compose.foundation.layout.fillMaxWidth
 import raven.compose.ui.ChildKind
 import raven.compose.ui.Modifier
@@ -41,6 +46,12 @@ private object LazyItemScopeInstance : LazyItemScope
 public interface LazyListScope {
     /** One item. A [key] keeps it, and what it holds, when the items around it change. */
     public fun item(key: Any? = null, contentType: Any? = null, content: @Composable LazyItemScope.() -> Unit)
+
+    /**
+     * A header that sticks to the start of the viewport while its section is scrolled through,
+     * until the next header pushes it out, as Compose's `stickyHeader`.
+     */
+    public fun stickyHeader(key: Any? = null, contentType: Any? = null, content: @Composable LazyItemScope.() -> Unit)
 
     /** [count] items, each composed by [itemContent] with its index. */
     public fun items(
@@ -84,6 +95,16 @@ internal class LazyListItems(content: LazyListScope.() -> Unit, near: Int = 0) :
 
     var count: Int = 0
         private set
+
+    /** The indices of the sticky headers, in order. */
+    val headers = ArrayList<Int>()
+
+    fun isHeader(index: Int): Boolean = headers.binarySearch(index) >= 0
+
+    override fun stickyHeader(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) {
+        headers += count
+        item(key, contentType, content)
+    }
 
     override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) {
         intervals += LazyInterval(count, 1, key?.let { k -> { _: Int -> k } }) { content() }
@@ -178,7 +199,14 @@ private data class SpaceKey(val n: Int)
  * scrolled away.
  */
 @Composable
-private fun LazySlots(vertical: Boolean, items: LazyListItems, window: LazyWindow, holder: SaveableStateHolder) {
+private fun LazySlots(
+    vertical: Boolean,
+    items: LazyListItems,
+    window: LazyWindow,
+    holder: SaveableStateHolder,
+    stuck: StuckHeader?,
+    headerContent: ((Int) -> @Composable () -> Unit)?,
+) {
     var spaces = 0
     for (slot in window.slots) {
         // One keyed group a child, so the composition can move them among each other.
@@ -189,7 +217,14 @@ private fun LazySlots(vertical: Boolean, items: LazyListItems, window: LazyWindo
         key(slotKey) {
             when (slot) {
                 is LazySlot.Space -> Spacer(if (vertical) Modifier.height(slot.size.dp) else Modifier.width(slot.size.dp))
-                is LazySlot.Item -> holder.SaveableStateProvider(slotKey) { LazyItemBox(vertical) { items.Content(slot.index) } }
+                // A stuck header is composed in the layer only: its place here is a Spacer of its size.
+                is LazySlot.Item -> if (stuck?.index == slot.index) {
+                    LazyItemBox(vertical) { Spacer(if (vertical) Modifier.height(stuck.size.dp) else Modifier.width(stuck.size.dp)) }
+                } else if (headerContent != null && items.isHeader(slot.index)) {
+                    LazyItemBox(vertical) { headerContent(slot.index)() }
+                } else {
+                    holder.SaveableStateProvider(slotKey) { LazyItemBox(vertical) { items.Content(slot.index) } }
+                }
             }
         }
     }
@@ -202,7 +237,8 @@ private fun LazyList(
     state: LazyListState,
     spacing: Float,
     content: LazyListScope.() -> Unit,
-    scroll: @Composable (@Composable () -> Unit) -> Unit,
+    modifier: Modifier,
+    scroll: @Composable (Modifier, @Composable () -> Unit) -> Unit,
 ) {
     val latest = rememberUpdatedState(content)
     // New items only when the view leaves the middle block of the range whose keys they know.
@@ -213,7 +249,58 @@ private fun LazyList(
     val window = state.windowFor(items, spacing)
     SideEffect { state.composed(owner, items, window, spacing) }
     DisposableEffect(state) { onDispose { state.released(owner) } }
-    scroll { LazySlots(vertical, items, window, holder) }
+    if (items.headers.isEmpty()) {
+        scroll(modifier) { LazySlots(vertical, items, window, holder, stuck = null, headerContent = null) }
+        return
+    }
+    // A layer over the scroll box holds the header of the section in view: layout to the Box around
+    // both, what identifies the list (its tag, semantics, input) to the scroll box.
+    val stuck = stuckHeader(items, state)
+    // Each header's content is movable content, called in the list or in the layer, so moving
+    // between them keeps all its state rather than composing it afresh in each.
+    val moving = remember { HashMap<Any, @Composable () -> Unit>() }
+    val latestItems = rememberUpdatedState(items)
+    val headerContent: (Int) -> @Composable () -> Unit = { index ->
+        val key = items.keyOf(index)
+        moving.getOrPut(key) {
+            movableContentOf {
+                val now = latestItems.value
+                val at = now.indexOf(key) ?: index
+                holder.SaveableStateProvider(key) { now.Content(at) }
+            }
+        }
+    }
+    val inUse = window.slots.mapNotNullTo(HashSet()) { (it as? LazySlot.Item)?.index?.takeIf(items::isHeader)?.let(items::keyOf) }
+    stuck?.let { inUse += it.key }
+    moving.keys.retainAll { it in inUse }
+    val (outer, inner) = modifier.splitAroundWidget()
+    Box(outer) {
+        scroll(inner.fillMaxSize()) { LazySlots(vertical, items, window, holder, stuck, headerContent) }
+        if (stuck != null) {
+            val push = if (vertical) Modifier.fillMaxWidth().offset(y = stuck.push.dp) else Modifier.fillMaxHeight().offset(x = stuck.push.dp)
+            Box(push) { headerContent(stuck.index)() }
+        }
+    }
+}
+
+/** The header held at the start: its index and key, its size along the axis, and how far the next header pushes it back (≤ 0). */
+private data class StuckHeader(val index: Int, val key: Any, val size: Float, val push: Float)
+
+/**
+ * The header of the section in view, once it has scrolled up to the start (the last header at or
+ * before the first item in view, past its own place), pushed out by the next header as it arrives;
+ * null while the section's header is in its place.
+ */
+private fun stuckHeader(items: LazyListItems, state: LazyListState): StuckHeader? {
+    val first = state.firstVisibleItemIndex
+    val header = items.headers.lastOrNull { it <= first } ?: return null
+    if (header == first && state.firstVisibleItemScrollOffset <= 0) return null
+    val key = items.keyOf(header)
+    val size = state.sizeOf(key)
+    val next = items.headers.firstOrNull { it > header }
+    val nextOffset = next?.let { n -> state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == n }?.offset }
+    val push = if (nextOffset != null && nextOffset < size) nextOffset - size else 0f
+    return StuckHeader(header, key, size, push.toFloat())
 }
 
 /**
@@ -248,8 +335,8 @@ public fun LazyColumn(
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: LazyListScope.() -> Unit,
 ) {
-    LazyList(vertical = true, state, verticalArrangement.spacing.value, content) { slots ->
-        VerticalScroll(modifier, state, verticalArrangement, horizontalAlignment) { slots() }
+    LazyList(vertical = true, state, verticalArrangement.spacing.value, content, modifier) { scrollModifier, slots ->
+        VerticalScroll(scrollModifier, state, verticalArrangement, horizontalAlignment) { slots() }
     }
 }
 
@@ -262,7 +349,7 @@ public fun LazyRow(
     verticalAlignment: Alignment.Vertical = Alignment.Top,
     content: LazyListScope.() -> Unit,
 ) {
-    LazyList(vertical = false, state, horizontalArrangement.spacing.value, content) { slots ->
-        HorizontalScroll(modifier, state, horizontalArrangement, verticalAlignment) { slots() }
+    LazyList(vertical = false, state, horizontalArrangement.spacing.value, content, modifier) { scrollModifier, slots ->
+        HorizontalScroll(scrollModifier, state, horizontalArrangement, verticalAlignment) { slots() }
     }
 }

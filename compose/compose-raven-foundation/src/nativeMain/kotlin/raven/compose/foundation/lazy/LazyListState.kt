@@ -119,6 +119,9 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
         placedOffset = scrollOffset(box, vertical)
     }
 
+    /** The size along the axis of the item of [key]: measured, or the estimate. */
+    internal fun sizeOf(key: Any): Float = sizes.sizeOf(key)
+
     /** How many items the list has, as last composed. */
     internal val itemCount: Int get() = composed?.items?.count ?: 0
 
