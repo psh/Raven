@@ -6,7 +6,7 @@ status: open
 
 Let a PdfView's links be clicked, and read its document's outline, page labels and information, all through PDFium. Spec: [11: change 33](../spec.md#11-required-raven-changes). Planned in [Widget extras: links, outline and labels in a PDF](archive/0381-widget-extras-links-outline-and-labels-in-a-pdf.md).
 
-**Depends on:** [PdfView: find](0387-pdfview-find.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [PdfView: find](archive/0387-pdfview-find.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

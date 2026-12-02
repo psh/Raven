@@ -160,4 +160,26 @@ class PdfSampleTest {
         assertEquals("", zoomText(1f, 0))
         assertEquals("1234.50", 1234.5f.fixed(2))
     }
+
+    @Test
+    fun theFindFieldCountsAndStepsThroughTheMatches() = runRavenTest {
+        assertEquals("", matchText(-1, 0, ""))
+        assertEquals("No match", matchText(-1, 0, "zebra"))
+        assertEquals("1 of 1 match", matchText(0, 1, "INVOICE"))
+        assertEquals("2 of 5 matches", matchText(1, 5, "Revenue"))
+        setApplicationContent { PdfApp({}) }
+        onNodeWithTag("find").performTextReplacement("INVOICE")
+        waitForIdle()
+        if (!pdfium()) {
+            assertEquals("No match", label("matches"), "nothing to find without PDFium")
+            return@runRavenTest
+        }
+        assertEquals("1 of 1 match", label("matches"))
+        onNodeWithTag("match.next").performClick()
+        waitForIdle()
+        assertEquals("1 of 1 match", label("matches"), "one match wraps to itself")
+        onNodeWithTag("find").performTextReplacement("zebra")
+        waitForIdle()
+        assertEquals("No match", label("matches"))
+    }
 }

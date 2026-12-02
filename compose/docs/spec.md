@@ -1876,7 +1876,10 @@ are decided with batch ten.
   match at or after `currentPage`; observable `matchCount` and `currentMatch` (-1 for none);
   `suspend nextMatch()` and `previousMatch()`, wrapping round; `clearFind()`. Raven highlights the
   matches in theme colours, the current one stronger. The app owns the field and the keys; the query
-  isn't saved, and a new source clears the matches. Filed as [PdfView: find](issues/0387-pdfview-find.md).
+  isn't saved, and a new source clears the matches. *As built* ([PdfView: find](issues/archive/0387-pdfview-find.md)):
+  without a loaded document `find` clears; `samples/pdf` has a find row (a field searching as it is
+  typed, "2 of 5 matches", Previous match and Next match). Its PDFium half is untested on the
+  machine that built it, which has no PDFium.
 - **Links, outline, page labels and metadata** ([change 33](#11-required-raven-changes), [Widget extras: links, outline and labels in a PDF](issues/archive/0381-widget-extras-links-outline-and-labels-in-a-pdf.md)):
   a click on a link inside the document is followed by Raven to its exact spot; a web or mail link
   goes to `PdfView(onLinkClick: ((String) -> Unit)? = null)`, `null` opening it through

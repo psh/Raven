@@ -1,5 +1,7 @@
 package raven.sample.pdf
 
+import raven.compose.foundation.layout.width
+import raven.compose.foundation.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -326,6 +328,25 @@ fun PdfSample(initial: ByteArray) {
                 }
             }, Modifier.testTag("fit"))
         }
+        // Find: every match highlighted as it is typed, the current one stepped through.
+        var query by remember { mutableStateOf("") }
+        LaunchedEffect(query, state.status, source) { state.find(query) }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextField(query, { query = it }, Modifier.width(260.dp).testTag("find"), placeholder = "Find in the document")
+            Text(matchText(state.currentMatch, state.matchCount, query), Modifier.alpha(0.7f).testTag("matches"))
+            OutlinedButton({ scope.launch { state.previousMatch() } }, Modifier.testTag("match.previous"), enabled = state.matchCount > 0) { Text("Previous match") }
+            OutlinedButton({ scope.launch { state.nextMatch() } }, Modifier.testTag("match.next"), enabled = state.matchCount > 0) { Text("Next match") }
+        }
         PdfView(source, Modifier.weight(1f).fillMaxWidth().testTag("pdf"), state)
     }
+}
+
+/** "2 of 5 matches", "No match", or nothing before a query. */
+internal fun matchText(current: Int, count: Int, query: String): String = when {
+    query.isEmpty() -> ""
+    count == 0 -> "No match"
+    else -> "${current + 1} of $count ${if (count == 1) "match" else "matches"}"
 }

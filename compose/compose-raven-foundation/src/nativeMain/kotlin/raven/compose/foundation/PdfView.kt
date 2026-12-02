@@ -1,5 +1,10 @@
 package raven.compose.foundation
 
+import raven.cinterop.R_PDF_FIND_WHOLE_WORD
+import raven.cinterop.R_PDF_FIND_MATCH_CASE
+import raven.cinterop.Rpdf_view_set_current_match
+import raven.cinterop.Rpdf_view_get_match_page
+import raven.cinterop.Rpdf_view_find
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -178,6 +183,68 @@ public class PdfViewState(initialPage: Int = 0, fit: PdfFit = PdfFit.Width, zoom
         }
     }
 
+    /** How many matches the last [find] has; 0 without one. */
+    public var matchCount: Int by mutableIntStateOf(0)
+        private set
+
+    /** The current match, from 0, -1 for none: drawn stronger, and scrolled to. */
+    public var currentMatch: Int by mutableIntStateOf(-1)
+        private set
+
+    /**
+     * Finds [query] in every page (Raven's find): every match is highlighted, and the first at or
+     * after [currentPage] becomes current and is scrolled into view. An empty query clears them, as
+     * a new source does. The query isn't saved with the state.
+     */
+    public suspend fun find(query: String, matchCase: Boolean = false, wholeWord: Boolean = false) {
+        val view = view()?.takeIf { status == PdfStatus.Loaded }
+        if (view == null) {
+            clearMatches()
+            return
+        }
+        var flags = 0u
+        if (matchCase) flags = flags or R_PDF_FIND_MATCH_CASE.toUInt()
+        if (wholeWord) flags = flags or R_PDF_FIND_WHOLE_WORD.toUInt()
+        matchCount = Rpdf_view_find(view, query, flags)
+        if (matchCount == 0) {
+            currentMatch = -1
+            return
+        }
+        val first = (0 until matchCount).firstOrNull { Rpdf_view_get_match_page(view, it) >= currentPage } ?: 0
+        goToMatch(view, first)
+    }
+
+    /** Makes the next match current, after the last the first. */
+    public suspend fun nextMatch() {
+        val view = view() ?: return
+        if (matchCount == 0) return
+        goToMatch(view, (currentMatch + 1) % matchCount)
+    }
+
+    /** Makes the previous match current, before the first the last. */
+    public suspend fun previousMatch() {
+        val view = view() ?: return
+        if (matchCount == 0) return
+        goToMatch(view, if (currentMatch <= 0) matchCount - 1 else currentMatch - 1)
+    }
+
+    /** Forgets the matches. */
+    public fun clearFind() {
+        view()?.let { Rpdf_view_find(it, "", 0u) }
+        clearMatches()
+    }
+
+    private fun goToMatch(view: Rid, index: Int) {
+        Rpdf_view_set_current_match(view, index)
+        currentMatch = index
+        scrolled(Rpdf_view_get_page(view))
+    }
+
+    private fun clearMatches() {
+        matchCount = 0
+        currentMatch = -1
+    }
+
     /** The text of [page], to search it or copy it; "" without it. */
     public fun pageText(page: Int): String {
         val view = view()?.takeIf { page in 0 until pageCount } ?: return ""
@@ -228,6 +295,8 @@ public class PdfViewState(initialPage: Int = 0, fit: PdfFit = PdfFit.Width, zoom
                 }
             }
         }
+        // Raven forgets the matches with the document.
+        clearMatches()
         status = pdfStatus(Rpdf_view_get_status(view))
         pageCount = Rpdf_view_get_page_count(view)
         title = Rpdf_view_get_title(view)?.toKString().orEmpty()
