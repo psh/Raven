@@ -42,9 +42,9 @@ widgets, so they layer over a `Canvas` in a `Box`; `NativeViewport` doesn't (it 
 
 ### The ThorVG spike passes
 
-[`spikes/thorvg/`](../../spikes/thorvg/), with ThorVG 1.1.3 from Homebrew (`brew install thorvg`:
+[`spikes/thorvg/`](../../../spikes/thorvg/), with ThorVG 1.1.3 from Homebrew (`brew install thorvg`:
 CPU engine, all loaders, the C API, `libomp`; bottles for macOS arm64 and Linux arm64/x86_64). The
-result is also in [`spikes/README.md`](../../spikes/README.md).
+result is also in [`spikes/README.md`](../../../spikes/README.md).
 
 - **Real window** (`run.sh`, `window.c`): a hand-written Lottie (`dot.json`, an orange dot sliding
   over 60 frames on a transparent background) rendered each frame by ThorVG's CPU canvas into a
