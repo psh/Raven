@@ -4514,6 +4514,16 @@ namespace Raven
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void RSystemWebViewMessageCallback(uint view, IntPtr message, IntPtr user_data);
 
+    /// <summary>
+    /// Receives what the page asks with `window.raven.call(name, value)`,
+    /// which returns a promise: `value` passed as postMessage passes one (a
+    /// string as it is, anything else as JSON). Answer it with
+    /// Rsystem_web_view_reply and `id`, now or later. A call never reaches
+    /// the message callback.
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void RSystemWebViewCallCallback(uint view, ulong id, IntPtr name, IntPtr value, IntPtr user_data);
+
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void RSystemWebViewEventCallback(uint view, RSystemWebViewEvent @event, IntPtr user_data);
 
@@ -10620,6 +10630,21 @@ namespace Raven
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rsystem_web_view_set_message_callback(uint view, RSystemWebViewMessageCallback callback, IntPtr user_data);
+
+        /// <summary>
+        /// Without a callback, every call is rejected at once.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rsystem_web_view_set_call_callback(uint view, RSystemWebViewCallCallback callback, IntPtr user_data);
+
+        /// <summary>
+        /// Settles the call `id`: `error` NULL resolves its promise with
+        /// `result` (a string; NULL is ""), else rejects it with an Error of that
+        /// message. A call whose page navigated away is rejected by Raven and
+        /// forgotten: a late reply finds nothing.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rsystem_web_view_reply(uint view, ulong id, [MarshalAs(Utf8.Str)] string result, [MarshalAs(Utf8.Str)] string error);
 
         /// <summary>
         /// Called when something happens in the page. The action of the

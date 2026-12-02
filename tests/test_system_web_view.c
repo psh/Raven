@@ -44,6 +44,10 @@ static void test_unsupported(void) {
 	CHECK_STR(Rsystem_web_view_get_error(view), "");
 	CHECK(!Rsystem_web_view_is_loading(view));
 	CHECK(Rsystem_web_view_get_native_handle(view) == NULL);
+	/* calls: a callback set and cleared, a reply to nothing, all safe without a page */
+	Rsystem_web_view_set_call_callback(view, NULL, NULL);
+	Rsystem_web_view_reply(view, 1, "result", NULL);
+	Rsystem_web_view_reply(view, 2, NULL, "error");
 	Rsystem_web_view_set_event_callback(view, on_event, NULL);
 	g_events = 0;
 

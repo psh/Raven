@@ -2120,6 +2120,12 @@ alias RMapViewCallback = extern (C) void function(Rid map, double latitude, doub
 alias RSystemWebViewResultCallback = extern (C) void function(Rid view, const(char)* result, const(char)* error, void* user_data);
 /// Receives what the page sends with `window.raven.postMessage(value)`.
 alias RSystemWebViewMessageCallback = extern (C) void function(Rid view, const(char)* message, void* user_data);
+/// Receives what the page asks with `window.raven.call(name, value)`,
+/// which returns a promise: `value` passed as postMessage passes one (a
+/// string as it is, anything else as JSON). Answer it with
+/// Rsystem_web_view_reply and `id`, now or later. A call never reaches
+/// the message callback.
+alias RSystemWebViewCallCallback = extern (C) void function(Rid view, ulong id, const(char)* name, const(char)* value, void* user_data);
 alias RSystemWebViewEventCallback = extern (C) void function(Rid view, RSystemWebViewEvent event, void* user_data);
 /// Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
 alias RTextEditorZoomCallback = extern (C) void function(Rid editor, float zoom, void* user_data);
@@ -5416,6 +5422,13 @@ const(char)* Rsystem_web_view_get_error(Rid view);
 /// during this call.
 void Rsystem_web_view_run_javascript(Rid view, const(char)* script, RSystemWebViewResultCallback callback, void* user_data);
 void Rsystem_web_view_set_message_callback(Rid view, RSystemWebViewMessageCallback callback, void* user_data);
+/// Without a callback, every call is rejected at once.
+void Rsystem_web_view_set_call_callback(Rid view, RSystemWebViewCallCallback callback, void* user_data);
+/// Settles the call `id`: `error` NULL resolves its promise with
+/// `result` (a string; NULL is ""), else rejects it with an Error of that
+/// message. A call whose page navigated away is rejected by Raven and
+/// forgotten: a late reply finds nothing.
+void Rsystem_web_view_reply(Rid view, ulong id, const(char)* result, const(char)* error);
 /// Called when something happens in the page. The action of the
 /// widget (Rwidget_set_action, OnChanged in XML) is fired as well each
 /// time the address changes.

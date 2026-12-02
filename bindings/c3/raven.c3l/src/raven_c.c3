@@ -1987,6 +1987,14 @@ alias RMapViewCallback = fn void(Rid map, double latitude, double longitude, dou
 alias RSystemWebViewResultCallback = fn void(Rid view, char* result, char* error, void* user_data);
 <* Receives what the page sends with `window.raven.postMessage(value)`. *>
 alias RSystemWebViewMessageCallback = fn void(Rid view, char* message, void* user_data);
+<*
+ Receives what the page asks with `window.raven.call(name, value)`,
+ which returns a promise: `value` passed as postMessage passes one (a
+ string as it is, anything else as JSON). Answer it with
+ Rsystem_web_view_reply and `id`, now or later. A call never reaches
+ the message callback.
+*>
+alias RSystemWebViewCallCallback = fn void(Rid view, ulong id, char* name, char* value, void* user_data);
 alias RSystemWebViewEventCallback = fn void(Rid view, RSystemWebViewEvent event, void* user_data);
 <* Called when the user zoomed (to zoom other editors the same, or to keep it for the next time). *>
 alias RTextEditorZoomCallback = fn void(Rid editor, float zoom, void* user_data);
@@ -6962,6 +6970,17 @@ extern fn char* r_system_web_view_get_error(Rid view) @cname("Rsystem_web_view_g
 extern fn void r_system_web_view_run_javascript(Rid view, char* script, RSystemWebViewResultCallback callback, void* user_data) @cname("Rsystem_web_view_run_javascript");
 
 extern fn void r_system_web_view_set_message_callback(Rid view, RSystemWebViewMessageCallback callback, void* user_data) @cname("Rsystem_web_view_set_message_callback");
+
+<* Without a callback, every call is rejected at once. *>
+extern fn void r_system_web_view_set_call_callback(Rid view, RSystemWebViewCallCallback callback, void* user_data) @cname("Rsystem_web_view_set_call_callback");
+
+<*
+ Settles the call `id`: `error` NULL resolves its promise with
+ `result` (a string; NULL is ""), else rejects it with an Error of that
+ message. A call whose page navigated away is rejected by Raven and
+ forgotten: a late reply finds nothing.
+*>
+extern fn void r_system_web_view_reply(Rid view, ulong id, char* result, char* error) @cname("Rsystem_web_view_reply");
 
 <*
  Called when something happens in the page. The action of the

@@ -59,6 +59,11 @@ typedef struct rvn_system_web_view_t {
 	void* event_user;
 	RSystemWebViewMessageCallback message_callback;
 	void* message_user;
+	RSystemWebViewCallCallback call_callback;
+	void* call_user;
+	/* the calls of window.raven.call waiting for a reply: Raven's id, and the page's */
+	struct { uint64_t id; long page_id; }* calls;
+	uint32_t call_count, call_cap;
 	rvn_web_request_t* requests;
 	uint32_t request_count, request_cap;
 	/** A task is posted to end the requests that cannot run. */
@@ -66,6 +71,14 @@ typedef struct rvn_system_web_view_t {
 } rvn_system_web_view_t;
 
 static uint64_t g_rvn_web_request_next = 1;
+static uint64_t g_rvn_web_call_next = 1;
+
+/** What a page's window.raven.call sends: "\1raven-call:<page id>:<name, percent-encoded>:<value>". */
+static const char RVN_WEB_CALL_PREFIX[] = "\x01" "raven-call:";
+
+static void rvn_web_answer(rvn_system_web_view_t* view, long page_id, int ok, const char* value);
+static void rvn_web_take_call(rvn_system_web_view_t* view, const char* message);
+static void rvn_web_drop_calls(rvn_system_web_view_t* view);
 
 static const char* rvn_web_text(const char* key, const char* english) {
 	return Rtr_exists(key) ? Rtr(key) : english;
@@ -138,6 +151,7 @@ static void rvn_system_web_view_destroy(rvn_widget_t* widget) {
 	rvn_free(view->xml_base);
 	/* the scripts still running are forgotten: their callbacks are not called */
 	rvn_free(view->requests);
+	rvn_free(view->calls);
 }
 
 static rvn_vec2_t rvn_system_web_view_measure(rvn_widget_t* widget) {
@@ -279,6 +293,8 @@ void rvn_web_view_event(const rvn_pweb_event_t* event) {
 	switch (event->type) {
 		case RVN_PWEB_URL:
 			if (strcmp(view->url, event->text ? event->text : "") != 0) {
+				/* the page's calls are answered no more */
+				rvn_web_drop_calls(view);
 				rvn_web_set_string(&view->url, event->text);
 				rvn_web_view_notify(view, R_SYSTEM_WEB_VIEW_NAVIGATED);
 			}
@@ -290,6 +306,7 @@ void rvn_web_view_event(const rvn_pweb_event_t* event) {
 			}
 			break;
 		case RVN_PWEB_LOADING:
+			rvn_web_drop_calls(view);
 			view->loading = R_TRUE;
 			rvn_web_set_string(&view->error, "");
 			rvn_web_view_notify(view, R_SYSTEM_WEB_VIEW_LOADING);
@@ -304,6 +321,10 @@ void rvn_web_view_event(const rvn_pweb_event_t* event) {
 			rvn_web_view_notify(view, R_SYSTEM_WEB_VIEW_FAILED);
 			break;
 		case RVN_PWEB_MESSAGE:
+			if (event->text && strncmp(event->text, RVN_WEB_CALL_PREFIX, sizeof(RVN_WEB_CALL_PREFIX) - 1) == 0) {
+				rvn_web_take_call(view, event->text + sizeof(RVN_WEB_CALL_PREFIX) - 1);
+				break;
+			}
 			if (view->message_callback) view->message_callback(view->base.id, event->text ? event->text : "", view->message_user);
 			break;
 		case RVN_PWEB_RESULT: {
@@ -511,4 +532,122 @@ void* Rsystem_web_view_get_native_handle(Rid id) {
 	view = (rvn_system_web_view_t*)widget;
 	if (!view->native || !g_rvn.platform->web_view_native) return NULL;
 	return g_rvn.platform->web_view_native(view->native);
+}
+
+/* ---------------------------------------------------------------------------
+ *  window.raven.call
+ * ------------------------------------------------------------------------- */
+
+/* text as a JavaScript string literal, in double quotes. */
+static char* rvn_web_js_string(const char* text) {
+	size_t length = strlen(text), n = 0, i;
+	char* out = (char*)rvn_alloc(length * 6 + 3);
+	if (!out) return NULL;
+	out[n++] = '"';
+	for (i = 0; i < length; i++) {
+		unsigned char c = (unsigned char)text[i];
+		if (c == '"' || c == '\\') {
+			out[n++] = '\\';
+			out[n++] = (char)c;
+		} else if (c < 0x20 || c == 0x7F) {
+			n += (size_t)snprintf(out + n, 7, "\\u%04x", c);
+		} else {
+			out[n++] = (char)c;
+		}
+	}
+	/* (U+2028 and U+2029 end a line in older engines' literals) */
+	out[n++] = '"';
+	out[n] = '\0';
+	return out;
+}
+
+/* Settles the page's call page_id: resolved with value, or rejected with it. */
+static void rvn_web_answer(rvn_system_web_view_t* view, long page_id, int ok, const char* value) {
+	char* literal = rvn_web_js_string(value ? value : "");
+	size_t size;
+	char* script;
+	if (!literal) return;
+	size = strlen(literal) + 64;
+	script = (char*)rvn_alloc(size);
+	if (script) {
+		snprintf(script, size, "window.__ravenReply && window.__ravenReply(%ld, %s, %s);", page_id, ok ? "true" : "false", literal);
+		Rsystem_web_view_run_javascript(view->base.id, script, NULL, NULL);
+		rvn_free(script);
+	}
+	rvn_free(literal);
+}
+
+static int rvn_web_hex(char c) {
+	if (c >= '0' && c <= '9') return c - '0';
+	if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+	if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+	return -1;
+}
+
+/* A call of the page: "<page id>:<name, percent-encoded>:<value>". */
+static void rvn_web_take_call(rvn_system_web_view_t* view, const char* message) {
+	char* end = NULL;
+	long page_id = strtol(message, &end, 10);
+	const char* name_start;
+	const char* name_end;
+	char* name;
+	size_t n = 0;
+	uint64_t id;
+	if (!end || *end != ':' || page_id <= 0) return;
+	name_start = end + 1;
+	name_end = strchr(name_start, ':');
+	if (!name_end) return;
+	if (!view->call_callback) {
+		rvn_web_answer(view, page_id, R_FALSE, "the application answers no calls");
+		return;
+	}
+	name = (char*)rvn_alloc((size_t)(name_end - name_start) + 1);
+	if (!name) return;
+	while (name_start < name_end) {
+		if (*name_start == '%' && name_start + 2 < name_end + 1 && rvn_web_hex(name_start[1]) >= 0 && rvn_web_hex(name_start[2]) >= 0) {
+			name[n++] = (char)(rvn_web_hex(name_start[1]) * 16 + rvn_web_hex(name_start[2]));
+			name_start += 3;
+		} else {
+			name[n++] = *name_start++;
+		}
+	}
+	name[n] = '\0';
+	RVN_ARRAY_RESERVE(view->calls, view->call_cap, view->call_count + 1);
+	id = g_rvn_web_call_next++;
+	view->calls[view->call_count].id = id;
+	view->calls[view->call_count].page_id = page_id;
+	view->call_count++;
+	view->call_callback(view->base.id, id, name, name_end + 1, view->call_user);
+	rvn_free(name);
+}
+
+/* The page goes: its calls are rejected (a page that stays, its address changing within it, hears it) and forgotten. */
+static void rvn_web_drop_calls(rvn_system_web_view_t* view) {
+	uint32_t i, count = view->call_count;
+	view->call_count = 0;
+	for (i = 0; i < count; i++) rvn_web_answer(view, view->calls[i].page_id, R_FALSE, "the page navigated before the answer");
+}
+
+void Rsystem_web_view_set_call_callback(Rid id, RSystemWebViewCallCallback callback, void* user_data) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_SYSTEM_WEB_VIEW);
+	((rvn_system_web_view_t*)widget)->call_callback = callback;
+	((rvn_system_web_view_t*)widget)->call_user = callback ? user_data : NULL;
+}
+
+void Rsystem_web_view_reply(Rid id, uint64_t call, const char* result, const char* error) {
+	rvn_system_web_view_t* view;
+	uint32_t i;
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_SYSTEM_WEB_VIEW);
+	view = (rvn_system_web_view_t*)widget;
+	for (i = 0; i < view->call_count; i++) {
+		if (view->calls[i].id != call) continue;
+		{
+			long page_id = view->calls[i].page_id;
+			view->calls[i] = view->calls[--view->call_count];
+			if (error) rvn_web_answer(view, page_id, R_FALSE, error);
+			else rvn_web_answer(view, page_id, R_TRUE, result ? result : "");
+		}
+		return;
+	}
+	/* a late reply (the page navigated) or an unknown one: nothing to settle */
 }

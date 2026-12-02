@@ -4182,6 +4182,15 @@ export type RSystemWebViewResultCallback = (view: Rid, result: string | null, er
 /** Receives what the page sends with `window.raven.postMessage(value)`. */
 export type RSystemWebViewMessageCallback = (view: Rid, message: string | null, user_data: Pointer | null) => void;
 
+/**
+ * Receives what the page asks with `window.raven.call(name, value)`,
+ * which returns a promise: `value` passed as postMessage passes one (a
+ * string as it is, anything else as JSON). Answer it with
+ * Rsystem_web_view_reply and `id`, now or later. A call never reaches
+ * the message callback.
+ */
+export type RSystemWebViewCallCallback = (view: Rid, id: bigint, name: string | null, value: string | null, user_data: Pointer | null) => void;
+
 export type RSystemWebViewEventCallback = (view: Rid, event: RSystemWebViewEvent, user_data: Pointer | null) => void;
 
 /** Called when the user zoomed (to zoom other editors the same, or to keep it for the next time). */
@@ -8184,6 +8193,17 @@ export function Rsystem_web_view_get_error(view: Rid): string | null;
 export function Rsystem_web_view_run_javascript(view: Rid, script: string | null, callback: RSystemWebViewResultCallback | Pointer | null, user_data?: RPointer): void;
 
 export function Rsystem_web_view_set_message_callback(view: Rid, callback: RSystemWebViewMessageCallback | Pointer | null, user_data?: RPointer): void;
+
+/** Without a callback, every call is rejected at once. */
+export function Rsystem_web_view_set_call_callback(view: Rid, callback: RSystemWebViewCallCallback | Pointer | null, user_data?: RPointer): void;
+
+/**
+ * Settles the call `id`: `error` NULL resolves its promise with
+ * `result` (a string; NULL is ""), else rejects it with an Error of that
+ * message. A call whose page navigated away is rejected by Raven and
+ * forgotten: a late reply finds nothing.
+ */
+export function Rsystem_web_view_reply(view: Rid, id: bigint, result: string | null, error: string | null): void;
 
 /**
  * Called when something happens in the page. The action of the

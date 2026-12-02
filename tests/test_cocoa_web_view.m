@@ -279,6 +279,83 @@ static void test_placement(void) {
 	Rdraw_frame();
 }
 
+/* window.raven.call: answered, rejected, without a callback, and dropped by a navigation. */
+typedef struct calls_t {
+	int count;
+	uint64_t last_id;
+	char name[64];
+	char value[128];
+	int replies;  /* answer at once: 0 no, 1 resolve, 2 reject */
+} calls_t;
+
+static void on_call(Rid view, uint64_t id, const char* name, const char* value, void* user_data) {
+	calls_t* calls = (calls_t*)user_data;
+	calls->count++;
+	calls->last_id = id;
+	snprintf(calls->name, sizeof(calls->name), "%s", name);
+	snprintf(calls->value, sizeof(calls->value), "%s", value);
+	if (calls->replies == 1) Rsystem_web_view_reply(view, id, "3", NULL);
+	if (calls->replies == 2) Rsystem_web_view_reply(view, id, NULL, "nope");
+}
+
+static const char* CALL_PAGE =
+	"<!doctype html><html><head><title>Calls</title></head><body><script>"
+	"function ask(name, value) { window.raven.call(name, value).then("
+	"  function (r) { window.raven.postMessage('ok:' + name + ':' + r); },"
+	"  function (e) { window.raven.postMessage('err:' + name + ':' + e.message); }); return 0; }"
+	"</script></body></html>";
+
+static void test_calls(void) {
+	events_t events;
+	calls_t calls;
+	result_t r;
+	Rid view = Rsystem_web_view_create();
+	memset(&events, 0, sizeof(events));
+	memset(&calls, 0, sizeof(calls));
+	Rwindow_set_content(g_window, view);
+	Rsystem_web_view_set_event_callback(view, on_event, &events);
+	Rsystem_web_view_set_message_callback(view, on_message, &events);
+	Rsystem_web_view_load_html(view, CALL_PAGE, "https://raven.invalid/calls/");
+	CHECK(wait_for(&events.loaded, 1));
+
+	/* without a callback: rejected at once */
+	run_script(view, "ask('none', 1)", &r);
+	CHECK(wait_for(&events.message_count, 1));
+	CHECK_STR(events.messages[0], "err:none:the application answers no calls");
+
+	/* answered: the value as postMessage passes it, the result a string; and never a message */
+	Rsystem_web_view_set_call_callback(view, on_call, &calls);
+	calls.replies = 1;
+	run_script(view, "ask('add', { a: 1, b: 2 })", &r);
+	CHECK(wait_for(&events.message_count, 2));
+	CHECK(calls.count == 1);
+	CHECK_STR(calls.name, "add");
+	CHECK_STR(calls.value, "{\"a\":1,\"b\":2}");
+	CHECK_STR(events.messages[1], "ok:add:3");
+
+	/* rejected */
+	calls.replies = 2;
+	run_script(view, "ask('fail: \"odd\" name', 'x')", &r);
+	CHECK(wait_for(&events.message_count, 3));
+	CHECK_STR(calls.name, "fail: \"odd\" name");
+	CHECK_STR(calls.value, "x");
+	CHECK_STR(events.messages[2], "err:fail: \"odd\" name:nope");
+
+	/* dropped by a navigation: the late reply finds nothing */
+	calls.replies = 0;
+	run_script(view, "ask('slow', 1)", &r);
+	CHECK(wait_for(&calls.count, 3));
+	Rsystem_web_view_load_html(view, CALL_PAGE, "https://raven.invalid/again/");
+	CHECK(wait_for(&events.loaded, 2));
+	Rsystem_web_view_reply(view, calls.last_id, "late", NULL);
+	Rsystem_web_view_reply(view, 999999, "unknown", NULL);
+	run_script(view, "1", &r);
+	/* the old page may still hear Raven's rejection as it goes; never the late answer */
+	CHECK(events.message_count == 3 || (events.message_count == 4 && strcmp(events.messages[3], "err:slow:the page navigated before the answer") == 0));
+	CHECK(events.message_count < 4 || strstr(events.messages[3], "late") == NULL);
+	Rwindow_set_content(g_window, R_INVALID_ID);
+}
+
 int main(void) {
 	RInitDesc desc;
 	/* the waits below are short timeouts of the run loop: App Nap would stretch them in a process in the background */
@@ -298,6 +375,7 @@ int main(void) {
 	}
 	g_window = Rwindow_create("SystemWebView tests", 480, 320, R_WINDOW_DEFAULT);
 	RUN(test_page);
+	RUN(test_calls);
 	RUN(test_placement);
 	Rwindow_destroy(g_window);
 	Rshutdown();

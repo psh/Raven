@@ -2214,6 +2214,23 @@ extern "C" {
 	/** @brief Receives what the page sends with `window.raven.postMessage(value)`. */
 	typedef void (*RSystemWebViewMessageCallback)(Rid view, const char* message, void* user_data);
 	RAVEN_API void Rsystem_web_view_set_message_callback(Rid view, RSystemWebViewMessageCallback callback, void* user_data);
+	/**
+	 * @brief Receives what the page asks with `window.raven.call(name, value)`,
+	 * which returns a promise: `value` passed as postMessage passes one (a
+	 * string as it is, anything else as JSON). Answer it with
+	 * Rsystem_web_view_reply and `id`, now or later. A call never reaches
+	 * the message callback.
+	 */
+	typedef void (*RSystemWebViewCallCallback)(Rid view, uint64_t id, const char* name, const char* value, void* user_data);
+	/** @brief Without a callback, every call is rejected at once. */
+	RAVEN_API void Rsystem_web_view_set_call_callback(Rid view, RSystemWebViewCallCallback callback, void* user_data);
+	/**
+	 * @brief Settles the call `id`: `error` NULL resolves its promise with
+	 * `result` (a string; NULL is ""), else rejects it with an Error of that
+	 * message. A call whose page navigated away is rejected by Raven and
+	 * forgotten: a late reply finds nothing.
+	 */
+	RAVEN_API void Rsystem_web_view_reply(Rid view, uint64_t id, const char* result, const char* error);
 	typedef void (*RSystemWebViewEventCallback)(Rid view, RSystemWebViewEvent event, void* user_data);
 	/**
 	 * @brief Called when something happens in the page. The action of the

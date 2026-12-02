@@ -493,6 +493,12 @@ type
     ## script failed, `error` then telling why.
   RSystemWebViewMessageCallback* = proc (view: Rid, message: cstring, user_data: pointer) {.cdecl.}
     ## Receives what the page sends with `window.raven.postMessage(value)`.
+  RSystemWebViewCallCallback* = proc (view: Rid, id: uint64, name: cstring, value: cstring, user_data: pointer) {.cdecl.}
+    ## Receives what the page asks with `window.raven.call(name, value)`,
+    ## which returns a promise: `value` passed as postMessage passes one (a
+    ## string as it is, anything else as JSON). Answer it with
+    ## Rsystem_web_view_reply and `id`, now or later. A call never reaches
+    ## the message callback.
   RSystemWebViewEventCallback* = proc (view: Rid, event: RSystemWebViewEvent, user_data: pointer) {.cdecl.}
   RTextEditorZoomCallback* = proc (editor: Rid, zoom: cfloat, user_data: pointer) {.cdecl.}
     ## Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
@@ -5097,6 +5103,13 @@ proc Rsystem_web_view_run_javascript*(view: Rid, script: cstring, callback: RSys
   ## resolves to. The callback (may be NULL) always comes later, never
   ## during this call.
 proc Rsystem_web_view_set_message_callback*(view: Rid, callback: RSystemWebViewMessageCallback, user_data: pointer) {.rapi.}
+proc Rsystem_web_view_set_call_callback*(view: Rid, callback: RSystemWebViewCallCallback, user_data: pointer) {.rapi.}
+  ## Without a callback, every call is rejected at once.
+proc Rsystem_web_view_reply*(view: Rid, id: uint64, result_value: cstring, error: cstring) {.rapi.}
+  ## Settles the call `id`: `error` NULL resolves its promise with
+  ## `result` (a string; NULL is ""), else rejects it with an Error of that
+  ## message. A call whose page navigated away is rejected by Raven and
+  ## forgotten: a late reply finds nothing.
 proc Rsystem_web_view_set_event_callback*(view: Rid, callback: RSystemWebViewEventCallback, user_data: pointer) {.rapi.}
   ## Called when something happens in the page. The action of the
   ## widget (Rwidget_set_action, OnChanged in XML) is fired as well each

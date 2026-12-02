@@ -2330,6 +2330,14 @@ alias MapViewCallback = fn void(Id map, double latitude, double longitude, doubl
 alias SystemWebViewResultCallback = fn void(Id view, ZString result, ZString error, void* user_data);
 <* Receives what the page sends with `window.raven.postMessage(value)`. *>
 alias SystemWebViewMessageCallback = fn void(Id view, ZString message, void* user_data);
+<*
+ Receives what the page asks with `window.raven.call(name, value)`,
+ which returns a promise: `value` passed as postMessage passes one (a
+ string as it is, anything else as JSON). Answer it with
+ Rsystem_web_view_reply and `id`, now or later. A call never reaches
+ the message callback.
+*>
+alias SystemWebViewCallCallback = fn void(Id view, ulong id, ZString name, ZString value, void* user_data);
 alias SystemWebViewEventCallback = fn void(Id view, SystemWebViewEvent event, void* user_data);
 <* Called when the user zoomed (to zoom other editors the same, or to keep it for the next time). *>
 alias TextEditorZoomCallback = fn void(Id editor, float zoom, void* user_data);
@@ -7449,6 +7457,17 @@ fn ZString SystemWebView.get_error(self) @inline => (ZString)c::r_system_web_vie
 fn void SystemWebView.run_javascript(self, ZString script, SystemWebViewResultCallback callback, void* user_data) @inline => c::r_system_web_view_run_javascript((c::Rid)self, (char*)script, (c::RSystemWebViewResultCallback)callback, user_data);
 
 fn void SystemWebView.set_message_callback(self, SystemWebViewMessageCallback callback, void* user_data) @inline => c::r_system_web_view_set_message_callback((c::Rid)self, (c::RSystemWebViewMessageCallback)callback, user_data);
+
+<* Without a callback, every call is rejected at once. *>
+fn void SystemWebView.set_call_callback(self, SystemWebViewCallCallback callback, void* user_data) @inline => c::r_system_web_view_set_call_callback((c::Rid)self, (c::RSystemWebViewCallCallback)callback, user_data);
+
+<*
+ Settles the call `id`: `error` NULL resolves its promise with
+ `result` (a string; NULL is ""), else rejects it with an Error of that
+ message. A call whose page navigated away is rejected by Raven and
+ forgotten: a late reply finds nothing.
+*>
+fn void SystemWebView.reply(self, ulong id, ZString result, ZString error) @inline => c::r_system_web_view_reply((c::Rid)self, id, (char*)result, (char*)error);
 
 <*
  Called when something happens in the page. The action of the

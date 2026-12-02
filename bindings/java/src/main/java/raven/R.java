@@ -7346,6 +7346,31 @@ public final class R {
         return stub(f, RSystemWebViewMessageCallback.class, "RSystemWebViewMessageCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
     }
 
+    /**
+     * Receives what the page asks with `window.raven.call(name, value)`,
+     * which returns a promise: `value` passed as postMessage passes one (a
+     * string as it is, anything else as JSON). Answer it with
+     * Rsystem_web_view_reply and `id`, now or later. A call never reaches
+     * the message callback.
+     */
+    @FunctionalInterface
+    public interface RSystemWebViewCallCallback {
+        void invoke(int view, long id, String name, String value, MemorySegment user_data);
+    }
+
+    private static void RSystemWebViewCallCallback$raw(RSystemWebViewCallCallback f, int view, long id, MemorySegment name, MemorySegment value, MemorySegment user_data) {
+        try {
+            f.invoke(view, id, text(name), text(value), user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RSystemWebViewCallCallback f) {
+        return stub(f, RSystemWebViewCallCallback.class, "RSystemWebViewCallCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
+    }
+
     @FunctionalInterface
     public interface RSystemWebViewEventCallback {
         void invoke(int view, int event, MemorySegment user_data);
@@ -24149,6 +24174,48 @@ public final class R {
 
     public static void Rsystem_web_view_set_message_callback(int view, RSystemWebViewMessageCallback callback) {
         Rsystem_web_view_set_message_callback(view, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rsystem_web_view_set_call_callback$;
+
+    /**
+     * Without a callback, every call is rejected at once.
+     */
+    public static void Rsystem_web_view_set_call_callback(int view, RSystemWebViewCallCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rsystem_web_view_set_call_callback$;
+        if ($h == null) Rsystem_web_view_set_call_callback$ = $h = find("Rsystem_web_view_set_call_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(view, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * Without a callback, every call is rejected at once.
+     */
+    public static void Rsystem_web_view_set_call_callback(int view, RSystemWebViewCallCallback callback) {
+        Rsystem_web_view_set_call_callback(view, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rsystem_web_view_reply$;
+
+    /**
+     * Settles the call `id`: `error` NULL resolves its promise with
+     * `result` (a string; NULL is ""), else rejects it with an Error of that
+     * message. A call whose page navigated away is rejected by Raven and
+     * forgotten: a late reply finds nothing.
+     */
+    public static void Rsystem_web_view_reply(int view, long id, String result, String error) {
+        MethodHandle $h = Rsystem_web_view_reply$;
+        if ($h == null) Rsystem_web_view_reply$ = $h = find("Rsystem_web_view_reply", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_LONG, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment result$ = result == null ? MemorySegment.NULL : utf8($a, result);
+            MemorySegment error$ = error == null ? MemorySegment.NULL : utf8($a, error);
+            $h.invokeExact(view, id, result$, error$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
     }
 
     private static MethodHandle Rsystem_web_view_set_event_callback$;

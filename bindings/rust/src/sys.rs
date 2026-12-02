@@ -1786,6 +1786,12 @@ pub type RMapViewCallback = Option<unsafe extern "C" fn(map: Rid, latitude: f64,
 pub type RSystemWebViewResultCallback = Option<unsafe extern "C" fn(view: Rid, result: *const c_char, error: *const c_char, user_data: *mut c_void)>;
 /// Receives what the page sends with `window.raven.postMessage(value)`.
 pub type RSystemWebViewMessageCallback = Option<unsafe extern "C" fn(view: Rid, message: *const c_char, user_data: *mut c_void)>;
+/// Receives what the page asks with `window.raven.call(name, value)`,
+/// which returns a promise: `value` passed as postMessage passes one (a
+/// string as it is, anything else as JSON). Answer it with
+/// Rsystem_web_view_reply and `id`, now or later. A call never reaches
+/// the message callback.
+pub type RSystemWebViewCallCallback = Option<unsafe extern "C" fn(view: Rid, id: u64, name: *const c_char, value: *const c_char, user_data: *mut c_void)>;
 pub type RSystemWebViewEventCallback = Option<unsafe extern "C" fn(view: Rid, event: RSystemWebViewEvent, user_data: *mut c_void)>;
 /// Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
 pub type RTextEditorZoomCallback = Option<unsafe extern "C" fn(editor: Rid, zoom: f32, user_data: *mut c_void)>;
@@ -5120,6 +5126,13 @@ extern "C" {
     /// during this call.
     pub fn Rsystem_web_view_run_javascript(view: Rid, script: *const c_char, callback: RSystemWebViewResultCallback, user_data: *mut c_void);
     pub fn Rsystem_web_view_set_message_callback(view: Rid, callback: RSystemWebViewMessageCallback, user_data: *mut c_void);
+    /// Without a callback, every call is rejected at once.
+    pub fn Rsystem_web_view_set_call_callback(view: Rid, callback: RSystemWebViewCallCallback, user_data: *mut c_void);
+    /// Settles the call `id`: `error` NULL resolves its promise with
+    /// `result` (a string; NULL is ""), else rejects it with an Error of that
+    /// message. A call whose page navigated away is rejected by Raven and
+    /// forgotten: a late reply finds nothing.
+    pub fn Rsystem_web_view_reply(view: Rid, id: u64, result: *const c_char, error: *const c_char);
     /// Called when something happens in the page. The action of the
     /// widget (Rwidget_set_action, OnChanged in XML) is fired as well each
     /// time the address changes.

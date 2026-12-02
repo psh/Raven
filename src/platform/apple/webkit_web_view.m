@@ -38,15 +38,34 @@
 #error "webkit_web_view.m is compiled with -fobjc-arc"
 #endif
 
-/* Defines window.raven.postMessage in each page, before its own scripts: a string as it is, anything else as JSON. */
+/*
+ * Defines window.raven in each page, before its own scripts: postMessage(value), a string as it is,
+ * anything else as JSON; and call(name, value), a promise the application settles
+ * (Rsystem_web_view_set_call_callback): the call goes as a message Raven keeps for itself, the
+ * answer comes back through __ravenReply (system_web_view.c).
+ */
 static NSString* const RVN_WK_BRIDGE_SCRIPT =
 	@"(function () {"
 	"  var handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.raven;"
 	"  if (!handler) return;"
-	"  var raven = { postMessage: function (value) {"
-	"    handler.postMessage(typeof value === 'string' ? value : JSON.stringify(value === undefined ? null : value));"
-	"  } };"
+	"  var POST = function (message) { handler.postMessage(message); };"
+	"  var pending = {}, next = 0;"
+	"  var text = function (value) { return typeof value === 'string' ? value : JSON.stringify(value === undefined ? null : value); };"
+	"  var raven = {"
+	"    postMessage: function (value) { POST(text(value)); },"
+	"    call: function (name, value) {"
+	"      var id = ++next;"
+	"      return new Promise(function (resolve, reject) {"
+	"        pending[id] = [resolve, reject];"
+	"        POST('\\u0001raven-call:' + id + ':' + encodeURIComponent(String(name)) + ':' + text(value));"
+	"      });"
+	"    }"
+	"  };"
 	"  Object.defineProperty(window, 'raven', { value: Object.freeze(raven), writable: false, configurable: false });"
+	"  Object.defineProperty(window, '__ravenReply', { value: function (id, ok, value) {"
+	"    var p = pending[id]; if (!p) return; delete pending[id];"
+	"    if (ok) p[0](value); else p[1](new Error(value));"
+	"  }, writable: false, configurable: false });"
 	"})();";
 
 /* The result of a promise is waited for; indirect eval runs the script as a program of the page (its last value). */

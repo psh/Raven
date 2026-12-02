@@ -1154,6 +1154,8 @@ const _symbols = {
 	Rsystem_web_view_get_error: { args: ["u32"], returns: "cstring" },
 	Rsystem_web_view_run_javascript: { args: ["u32", "ptr", "ptr", "ptr"], returns: "void" },
 	Rsystem_web_view_set_message_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rsystem_web_view_set_call_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rsystem_web_view_reply: { args: ["u32", "u64", "ptr", "ptr"], returns: "void" },
 	Rsystem_web_view_set_event_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rsystem_web_view_get_native_handle: { args: ["u32"], returns: "ptr" },
 	Rpdf_document_create: { args: [], returns: "u32" },
@@ -9054,6 +9056,28 @@ function _adapt_RSystemWebViewMessageCallback(function_: RSystemWebViewMessageCa
 	}, { args: ["u32", "ptr", "ptr"], returns: "void", threadsafe }));
 }
 
+/**
+ * Receives what the page asks with `window.raven.call(name, value)`,
+ * which returns a promise: `value` passed as postMessage passes one (a
+ * string as it is, anything else as JSON). Answer it with
+ * Rsystem_web_view_reply and `id`, now or later. A call never reaches
+ * the message callback.
+ */
+export type RSystemWebViewCallCallback = (view: Rid, id: bigint, name: string | null, value: string | null, user_data: Pointer | null) => void;
+
+function _adapt_RSystemWebViewCallCallback(function_: RSystemWebViewCallCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((view: number, id: bigint, name: Pointer | null, value: Pointer | null, user_data: Pointer | null): void => {
+		try {
+			function_(view, id, _text(name), _text(value), user_data);
+		} catch (error) {
+			_report(error as Error);
+		}
+	}, { args: ["u32", "u64", "ptr", "ptr", "ptr"], returns: "void", threadsafe }));
+}
+
 export type RSystemWebViewEventCallback = (view: Rid, event: RSystemWebViewEvent, user_data: Pointer | null) => void;
 
 function _adapt_RSystemWebViewEventCallback(function_: RSystemWebViewEventCallback | Pointer | null, threadsafe = false): Pointer | null {
@@ -15779,6 +15803,21 @@ export function Rsystem_web_view_run_javascript(view: Rid, script: string | null
 
 export function Rsystem_web_view_set_message_callback(view: Rid, callback: RSystemWebViewMessageCallback | Pointer | null, user_data: RPointer = null): void {
 	_lib.Rsystem_web_view_set_message_callback(view, _adapt_RSystemWebViewMessageCallback(callback), user_data);
+}
+
+/** Without a callback, every call is rejected at once. */
+export function Rsystem_web_view_set_call_callback(view: Rid, callback: RSystemWebViewCallCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rsystem_web_view_set_call_callback(view, _adapt_RSystemWebViewCallCallback(callback), user_data);
+}
+
+/**
+ * Settles the call `id`: `error` NULL resolves its promise with
+ * `result` (a string; NULL is ""), else rejects it with an Error of that
+ * message. A call whose page navigated away is rejected by Raven and
+ * forgotten: a late reply finds nothing.
+ */
+export function Rsystem_web_view_reply(view: Rid, id: bigint, result: string | null, error: string | null): void {
+	_lib.Rsystem_web_view_reply(view, id, _s(result), _s(error));
 }
 
 /**

@@ -3299,6 +3299,14 @@ def _adapt_RSystemWebViewMessageCallback(function):
         function(view, _r(message), user_data)
     return call
 
+RSystemWebViewCallCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_uint64, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_void_p)
+
+
+def _adapt_RSystemWebViewCallCallback(function):
+    def call(view, id_, name, value, user_data):
+        function(view, id_, _r(name), _r(value), user_data)
+    return call
+
 RSystemWebViewEventCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_void_p)
 
 
@@ -13169,6 +13177,27 @@ _lib.Rsystem_web_view_set_message_callback.restype = None
 
 def Rsystem_web_view_set_message_callback(view, callback, user_data=None):
     _lib.Rsystem_web_view_set_message_callback(view, _callback(RSystemWebViewMessageCallback, _adapt_RSystemWebViewMessageCallback, callback), user_data)
+
+
+_lib.Rsystem_web_view_set_call_callback.argtypes = [ctypes.c_uint32, RSystemWebViewCallCallback, ctypes.c_void_p]
+_lib.Rsystem_web_view_set_call_callback.restype = None
+
+
+def Rsystem_web_view_set_call_callback(view, callback, user_data=None):
+    """Without a callback, every call is rejected at once."""
+    _lib.Rsystem_web_view_set_call_callback(view, _callback(RSystemWebViewCallCallback, _adapt_RSystemWebViewCallCallback, callback), user_data)
+
+
+_lib.Rsystem_web_view_reply.argtypes = [ctypes.c_uint32, ctypes.c_uint64, ctypes.c_char_p, ctypes.c_char_p]
+_lib.Rsystem_web_view_reply.restype = None
+
+
+def Rsystem_web_view_reply(view, id_, result, error):
+    """Settles the call `id`: `error` NULL resolves its promise with
+    `result` (a string; NULL is ""), else rejects it with an Error of that
+    message. A call whose page navigated away is rejected by Raven and
+    forgotten: a late reply finds nothing."""
+    _lib.Rsystem_web_view_reply(view, id_, _s(result), _s(error))
 
 
 _lib.Rsystem_web_view_set_event_callback.argtypes = [ctypes.c_uint32, RSystemWebViewEventCallback, ctypes.c_void_p]

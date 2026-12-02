@@ -116,16 +116,34 @@ typedef HRESULT (STDMETHODCALLTYPE *rvn_wv2_version_fn)(LPCWSTR browser_folder, 
 /* SHCreateMemStream of shlwapi.dll */
 typedef IStream* (WINAPI *rvn_wv2_memory_stream_fn)(const BYTE* data, UINT size);
 
-/* window.raven.postMessage(value) in each page (the main frame), before its own scripts: a string as it is, anything else as JSON. */
+/*
+ * window.raven in each page (the main frame), before its own scripts: postMessage(value), a string
+ * as it is, anything else as JSON; and call(name, value), a promise the application settles (see
+ * webkit_web_view.m, which has the same script, and system_web_view.c).
+ */
 static const char RVN_WV2_BRIDGE_SCRIPT[] =
 	"(function () {"
 	"  if (window.top !== window) return;"
 	"  var host = window.chrome && window.chrome.webview;"
 	"  if (!host) return;"
-	"  var raven = { postMessage: function (value) {"
-	"    host.postMessage(typeof value === 'string' ? value : JSON.stringify(value === undefined ? null : value));"
-	"  } };"
+	"  var POST = function (message) { host.postMessage(message); };"
+	"  var pending = {}, next = 0;"
+	"  var text = function (value) { return typeof value === 'string' ? value : JSON.stringify(value === undefined ? null : value); };"
+	"  var raven = {"
+	"    postMessage: function (value) { POST(text(value)); },"
+	"    call: function (name, value) {"
+	"      var id = ++next;"
+	"      return new Promise(function (resolve, reject) {"
+	"        pending[id] = [resolve, reject];"
+	"        POST('\\u0001raven-call:' + id + ':' + encodeURIComponent(String(name)) + ':' + text(value));"
+	"      });"
+	"    }"
+	"  };"
 	"  Object.defineProperty(window, 'raven', { value: Object.freeze(raven), writable: false, configurable: false });"
+	"  Object.defineProperty(window, '__ravenReply', { value: function (id, ok, value) {"
+	"    var p = pending[id]; if (!p) return; delete pending[id];"
+	"    if (ok) p[0](value); else p[1](new Error(value));"
+	"  }, writable: false, configurable: false });"
 	"})();";
 
 /*

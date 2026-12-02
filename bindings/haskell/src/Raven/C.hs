@@ -3190,6 +3190,17 @@ type RSystemWebViewMessageCallback = FunPtr (Rid -> CString -> Ptr () -> IO ())
 -- no longer calls it.
 foreign import ccall "wrapper" mkRSystemWebViewMessageCallback :: (Rid -> CString -> Ptr () -> IO ()) -> IO RSystemWebViewMessageCallback
 
+-- | Receives what the page asks with `window.raven.call(name, value)`,
+-- which returns a promise: `value` passed as postMessage passes one (a
+-- string as it is, anything else as JSON). Answer it with
+-- Rsystem_web_view_reply and `id`, now or later. A call never reaches
+-- the message callback.
+type RSystemWebViewCallCallback = FunPtr (Rid -> Word64 -> CString -> CString -> Ptr () -> IO ())
+
+-- | Makes a 'RSystemWebViewCallCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRSystemWebViewCallCallback :: (Rid -> Word64 -> CString -> CString -> Ptr () -> IO ()) -> IO RSystemWebViewCallCallback
+
 type RSystemWebViewEventCallback = FunPtr (Rid -> RSystemWebViewEvent -> Ptr () -> IO ())
 
 -- | Makes a 'RSystemWebViewEventCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
@@ -8687,6 +8698,15 @@ foreign import ccall safe "Rsystem_web_view_get_error" rsystem_web_view_get_erro
 foreign import ccall safe "Rsystem_web_view_run_javascript" rsystem_web_view_run_javascript :: Rid -> CString -> RSystemWebViewResultCallback -> Ptr () -> IO ()
 
 foreign import ccall safe "Rsystem_web_view_set_message_callback" rsystem_web_view_set_message_callback :: Rid -> RSystemWebViewMessageCallback -> Ptr () -> IO ()
+
+-- | Without a callback, every call is rejected at once.
+foreign import ccall safe "Rsystem_web_view_set_call_callback" rsystem_web_view_set_call_callback :: Rid -> RSystemWebViewCallCallback -> Ptr () -> IO ()
+
+-- | Settles the call `id`: `error` NULL resolves its promise with
+-- `result` (a string; NULL is ""), else rejects it with an Error of that
+-- message. A call whose page navigated away is rejected by Raven and
+-- forgotten: a late reply finds nothing.
+foreign import ccall safe "Rsystem_web_view_reply" rsystem_web_view_reply :: Rid -> Word64 -> CString -> CString -> IO ()
 
 -- | Called when something happens in the page. The action of the
 -- widget (Rwidget_set_action, OnChanged in XML) is fired as well each

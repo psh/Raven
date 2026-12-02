@@ -1802,6 +1802,12 @@ pub const RMapViewCallback = ?*const fn (map: Rid, latitude: f64, longitude: f64
 pub const RSystemWebViewResultCallback = ?*const fn (view: Rid, result: ?[*:0]const u8, error_: ?[*:0]const u8, user_data: ?*anyopaque) callconv(.c) void;
 /// Receives what the page sends with `window.raven.postMessage(value)`.
 pub const RSystemWebViewMessageCallback = ?*const fn (view: Rid, message: ?[*:0]const u8, user_data: ?*anyopaque) callconv(.c) void;
+/// Receives what the page asks with `window.raven.call(name, value)`,
+/// which returns a promise: `value` passed as postMessage passes one (a
+/// string as it is, anything else as JSON). Answer it with
+/// Rsystem_web_view_reply and `id`, now or later. A call never reaches
+/// the message callback.
+pub const RSystemWebViewCallCallback = ?*const fn (view: Rid, id: u64, name: ?[*:0]const u8, value: ?[*:0]const u8, user_data: ?*anyopaque) callconv(.c) void;
 pub const RSystemWebViewEventCallback = ?*const fn (view: Rid, event: RSystemWebViewEvent, user_data: ?*anyopaque) callconv(.c) void;
 /// Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
 pub const RTextEditorZoomCallback = ?*const fn (editor: Rid, zoom: f32, user_data: ?*anyopaque) callconv(.c) void;
@@ -5061,6 +5067,13 @@ pub extern fn Rsystem_web_view_get_error(view: Rid) ?[*:0]const u8;
 /// during this call.
 pub extern fn Rsystem_web_view_run_javascript(view: Rid, script: ?[*:0]const u8, callback: RSystemWebViewResultCallback, user_data: ?*anyopaque) void;
 pub extern fn Rsystem_web_view_set_message_callback(view: Rid, callback: RSystemWebViewMessageCallback, user_data: ?*anyopaque) void;
+/// Without a callback, every call is rejected at once.
+pub extern fn Rsystem_web_view_set_call_callback(view: Rid, callback: RSystemWebViewCallCallback, user_data: ?*anyopaque) void;
+/// Settles the call `id`: `error` NULL resolves its promise with
+/// `result` (a string; NULL is ""), else rejects it with an Error of that
+/// message. A call whose page navigated away is rejected by Raven and
+/// forgotten: a late reply finds nothing.
+pub extern fn Rsystem_web_view_reply(view: Rid, id: u64, result: ?[*:0]const u8, error_: ?[*:0]const u8) void;
 /// Called when something happens in the page. The action of the
 /// widget (Rwidget_set_action, OnChanged in XML) is fired as well each
 /// time the address changes.

@@ -1812,6 +1812,12 @@ RMapViewCallback :: #type proc "c" (map_: Rid, latitude: f64, longitude: f64, zo
 RSystemWebViewResultCallback :: #type proc "c" (view: Rid, result: cstring, error: cstring, user_data: rawptr)
 // Receives what the page sends with `window.raven.postMessage(value)`.
 RSystemWebViewMessageCallback :: #type proc "c" (view: Rid, message: cstring, user_data: rawptr)
+// Receives what the page asks with `window.raven.call(name, value)`,
+// which returns a promise: `value` passed as postMessage passes one (a
+// string as it is, anything else as JSON). Answer it with
+// Rsystem_web_view_reply and `id`, now or later. A call never reaches
+// the message callback.
+RSystemWebViewCallCallback :: #type proc "c" (view: Rid, id: u64, name: cstring, value: cstring, user_data: rawptr)
 RSystemWebViewEventCallback :: #type proc "c" (view: Rid, event: RSystemWebViewEvent, user_data: rawptr)
 // Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
 RTextEditorZoomCallback :: #type proc "c" (editor: Rid, zoom: f32, user_data: rawptr)
@@ -5073,6 +5079,13 @@ foreign lib {
 	// during this call.
 	Rsystem_web_view_run_javascript :: proc(view: Rid, script: cstring, callback: RSystemWebViewResultCallback, user_data: rawptr) ---
 	Rsystem_web_view_set_message_callback :: proc(view: Rid, callback: RSystemWebViewMessageCallback, user_data: rawptr) ---
+	// Without a callback, every call is rejected at once.
+	Rsystem_web_view_set_call_callback :: proc(view: Rid, callback: RSystemWebViewCallCallback, user_data: rawptr) ---
+	// Settles the call `id`: `error` NULL resolves its promise with
+	// `result` (a string; NULL is ""), else rejects it with an Error of that
+	// message. A call whose page navigated away is rejected by Raven and
+	// forgotten: a late reply finds nothing.
+	Rsystem_web_view_reply :: proc(view: Rid, id: u64, result: cstring, error: cstring) ---
 	// Called when something happens in the page. The action of the
 	// widget (Rwidget_set_action, OnChanged in XML) is fired as well each
 	// time the address changes.
