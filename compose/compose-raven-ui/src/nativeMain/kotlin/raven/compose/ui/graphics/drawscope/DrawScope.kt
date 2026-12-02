@@ -2,6 +2,7 @@
 
 package raven.compose.ui.graphics.drawscope
 
+import raven.compose.ui.unit.LayoutDirection
 import cnames.structs.RPainter
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.addressOf
@@ -82,6 +83,8 @@ public class DrawScope internal constructor(
     private val host: RavenHost,
     /** The size of the widget drawn on. */
     public val size: Size,
+    /** The direction the widget is laid out in. Drawing isn't mirrored: a drawing that should be reads this. */
+    public val layoutDirection: LayoutDirection = LayoutDirection.Ltr,
 ) {
     /** The middle of the widget. */
     public val center: Offset get() = size.center

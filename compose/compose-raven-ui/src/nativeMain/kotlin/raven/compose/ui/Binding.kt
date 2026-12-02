@@ -2,6 +2,11 @@
 
 package raven.compose.ui
 
+import raven.cinterop.R_DIRECTION_RTL
+import raven.cinterop.Rwidget_get_direction
+import androidx.compose.runtime.CompositionLocalProvider
+import raven.compose.ui.unit.LayoutDirection
+import raven.compose.ui.platform.LocalLayoutDirection
 import raven.cinterop.R_INVALID_ID
 import raven.cinterop.R_WINDOW_DEFAULT
 import raven.cinterop.Rdock_area_set_float_window
@@ -335,6 +340,9 @@ internal data class SubtreeSettings(val theme: String? = null, val font: FontFam
 /** The [SubtreeSettings] of the nodes emitted here. Each [RavenWidget] reads it. */
 internal val LocalSubtreeSettings = staticCompositionLocalOf { SubtreeSettings() }
 
+/** The direction the nearest widget around is laid out in: what a widget inherits, unless told otherwise. */
+internal val LocalWidgetDirection = staticCompositionLocalOf { LayoutDirection.Ltr }
+
 /**
  * Emits the widget [descriptor] describes, placed by [modifier], with [update] binding its
  * properties and events. A single-child widget's [content] goes into its content panel, so it may
@@ -352,16 +360,23 @@ public fun RavenWidget(
     val host = LocalRavenHost.current
     val contentKind = descriptor.content
     val subtree = LocalSubtreeSettings.current
+    // A direction other than the one around (a CompositionLocalProvider's) is set on this widget, and inherited inside.
+    val direction = LocalLayoutDirection.current
+    val inherited = LocalWidgetDirection.current
     val updateWithModifier: Updater<RavenNode>.() -> Unit = {
+        set(direction to inherited) { (own, around) -> setDirection(own, around) }
         set(modifier) { setModifier(it) }
         set(subtree) { setSubtreeSettings(it) }
         update()
     }
+    val inner: @Composable () -> Unit = if (direction == inherited) content else {
+        { CompositionLocalProvider(LocalWidgetDirection provides direction, content = content) }
+    }
     if (contentKind == null) {
-        ComposeNode<RavenNode, RavenApplier>(factory = { descriptor.create(host) }, update = updateWithModifier, content = content)
+        ComposeNode<RavenNode, RavenApplier>(factory = { descriptor.create(host) }, update = updateWithModifier, content = inner)
     } else {
         ComposeNode<RavenNode, RavenApplier>(factory = { descriptor.create(host) }, update = updateWithModifier) {
-            ComposeNode<RavenNode, RavenApplier>(factory = { createContentNode(contentKind, host) }, update = {}, content = content)
+            ComposeNode<RavenNode, RavenApplier>(factory = { createContentNode(contentKind, host) }, update = {}, content = inner)
         }
     }
 }
@@ -1251,9 +1266,9 @@ public val ViewportResized: Event<(width: Int, height: Int) -> Unit> = Event { w
     Rviewport_set_resize_callback(widget, onViewportResized, userData)
 }
 
-private val onCustomPaint = staticCFunction { _: Rid, painter: CPointer<RPainter>?, width: Float, height: Float, userData: COpaquePointer? ->
+private val onCustomPaint = staticCFunction { widget: Rid, painter: CPointer<RPainter>?, width: Float, height: Float, userData: COpaquePointer? ->
     val host = userData!!.callbackTarget<RavenNode>().host
-    if (painter != null && host != null) dispatchEvent(userData, CustomPaint) { it(DrawScope(painter, host, Size(width, height))) }
+    if (painter != null && host != null) dispatchEvent(userData, CustomPaint) { it(DrawScope(painter, host, Size(width, height), if (Rwidget_get_direction(widget) == R_DIRECTION_RTL) LayoutDirection.Rtl else LayoutDirection.Ltr)) }
 }
 
 private val onViewportResized = staticCFunction { _: Rid, width: Int, height: Int, userData: COpaquePointer? ->

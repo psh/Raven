@@ -2,6 +2,7 @@
 
 package raven.compose.ui
 
+import raven.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import raven.compose.ui.unit.IntSize
 import androidx.compose.runtime.Composable
@@ -433,6 +434,8 @@ internal class RavenWindow(
             LocalRavenWindow provides this,
             LocalNavigationEventDispatcher provides navigationEvents,
             LocalWindowInfo provides info,
+            LocalLayoutDirection provides host.layoutDirection,
+            LocalWidgetDirection provides host.layoutDirection,
             LocalWindowController provides controller,
             LocalAccessibilitySettings provides host.accessibility.settings,
             LocalDensity provides density.current,

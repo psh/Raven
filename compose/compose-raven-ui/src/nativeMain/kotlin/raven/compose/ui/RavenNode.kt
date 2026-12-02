@@ -2,6 +2,11 @@
 
 package raven.compose.ui
 
+import raven.compose.ui.unit.LayoutDirection
+import raven.cinterop.R_DIRECTION_LTR
+import raven.cinterop.R_DIRECTION_RTL
+import raven.cinterop.R_DIRECTION_INHERIT
+import raven.cinterop.Rwidget_set_direction
 import raven.compose.ui.geometry.Offset
 import raven.compose.ui.input.nestedscroll.NestedScrollConnection
 import raven.compose.ui.input.nestedscroll.NestedScrollSource
@@ -452,6 +457,27 @@ public class RavenNode internal constructor(
      * Tells Raven how the parent places this widget, calling only the setters whose values changed.
      * A content node keeps Raven's defaults, so it fills the widget that holds it.
      */
+    // Whether the parent lays this widget out right to left: absolute alignment and padding are swapped then.
+    private var parentRtl = false
+
+    // The direction last set on the widget.
+    private var appliedDirection = R_DIRECTION_INHERIT
+
+    /** The widget is laid out in [own] direction, inside widgets laid out in [around]: set where they differ. */
+    internal fun setDirection(own: LayoutDirection, around: LayoutDirection) {
+        val wanted = if (own == around) R_DIRECTION_INHERIT else if (own == LayoutDirection.Rtl) R_DIRECTION_RTL else R_DIRECTION_LTR
+        // A new widget inherits its parent's.
+        if (wanted != appliedDirection) {
+            Rwidget_set_direction(widget, wanted)
+            appliedDirection = wanted
+        }
+        val rtl = around == LayoutDirection.Rtl
+        if (rtl != parentRtl) {
+            parentRtl = rtl
+            applyLayout()
+        }
+    }
+
     internal fun applyLayout() {
         val parent = parent ?: return
         if (isContentNode) return
@@ -459,7 +485,7 @@ public class RavenNode internal constructor(
             if (resolve(modifier, PanelLayout.Box).slot != resolve(FoldedModifier(), PanelLayout.Box).slot) warnOnce("$name: Raven places a popup itself, so its size and placement modifiers are ignored")
             return
         }
-        val resolved = resolve(modifier, parent.panelLayout)
+        val resolved = resolve(modifier, parent.panelLayout, parentRtl)
         resolved.warnings.forEach { warnOnce("$name: $it, so it is ignored") }
         resolved.slot.applyChanges(appliedLayout, RavenSlotTarget(widget))
         appliedLayout = resolved.slot

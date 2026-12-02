@@ -2,6 +2,13 @@
 
 package raven.compose.ui
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import raven.compose.ui.unit.LayoutDirection
+import raven.cinterop.R_DIRECTION_RTL
+import raven.cinterop.Rget_layout_direction
+import raven.cinterop.Rlocale_set_changed_callback
 import raven.compose.ui.platform.AccessibilityFollower
 import raven.compose.ui.platform.systemAccessibilityCalls
 import androidx.compose.runtime.AbstractApplier
@@ -204,7 +211,9 @@ public class RavenHost(
         selfRef = StableRef.create(this).also {
             Rset_frame_callback(onFrame, it.asCPointer())
             Rxml_set_reload_callback(onReload, it.asCPointer())
+            Rlocale_set_changed_callback(onLocaleChanged, it.asCPointer())
         }
+        refreshLayoutDirection()
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         writeObserver = Snapshot.registerGlobalWriteObserver {
             // One apply per burst of writes, from any thread: the posted task wakes Raven's loop.
@@ -362,6 +371,7 @@ public class RavenHost(
         dispatcher.close()
         Rset_frame_callback(null, null)
         Rxml_set_reload_callback(null, null)
+        Rlocale_set_changed_callback(null, null)
         running = null
         Rshutdown()
         dispatcher.release()
@@ -452,6 +462,16 @@ public class RavenHost(
         return frameTimeNanos
     }
 
+    /** The windows' direction, as Raven has it: from the language under `Auto`, or the app's. */
+    internal var layoutDirection: LayoutDirection by mutableStateOf(LayoutDirection.Ltr)
+        private set
+
+    /** Reads the windows' direction again: the language or `RavenLocale.layoutDirection` changed. */
+    internal fun refreshLayoutDirection() {
+        val now = if (Rget_layout_direction() == R_DIRECTION_RTL) LayoutDirection.Rtl else LayoutDirection.Ltr
+        if (now != layoutDirection) layoutDirection = now
+    }
+
     /** Raven reloaded a file: a theme file can have been renamed, or the app theme's colours changed. */
     internal fun onReload() {
         try {
@@ -522,4 +542,14 @@ private val onFrame = staticCFunction { _: Double, userData: COpaquePointer? ->
 @OptIn(InternalComposeRavenApi::class)
 private val onReload = staticCFunction { _: CPointer<ByteVar>?, _: Int, userData: COpaquePointer? ->
     userData!!.asStableRef<RavenHost>().get().onReload()
+}
+
+@OptIn(InternalComposeRavenApi::class)
+private val onLocaleChanged = staticCFunction { _: CPointer<ByteVar>?, userData: COpaquePointer? ->
+    val host = userData!!.asStableRef<RavenHost>().get()
+    try {
+        host.refreshLayoutDirection()
+    } catch (t: Throwable) {
+        host.reportError(t)
+    }
 }

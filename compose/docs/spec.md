@@ -568,6 +568,16 @@ Decided in: [Layout and direction: custom Layout](issues/archive/0300-layout-and
 - **`RavenLocale`**: `language` (settable, `Rlocale_set_language`), `systemLanguage`,
   `availableLanguages`, and `layoutDirection = Auto | Ltr | Rtl` (`Rset_layout_direction`). Raven's
   number and time formatting is left to Kotlin.
+- *As built* ([Direction: LayoutDirection, absolute alignment and padding](issues/archive/0365-direction-layoutdirection-and-absolute-alignment.md)):
+  `LocalLayoutDirection` is in `raven.compose.ui.platform`, the host's direction (snapshot state,
+  read from `Rget_layout_direction` at start, on Raven's locale changed callback and when
+  `RavenLocale.layoutDirection` is set; its enum is `LocaleDirection`). Each `RavenWidget` compares
+  the composition's direction with its parent widget's (an internal local) and sets
+  `Rwidget_set_direction` only where they differ, `R_DIRECTION_INHERIT` otherwise. `AbsoluteAlignment`
+  (`Left`, `Right` and the six `Alignment`s) and `absolutePadding` are swapped when the slot is
+  applied under a right-to-left parent; a container's absolute `horizontalAlignment` too.
+  `DrawScope.layoutDirection` is the widget's. Raven keeps the windows' direction past `Rshutdown`,
+  so a test that sets it sets it back.
 - **Strings**: see [Generated resources](#generated-resources-phase-5). Proved by `samples/notes` in
   English, French and Arabic.
 

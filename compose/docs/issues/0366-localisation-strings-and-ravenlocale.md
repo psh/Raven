@@ -6,7 +6,7 @@ status: open
 
 Compose Resources' strings, compiled into Raven's translation tables. Spec: [8: Generated resources](../spec.md#generated-resources-phase-5). Planned in [Layout and direction: right-to-left and localisation](archive/0301-layout-and-direction-right-to-left-and-localisation.md).
 
-**Depends on:** [Direction: LayoutDirection, absolute alignment and padding](0365-direction-layoutdirection-and-absolute-alignment.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Direction: LayoutDirection, absolute alignment and padding](archive/0365-direction-layoutdirection-and-absolute-alignment.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

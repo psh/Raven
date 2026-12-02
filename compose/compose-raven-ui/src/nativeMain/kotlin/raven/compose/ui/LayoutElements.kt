@@ -1,5 +1,6 @@
 package raven.compose.ui
 
+import raven.compose.ui.unit.dp
 import raven.compose.ui.graphics.Material
 import raven.compose.ui.unit.Dp
 
@@ -61,6 +62,19 @@ internal data class TestTagElement(val tag: String) : Modifier.Element
 
 /** Tags the composable for tests to find with `onNodeWithTag`. */
 public fun Modifier.testTag(tag: String): Modifier = this then TestTagElement(tag)
+
+/** Padding on the left and right whatever the layout direction. */
+internal data class AbsolutePaddingElement(val left: Dp, val top: Dp, val right: Dp, val bottom: Dp) : Modifier.Element {
+    init {
+        require(left.value >= 0f && top.value >= 0f && right.value >= 0f && bottom.value >= 0f) {
+            "padding must not be negative, not ($left, $top, $right, $bottom)"
+        }
+    }
+}
+
+/** Padding on the [left] and [right] whatever the layout direction, as Compose's `absolutePadding`. */
+public fun Modifier.absolutePadding(left: Dp = 0.dp, top: Dp = 0.dp, right: Dp = 0.dp, bottom: Dp = 0.dp): Modifier =
+    this then AbsolutePaddingElement(left, top, right, bottom)
 
 /** A tooltip. The last one in the chain wins. */
 internal data class TooltipElement(val text: String) : Modifier.Element

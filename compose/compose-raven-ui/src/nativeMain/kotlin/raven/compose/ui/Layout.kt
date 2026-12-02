@@ -99,6 +99,11 @@ internal data class FoldedModifier(
     val maxHeight: Dp = Dp.Unspecified,
     /** An alignment, or [HAlign.Fill] for `fillMaxWidth`. */
     val horizontal: HAlign? = null,
+    /** Whether [horizontal] is absolute ([AbsoluteAlignment]): swapped under right-to-left so it stays put. */
+    val horizontalAbsolute: Boolean = false,
+    /** `absolutePadding`'s left and right, swapped under right-to-left so they stay put. */
+    val paddingLeft: Float = 0f,
+    val paddingRight: Float = 0f,
     /** An alignment, or [VAlign.Fill] for `fillMaxHeight`. */
     val vertical: VAlign? = null,
     val weight: Float? = null,
@@ -203,8 +208,15 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
         )
         is WeightElement -> folded.copy(weight = element.weight)
         is GridCellElement -> folded.copy(gridCell = element)
+        is AbsolutePaddingElement -> folded.copy(
+            paddingLeft = folded.paddingLeft + element.left.value,
+            paddingTop = folded.paddingTop + element.top.value,
+            paddingRight = folded.paddingRight + element.right.value,
+            paddingBottom = folded.paddingBottom + element.bottom.value,
+        )
         is AlignElement -> folded.copy(
             horizontal = element.horizontal?.align ?: folded.horizontal,
+            horizontalAbsolute = element.horizontal?.absolute ?: folded.horizontalAbsolute,
             vertical = element.vertical?.align ?: folded.vertical,
         )
         is TestTagElement -> folded.copy(testTag = element.tag)
@@ -268,11 +280,17 @@ internal class ResolvedLayout(val slot: SlotLayout, val warnings: List<String>)
  * alignment on the cross axis, and `fillMax*` on a Row's or Column's main axis as `weight(1f)`.
  * What the parent can't honour is ignored, with a warning.
  */
-internal fun resolve(modifier: FoldedModifier, parent: PanelLayout): ResolvedLayout {
+internal fun resolve(modifier: FoldedModifier, parent: PanelLayout, parentRtl: Boolean = false): ResolvedLayout {
     val warnings = mutableListOf<String>()
     val panes = parent.mainAxis == MainAxis.Panes || parent.mainAxis == MainAxis.Cells
     if (modifier.gridCell != null && parent.mainAxis != MainAxis.Cells) warnings += "Modifier.cell works only in a Grid"
-    var halign = modifier.horizontal ?: if (panes) HAlign.Fill else parent.horizontal.align
+    // An absolute alignment is swapped under right-to-left, so Raven's mirror puts it back.
+    fun HAlign.absolute(absolute: Boolean): HAlign = if (!absolute || !parentRtl) this else when (this) {
+        HAlign.Start -> HAlign.End
+        HAlign.End -> HAlign.Start
+        else -> this
+    }
+    var halign = modifier.horizontal?.absolute(modifier.horizontalAbsolute) ?: if (panes) HAlign.Fill else parent.horizontal.align.absolute(parent.horizontal.absolute)
     var valign = modifier.vertical ?: if (panes) VAlign.Fill else parent.vertical.align
     var fill: Float? = null
     when (parent.axis) {
@@ -300,9 +318,9 @@ internal fun resolve(modifier: FoldedModifier, parent: PanelLayout): ResolvedLay
         LayoutAxis.None -> if (modifier.weight != null) warnings += "Modifier.weight works only in a Row or Column"
     }
     val slot = SlotLayout(
-        paddingLeft = modifier.paddingStart,
+        paddingLeft = modifier.paddingStart + if (parentRtl) modifier.paddingRight else modifier.paddingLeft,
         paddingTop = modifier.paddingTop,
-        paddingRight = modifier.paddingEnd,
+        paddingRight = modifier.paddingEnd + if (parentRtl) modifier.paddingLeft else modifier.paddingRight,
         paddingBottom = modifier.paddingBottom,
         halign = halign,
         valign = valign,
