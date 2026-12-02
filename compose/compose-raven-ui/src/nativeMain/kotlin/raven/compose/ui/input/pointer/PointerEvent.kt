@@ -84,6 +84,9 @@ internal class ConsumedFlag(var consumed: Boolean = false)
  * One pointer in a [PointerEvent], as Compose's `PointerInputChange`. [position] and
  * [previousPosition] are in logical units (dp), relative to the widget the handler is on; hovering
  * is a move with [pressed] false. [scrollDelta] is a Scroll's, in lines, positive down and right.
+ * [type] is what moved the pointer (a finger or a pen, which Raven turns into the mouse, too), and
+ * [pressure] how hard it presses: 0 to 1 for a pen or a finger, 1 for a mouse. compose-raven adds a
+ * pen's [penTilt] and [penRotation], in degrees.
  *
  * Every handler sees the event, consumed or not: a handler that acts on it calls [consume], and
  * the others then leave it alone.
@@ -99,6 +102,11 @@ public class PointerInputChange internal constructor(
     public val type: PointerType,
     public val scrollDelta: Offset,
     private val flag: ConsumedFlag,
+    public val pressure: Float = 1f,
+    /** A pen's tilt, in degrees along x and y, -90 to 90; null for anything but a pen. */
+    public val penTilt: Offset? = null,
+    /** A pen's rotation about its axis, in degrees; null for anything but a pen. */
+    public val penRotation: Float? = null,
 ) {
     /** Whether a handler consumed it. */
     public val isConsumed: Boolean get() = flag.consumed
@@ -111,6 +119,7 @@ public class PointerInputChange internal constructor(
     /** The same change, with its positions moved by [by]: as a widget [by] further right and down sees it. */
     internal fun translated(by: Offset): PointerInputChange = PointerInputChange(
         id, uptimeMillis, position - by, pressed, previousUptimeMillis, previousPosition - by, previousPressed, type, scrollDelta, flag,
+        pressure, penTilt, penRotation,
     )
 
     override fun toString(): String =
@@ -170,7 +179,10 @@ public class PointerEvent internal constructor(
     internal fun consumedCopy(): PointerEvent {
         val flag = ConsumedFlag(consumed = true)
         val changes = changes.map {
-            PointerInputChange(it.id, it.uptimeMillis, it.position, it.pressed, it.previousUptimeMillis, it.previousPosition, it.previousPressed, it.type, it.scrollDelta, flag)
+            PointerInputChange(
+                it.id, it.uptimeMillis, it.position, it.pressed, it.previousUptimeMillis, it.previousPosition, it.previousPressed, it.type,
+                it.scrollDelta, flag, it.pressure, it.penTilt, it.penRotation,
+            )
         }
         return PointerEvent(changes, type, buttons, keyboardModifiers, button, clicks, window, windowPosition)
     }

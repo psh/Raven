@@ -236,6 +236,20 @@ public class NodeInteraction internal constructor(
         reported { MouseInjectionScope(scope, widget).block() }
         scope.waitForIdle()
     }
+
+    /** Drives fingers over the node with [block], as Compose's `performTouchInput`, then waits until the UI is idle. */
+    public fun performTouchInput(block: TouchInjectionScope.() -> Unit): NodeInteraction = apply {
+        val widget = fetchWidget()
+        reported { TouchInjectionScope(scope, widget).block() }
+        scope.waitForIdle()
+    }
+
+    /** Drives a pen over the node with [block], then waits until the UI is idle. */
+    public fun performPenInput(block: PenInjectionScope.() -> Unit): NodeInteraction = apply {
+        val widget = fetchWidget()
+        reported { PenInjectionScope(scope, widget).block() }
+        scope.waitForIdle()
+    }
 }
 
 /** Every node a finder selects, as Compose's `SemanticsNodeInteractionCollection`. */

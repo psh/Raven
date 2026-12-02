@@ -123,7 +123,7 @@ Found while doing them:
 - **Touch, pen and gestures**: none of `raven_touch.h`'s 23. Mouse gestures are built from batch
   eleven ([Gestures: pointerInput and PointerEvent in Compose's shape](issues/archive/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md));
   touch and pen are designed from [Touch and pen: pointers from Raven's fingers](issues/archive/0368-touch-and-pen-pointers-from-ravens-fingers.md),
-  filed as [Touch and pen: pointer types, pressure and test input](issues/0377-touch-and-pen-pointer-types-pressure-and-test-input.md) and the tickets after it.
+  filed as [Touch and pen: pointer types, pressure and test input](issues/archive/0377-touch-and-pen-pointer-types-pressure-and-test-input.md) and the tickets after it.
 - **Drag and drop inside the app**: built in batch eleven,
   [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/archive/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md)
   and [Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md). Left: dragging out of the

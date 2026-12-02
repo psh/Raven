@@ -2,6 +2,9 @@
 
 package raven.compose.ui.input.pointer
 
+import raven.cinterop.R_POINTER_ERASER
+import raven.cinterop.R_POINTER_PEN
+import raven.cinterop.R_POINTER_TOUCH
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.pointed
 import raven.cinterop.REvent
@@ -94,10 +97,19 @@ internal class PointerDispatcher(private val nowMillis: () -> Long) {
         // Raven's wheel is positive up and left, Compose's scroll delta positive down and right
         // (subtracted from 0, so an axis that didn't scroll is 0, not -0).
         val scroll = if (type == PointerEventType.Scroll) Offset(0f - r.wheel_x, 0f - r.wheel_y) else Offset.Zero
+        // What Raven turned into the mouse: a finger, a pen or its eraser (Raven's change 29).
+        val pointerType = when (r.pointer_type) {
+            R_POINTER_TOUCH -> PointerType.Touch
+            R_POINTER_PEN -> PointerType.Stylus
+            R_POINTER_ERASER -> PointerType.Eraser
+            else -> PointerType.Mouse
+        }
+        val pen = pointerType == PointerType.Stylus || pointerType == PointerType.Eraser
         val change = PointerInputChange(
             id = MOUSE, uptimeMillis = uptime, position = position, pressed = pressed,
             previousUptimeMillis = lastUptime, previousPosition = previousPosition, previousPressed = previousPressed,
-            type = PointerType.Mouse, scrollDelta = scroll, flag = ConsumedFlag(),
+            type = pointerType, scrollDelta = scroll, flag = ConsumedFlag(),
+            pressure = r.pressure, penTilt = if (pen) Offset(r.tilt_x, r.tilt_y) else null, penRotation = if (pen) r.rotation else null,
         )
         lastUptime = uptime
         val modifiers = PointerKeyboardModifiers(

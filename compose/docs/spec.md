@@ -833,7 +833,16 @@ Fingers and pens ride on Raven's mouse emulation, so `pointerInput` keeps one po
 - **The pointer's data** ([change 29](#11-required-raven-changes)): `PointerInputChange.type` is
   `Mouse`, `Touch`, `Stylus` or `Eraser`, and `pressure` is real. A hovering pen is Move with
   `pressed = false`; its second barrel button is `PointerButton.Tertiary`. compose-raven adds
-  `penTilt: Offset?` (degrees) and `penRotation: Float?`, null for anything but a pen.
+  `penTilt: Offset?` (degrees) and `penRotation: Float?`, null for anything but a pen. *As built*
+  ([Touch and pen: pointer types, pressure and test input](issues/archive/0377-touch-and-pen-pointer-types-pressure-and-test-input.md)): read from
+  `REvent.pointer_type`, `pressure`, `tilt_x`, `tilt_y` and `rotation` in the pointer dispatcher;
+  `pressure` and the pen's extras are new members of `PointerInputChange` (`pressure` 1 for a
+  mouse). The second barrel button needed Raven to press the middle button for it (commit
+  `ddb9b51`); `touchSlop` was already Raven's 8 units. The test kit's touch and pen scopes are in
+  `TouchInjection.kt`: `TouchInjectionScope` (`down`, `moveTo`, `moveBy`, `up`, `advanceEventTime`
+  advancing Raven's touch clock and the test's, and `click`, `longClick`, `swipe`,
+  `longPressAndDrag`, `pinch`) and `PenInjectionScope` (`hover`, `down`, `moveTo`, `up`, `leave`,
+  `eraser { }`, and `stroke`), through `NodeInteraction.performTouchInput` and `performPenInput`.
 - **`Modifier.transformable(state, lockRotationOnZoomPan, enabled)`** takes Raven's gesture (a touch
   pinch, a trackpad pinch) and Ctrl+scroll, and declines a gesture over a nested Raven widget that
   zooms or pans by itself (MapView, NodeGraph, the lists…), which keeps its own pinch.

@@ -6,7 +6,7 @@ status: open
 
 `Modifier.transformable` over Raven's gesture. Spec: [7: Touch and pen](../spec.md#touch-and-pen-phase-5) and section 12. Planned in [Touch and pen: transform gestures](archive/0369-touch-and-pen-transform-gestures.md).
 
-**Depends on:** [Touch and pen: pointer types, pressure and test input](0377-touch-and-pen-pointer-types-pressure-and-test-input.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Touch and pen: pointer types, pressure and test input](archive/0377-touch-and-pen-pointer-types-pressure-and-test-input.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 
