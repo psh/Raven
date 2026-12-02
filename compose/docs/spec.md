@@ -3463,7 +3463,8 @@ for change 6, which only a real macOS window reaches.
     **`Rsystem_web_view_reply(Rid view, uint64_t id, const char* result, const char* error)`**
     (required for `rememberWebViewBridge`): a page's call awaiting the application's reply, rejected
     by Raven without a callback or when the page navigates first. Messages were one-way. With a C
-    test. Planned in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md).
+    test. Made in `6725af8`. Planned in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md).
+    Built in [Raven: system web view calls with replies](issues/archive/0391-raven-system-web-view-calls-with-replies.md); tested over WKWebView, the WebView2 script changed alike but not run.
 
 35. **`Rsystem_web_view_set_navigation_callback(Rid view, RSystemWebViewNavigationCallback callback,
     void* user_data)`**, the callback given the URL and `new_window` and returning whether to go

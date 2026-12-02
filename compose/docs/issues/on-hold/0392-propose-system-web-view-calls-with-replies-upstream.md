@@ -7,9 +7,9 @@ status: on-hold
 > **On hold (2026-12-01).** Nothing is released beyond the local machine for now, and opening a
 > pull request on Raven's `main` publishes it.
 
-Propose to Raven's `main`, on its own, what [Raven: system web view calls with replies](../0391-raven-system-web-view-calls-with-replies.md) builds (spec section 11, change 34), so any application can answer its pages. It doesn't mention compose-raven. Planned in [Widget extras: web view extras](../archive/0305-widget-extras-web-view-extras.md).
+Propose to Raven's `main`, on its own, what [Raven: system web view calls with replies](../archive/0391-raven-system-web-view-calls-with-replies.md) built in commit `6725af8` (spec section 11, change 34), so any application can answer its pages. It doesn't mention compose-raven. Planned in [Widget extras: web view extras](../archive/0305-widget-extras-web-view-extras.md).
 
-**Depends on:** [Raven: system web view calls with replies](../0391-raven-system-web-view-calls-with-replies.md).
+**Depends on:** [Raven: system web view calls with replies](../archive/0391-raven-system-web-view-calls-with-replies.md).
 
 ## Deliverables
 

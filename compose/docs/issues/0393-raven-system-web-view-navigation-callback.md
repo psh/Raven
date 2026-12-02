@@ -6,7 +6,7 @@ status: open
 
 Let the application accept or refuse the navigations a page starts. Spec: [11: change 35](../spec.md#11-required-raven-changes). Planned in [Widget extras: web view extras](archive/0305-widget-extras-web-view-extras.md).
 
-**Depends on:** [Raven: system web view calls with replies](0391-raven-system-web-view-calls-with-replies.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: system web view calls with replies](archive/0391-raven-system-web-view-calls-with-replies.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 
