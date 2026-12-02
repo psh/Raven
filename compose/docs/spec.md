@@ -2123,7 +2123,13 @@ as `ListView`'s selection is ([Specialist widgets: NodeGraph](issues/archive/027
   `fromCanvas`. Batch 17 ([change 37](#11-required-raven-changes), [Widget extras: NodeGraph's view observed](issues/archive/0306-widget-extras-nodegraphs-view-observed.md)) replaces `view()` and
   `setView` with one observable `var view: NodeGraphView`, written by Raven's callback on the user's
   pans and zooms and set by the app, and `rememberNodeGraphState(center = Offset.Zero, zoom = 1f)`,
-  saveable. Filed as [NodeGraph: view observed](issues/0400-nodegraph-view-observed.md).
+  saveable. *As built* ([NodeGraph: view observed](issues/archive/0400-nodegraph-view-observed.md)): `NodeGraphState(center,
+  zoom)` too; a state given no view (the canvas origin at 1) starts with the graph's own, read once
+  it is laid out, and one given a view, set before it is shown or restored, applies it. Besides
+  Raven's callback (ui's `NodeGraphViewChanged`), the state reads the graph's target view each
+  frame, so `frameAll()` and Raven's clamping (the zoom stops at 2) show in `view`; the app's own
+  changes aren't echoed. `samples/studio` places added nodes at `view.center` and shows the zoom
+  ("100%") in its toolbar.
 - **Styling**: `preset` (`Auto`, `Modern`, `Blueprint`, `Blender`, `Neon`) and `pinTypes`
   (`PinType(color, shape)`); the finer parts (link shapes, pin sizes, grids, headers) stay with
   Raven's theme styles (`<Style Widget="NodeGraph" Part=...>`).

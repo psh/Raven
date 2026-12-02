@@ -2,6 +2,7 @@
 
 package raven.compose.ui
 
+import raven.cinterop.Rnode_graph_set_view_changed_callback
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.staticCFunction
 import raven.cinterop.R_FALSE
@@ -81,6 +82,19 @@ public val NodeGraphCanvasActivated: Event<(x: Float, y: Float) -> Unit> = Event
 public val NodeGraphWireDropped: Event<(pin: Int, x: Float, y: Float) -> Unit> = Event { widget, userData ->
     Rnode_graph_set_wire_dropped_callback(widget, onNodeGraphWireDropped, userData)
 }
+
+/** The user panned or zoomed: the view the graph goes to (its middle on the canvas, its zoom). */
+@InternalComposeRavenApi
+public val NodeGraphViewChanged: Event<(x: Float, y: Float, zoom: Float) -> Unit> = Event { widget, userData ->
+    Rnode_graph_set_view_changed_callback(widget, onNodeGraphViewChanged, userData)
+}
+
+/** Raven's view callback, for a test that sends it as Raven would. */
+@InternalComposeRavenApi
+public val onNodeGraphViewChanged: kotlinx.cinterop.CPointer<kotlinx.cinterop.CFunction<(Rid, Float, Float, Float, COpaquePointer?) -> Unit>> =
+    staticCFunction { _: Rid, x: Float, y: Float, zoom: Float, userData: COpaquePointer? ->
+        dispatchEvent(userData, NodeGraphViewChanged) { it(x, y, zoom) }
+    }
 
 /** A pin was clicked, not dragged. Registered only while listened to. */
 @InternalComposeRavenApi

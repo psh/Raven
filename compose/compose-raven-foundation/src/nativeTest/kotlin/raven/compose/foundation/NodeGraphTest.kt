@@ -1,5 +1,9 @@
 package raven.compose.foundation
 
+import kotlinx.cinterop.invoke
+import raven.cinterop.Rnode_graph_get_view
+import raven.compose.ui.callbackUserData
+import raven.compose.ui.onNodeGraphViewChanged
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -448,18 +452,66 @@ class NodeGraphTest {
     @Test
     fun theStateMovesTheView() = runRavenTest {
         val state = NodeGraphState()
-        state.setView(100f, 50f, 2f)
-        assertEquals(NodeGraphView(Offset.Zero, 1f), state.view(), "not shown yet")
+        state.view = NodeGraphView(Offset(100f, 50f), 2f)
+        assertEquals(NodeGraphView(Offset(100f, 50f), 2f), state.view, "not shown yet: kept")
         setContent { NodeGraph(listOf(noise, blend), emptyList(), Modifier.size(800.dp, 500.dp).testTag("graph"), state = state) }
         val graph = graph()
         frame()
-        assertEquals(NodeGraphView(Offset(100f, 50f), 2f), state.view(), "asked for before it was shown, made once it is")
-        Rnode_graph_set_view(graph, 10f, 20f, 1f)
-        assertEquals(NodeGraphView(Offset(10f, 20f), 1f), state.view(), "read when asked")
-        val widget = state.fromCanvas(Offset(10f, 20f))
+        assertEquals(NodeGraphView(Offset(100f, 50f), 2f), raven(graph), "set before it was shown, applied once it is")
+        assertEquals(NodeGraphView(Offset(100f, 50f), 2f), state.view)
+        val widget = state.fromCanvas(Offset(100f, 50f))
         val back = state.toCanvas(widget)
-        assertTrue(abs(back.x - 10f) < 0.01f && abs(back.y - 20f) < 0.01f)
+        assertTrue(abs(back.x - 100f) < 0.01f && abs(back.y - 50f) < 0.01f)
         state.frameAll()
-        assertNotEquals(NodeGraphView(Offset(10f, 20f), 1f), state.view(), "framed on the nodes")
+        assertNotEquals(NodeGraphView(Offset(100f, 50f), 2f), state.view, "framed on the nodes")
+        assertEquals(raven(graph), state.view, "read from Raven after frameAll")
+    }
+
+    private fun raven(graph: Rid): NodeGraphView = memScoped {
+        val x = alloc<FloatVar>()
+        val y = alloc<FloatVar>()
+        val zoom = alloc<FloatVar>()
+        Rnode_graph_get_view(graph, x.ptr, y.ptr, zoom.ptr)
+        NodeGraphView(Offset(x.value, y.value), zoom.value)
+    }
+
+    @Test
+    fun theViewFollowsRavensCallbackAndWhatTheAppSetsIsntEchoed() = runRavenTest {
+        val state = NodeGraphState()
+        val seen = mutableListOf<NodeGraphView>()
+        setContent {
+            seen += state.view
+            NodeGraph(listOf(noise, blend), emptyList(), Modifier.size(800.dp, 500.dp).testTag("graph"), state = state)
+        }
+        val graph = graph()
+        frame()
+        assertEquals(raven(graph), state.view, "the graph's own view to start with")
+        // The user zooms: Raven's callback, as Raven sends it.
+        Rnode_graph_set_view(graph, 40f, 30f, 1.5f)
+        val node = onNodeWithTag("graph").fetchNode()
+        onNodeGraphViewChanged.invoke(graph, 40f, 30f, 1.5f, node.callbackUserData)
+        waitForIdle()
+        assertEquals(NodeGraphView(Offset(40f, 30f), 1.5f), state.view)
+        assertEquals(NodeGraphView(Offset(40f, 30f), 1.5f), seen.last(), "observed: the composition read it again")
+        // The app sets it: the graph goes there, and nothing comes back.
+        val before = seen.size
+        state.view = NodeGraphView(Offset(-10f, 5f), 0.5f)
+        waitForIdle()
+        frame()
+        assertEquals(NodeGraphView(Offset(-10f, 5f), 0.5f), raven(graph))
+        assertEquals(NodeGraphView(Offset(-10f, 5f), 0.5f), state.view)
+        assertEquals(before + 1, seen.size, "one recomposition, for the app's own change")
+    }
+
+    @Test
+    fun aRememberedStateStartsAtItsView() = runRavenTest {
+        lateinit var state: NodeGraphState
+        setContent {
+            state = rememberNodeGraphState(center = Offset(200f, 120f), zoom = 2f)
+            NodeGraph(listOf(noise, blend), emptyList(), Modifier.size(800.dp, 500.dp).testTag("graph"), state = state)
+        }
+        frame()
+        assertEquals(NodeGraphView(Offset(200f, 120f), 2f), raven(graph()))
+        assertEquals(NodeGraphView(Offset(200f, 120f), 2f), state.view)
     }
 }

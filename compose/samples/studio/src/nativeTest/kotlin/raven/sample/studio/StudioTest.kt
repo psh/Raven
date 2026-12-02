@@ -2,6 +2,8 @@
 
 package raven.sample.studio
 
+import kotlin.math.roundToInt
+import raven.compose.foundation.NodeGraphView
 import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -169,11 +171,30 @@ class StudioTest {
         assertNotEquals(R_INVALID_ID, Rnode_graph_get_node_content(graph, nodeId(graph, "Remap 1")), "with its slider inside")
         assertEquals(0.5f, studio.knobs["remap1"])
 
-        studio.graphState.setView(2000f, 2000f, 3f)
+        studio.graphState.view = NodeGraphView(Offset(2000f, 2000f), 1.5f)
+        waitForIdle()
+        onNodeWithTag("zoom").assertTextEquals("150%")
         onNodeWithTag("frame").performClick()
         waitForIdle()
-        val view = studio.graphState.view()
-        assertTrue(view.zoom < 3f && view.center.x < 2000f, "framed on every node: $view")
+        val view = studio.graphState.view
+        assertTrue(view.zoom < 1.5f && view.center.x < 2000f, "framed on every node: $view")
+        onNodeWithTag("zoom").assertTextEquals("${(view.zoom * 100f).roundToInt()}%")
+    }
+
+    @Test
+    fun theZoomReadoutFollowsTheWheel() = runRavenTest {
+        val studio = Studio()
+        show(studio)
+        studio.graphState.view = NodeGraphView(Offset(0f, 0f), 1f)
+        waitForIdle()
+        onNodeWithTag("zoom").assertTextEquals("100%")
+        onNodeWithTag("graph").performMouseInput {
+            moveTo(Offset(200f, 150f))
+            scroll(-1f)
+        }
+        waitForIdle()
+        assertTrue(studio.graphState.view.zoom > 1f, "zoomed in by the wheel: ${studio.graphState.view}")
+        onNodeWithTag("zoom").assertTextEquals("${(studio.graphState.view.zoom * 100f).roundToInt()}%")
     }
 
     @Test

@@ -2,6 +2,12 @@
 
 package raven.compose.foundation
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.Saver
+import raven.compose.ui.NodeGraphViewChanged
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -110,7 +116,7 @@ import raven.compose.ui.unit.isSpecified
 
 private val NodeGraphWidget = WidgetDescriptor(
     "NodeGraph", R_WIDGET_NODE_GRAPH, ChildKind.Placed,
-    events = listOf(NodeGraphCanLink, NodeGraphLinked, NodeGraphUnlinked, NodeGraphMoved, NodeGraphSelectionChanged, NodeGraphActivated, NodeGraphWireDropped),
+    events = listOf(NodeGraphCanLink, NodeGraphLinked, NodeGraphUnlinked, NodeGraphMoved, NodeGraphSelectionChanged, NodeGraphActivated, NodeGraphWireDropped, NodeGraphViewChanged),
 )
 
 /**
@@ -206,32 +212,59 @@ public enum class NodeGraphPreset(internal val raven: RVisualPreset) {
 public data class NodeGraphView(val center: Offset, val zoom: Float)
 
 /**
- * A [NodeGraph]'s view, which stays Raven's (the user pans and zooms it): commands to move it, and
- * the conversions between the widget's points and the canvas's. Raven reports no change of view, so
- * [view] reads it when asked. A move asked for before the graph is shown is made once it is.
+ * A [NodeGraph]'s view, shared with the user (who pans and zooms it): [view], observable, and the
+ * conversions between the widget's points and the canvas's. A view given here ([center] and [zoom]
+ * other than the canvas origin at 1, or [view] set) before the graph is shown is applied once it is;
+ * otherwise [view] starts as the graph shows it.
  */
 @Stable
-public class NodeGraphState {
+public class NodeGraphState private constructor(center: Offset, zoom: Float, applied: Boolean) {
+    /** A state whose view is the canvas point [center] in the middle at [zoom]. */
+    public constructor(center: Offset = Offset.Zero, zoom: Float = 1f) : this(center, zoom, center != Offset.Zero || zoom != 1f)
+
     internal var graph: Rid? = null
     private val pending = ArrayList<(Rid) -> Unit>()
+    private var viewValue by mutableStateOf(NodeGraphView(center, zoom))
 
     private val shown: Rid? get() = graph?.takeIf { Rwidget_is_valid(it) == R_TRUE }
 
-    /** Moves and zooms so that every node shows (`Rnode_graph_frame_all`). */
-    public fun frameAll(): Unit = run { Rnode_graph_frame_all(it) }
+    init {
+        if (applied) pending += { apply(it, viewValue) }
+    }
 
-    /** Shows the canvas point ([x], [y]) in the middle, at [zoom]. */
-    public fun setView(x: Float, y: Float, zoom: Float): Unit = run { Rnode_graph_set_view(it, x, y, zoom) }
+    /**
+     * What the graph shows: the user's pans and zooms write it (the view it goes to, not each frame
+     * of its glide), and setting it moves the graph there.
+     */
+    public var view: NodeGraphView
+        get() = viewValue
+        set(value) {
+            viewValue = value
+            run { apply(it, value) }
+        }
 
-    /** The view as it is now; the canvas origin at zoom 1 before the graph is shown. */
-    public fun view(): NodeGraphView {
-        val graph = shown ?: return NodeGraphView(Offset.Zero, 1f)
-        return memScoped {
+    /** Moves and zooms so that every node shows (`Rnode_graph_frame_all`); [view] reads where to. */
+    public fun frameAll(): Unit = run {
+        Rnode_graph_frame_all(it)
+        read(it)
+    }
+
+    private fun apply(graph: Rid, view: NodeGraphView) = Rnode_graph_set_view(graph, view.center.x, view.center.y, view.zoom)
+
+    /** Raven's view callback: the user moved it. */
+    internal fun viewChanged(x: Float, y: Float, zoom: Float) {
+        val view = NodeGraphView(Offset(x, y), zoom)
+        if (view != viewValue) viewValue = view
+    }
+
+    /** Reads the graph's view (after a frame of layout, or a command): what Raven's callback doesn't report. */
+    internal fun read(graph: Rid) {
+        memScoped {
             val x = alloc<FloatVar>()
             val y = alloc<FloatVar>()
             val zoom = alloc<FloatVar>()
             Rnode_graph_get_view(graph, x.ptr, y.ptr, zoom.ptr)
-            NodeGraphView(Offset(x.value, y.value), zoom.value)
+            viewChanged(x.value, y.value, zoom.value)
         }
     }
 
@@ -269,12 +302,22 @@ public class NodeGraphState {
         this.graph = graph
         pending.forEach { it(graph) }
         pending.clear()
+        read(graph)
+    }
+
+    internal companion object {
+        /** Saves the view; restored, it is applied to the graph. */
+        val Saver: Saver<NodeGraphState, List<Float>> = Saver(
+            save = { listOf(it.view.center.x, it.view.center.y, it.view.zoom) },
+            restore = { NodeGraphState(Offset(it[0], it[1]), it[2], applied = true) },
+        )
     }
 }
 
-/** A [NodeGraphState]. */
+/** A [NodeGraphState] showing [center] in the middle at [zoom], saved and restored wherever saveable state is kept. */
 @Composable
-public fun rememberNodeGraphState(): NodeGraphState = remember { NodeGraphState() }
+public fun rememberNodeGraphState(center: Offset = Offset.Zero, zoom: Float = 1f): NodeGraphState =
+    rememberSaveable(saver = NodeGraphState.Saver) { NodeGraphState(center, zoom) }
 
 /** Points a [NodeGraphState] at its graph while the graph's node holds it. */
 private class NodeGraphFollower : WidgetFollower {
@@ -299,7 +342,14 @@ private class NodeGraphFollower : WidgetFollower {
         state?.attachTo(widget)
     }
 
-    override fun follow(widget: Rid) = Unit
+    fun viewChanged(x: Float, y: Float, zoom: Float) {
+        state?.takeIf { it.graph == widget }?.viewChanged(x, y, zoom)
+    }
+
+    // (the view the graph shows before the user moves it depends on its size: read once laid out)
+    override fun follow(widget: Rid) {
+        state?.takeIf { it.graph == widget }?.read(widget)
+    }
 
     override fun detach(widget: Rid) {
         if (state?.graph == widget) state?.graph = null
@@ -651,6 +701,7 @@ public fun NodeGraph(
         bind({ _: Int -> onSelectionChange(mirror.selection(mirror.graph)) }, NodeGraphSelectionChanged)
         bind({ node: Int -> mirror.keyOf(node)?.let(onNodeActivate) ?: Unit }, NodeGraphActivated)
         bind({ pin: Int, x: Float, y: Float -> mirror.pinOf(pin)?.let { onWireDrop(it, Offset(x, y)) } ?: Unit }, NodeGraphWireDropped)
+        bind({ x: Float, y: Float, zoom: Float -> follower.viewChanged(x, y, zoom) }, NodeGraphViewChanged)
         bindRegistered(onNodeDelete?.let { delete ->
             { node: Int ->
                 mirror.beforeUserDelete(mirror.graph, node)

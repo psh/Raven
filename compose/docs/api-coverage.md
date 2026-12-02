@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-02, when [Raven: NodeGraph view changed callback](issues/archive/0398-raven-nodegraph-view-changed-callback.md) was built (fork change 37).*
+*Last updated 2026-12-02, when [NodeGraph: view observed](issues/archive/0400-nodegraph-view-observed.md) was built.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 990 of 1,763 (56%) |
+| Functions used | 370 of 1,157 (31%) | 991 of 1,763 (56%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
@@ -37,7 +37,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | Header | Used | Declared | Coverage | Main reason for the rest |
 |---|---:|---:|---:|---|
 | `raven_controls.h` | 381 | 597 | 64% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's cell colours; the tile view's sections and its drags out of the window; the pickers' time zones and instants; getters |
-| `raven_tools.h` | 154 | 232 | 66% | the block editor's blocks made, attached and moved one by one (the saved program stands for them), undeletable blocks and the getters; the timeline's track and item styles by name and the getters; NodeGraph's node and pin styles by name, user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row |
+| `raven_tools.h` | 155 | 232 | 67% | the block editor's blocks made, attached and moved one by one (the saved program stands for them), undeletable blocks and the getters; the timeline's track and item styles by name and the getters; NodeGraph's node and pin styles by name, user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row |
 | `raven_window.h` | 52 | 110 | 47% | window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
 | `raven_text_editor.h` | 40 | 94 | 43% | find bar, folding, spell checking, several cursors, search, the language server; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
 | `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, vsync, actions with parameters |
@@ -135,7 +135,7 @@ Found while doing them:
 
 | Widget | Functions | Note | Status |
 |---|---:|---|---|
-| NodeGraph | 87 | specialist (`studio`) | built: [Specialist widgets: NodeGraph, the composable](issues/archive/0281-specialist-widgets-nodegraph-the-composable.md) and [Specialist widgets: NodeGraph extras](issues/archive/0282-specialist-widgets-nodegraph-extras.md), shown in [samples/studio](issues/archive/0284-samples-studio.md); node styles by name, user data, `get_*_at` and the getters left out; the view observed designed in batch 17: [NodeGraph: view observed](issues/0400-nodegraph-view-observed.md) |
+| NodeGraph | 87 | specialist (`studio`) | built: [Specialist widgets: NodeGraph, the composable](issues/archive/0281-specialist-widgets-nodegraph-the-composable.md) and [Specialist widgets: NodeGraph extras](issues/archive/0282-specialist-widgets-nodegraph-extras.md), shown in [samples/studio](issues/archive/0284-samples-studio.md); node styles by name, user data, `get_*_at` and the getters left out; the view observed (`NodeGraphState.view`, over `Rnode_graph_set_view_changed_callback`) built in [NodeGraph: view observed](issues/archive/0400-nodegraph-view-observed.md) |
 | Timeline | 59 | specialist (`studio`) | built: [Specialist widgets: Timeline, the composable](issues/archive/0283-specialist-widgets-timeline-the-composable.md), shown in [samples/studio](issues/archive/0284-samples-studio.md); track and item styles by name and the getters left out |
 | Table | 56 | sortable data grid; the one apps reach for first. With lazy virtualisation | built: [Lists at scale: Table](issues/archive/0235-lists-at-scale-table.md); several rows, a context menu, the row at a point and widths kept built in [Table: several rows, a context menu and column widths](issues/archive/0352-table-several-rows-a-context-menu-and-column-widths.md); editing, check and progress columns and frozen columns built in [Table: editing, column kinds and frozen columns](issues/archive/0353-table-editing-column-kinds-and-frozen-columns.md) |
 | Plot | 55 | charts; `examples/plot`. Needs a design decision first | built: [Charts: Plot and PlotState](issues/archive/0259-charts-plot-and-plotstate.md), shown in [samples/plot](issues/archive/0260-samples-plot.md); appending points, max points and series toggles built in [Plot: PlotSeriesData and controlled series visibility](issues/archive/0384-plot-plotseriesdata-and-controlled-series-visibility.md) (the toggled callback already Raven's); the mouse position left out |

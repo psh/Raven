@@ -6,7 +6,7 @@ status: open
 
 Tell a cancelled print from a failed one. `Rpdf_print` and its siblings say `R_FALSE` for both. Spec: [11: change 38](../spec.md#11-required-raven-changes). Planned in [Widget extras: printing's result](archive/0307-widget-extras-printings-result.md).
 
-**Depends on:** [NodeGraph: view observed](0400-nodegraph-view-observed.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [NodeGraph: view observed](archive/0400-nodegraph-view-observed.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

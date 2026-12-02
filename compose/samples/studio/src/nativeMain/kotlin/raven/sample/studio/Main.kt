@@ -1,5 +1,6 @@
 package raven.sample.studio
 
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -237,7 +238,7 @@ internal class Studio {
 
     /** A node made by the app: pins, and a slider inside it, about the middle of the view. */
     fun addNode() {
-        val view = graphState.view()
+        val view = graphState.view
         added++
         val key = "remap$added"
         val shift = (added % 5) * 24f
@@ -344,6 +345,12 @@ private fun Toolbar(studio: Studio) {
             onClick = { studio.graphState.frameAll() },
             modifier = Modifier.tooltip("Every node in view (F, or a double click on the canvas)").testTag("frame"),
         ) { Text("Show all") }
+        // The graph's zoom, following the wheel and the pinch.
+        Text(
+            "${(studio.graphState.view.zoom * 100f).roundToInt()}%",
+            Modifier.align(Alignment.CenterVertically).width(52.dp).alpha(0.7f).tooltip("The graph's zoom").testTag("zoom"),
+            fontFamily = FontFamily.Monospace,
+        )
         Spacer(Modifier.weight(1f))
         Text("Look", Modifier.align(Alignment.CenterVertically).alpha(0.7f))
         ComboBox(
