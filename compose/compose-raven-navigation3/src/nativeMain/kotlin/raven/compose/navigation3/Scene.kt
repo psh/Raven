@@ -25,7 +25,10 @@ public interface OverlayScene<T : Any> : Scene<T> {
 }
 
 /** What a [SceneStrategy] is given beside the entries: how to go back. */
-public class SceneStrategyScope<T : Any>(public val onBack: () -> Unit = {})
+public class SceneStrategyScope<T : Any>(public val onBack: () -> Unit = {}) {
+    /** How many keys the back stack holds now, read when it's used: for a window going back until its entry is gone. */
+    internal var backStackSize: () -> Int = { 0 }
+}
 
 /** Makes the [Scene] for the top of a list of entries, or declines with null. */
 public fun interface SceneStrategy<T : Any> {
@@ -80,9 +83,17 @@ public fun <T : Any> calculateSceneState(
     sceneStrategy: SceneStrategy<T>,
     sceneDecoratorStrategies: List<SceneDecoratorStrategy<T>> = emptyList(),
     onBack: () -> Unit = {},
+): SceneState<T> = calculateSceneState(entries, sceneStrategy, sceneDecoratorStrategies, onBack) { entries.size }
+
+internal fun <T : Any> calculateSceneState(
+    entries: List<NavEntry<T>>,
+    sceneStrategy: SceneStrategy<T>,
+    sceneDecoratorStrategies: List<SceneDecoratorStrategy<T>>,
+    onBack: () -> Unit,
+    backStackSize: () -> Int,
 ): SceneState<T> {
     require(entries.isNotEmpty()) { "a NavDisplay shows a back stack of one entry at least" }
-    val strategyScope = SceneStrategyScope<T>(onBack)
+    val strategyScope = SceneStrategyScope<T>(onBack).also { it.backStackSize = backStackSize }
     val decoratorScope = SceneDecoratorStrategyScope<T>(onBack)
     fun scene(of: List<NavEntry<T>>): Scene<T> {
         val scene = with(sceneStrategy) { strategyScope.calculateScene(of) } ?: error("the scene strategy made no scene for $of")

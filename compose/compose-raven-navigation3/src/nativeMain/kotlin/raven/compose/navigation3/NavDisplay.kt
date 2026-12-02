@@ -64,7 +64,8 @@ public fun <T : Any> NavDisplay(
     val currentOnBack by rememberUpdatedState(onBack)
     val goBack: () -> Unit = { currentOnBack() }
     val entries = rememberDecoratedNavEntries(backStack.map(entryProvider), entryDecorators)
-    val state = calculateSceneState(entries, sceneStrategy, sceneDecoratorStrategies, goBack)
+    val currentBackStack by rememberUpdatedState(backStack)
+    val state = calculateSceneState(entries, sceneStrategy, sceneDecoratorStrategies, goBack) { currentBackStack.size }
 
     // Push or pop: the back stack grew or shrank since it was last shown; nothing the first time.
     val shown = remember { ShownStack() }

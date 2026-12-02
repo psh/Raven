@@ -2448,7 +2448,11 @@ NavDisplay(
   last key of a mutable back stack. The first scene shown has no transition.
 - **Phase 5 scenes** ([Windows: Navigation 3 scenes](issues/archive/0299-windows-navigation-3-scenes.md)):
   - `WindowSceneStrategy` with `window(title, size)` metadata opens an entry in its own `Window`,
-    an overlay scene; closing it calls `onBack` until its entry is gone.
+    an overlay scene; closing it calls `onBack` until its entry is gone. *As built*
+    ([Navigation 3: WindowSceneStrategy](issues/archive/0357-navigation-3-windowscenestrategy.md)): the windows are composed in the
+    `NavDisplay`'s window, as `Window`s may be; the number of `onBack` calls is the back stack's size
+    when the window closes less the entry's place, so the windows opened after it go with it (the
+    strategy scope reads the back stack's live size for it). `size` null is Raven's.
   - `ListDetailSceneStrategy(minWidthForTwoPanes = 600.dp, listPaneWidth = 300.dp)`, compose-raven's
     own (Compose's needs Compose UI), with `listPane()` and `detailPane()`: two panes side by side
     when the window is wide enough.
