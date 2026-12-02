@@ -938,6 +938,12 @@ export const RTableColumnKind = _enum({
 });
 export const { R_TABLE_COLUMN_TEXT, R_TABLE_COLUMN_CHECK, R_TABLE_COLUMN_PROGRESS } = RTableColumnKind;
 
+export const RPdfFindFlags = _enum({
+	R_PDF_FIND_MATCH_CASE: 1,
+	R_PDF_FIND_WHOLE_WORD: 2,
+});
+export const { R_PDF_FIND_MATCH_CASE, R_PDF_FIND_WHOLE_WORD } = RPdfFindFlags;
+
 export const RSyntax = _enum({
 	R_SYNTAX_NONE: 832,
 	R_SYNTAX_XML: 833,
@@ -5306,6 +5312,11 @@ export const Rpdf_view_set_fit = _lib.Rpdf_view_set_fit;
 export const Rpdf_view_get_fit = _lib.Rpdf_view_get_fit;
 export const Rpdf_view_get_title = _lib.Rpdf_view_get_title;
 export const Rpdf_view_get_page_text = _lib.Rpdf_view_get_page_text;
+export const Rpdf_view_find = _lib.Rpdf_view_find;
+export const Rpdf_view_get_match_count = _lib.Rpdf_view_get_match_count;
+export const Rpdf_view_set_current_match = _lib.Rpdf_view_set_current_match;
+export const Rpdf_view_get_current_match = _lib.Rpdf_view_get_current_match;
+export const Rpdf_view_get_match_page = _lib.Rpdf_view_get_match_page;
 export const Rpdf_view_set_page_changed_callback = _lib.Rpdf_view_set_page_changed_callback;
 export const Rpdf_view_set_zoom_changed_callback = _lib.Rpdf_view_set_zoom_changed_callback;
 export const Rcarousel_create = _lib.Rcarousel_create;

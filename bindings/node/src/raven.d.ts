@@ -1721,6 +1721,16 @@ export const R_TABLE_COLUMN_TEXT: RTableColumnKind.R_TABLE_COLUMN_TEXT;
 export const R_TABLE_COLUMN_CHECK: RTableColumnKind.R_TABLE_COLUMN_CHECK;
 export const R_TABLE_COLUMN_PROGRESS: RTableColumnKind.R_TABLE_COLUMN_PROGRESS;
 
+/** How Rpdf_view_find compares (a bitmask). */
+export enum RPdfFindFlags {
+	/** Only the same letters in the same case. */
+	R_PDF_FIND_MATCH_CASE = 1,
+	/** Only whole words. */
+	R_PDF_FIND_WHOLE_WORD = 2,
+}
+export const R_PDF_FIND_MATCH_CASE: RPdfFindFlags.R_PDF_FIND_MATCH_CASE;
+export const R_PDF_FIND_WHOLE_WORD: RPdfFindFlags.R_PDF_FIND_WHOLE_WORD;
+
 /** Shorthands of Rtext_editor_set_language for two languages. */
 export enum RSyntax {
 	R_SYNTAX_NONE = 0x0340,
@@ -7908,6 +7918,26 @@ export function Rpdf_view_get_title(view: Rid): string | null;
  * the next call for this view.
  */
 export function Rpdf_view_get_page_text(view: Rid, page: number): string | null;
+
+/**
+ * Finds `text` in every page of the document, at once: every match
+ * is highlighted (the theme's selection colour), none is current yet.
+ * NULL or "" clears the matches, as a new document or closing it does.
+ * There is no find bar: the application has its own field. `flags` is a
+ * bitmask of RPdfFindFlags. Returns: The number of matches.
+ */
+export function Rpdf_view_find(view: Rid, text: string | null, flags: number): number;
+
+export function Rpdf_view_get_match_count(view: Rid): number;
+
+/** Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none. */
+export function Rpdf_view_set_current_match(view: Rid, index: number): void;
+
+/** The current match, -1 for none. */
+export function Rpdf_view_get_current_match(view: Rid): number;
+
+/** The page a match is on, from 0; -1 for no such match. */
+export function Rpdf_view_get_match_page(view: Rid, index: number): number;
 
 export function Rpdf_view_set_page_changed_callback(view: Rid, callback: RPdfPageChangedCallback | Pointer | null, user_data?: RPointer): void;
 

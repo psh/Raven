@@ -992,6 +992,11 @@ typedef struct rl_table {
 	RPdfFit (*Rpdf_view_get_fit)(Rid);
 	const char* (*Rpdf_view_get_title)(Rid);
 	const char* (*Rpdf_view_get_page_text)(Rid, int);
+	int (*Rpdf_view_find)(Rid, const char*, Ruint);
+	int (*Rpdf_view_get_match_count)(Rid);
+	void (*Rpdf_view_set_current_match)(Rid, int);
+	int (*Rpdf_view_get_current_match)(Rid);
+	int (*Rpdf_view_get_match_page)(Rid, int);
 	void (*Rpdf_view_set_page_changed_callback)(Rid, RPdfPageChangedCallback, void*);
 	void (*Rpdf_view_set_zoom_changed_callback)(Rid, RPdfZoomChangedCallback, void*);
 	Rid (*Rcarousel_create)(void);
@@ -2706,6 +2711,11 @@ static const struct {
 	{"Rpdf_view_get_fit", offsetof(rl_table, Rpdf_view_get_fit)},
 	{"Rpdf_view_get_title", offsetof(rl_table, Rpdf_view_get_title)},
 	{"Rpdf_view_get_page_text", offsetof(rl_table, Rpdf_view_get_page_text)},
+	{"Rpdf_view_find", offsetof(rl_table, Rpdf_view_find)},
+	{"Rpdf_view_get_match_count", offsetof(rl_table, Rpdf_view_get_match_count)},
+	{"Rpdf_view_set_current_match", offsetof(rl_table, Rpdf_view_set_current_match)},
+	{"Rpdf_view_get_current_match", offsetof(rl_table, Rpdf_view_get_current_match)},
+	{"Rpdf_view_get_match_page", offsetof(rl_table, Rpdf_view_get_match_page)},
 	{"Rpdf_view_set_page_changed_callback", offsetof(rl_table, Rpdf_view_set_page_changed_callback)},
 	{"Rpdf_view_set_zoom_changed_callback", offsetof(rl_table, Rpdf_view_set_zoom_changed_callback)},
 	{"Rcarousel_create", offsetof(rl_table, Rcarousel_create)},
@@ -23413,6 +23423,80 @@ static int rl_w_Rpdf_view_get_page_text(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rpdf_view_find(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	uint32_t a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	a2 = rl_u32(L, 3, NULL);
+	{
+		int value_ = RL(Rpdf_view_find)((Rid)a0, a1, (Ruint)a2);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rpdf_view_get_match_count(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rpdf_view_get_match_count)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rpdf_view_set_current_match(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rpdf_view_set_current_match)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rpdf_view_get_current_match(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rpdf_view_get_current_match)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rpdf_view_get_match_page(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		int value_ = RL(Rpdf_view_get_match_page)((Rid)a0, (int)a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
 static int rl_w_Rpdf_view_set_page_changed_callback(lua_State* L) {
 	uint32_t a0;
 	void* a2;
@@ -36856,6 +36940,11 @@ static const luaL_Reg rl_functions[] = {
 	{"Rpdf_view_get_fit", rl_w_Rpdf_view_get_fit},
 	{"Rpdf_view_get_title", rl_w_Rpdf_view_get_title},
 	{"Rpdf_view_get_page_text", rl_w_Rpdf_view_get_page_text},
+	{"Rpdf_view_find", rl_w_Rpdf_view_find},
+	{"Rpdf_view_get_match_count", rl_w_Rpdf_view_get_match_count},
+	{"Rpdf_view_set_current_match", rl_w_Rpdf_view_set_current_match},
+	{"Rpdf_view_get_current_match", rl_w_Rpdf_view_get_current_match},
+	{"Rpdf_view_get_match_page", rl_w_Rpdf_view_get_match_page},
 	{"Rpdf_view_set_page_changed_callback", rl_w_Rpdf_view_set_page_changed_callback},
 	{"Rpdf_view_set_zoom_changed_callback", rl_w_Rpdf_view_set_zoom_changed_callback},
 	{"Rcarousel_create", rl_w_Rcarousel_create},
@@ -38306,6 +38395,8 @@ static const rl_constant rl_constants[] = {
 	{"R_TABLE_COLUMN_TEXT", 3024.0},
 	{"R_TABLE_COLUMN_CHECK", 3025.0},
 	{"R_TABLE_COLUMN_PROGRESS", 3026.0},
+	{"R_PDF_FIND_MATCH_CASE", 1.0},
+	{"R_PDF_FIND_WHOLE_WORD", 2.0},
 	{"R_SYNTAX_NONE", 832.0},
 	{"R_SYNTAX_XML", 833.0},
 	{"R_SYNTAX_C", 834.0},

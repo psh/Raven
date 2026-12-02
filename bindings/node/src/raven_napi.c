@@ -946,6 +946,11 @@ static struct {
 	RPdfFit (*Rpdf_view_get_fit)(Rid);
 	const char* (*Rpdf_view_get_title)(Rid);
 	const char* (*Rpdf_view_get_page_text)(Rid, int);
+	int (*Rpdf_view_find)(Rid, const char*, Ruint);
+	int (*Rpdf_view_get_match_count)(Rid);
+	void (*Rpdf_view_set_current_match)(Rid, int);
+	int (*Rpdf_view_get_current_match)(Rid);
+	int (*Rpdf_view_get_match_page)(Rid, int);
 	void (*Rpdf_view_set_page_changed_callback)(Rid, RPdfPageChangedCallback, void*);
 	void (*Rpdf_view_set_zoom_changed_callback)(Rid, RPdfZoomChangedCallback, void*);
 	Rid (*Rcarousel_create)(void);
@@ -2658,6 +2663,11 @@ static const struct {
 	{"Rpdf_view_get_fit", offsetof(__typeof__(rn), Rpdf_view_get_fit)},
 	{"Rpdf_view_get_title", offsetof(__typeof__(rn), Rpdf_view_get_title)},
 	{"Rpdf_view_get_page_text", offsetof(__typeof__(rn), Rpdf_view_get_page_text)},
+	{"Rpdf_view_find", offsetof(__typeof__(rn), Rpdf_view_find)},
+	{"Rpdf_view_get_match_count", offsetof(__typeof__(rn), Rpdf_view_get_match_count)},
+	{"Rpdf_view_set_current_match", offsetof(__typeof__(rn), Rpdf_view_set_current_match)},
+	{"Rpdf_view_get_current_match", offsetof(__typeof__(rn), Rpdf_view_get_current_match)},
+	{"Rpdf_view_get_match_page", offsetof(__typeof__(rn), Rpdf_view_get_match_page)},
 	{"Rpdf_view_set_page_changed_callback", offsetof(__typeof__(rn), Rpdf_view_set_page_changed_callback)},
 	{"Rpdf_view_set_zoom_changed_callback", offsetof(__typeof__(rn), Rpdf_view_set_zoom_changed_callback)},
 	{"Rcarousel_create", offsetof(__typeof__(rn), Rcarousel_create)},
@@ -21152,6 +21162,81 @@ static napi_value rn_w_Rpdf_view_get_page_text(napi_env env, napi_callback_info 
 	return result_;
 }
 
+static napi_value rn_w_Rpdf_view_find(napi_env env, napi_callback_info info) {
+	size_t argc = 3;
+	napi_value argv[3];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	rn_str a1;
+	uint32_t a2;
+	a1.heap = NULL;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) goto done;
+	if (!rn_str_get(env, argv[1], &a1)) goto done;
+	if (!rn_get_uint32(env, argv[2], &a2)) goto done;
+	int value_ = rn.Rpdf_view_find((Rid)a0, a1.p, (Ruint)a2);
+	napi_create_int32(env, (int32_t)value_, &result_);
+done:
+	free(a1.heap);
+	return result_;
+}
+
+static napi_value rn_w_Rpdf_view_get_match_count(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	int value_ = rn.Rpdf_view_get_match_count((Rid)a0);
+	napi_create_int32(env, (int32_t)value_, &result_);
+	return result_;
+}
+
+static napi_value rn_w_Rpdf_view_set_current_match(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a1)) return NULL;
+	rn.Rpdf_view_set_current_match((Rid)a0, (int)a1);
+	return result_;
+}
+
+static napi_value rn_w_Rpdf_view_get_current_match(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	int value_ = rn.Rpdf_view_get_current_match((Rid)a0);
+	napi_create_int32(env, (int32_t)value_, &result_);
+	return result_;
+}
+
+static napi_value rn_w_Rpdf_view_get_match_page(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a1)) return NULL;
+	int value_ = rn.Rpdf_view_get_match_page((Rid)a0, (int)a1);
+	napi_create_int32(env, (int32_t)value_, &result_);
+	return result_;
+}
+
 static napi_value rn_w_Rpdf_view_set_page_changed_callback(napi_env env, napi_callback_info info) {
 	size_t argc = 3;
 	napi_value argv[3];
@@ -35587,6 +35672,11 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rpdf_view_get_fit", NULL, rn_w_Rpdf_view_get_fit, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rpdf_view_get_title", NULL, rn_w_Rpdf_view_get_title, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rpdf_view_get_page_text", NULL, rn_w_Rpdf_view_get_page_text, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rpdf_view_find", NULL, rn_w_Rpdf_view_find, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rpdf_view_get_match_count", NULL, rn_w_Rpdf_view_get_match_count, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rpdf_view_set_current_match", NULL, rn_w_Rpdf_view_set_current_match, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rpdf_view_get_current_match", NULL, rn_w_Rpdf_view_get_current_match, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rpdf_view_get_match_page", NULL, rn_w_Rpdf_view_get_match_page, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rpdf_view_set_page_changed_callback", NULL, rn_w_Rpdf_view_set_page_changed_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rpdf_view_set_zoom_changed_callback", NULL, rn_w_Rpdf_view_set_zoom_changed_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rcarousel_create", NULL, rn_w_Rcarousel_create, NULL, NULL, NULL, napi_enumerable, NULL},

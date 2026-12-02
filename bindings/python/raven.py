@@ -1444,6 +1444,14 @@ R_TABLE_COLUMN_TEXT = RTableColumnKind.R_TABLE_COLUMN_TEXT
 R_TABLE_COLUMN_CHECK = RTableColumnKind.R_TABLE_COLUMN_CHECK
 R_TABLE_COLUMN_PROGRESS = RTableColumnKind.R_TABLE_COLUMN_PROGRESS
 
+class RPdfFindFlags(enum.IntFlag):
+    """How Rpdf_view_find compares (a bitmask)."""
+    R_PDF_FIND_MATCH_CASE = 1
+    R_PDF_FIND_WHOLE_WORD = 2
+
+R_PDF_FIND_MATCH_CASE = RPdfFindFlags.R_PDF_FIND_MATCH_CASE
+R_PDF_FIND_WHOLE_WORD = RPdfFindFlags.R_PDF_FIND_WHOLE_WORD
+
 class RSyntax(enum.IntEnum):
     """Shorthands of Rtext_editor_set_language for two languages."""
     R_SYNTAX_NONE = 0x0340
@@ -12396,6 +12404,54 @@ def Rpdf_view_get_page_text(view, page):
     """The text of a page (UTF-8), to search it or copy it. Valid until
     the next call for this view."""
     return _r(_lib.Rpdf_view_get_page_text(view, page))
+
+
+_lib.Rpdf_view_find.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_uint32]
+_lib.Rpdf_view_find.restype = ctypes.c_int
+
+
+def Rpdf_view_find(view, text, flags):
+    """Finds `text` in every page of the document, at once: every match
+    is highlighted (the theme's selection colour), none is current yet.
+    NULL or "" clears the matches, as a new document or closing it does.
+    There is no find bar: the application has its own field. `flags` is a
+    bitmask of RPdfFindFlags. Returns: The number of matches."""
+    return _lib.Rpdf_view_find(view, _s(text), flags)
+
+
+_lib.Rpdf_view_get_match_count.argtypes = [ctypes.c_uint32]
+_lib.Rpdf_view_get_match_count.restype = ctypes.c_int
+
+
+def Rpdf_view_get_match_count(view):
+    return _lib.Rpdf_view_get_match_count(view)
+
+
+_lib.Rpdf_view_set_current_match.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rpdf_view_set_current_match.restype = None
+
+
+def Rpdf_view_set_current_match(view, index):
+    """Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none."""
+    _lib.Rpdf_view_set_current_match(view, index)
+
+
+_lib.Rpdf_view_get_current_match.argtypes = [ctypes.c_uint32]
+_lib.Rpdf_view_get_current_match.restype = ctypes.c_int
+
+
+def Rpdf_view_get_current_match(view):
+    """The current match, -1 for none."""
+    return _lib.Rpdf_view_get_current_match(view)
+
+
+_lib.Rpdf_view_get_match_page.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rpdf_view_get_match_page.restype = ctypes.c_int
+
+
+def Rpdf_view_get_match_page(view, index):
+    """The page a match is on, from 0; -1 for no such match."""
+    return _lib.Rpdf_view_get_match_page(view, index)
 
 
 _lib.Rpdf_view_set_page_changed_callback.argtypes = [ctypes.c_uint32, RPdfPageChangedCallback, ctypes.c_void_p]

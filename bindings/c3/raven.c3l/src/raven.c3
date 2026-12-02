@@ -1352,6 +1352,18 @@ constset TableColumnKind : CInt
 	PROGRESS = 0x0BD2,
 }
 
+<* How Rpdf_view_find compares (a bitmask). *>
+constset PdfFindFlags : CInt
+{
+	<* Only the same letters in the same case. *>
+	MATCH_CASE = 1,
+	<* Only whole words. *>
+	WHOLE_WORD = 2,
+}
+
+<* Whether every flag of `flags` is set. *>
+fn bool PdfFindFlags.has(self, PdfFindFlags flags) @inline => (self & flags) == flags;
+
 <* Shorthands of Rtext_editor_set_language for two languages. *>
 constset Syntax : CInt
 {
@@ -7016,6 +7028,26 @@ fn ZString PdfView.get_title(self) @inline => (ZString)c::r_pdf_view_get_title((
  the next call for this view.
 *>
 fn ZString PdfView.get_page_text(self, CInt page) @inline => (ZString)c::r_pdf_view_get_page_text((c::Rid)self, page);
+
+<*
+ Finds `text` in every page of the document, at once: every match
+ is highlighted (the theme's selection colour), none is current yet.
+ NULL or "" clears the matches, as a new document or closing it does.
+ There is no find bar: the application has its own field. `flags` is a
+ bitmask of RPdfFindFlags. @return The number of matches.
+*>
+fn CInt PdfView.find(self, ZString text, uint flags) @inline => c::r_pdf_view_find((c::Rid)self, (char*)text, flags);
+
+fn CInt PdfView.get_match_count(self) @inline => c::r_pdf_view_get_match_count((c::Rid)self);
+
+<* Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none. *>
+fn void PdfView.set_current_match(self, CInt index) @inline => c::r_pdf_view_set_current_match((c::Rid)self, index);
+
+<* The current match, -1 for none. *>
+fn CInt PdfView.get_current_match(self) @inline => c::r_pdf_view_get_current_match((c::Rid)self);
+
+<* The page a match is on, from 0; -1 for no such match. *>
+fn CInt PdfView.get_match_page(self, CInt index) @inline => c::r_pdf_view_get_match_page((c::Rid)self, index);
 
 fn void PdfView.set_page_changed_callback(self, PdfPageChangedCallback callback, void* user_data) @inline => c::r_pdf_view_set_page_changed_callback((c::Rid)self, (c::RPdfPageChangedCallback)callback, user_data);
 

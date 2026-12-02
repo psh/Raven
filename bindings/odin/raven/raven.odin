@@ -1072,6 +1072,13 @@ R_TABLE_COLUMN_CHECK :: 0x0BD1
 // A progress bar, from a number 0..1 or a percentage ("45%"); an empty cell shows nothing.
 R_TABLE_COLUMN_PROGRESS :: 0x0BD2
 
+// How Rpdf_view_find compares (a bitmask).
+RPdfFindFlags :: i32
+// Only the same letters in the same case.
+R_PDF_FIND_MATCH_CASE :: 1
+// Only whole words.
+R_PDF_FIND_WHOLE_WORD :: 2
+
 // Shorthands of Rtext_editor_set_language for two languages.
 RSyntax :: i32
 R_SYNTAX_NONE :: 0x0340
@@ -4905,6 +4912,19 @@ foreign lib {
 	// The text of a page (UTF-8), to search it or copy it. Valid until
 	// the next call for this view.
 	Rpdf_view_get_page_text :: proc(view: Rid, page: i32) -> cstring ---
+	// Finds `text` in every page of the document, at once: every match
+	// is highlighted (the theme's selection colour), none is current yet.
+	// NULL or "" clears the matches, as a new document or closing it does.
+	// There is no find bar: the application has its own field. `flags` is a
+	// bitmask of RPdfFindFlags. Returns: The number of matches.
+	Rpdf_view_find :: proc(view: Rid, text: cstring, flags: u32) -> i32 ---
+	Rpdf_view_get_match_count :: proc(view: Rid) -> i32 ---
+	// Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none.
+	Rpdf_view_set_current_match :: proc(view: Rid, index: i32) ---
+	// The current match, -1 for none.
+	Rpdf_view_get_current_match :: proc(view: Rid) -> i32 ---
+	// The page a match is on, from 0; -1 for no such match.
+	Rpdf_view_get_match_page :: proc(view: Rid, index: i32) -> i32 ---
 	Rpdf_view_set_page_changed_callback :: proc(view: Rid, callback: RPdfPageChangedCallback, user_data: rawptr) ---
 	Rpdf_view_set_zoom_changed_callback :: proc(view: Rid, callback: RPdfZoomChangedCallback, user_data: rawptr) ---
 	Rcarousel_create :: proc() -> Rid ---

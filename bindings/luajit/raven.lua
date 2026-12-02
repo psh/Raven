@@ -691,6 +691,10 @@ typedef enum RTableColumnKind {
 	R_TABLE_COLUMN_CHECK = 3025,
 	R_TABLE_COLUMN_PROGRESS = 3026,
 } RTableColumnKind;
+typedef enum RPdfFindFlags {
+	R_PDF_FIND_MATCH_CASE = 1,
+	R_PDF_FIND_WHOLE_WORD = 2,
+} RPdfFindFlags;
 typedef enum RSyntax {
 	R_SYNTAX_NONE = 832,
 	R_SYNTAX_XML = 833,
@@ -2491,6 +2495,11 @@ void Rpdf_view_set_fit(Rid view, RPdfFit fit);
 RPdfFit Rpdf_view_get_fit(Rid view);
 const char* Rpdf_view_get_title(Rid view);
 const char* Rpdf_view_get_page_text(Rid view, int page);
+int Rpdf_view_find(Rid view, const char* text, Ruint flags);
+int Rpdf_view_get_match_count(Rid view);
+void Rpdf_view_set_current_match(Rid view, int index);
+int Rpdf_view_get_current_match(Rid view);
+int Rpdf_view_get_match_page(Rid view, int index);
 void Rpdf_view_set_page_changed_callback(Rid view, RPdfPageChangedCallback callback, void* user_data);
 void Rpdf_view_set_zoom_changed_callback(Rid view, RPdfZoomChangedCallback callback, void* user_data);
 Rid Rcarousel_create(void);

@@ -1062,6 +1062,13 @@ pub const R_TABLE_COLUMN_CHECK: RTableColumnKind = 0x0BD1;
 /// A progress bar, from a number 0..1 or a percentage ("45%"); an empty cell shows nothing.
 pub const R_TABLE_COLUMN_PROGRESS: RTableColumnKind = 0x0BD2;
 
+/// How Rpdf_view_find compares (a bitmask).
+pub const RPdfFindFlags = c_int;
+/// Only the same letters in the same case.
+pub const R_PDF_FIND_MATCH_CASE: RPdfFindFlags = 1;
+/// Only whole words.
+pub const R_PDF_FIND_WHOLE_WORD: RPdfFindFlags = 2;
+
 /// Shorthands of Rtext_editor_set_language for two languages.
 pub const RSyntax = c_int;
 pub const R_SYNTAX_NONE: RSyntax = 0x0340;
@@ -4893,6 +4900,19 @@ pub extern fn Rpdf_view_get_title(view: Rid) ?[*:0]const u8;
 /// The text of a page (UTF-8), to search it or copy it. Valid until
 /// the next call for this view.
 pub extern fn Rpdf_view_get_page_text(view: Rid, page: c_int) ?[*:0]const u8;
+/// Finds `text` in every page of the document, at once: every match
+/// is highlighted (the theme's selection colour), none is current yet.
+/// NULL or "" clears the matches, as a new document or closing it does.
+/// There is no find bar: the application has its own field. `flags` is a
+/// bitmask of RPdfFindFlags. Returns: The number of matches.
+pub extern fn Rpdf_view_find(view: Rid, text: ?[*:0]const u8, flags: u32) c_int;
+pub extern fn Rpdf_view_get_match_count(view: Rid) c_int;
+/// Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none.
+pub extern fn Rpdf_view_set_current_match(view: Rid, index: c_int) void;
+/// The current match, -1 for none.
+pub extern fn Rpdf_view_get_current_match(view: Rid) c_int;
+/// The page a match is on, from 0; -1 for no such match.
+pub extern fn Rpdf_view_get_match_page(view: Rid, index: c_int) c_int;
 pub extern fn Rpdf_view_set_page_changed_callback(view: Rid, callback: RPdfPageChangedCallback, user_data: ?*anyopaque) void;
 pub extern fn Rpdf_view_set_zoom_changed_callback(view: Rid, callback: RPdfZoomChangedCallback, user_data: ?*anyopaque) void;
 pub extern fn Rcarousel_create() Rid;

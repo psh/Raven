@@ -4731,6 +4731,24 @@ inline const char* pdf_view_get_title(Rid view) { return Rpdf_view_get_title(vie
 /// the next call for this view.
 inline const char* pdf_view_get_page_text(Rid view, int page) { return Rpdf_view_get_page_text(view, page); }
 
+/// Finds `text` in every page of the document, at once: every match
+/// is highlighted (the theme's selection colour), none is current yet.
+/// NULL or "" clears the matches, as a new document or closing it does.
+/// There is no find bar: the application has its own field. `flags` is a
+/// bitmask of RPdfFindFlags. Returns: The number of matches.
+inline int pdf_view_find(Rid view, const char* text, Ruint flags) { return Rpdf_view_find(view, text, flags); }
+
+inline int pdf_view_get_match_count(Rid view) { return Rpdf_view_get_match_count(view); }
+
+/// Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none.
+inline void pdf_view_set_current_match(Rid view, int index) { Rpdf_view_set_current_match(view, index); }
+
+/// The current match, -1 for none.
+inline int pdf_view_get_current_match(Rid view) { return Rpdf_view_get_current_match(view); }
+
+/// The page a match is on, from 0; -1 for no such match.
+inline int pdf_view_get_match_page(Rid view, int index) { return Rpdf_view_get_match_page(view, index); }
+
 inline void pdf_view_set_page_changed_callback(Rid view, RPdfPageChangedCallback callback, void* user_data) { Rpdf_view_set_page_changed_callback(view, callback, user_data); }
 inline void pdf_view_set_page_changed_callback(Rid view, std::function<void(Rid, int)> callback) {
 	Rpdf_view_set_page_changed_callback(view, [](Rid view, int page, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(view, page); }, detail::keep(view, 96, std::move(callback)));

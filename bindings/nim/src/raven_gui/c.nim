@@ -178,6 +178,8 @@ type
     ## How the rows of a Table are selected (Rtable_set_selection_mode).
   RTableColumnKind* = cint
     ## What the cells of a column show (Rtable_set_column_kind).
+  RPdfFindFlags* = cint
+    ## How Rpdf_view_find compares (a bitmask).
   RSyntax* = cint
     ## Shorthands of Rtext_editor_set_language for two languages.
   RLanguageFlags* = cint
@@ -2271,6 +2273,12 @@ const
     ## editable; the cell edited callback is then called with "1" or "0".
   R_TABLE_COLUMN_PROGRESS*: RTableColumnKind = 0x0BD2
     ## A progress bar, from a number 0..1 or a percentage ("45%"); an empty cell shows nothing.
+
+  # RPdfFindFlags
+  R_PDF_FIND_MATCH_CASE*: RPdfFindFlags = 1
+    ## Only the same letters in the same case.
+  R_PDF_FIND_WHOLE_WORD*: RPdfFindFlags = 2
+    ## Only whole words.
 
   # RSyntax
   R_SYNTAX_NONE*: RSyntax = 0x0340
@@ -4928,6 +4936,19 @@ proc Rpdf_view_get_title*(view: Rid): cstring {.rapi.}
 proc Rpdf_view_get_page_text*(view: Rid, page: cint): cstring {.rapi.}
   ## The text of a page (UTF-8), to search it or copy it. Valid until
   ## the next call for this view.
+proc Rpdf_view_find*(view: Rid, text: cstring, flags: uint32): cint {.rapi.}
+  ## Finds `text` in every page of the document, at once: every match
+  ## is highlighted (the theme's selection colour), none is current yet.
+  ## NULL or "" clears the matches, as a new document or closing it does.
+  ## There is no find bar: the application has its own field. `flags` is a
+  ## bitmask of RPdfFindFlags. Returns: The number of matches.
+proc Rpdf_view_get_match_count*(view: Rid): cint {.rapi.}
+proc Rpdf_view_set_current_match*(view: Rid, index: cint) {.rapi.}
+  ## Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none.
+proc Rpdf_view_get_current_match*(view: Rid): cint {.rapi.}
+  ## The current match, -1 for none.
+proc Rpdf_view_get_match_page*(view: Rid, index: cint): cint {.rapi.}
+  ## The page a match is on, from 0; -1 for no such match.
 proc Rpdf_view_set_page_changed_callback*(view: Rid, callback: RPdfPageChangedCallback, user_data: pointer) {.rapi.}
 proc Rpdf_view_set_zoom_changed_callback*(view: Rid, callback: RPdfZoomChangedCallback, user_data: pointer) {.rapi.}
 proc Rcarousel_create*(): Rid {.rapi.}

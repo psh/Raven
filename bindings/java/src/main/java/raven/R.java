@@ -1585,6 +1585,16 @@ public final class R {
      */
     public static final int R_TABLE_COLUMN_PROGRESS = 0x0BD2;
 
+    // RPdfFindFlags: How Rpdf_view_find compares (a bitmask).
+    /**
+     * Only the same letters in the same case.
+     */
+    public static final int R_PDF_FIND_MATCH_CASE = 1;
+    /**
+     * Only whole words.
+     */
+    public static final int R_PDF_FIND_WHOLE_WORD = 2;
+
     // RSyntax: Shorthands of Rtext_editor_set_language for two languages.
     public static final int R_SYNTAX_NONE = 0x0340;
     public static final int R_SYNTAX_XML = 0x0341;
@@ -22815,6 +22825,87 @@ public final class R {
         try {
             MemorySegment $r = (MemorySegment) $h.invokeExact(view, page);
             return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_find$;
+
+    /**
+     * Finds `text` in every page of the document, at once: every match
+     * is highlighted (the theme's selection colour), none is current yet.
+     * NULL or "" clears the matches, as a new document or closing it does.
+     * There is no find bar: the application has its own field. `flags` is a
+     * bitmask of RPdfFindFlags. Returns: The number of matches.
+     */
+    public static int Rpdf_view_find(int view, String text, int flags) {
+        MethodHandle $h = Rpdf_view_find$;
+        if ($h == null) Rpdf_view_find$ = $h = find("Rpdf_view_find", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment text$ = text == null ? MemorySegment.NULL : utf8($a, text);
+            int $r = (int) $h.invokeExact(view, text$, flags);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_get_match_count$;
+
+    public static int Rpdf_view_get_match_count(int view) {
+        MethodHandle $h = Rpdf_view_get_match_count$;
+        if ($h == null) Rpdf_view_get_match_count$ = $h = find("Rpdf_view_get_match_count", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_set_current_match$;
+
+    /**
+     * Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none.
+     */
+    public static void Rpdf_view_set_current_match(int view, int index) {
+        MethodHandle $h = Rpdf_view_set_current_match$;
+        if ($h == null) Rpdf_view_set_current_match$ = $h = find("Rpdf_view_set_current_match", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(view, index);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_get_current_match$;
+
+    /**
+     * The current match, -1 for none.
+     */
+    public static int Rpdf_view_get_current_match(int view) {
+        MethodHandle $h = Rpdf_view_get_current_match$;
+        if ($h == null) Rpdf_view_get_current_match$ = $h = find("Rpdf_view_get_current_match", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpdf_view_get_match_page$;
+
+    /**
+     * The page a match is on, from 0; -1 for no such match.
+     */
+    public static int Rpdf_view_get_match_page(int view, int index) {
+        MethodHandle $h = Rpdf_view_get_match_page$;
+        if ($h == null) Rpdf_view_get_match_page$ = $h = find("Rpdf_view_get_match_page", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view, index);
+            return $r;
         } catch (Throwable $t) {
             throw fail($t);
         }

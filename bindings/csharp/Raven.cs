@@ -1725,6 +1725,22 @@ namespace Raven
     }
 
     /// <summary>
+    /// How Rpdf_view_find compares (a bitmask).
+    /// </summary>
+    [Flags]
+    public enum RPdfFindFlags : int
+    {
+        /// <summary>
+        /// Only the same letters in the same case.
+        /// </summary>
+        R_PDF_FIND_MATCH_CASE = 1,
+        /// <summary>
+        /// Only whole words.
+        /// </summary>
+        R_PDF_FIND_WHOLE_WORD = 2,
+    }
+
+    /// <summary>
     /// Shorthands of Rtext_editor_set_language for two languages.
     /// </summary>
     public enum RSyntax : int
@@ -10159,6 +10175,37 @@ namespace Raven
         [DllImport(Lib, EntryPoint = "Rpdf_view_get_page_text", CallingConvention = CallingConvention.Cdecl)]
         private static extern IntPtr Rpdf_view_get_page_text_(uint view, int page);
         public static string Rpdf_view_get_page_text(uint view, int page) { return Text(Rpdf_view_get_page_text_(view, page)); }
+
+        /// <summary>
+        /// Finds `text` in every page of the document, at once: every match
+        /// is highlighted (the theme's selection colour), none is current yet.
+        /// NULL or "" clears the matches, as a new document or closing it does.
+        /// There is no find bar: the application has its own field. `flags` is a
+        /// bitmask of RPdfFindFlags. Returns: The number of matches.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rpdf_view_find(uint view, [MarshalAs(Utf8.Str)] string text, uint flags);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rpdf_view_get_match_count(uint view);
+
+        /// <summary>
+        /// Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rpdf_view_set_current_match(uint view, int index);
+
+        /// <summary>
+        /// The current match, -1 for none.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rpdf_view_get_current_match(uint view);
+
+        /// <summary>
+        /// The page a match is on, from 0; -1 for no such match.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rpdf_view_get_match_page(uint view, int index);
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rpdf_view_set_page_changed_callback(uint view, RPdfPageChangedCallback callback, IntPtr user_data);

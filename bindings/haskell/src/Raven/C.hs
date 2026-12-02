@@ -1732,6 +1732,17 @@ pattern R_TABLE_COLUMN_CHECK = RTableColumnKind 3025
 pattern R_TABLE_COLUMN_PROGRESS :: RTableColumnKind
 pattern R_TABLE_COLUMN_PROGRESS = RTableColumnKind 3026
 
+-- | How Rpdf_view_find compares (a bitmask).
+newtype RPdfFindFlags = RPdfFindFlags CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+-- | Only the same letters in the same case.
+pattern R_PDF_FIND_MATCH_CASE :: RPdfFindFlags
+pattern R_PDF_FIND_MATCH_CASE = RPdfFindFlags 1
+-- | Only whole words.
+pattern R_PDF_FIND_WHOLE_WORD :: RPdfFindFlags
+pattern R_PDF_FIND_WHOLE_WORD = RPdfFindFlags 2
+
 -- | Shorthands of Rtext_editor_set_language for two languages.
 newtype RSyntax = RSyntax CInt
     deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
@@ -8426,6 +8437,24 @@ foreign import ccall safe "Rpdf_view_get_title" rpdf_view_get_title :: Rid -> IO
 -- | The text of a page (UTF-8), to search it or copy it. Valid until
 -- the next call for this view.
 foreign import ccall safe "Rpdf_view_get_page_text" rpdf_view_get_page_text :: Rid -> CInt -> IO CString
+
+-- | Finds `text` in every page of the document, at once: every match
+-- is highlighted (the theme's selection colour), none is current yet.
+-- NULL or "" clears the matches, as a new document or closing it does.
+-- There is no find bar: the application has its own field. `flags` is a
+-- bitmask of RPdfFindFlags. Returns: The number of matches.
+foreign import ccall safe "Rpdf_view_find" rpdf_view_find :: Rid -> CString -> Word32 -> IO CInt
+
+foreign import ccall safe "Rpdf_view_get_match_count" rpdf_view_get_match_count :: Rid -> IO CInt
+
+-- | Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none.
+foreign import ccall safe "Rpdf_view_set_current_match" rpdf_view_set_current_match :: Rid -> CInt -> IO ()
+
+-- | The current match, -1 for none.
+foreign import ccall safe "Rpdf_view_get_current_match" rpdf_view_get_current_match :: Rid -> IO CInt
+
+-- | The page a match is on, from 0; -1 for no such match.
+foreign import ccall safe "Rpdf_view_get_match_page" rpdf_view_get_match_page :: Rid -> CInt -> IO CInt
 
 foreign import ccall safe "Rpdf_view_set_page_changed_callback" rpdf_view_set_page_changed_callback :: Rid -> RPdfPageChangedCallback -> Ptr () -> IO ()
 

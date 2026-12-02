@@ -1036,6 +1036,14 @@ const (
 	R_TABLE_COLUMN_PROGRESS RTableColumnKind = 0x0BD2
 )
 
+// RPdfFindFlags: How Rpdf_view_find compares (a bitmask).
+type RPdfFindFlags int32
+
+const (
+	R_PDF_FIND_MATCH_CASE RPdfFindFlags = 1
+	R_PDF_FIND_WHOLE_WORD RPdfFindFlags = 2
+)
+
 // RSyntax: Shorthands of Rtext_editor_set_language for two languages.
 type RSyntax int32
 
@@ -6114,6 +6122,36 @@ func PdfViewGetTitle(view ID) string {
 // view.
 func PdfViewGetPageText(view ID, page int) string {
 	return C.GoString(C.Rpdf_view_get_page_text(C.Rid(view), C.int(page)))
+}
+
+// PdfViewFind: Finds `text` in every page of the document, at once: every match is highlighted (the theme's
+// selection colour), none is current yet. NULL or "" clears the matches, as a new document or closing it
+// does. There is no find bar: the application has its own field. `flags` is a bitmask of RPdfFindFlags.
+// Returns: The number of matches.
+func PdfViewFind(view ID, text string, flags uint32) int {
+	text_ := C.CString(text)
+	defer C.free(unsafe.Pointer(text_))
+	return int(C.Rpdf_view_find(C.Rid(view), text_, C.Ruint(flags)))
+}
+
+func PdfViewGetMatchCount(view ID) int {
+	return int(C.Rpdf_view_get_match_count(C.Rid(view)))
+}
+
+// PdfViewSetCurrentMatch: Makes a match the current one (drawn in the accent colour) and scrolls it into
+// view; -1: none.
+func PdfViewSetCurrentMatch(view ID, index int) {
+	C.Rpdf_view_set_current_match(C.Rid(view), C.int(index))
+}
+
+// PdfViewGetCurrentMatch: The current match, -1 for none.
+func PdfViewGetCurrentMatch(view ID) int {
+	return int(C.Rpdf_view_get_current_match(C.Rid(view)))
+}
+
+// PdfViewGetMatchPage: The page a match is on, from 0; -1 for no such match.
+func PdfViewGetMatchPage(view ID, index int) int {
+	return int(C.Rpdf_view_get_match_page(C.Rid(view), C.int(index)))
 }
 
 func CarouselCreate() ID {

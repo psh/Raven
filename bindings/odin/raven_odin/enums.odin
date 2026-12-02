@@ -1102,6 +1102,15 @@ Table_Column_Kind :: enum i32 {
 	Progress = 0x0BD2,
 }
 
+// How Rpdf_view_find compares (a bitmask).
+Pdf_Find_Flag :: enum u32 {
+	// Only the same letters in the same case.
+	Match_Case = 0,
+	// Only whole words.
+	Whole_Word = 1,
+}
+Pdf_Find_Flags :: bit_set[Pdf_Find_Flag; u32]
+
 // Shorthands of Rtext_editor_set_language for two languages.
 Syntax :: enum i32 {
 	None = 0x0340,

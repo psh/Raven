@@ -1254,6 +1254,16 @@ enum : RTableColumnKind
     R_TABLE_COLUMN_PROGRESS = 0x0BD2,
 }
 
+/// How Rpdf_view_find compares (a bitmask).
+alias RPdfFindFlags = int;
+enum : RPdfFindFlags
+{
+    /// Only the same letters in the same case.
+    R_PDF_FIND_MATCH_CASE = 1,
+    /// Only whole words.
+    R_PDF_FIND_WHOLE_WORD = 2,
+}
+
 /// Shorthands of Rtext_editor_set_language for two languages.
 alias RSyntax = int;
 enum : RSyntax
@@ -5245,6 +5255,19 @@ const(char)* Rpdf_view_get_title(Rid view);
 /// The text of a page (UTF-8), to search it or copy it. Valid until
 /// the next call for this view.
 const(char)* Rpdf_view_get_page_text(Rid view, int page);
+/// Finds `text` in every page of the document, at once: every match
+/// is highlighted (the theme's selection colour), none is current yet.
+/// NULL or "" clears the matches, as a new document or closing it does.
+/// There is no find bar: the application has its own field. `flags` is a
+/// bitmask of RPdfFindFlags. Returns: The number of matches.
+int Rpdf_view_find(Rid view, const(char)* text, uint flags);
+int Rpdf_view_get_match_count(Rid view);
+/// Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none.
+void Rpdf_view_set_current_match(Rid view, int index);
+/// The current match, -1 for none.
+int Rpdf_view_get_current_match(Rid view);
+/// The page a match is on, from 0; -1 for no such match.
+int Rpdf_view_get_match_page(Rid view, int index);
 void Rpdf_view_set_page_changed_callback(Rid view, RPdfPageChangedCallback callback, void* user_data);
 void Rpdf_view_set_zoom_changed_callback(Rid view, RPdfZoomChangedCallback callback, void* user_data);
 Rid Rcarousel_create();

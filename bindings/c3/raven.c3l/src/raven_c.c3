@@ -1124,6 +1124,13 @@ const RTableColumnKind R_TABLE_COLUMN_CHECK = 0x0BD1;
 <* A progress bar, from a number 0..1 or a percentage ("45%"); an empty cell shows nothing. *>
 const RTableColumnKind R_TABLE_COLUMN_PROGRESS = 0x0BD2;
 
+<* How Rpdf_view_find compares (a bitmask). *>
+alias RPdfFindFlags = CInt;
+<* Only the same letters in the same case. *>
+const RPdfFindFlags R_PDF_FIND_MATCH_CASE = 1;
+<* Only whole words. *>
+const RPdfFindFlags R_PDF_FIND_WHOLE_WORD = 2;
+
 <* Shorthands of Rtext_editor_set_language for two languages. *>
 alias RSyntax = CInt;
 const RSyntax R_SYNTAX_NONE = 0x0340;
@@ -6694,6 +6701,26 @@ extern fn char* r_pdf_view_get_title(Rid view) @cname("Rpdf_view_get_title");
  the next call for this view.
 *>
 extern fn char* r_pdf_view_get_page_text(Rid view, CInt page) @cname("Rpdf_view_get_page_text");
+
+<*
+ Finds `text` in every page of the document, at once: every match
+ is highlighted (the theme's selection colour), none is current yet.
+ NULL or "" clears the matches, as a new document or closing it does.
+ There is no find bar: the application has its own field. `flags` is a
+ bitmask of RPdfFindFlags. @return The number of matches.
+*>
+extern fn CInt r_pdf_view_find(Rid view, char* text, Ruint flags) @cname("Rpdf_view_find");
+
+extern fn CInt r_pdf_view_get_match_count(Rid view) @cname("Rpdf_view_get_match_count");
+
+<* Makes a match the current one (drawn in the accent colour) and scrolls it into view; -1: none. *>
+extern fn void r_pdf_view_set_current_match(Rid view, CInt index) @cname("Rpdf_view_set_current_match");
+
+<* The current match, -1 for none. *>
+extern fn CInt r_pdf_view_get_current_match(Rid view) @cname("Rpdf_view_get_current_match");
+
+<* The page a match is on, from 0; -1 for no such match. *>
+extern fn CInt r_pdf_view_get_match_page(Rid view, CInt index) @cname("Rpdf_view_get_match_page");
 
 extern fn void r_pdf_view_set_page_changed_callback(Rid view, RPdfPageChangedCallback callback, void* user_data) @cname("Rpdf_view_set_page_changed_callback");
 
