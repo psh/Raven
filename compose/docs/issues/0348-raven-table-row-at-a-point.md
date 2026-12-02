@@ -6,7 +6,7 @@ status: open
 
 Tell which row of a table is at a point, for its context menu and for drops on it. Spec: [11: change 26](../spec.md#11-required-raven-changes). Planned in [Lists at scale, continued: Table extras](archive/0296-lists-at-scale-continued-table-extras.md).
 
-**Depends on:** [Lazy grids: LazyHorizontalGrid and animateItem](0347-lazy-grids-lazyhorizontalgrid-and-animateitem.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Lazy grids: LazyHorizontalGrid and animateItem](archive/0347-lazy-grids-lazyhorizontalgrid-and-animateitem.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

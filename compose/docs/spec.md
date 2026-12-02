@@ -1467,7 +1467,11 @@ Decided in: [Lists at scale, continued: lazy list extras](issues/archive/0293-li
   known). A cell stretches its item to its width (`PanelLayout.Fill`). With spans, the lines are
   worked out item by item once per set of items and column count. `LazyGridState` wraps the lines'
   `LazyListState`; `layoutInfo` gives each item its line's height. `samples/glass` moved to the
-  arrangements.
+  arrangements. `LazyHorizontalGrid` is the same over a `LazyRow` of columns
+  ([Lazy grids: LazyHorizontalGrid and animateItem](issues/archive/0347-lazy-grids-lazyhorizontalgrid-and-animateitem.md)). In a grid,
+  `animateItem` glides an item from its old place in both axes, to another line too (each cell
+  reports its place in the scroll content after layout), and fades in an insert; a removed item
+  goes at once.
 
 Decided in: [Lists at scale, continued: lazy grids](issues/archive/0295-lists-at-scale-continued-lazy-grids.md).
 
@@ -3407,6 +3411,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `Icon`'s `tint = Color.Unspecified` is the text colour where it sits; an untinted icon is an `Image` | `Unspecified` draws the icon untinted, and the default is `LocalContentColor.current` | [8](#images-and-resources-phase-3) |
 | No `ImageVector` and no bundled icons: an app ships the SVG files it downloads | `Icons.Filled.*` from the material-icons libraries | [8](#images-and-resources-phase-3) |
 | No `PointerEventPass`: Raven only bubbles events, Compose's Main pass | Initial, Main and Final passes | [7](#gestures-phase-5) |
+| In a lazy grid, `animateItem` doesn't fade a removed item out: it goes at once | it fades out in place | [8](#lazy-grids-phase-5) |
 | `draggable` has no `interactionSource` or `startDragImmediately`, and its `onDragStopped` velocity is 0 | a `VelocityTracker`'s fling velocity | [7](#gestures-phase-5) |
 | `combinedClickable`'s `onDoubleClick` follows Raven's click count: the first click calls `onClick` at once | waits the double-tap time before `onClick` | [7](#gestures-phase-5) |
 | A gesture can't start on Raven's own interactive widgets (`Button`, `Slider`, `TextField`) | a parent's drag starts over a button | [7](#gestures-phase-5) |

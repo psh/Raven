@@ -2,6 +2,12 @@
 
 package raven.compose.foundation.lazy.grid
 
+import raven.compose.animation.core.AnimationSpec
+import raven.compose.foundation.lazy.LazyRow
+import raven.compose.foundation.layout.height
+import raven.compose.foundation.layout.Column
+import kotlinx.coroutines.awaitCancellation
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -113,10 +119,29 @@ public interface LazyGridItemSpanScope {
     public val maxCurrentLineSpan: Int
 }
 
-/** What an item of a [LazyVerticalGrid] is composed in. */
-public interface LazyGridItemScope
+/** What an item of a lazy grid is composed in. */
+public interface LazyGridItemScope {
+    /**
+     * Animates the item as Compose's `animateItem`: it glides from its old place when it moves (to
+     * another line too) and fades in when inserted; a null spec turns its part off. In a grid, a
+     * removed item goes at once: [fadeOutSpec] is accepted for Compose's code.
+     */
+    public fun Modifier.animateItem(
+        fadeInSpec: AnimationSpec<Float>? = DefaultGridFadeSpec,
+        placementSpec: AnimationSpec<IntOffset>? = DefaultGridPlacementSpec,
+        fadeOutSpec: AnimationSpec<Float>? = DefaultGridFadeSpec,
+    ): Modifier = this
+}
 
 private object LazyGridItemScopeInstance : LazyGridItemScope
+
+private class GridItemScopeImpl(val animator: GridItemAnimator, val key: Any) : LazyGridItemScope {
+    override fun Modifier.animateItem(
+        fadeInSpec: AnimationSpec<Float>?,
+        placementSpec: AnimationSpec<IntOffset>?,
+        fadeOutSpec: AnimationSpec<Float>?,
+    ): Modifier = this.then(animator.modifier(key, fadeInSpec, placementSpec))
+}
 
 /**
  * The DSL of [LazyVerticalGrid]: the items, in order, as `LazyListScope`'s, each taking one column
@@ -241,9 +266,9 @@ internal class LazyGridContent(content: LazyGridScope.() -> Unit) : LazyGridScop
     }
 
     @Composable
-    fun Content(index: Int) {
+    fun Content(index: Int, scope: LazyGridItemScope = LazyGridItemScopeInstance) {
         val interval = intervalOf(index)
-        interval.content(LazyGridItemScopeInstance, index - interval.start)
+        interval.content(scope, index - interval.start)
     }
 }
 
@@ -415,30 +440,84 @@ public fun LazyVerticalGrid(
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     content: LazyGridScope.() -> Unit,
 ) {
+    LazyGrid(true, columns, modifier, state, minCellSize, verticalArrangement.spacing.value, horizontalArrangement.spacing.value, content)
+}
+
+/**
+ * A grid scrolling sideways, as [LazyVerticalGrid] scrolls down, with the axes swapped: the items in
+ * [rows], top to bottom then left to right, a line as wide as its widest item.
+ */
+@Composable
+public fun LazyHorizontalGrid(
+    rows: GridCells,
+    modifier: Modifier = Modifier,
+    state: LazyGridState = rememberLazyGridState(),
+    minCellSize: DpSize? = null,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    content: LazyGridScope.() -> Unit,
+) {
+    LazyGrid(false, rows, modifier, state, minCellSize, horizontalArrangement.spacing.value, verticalArrangement.spacing.value, content)
+}
+
+/** A grid along [vertical] (lines down) or across: [lineGap] between lines, [cellGap] between cells in one. */
+@Composable
+private fun LazyGrid(
+    vertical: Boolean,
+    cells: GridCells,
+    modifier: Modifier,
+    state: LazyGridState,
+    minCellSize: DpSize?,
+    lineGap: Float,
+    cellGap: Float,
+    content: LazyGridScope.() -> Unit,
+) {
     val latest = rememberUpdatedState(content)
     val gridContent by remember { derivedStateOf { LazyGridContent(latest.value) } }
-    val width = remember { WidthFollower() }
-    val gap = horizontalArrangement.spacing.value
-    val (count, cellWidth) = columns.layout(width.width, gap)
+    val extent = remember { ExtentFollower(vertical) }
+    val (count, cellSize) = cells.layout(extent.extent, cellGap)
     val lines = remember(gridContent, count) { GridLines(gridContent, count) }
+    val animator = remember { GridItemAnimator() }
+    LaunchedEffect(animator) {
+        animator.scope = this
+        awaitCancellation()
+    }
+    animator.contentChanged(gridContent)
     state.content = gridContent
-    state.cellWidth = cellWidth ?: 0f
-    state.gap = gap
+    state.cellWidth = cellSize ?: 0f
+    state.gap = cellGap
     if (state.lines !== lines) state.linesMade(lines)
-    // Layout to the Box measuring the width, what identifies the grid to its scroll box.
+    // Layout to the Box measuring the extent, what identifies the grid to its scroll box.
     val (outer, inner) = modifier.splitAroundWidget()
-    MeasuredBox(outer, width) {
-        LazyColumn(inner.fillMaxSize(), state.lineState, verticalArrangement) {
-            items(lines.count, key = { lines.keyOfLine(it) }) { line ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement) {
-                    for (index in lines.start(line) until lines.end(line)) {
-                        key(gridContent.keyOf(index)) {
-                            val span = lines.spanOf(index)
-                            val cell = cellWidth?.let { Modifier.width((it * span + gap * (span - 1)).dp) } ?: Modifier
-                            val min = minCellSize?.let { Modifier.sizeIn(minWidth = it.width, minHeight = it.height) } ?: Modifier
-                            // The item fills its cell, as the cell's width constrains it in Compose.
-                            RavenWidget(CellWidget, cell.then(min).fillMaxHeight(), { bind(PanelLayout.Fill) }) { gridContent.Content(index) }
-                        }
+    val cell: @Composable (Int) -> Unit = { index ->
+        val itemKey = gridContent.keyOf(index)
+        key(itemKey) {
+            val span = lines.spanOf(index)
+            val across = cellSize?.let { (it * span + cellGap * (span - 1)).dp }
+            val size = across?.let { if (vertical) Modifier.width(it) else Modifier.height(it) } ?: Modifier
+            val min = minCellSize?.let { Modifier.sizeIn(minWidth = it.width, minHeight = it.height) } ?: Modifier
+            val follower = remember(itemKey) { CellFollower(animator, itemKey) }
+            // The item fills its cell, as the cell's size constrains it in Compose.
+            RavenWidget(CellWidget, size.then(min).then(if (vertical) Modifier.fillMaxHeight() else Modifier.fillMaxWidth()), {
+                bind(PanelLayout.Fill)
+                bind(follower)
+            }) { gridContent.Content(index, GridItemScopeImpl(animator, itemKey)) }
+        }
+    }
+    MeasuredBox(outer, extent) {
+        if (vertical) {
+            LazyColumn(inner.fillMaxSize(), state.lineState, Arrangement.spacedBy(lineGap.dp)) {
+                items(lines.count, key = { lines.keyOfLine(it) }) { line ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(cellGap.dp)) {
+                        for (index in lines.start(line) until lines.end(line)) cell(index)
+                    }
+                }
+            }
+        } else {
+            LazyRow(inner.fillMaxSize(), state.lineState, Arrangement.spacedBy(lineGap.dp)) {
+                items(lines.count, key = { lines.keyOfLine(it) }) { line ->
+                    Column(Modifier.fillMaxHeight(), Arrangement.spacedBy(cellGap.dp)) {
+                        for (index in lines.start(line) until lines.end(line)) cell(index)
                     }
                 }
             }
@@ -446,30 +525,31 @@ public fun LazyVerticalGrid(
     }
 }
 
-/** Follows its widget's width once a frame. */
-private class WidthFollower : WidgetFollower {
-    var width by mutableFloatStateOf(0f)
+/** Follows its widget's width (or, across a horizontal grid, its height) once a frame. */
+private class ExtentFollower(private val vertical: Boolean) : WidgetFollower {
+    var extent by mutableFloatStateOf(0f)
 
     private fun read(widget: Rid): Float = memScoped {
         val w = alloc<FloatVar>()
-        Rwidget_get_rect(widget, null, null, w.ptr, null)
-        w.value
+        val h = alloc<FloatVar>()
+        Rwidget_get_rect(widget, null, null, w.ptr, h.ptr)
+        if (vertical) w.value else h.value
     }
 
     override fun attach(widget: Rid) {}
 
     override fun follow(widget: Rid) {
         val now = read(widget)
-        if (now != width) width = now
+        if (now != extent) extent = now
     }
 
-    override fun isSettling(widget: Rid): Boolean = read(widget) != width
+    override fun isSettling(widget: Rid): Boolean = read(widget) != extent
 
     override fun detach(widget: Rid) {}
 }
 
 @Composable
-private fun MeasuredBox(modifier: Modifier, follower: WidthFollower, content: @Composable () -> Unit) {
+private fun MeasuredBox(modifier: Modifier, follower: ExtentFollower, content: @Composable () -> Unit) {
     RavenWidget(MeasuredWidget, modifier, {
         bind(PanelLayout.Box)
         bind(follower)
