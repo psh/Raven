@@ -4644,6 +4644,16 @@ namespace Raven
     public delegate void RNodeGraphItemCallback(uint graph, int item, IntPtr user_data);
 
     /// <summary>
+    /// Called when the user pans or zooms the view (the wheel, the
+    /// keys, a pinch, a middle-button or Alt drag, a double-click or Home that
+    /// frames the graph), with the view it goes to, as Rnode_graph_get_view
+    /// gives it: once per change, not for each frame of the glide. Not called
+    /// for Rnode_graph_set_view, Rnode_graph_frame_all or the XML's attributes.
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void RNodeGraphViewChangedCallback(uint graph, float center_x, float center_y, float zoom, IntPtr user_data);
+
+    /// <summary>
     /// Right click: `node` is the node under the pointer (selected first),
     /// or 0 on the empty canvas; x, y are in the widget (Rnode_graph_to_canvas).
     /// Without this callback the right button does nothing.
@@ -12552,6 +12562,9 @@ namespace Raven
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rnode_graph_set_removed_callback(uint graph, RNodeGraphItemCallback callback, IntPtr user_data);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rnode_graph_set_view_changed_callback(uint graph, RNodeGraphViewChangedCallback callback, IntPtr user_data);
 
         /// <summary>
         /// Called when the user double-clicks a node (to open what it stands for).

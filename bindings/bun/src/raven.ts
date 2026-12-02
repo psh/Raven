@@ -1479,6 +1479,7 @@ const _symbols = {
 	Rnode_graph_set_moved_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rnode_graph_set_selection_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rnode_graph_set_removed_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rnode_graph_set_view_changed_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rnode_graph_set_activated_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rnode_graph_set_context_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rnode_graph_set_canvas_activated_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
@@ -9382,6 +9383,28 @@ function _adapt_RNodeGraphItemCallback(function_: RNodeGraphItemCallback | Point
 			_report(error as Error);
 		}
 	}, { args: ["u32", "i32", "ptr"], returns: "void", threadsafe }));
+}
+
+/**
+ * Called when the user pans or zooms the view (the wheel, the
+ * keys, a pinch, a middle-button or Alt drag, a double-click or Home that
+ * frames the graph), with the view it goes to, as Rnode_graph_get_view
+ * gives it: once per change, not for each frame of the glide. Not called
+ * for Rnode_graph_set_view, Rnode_graph_frame_all or the XML's attributes.
+ */
+export type RNodeGraphViewChangedCallback = (graph: Rid, center_x: number, center_y: number, zoom: number, user_data: Pointer | null) => void;
+
+function _adapt_RNodeGraphViewChangedCallback(function_: RNodeGraphViewChangedCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((graph: number, center_x: number, center_y: number, zoom: number, user_data: Pointer | null): void => {
+		try {
+			function_(graph, center_x, center_y, zoom, user_data);
+		} catch (error) {
+			_report(error as Error);
+		}
+	}, { args: ["u32", "f32", "f32", "f32", "ptr"], returns: "void", threadsafe }));
 }
 
 /**
@@ -17819,6 +17842,10 @@ export function Rnode_graph_set_selection_callback(graph: Rid, callback: RNodeGr
  */
 export function Rnode_graph_set_removed_callback(graph: Rid, callback: RNodeGraphItemCallback | Pointer | null, user_data: RPointer = null): void {
 	_lib.Rnode_graph_set_removed_callback(graph, _adapt_RNodeGraphItemCallback(callback), user_data);
+}
+
+export function Rnode_graph_set_view_changed_callback(graph: Rid, callback: RNodeGraphViewChangedCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rnode_graph_set_view_changed_callback(graph, _adapt_RNodeGraphViewChangedCallback(callback), user_data);
 }
 
 /** Called when the user double-clicks a node (to open what it stands for). */

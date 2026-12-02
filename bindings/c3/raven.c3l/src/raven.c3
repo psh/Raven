@@ -2408,6 +2408,14 @@ alias NodeGraphConnectCallback = fn CInt(Id graph, CInt output_pin, CInt input_p
 <* Something happened to a link or to a node; which thing depends on the function the callback was given to. *>
 alias NodeGraphItemCallback = fn void(Id graph, CInt item, void* user_data);
 <*
+ Called when the user pans or zooms the view (the wheel, the
+ keys, a pinch, a middle-button or Alt drag, a double-click or Home that
+ frames the graph), with the view it goes to, as Rnode_graph_get_view
+ gives it: once per change, not for each frame of the glide. Not called
+ for Rnode_graph_set_view, Rnode_graph_frame_all or the XML's attributes.
+*>
+alias NodeGraphViewChangedCallback = fn void(Id graph, float center_x, float center_y, float zoom, void* user_data);
+<*
  Right click: `node` is the node under the pointer (selected first),
  or 0 on the empty canvas; x, y are in the widget (Rnode_graph_to_canvas).
  Without this callback the right button does nothing.
@@ -6121,6 +6129,8 @@ fn void NodeGraph.set_selection_callback(self, NodeGraphItemCallback callback, v
  links: the application decides whether nodes can be deleted.
 *>
 fn void NodeGraph.set_removed_callback(self, NodeGraphItemCallback callback, void* user_data) @inline => c::r_node_graph_set_removed_callback((c::Rid)self, (c::RNodeGraphItemCallback)callback, user_data);
+
+fn void NodeGraph.set_view_changed_callback(self, NodeGraphViewChangedCallback callback, void* user_data) @inline => c::r_node_graph_set_view_changed_callback((c::Rid)self, (c::RNodeGraphViewChangedCallback)callback, user_data);
 
 <* Called when the user double-clicks a node (to open what it stands for). *>
 fn void NodeGraph.set_activated_callback(self, NodeGraphItemCallback callback, void* user_data) @inline => c::r_node_graph_set_activated_callback((c::Rid)self, (c::RNodeGraphItemCallback)callback, user_data);

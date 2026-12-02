@@ -4281,6 +4281,15 @@ export type RNodeGraphConnectCallback = (graph: Rid, output_pin: number, input_p
 export type RNodeGraphItemCallback = (graph: Rid, item: number, user_data: Pointer | null) => void;
 
 /**
+ * Called when the user pans or zooms the view (the wheel, the
+ * keys, a pinch, a middle-button or Alt drag, a double-click or Home that
+ * frames the graph), with the view it goes to, as Rnode_graph_get_view
+ * gives it: once per change, not for each frame of the glide. Not called
+ * for Rnode_graph_set_view, Rnode_graph_frame_all or the XML's attributes.
+ */
+export type RNodeGraphViewChangedCallback = (graph: Rid, center_x: number, center_y: number, zoom: number, user_data: Pointer | null) => void;
+
+/**
  * Right click: `node` is the node under the pointer (selected first),
  * or 0 on the empty canvas; x, y are in the widget (Rnode_graph_to_canvas).
  * Without this callback the right button does nothing.
@@ -9462,6 +9471,8 @@ export function Rnode_graph_set_selection_callback(graph: Rid, callback: RNodeGr
  * links: the application decides whether nodes can be deleted.
  */
 export function Rnode_graph_set_removed_callback(graph: Rid, callback: RNodeGraphItemCallback | Pointer | null, user_data?: RPointer): void;
+
+export function Rnode_graph_set_view_changed_callback(graph: Rid, callback: RNodeGraphViewChangedCallback | Pointer | null, user_data?: RPointer): void;
 
 /** Called when the user double-clicks a node (to open what it stands for). */
 export function Rnode_graph_set_activated_callback(graph: Rid, callback: RNodeGraphItemCallback | Pointer | null, user_data?: RPointer): void;

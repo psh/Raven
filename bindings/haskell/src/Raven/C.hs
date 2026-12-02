@@ -3338,6 +3338,17 @@ type RNodeGraphItemCallback = FunPtr (Rid -> CInt -> Ptr () -> IO ())
 -- no longer calls it.
 foreign import ccall "wrapper" mkRNodeGraphItemCallback :: (Rid -> CInt -> Ptr () -> IO ()) -> IO RNodeGraphItemCallback
 
+-- | Called when the user pans or zooms the view (the wheel, the
+-- keys, a pinch, a middle-button or Alt drag, a double-click or Home that
+-- frames the graph), with the view it goes to, as Rnode_graph_get_view
+-- gives it: once per change, not for each frame of the glide. Not called
+-- for Rnode_graph_set_view, Rnode_graph_frame_all or the XML's attributes.
+type RNodeGraphViewChangedCallback = FunPtr (Rid -> CFloat -> CFloat -> CFloat -> Ptr () -> IO ())
+
+-- | Makes a 'RNodeGraphViewChangedCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRNodeGraphViewChangedCallback :: (Rid -> CFloat -> CFloat -> CFloat -> Ptr () -> IO ()) -> IO RNodeGraphViewChangedCallback
+
 -- | Right click: `node` is the node under the pointer (selected first),
 -- or 0 on the empty canvas; x, y are in the widget (Rnode_graph_to_canvas).
 -- Without this callback the right button does nothing.
@@ -9811,6 +9822,8 @@ foreign import ccall safe "Rnode_graph_set_selection_callback" rnode_graph_set_s
 -- it is removed. Without this callback the Delete key only removes
 -- links: the application decides whether nodes can be deleted.
 foreign import ccall safe "Rnode_graph_set_removed_callback" rnode_graph_set_removed_callback :: Rid -> RNodeGraphItemCallback -> Ptr () -> IO ()
+
+foreign import ccall safe "Rnode_graph_set_view_changed_callback" rnode_graph_set_view_changed_callback :: Rid -> RNodeGraphViewChangedCallback -> Ptr () -> IO ()
 
 -- | Called when the user double-clicks a node (to open what it stands for).
 foreign import ccall safe "Rnode_graph_set_activated_callback" rnode_graph_set_activated_callback :: Rid -> RNodeGraphItemCallback -> Ptr () -> IO ()

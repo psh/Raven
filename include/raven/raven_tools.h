@@ -510,6 +510,15 @@ extern "C" {
 	 * links: the application decides whether nodes can be deleted.
 	 */
 	RAVEN_API void Rnode_graph_set_removed_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data);
+	/**
+	 * @brief Called when the user pans or zooms the view (the wheel, the
+	 * keys, a pinch, a middle-button or Alt drag, a double-click or Home that
+	 * frames the graph), with the view it goes to, as Rnode_graph_get_view
+	 * gives it: once per change, not for each frame of the glide. Not called
+	 * for Rnode_graph_set_view, Rnode_graph_frame_all or the XML's attributes.
+	 */
+	typedef void (*RNodeGraphViewChangedCallback)(Rid graph, float center_x, float center_y, float zoom, void* user_data);
+	RAVEN_API void Rnode_graph_set_view_changed_callback(Rid graph, RNodeGraphViewChangedCallback callback, void* user_data);
 	/** @brief Called when the user double-clicks a node (to open what it stands for). */
 	RAVEN_API void Rnode_graph_set_activated_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data);
 	/**

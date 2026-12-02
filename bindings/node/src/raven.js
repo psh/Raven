@@ -5735,6 +5735,7 @@ export const Rnode_graph_set_unlinked_callback = _lib.Rnode_graph_set_unlinked_c
 export const Rnode_graph_set_moved_callback = _lib.Rnode_graph_set_moved_callback;
 export const Rnode_graph_set_selection_callback = _lib.Rnode_graph_set_selection_callback;
 export const Rnode_graph_set_removed_callback = _lib.Rnode_graph_set_removed_callback;
+export const Rnode_graph_set_view_changed_callback = _lib.Rnode_graph_set_view_changed_callback;
 export const Rnode_graph_set_activated_callback = _lib.Rnode_graph_set_activated_callback;
 export const Rnode_graph_set_context_callback = _lib.Rnode_graph_set_context_callback;
 export const Rnode_graph_set_canvas_activated_callback = _lib.Rnode_graph_set_canvas_activated_callback;

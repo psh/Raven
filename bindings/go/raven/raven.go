@@ -10356,7 +10356,8 @@ func TestGetScriptError() string {
 // Rtimeline_set_selection_callback, Rtimeline_set_activated_callback, Rtimeline_set_removed_callback
 // Rnode_graph_set_node_user_data, Rnode_graph_get_node_user_data, Rnode_graph_set_connect_callback
 // Rnode_graph_set_linked_callback, Rnode_graph_set_unlinked_callback, Rnode_graph_set_moved_callback
-// Rnode_graph_set_selection_callback, Rnode_graph_set_removed_callback, Rnode_graph_set_activated_callback
+// Rnode_graph_set_selection_callback, Rnode_graph_set_removed_callback
+// Rnode_graph_set_view_changed_callback, Rnode_graph_set_activated_callback
 // Rnode_graph_set_context_callback, Rnode_graph_set_canvas_activated_callback
 // Rnode_graph_set_wire_dropped_callback, Rnode_graph_set_pin_clicked_callback
 // Rblock_editor_set_changed_callback, Rblock_editor_set_clicked_callback, Rblock_editor_set_context_callback

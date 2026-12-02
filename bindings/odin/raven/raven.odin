@@ -1875,6 +1875,12 @@ RTimelineItemCallback :: #type proc "c" (timeline: Rid, item: i32, user_data: ra
 RNodeGraphConnectCallback :: #type proc "c" (graph: Rid, output_pin: i32, input_pin: i32, user_data: rawptr) -> i32
 // Something happened to a link or to a node; which thing depends on the function the callback was given to.
 RNodeGraphItemCallback :: #type proc "c" (graph: Rid, item: i32, user_data: rawptr)
+// Called when the user pans or zooms the view (the wheel, the
+// keys, a pinch, a middle-button or Alt drag, a double-click or Home that
+// frames the graph), with the view it goes to, as Rnode_graph_get_view
+// gives it: once per change, not for each frame of the glide. Not called
+// for Rnode_graph_set_view, Rnode_graph_frame_all or the XML's attributes.
+RNodeGraphViewChangedCallback :: #type proc "c" (graph: Rid, center_x: f32, center_y: f32, zoom: f32, user_data: rawptr)
 // Right click: `node` is the node under the pointer (selected first),
 // or 0 on the empty canvas; x, y are in the widget (Rnode_graph_to_canvas).
 // Without this callback the right button does nothing.
@@ -5862,6 +5868,7 @@ foreign lib {
 	// it is removed. Without this callback the Delete key only removes
 	// links: the application decides whether nodes can be deleted.
 	Rnode_graph_set_removed_callback :: proc(graph: Rid, callback: RNodeGraphItemCallback, user_data: rawptr) ---
+	Rnode_graph_set_view_changed_callback :: proc(graph: Rid, callback: RNodeGraphViewChangedCallback, user_data: rawptr) ---
 	// Called when the user double-clicks a node (to open what it stands for).
 	Rnode_graph_set_activated_callback :: proc(graph: Rid, callback: RNodeGraphItemCallback, user_data: rawptr) ---
 	Rnode_graph_set_context_callback :: proc(graph: Rid, callback: RNodeGraphContextCallback, user_data: rawptr) ---

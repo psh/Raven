@@ -1617,6 +1617,70 @@ static void test_block_editor_field_click(void) {
 	Rshutdown();
 }
 
+typedef struct {
+	int count;
+	float x, y, zoom;
+} view_changes_t;
+
+static void on_view_changed(Rid graph, float x, float y, float zoom, void* user_data) {
+	view_changes_t* changes = (view_changes_t*)user_data;
+	(void)graph;
+	changes->count++;
+	changes->x = x;
+	changes->y = y;
+	changes->zoom = zoom;
+}
+
+/* Rnode_graph_set_view_changed_callback: the user's wheel zoom and middle-button drag reported, the application's changes not. */
+static void test_node_graph_view_changed(void) {
+	Rid window, graph;
+	view_changes_t changes;
+	float x, y, zoom;
+	int i;
+	CHECK(test_init(0));
+	window = make_window("<Window Width=\"600\" Height=\"400\"><NodeGraph Name=\"g\">"
+		"<Node Name=\"a\" Title=\"Source\" X=\"50\" Y=\"50\"/><Node Name=\"b\" Title=\"Mix\" X=\"400\" Y=\"200\"/>"
+		"</NodeGraph></Window>");
+	graph = Rwidget_find(window, "g");
+	memset(&changes, 0, sizeof(changes));
+	Rnode_graph_set_view_changed_callback(graph, on_view_changed, &changes);
+	Rdraw_frame();
+	/* the application's changes aren't reported */
+	Rnode_graph_set_view(graph, 100.0f, 80.0f, 1.0f);
+	Rnode_graph_frame_all(graph);
+	for (i = 0; i < 3; i++) Rdraw_frame();
+	CHECK(changes.count == 0);
+	Rnode_graph_set_view(graph, 100.0f, 80.0f, 1.0f);
+	Rdraw_frame();
+	/* a notch of the wheel: one stop of the zoom, reported once with the view it goes to */
+	Rwindow_inject_mouse_move(window, 300.0f, 200.0f);
+	Rwindow_inject_mouse_wheel(window, 0.0f, 1.0f);
+	CHECK(changes.count == 1);
+	Rnode_graph_get_view(graph, &x, &y, &zoom);
+	CHECK(zoom > 1.0f && changes.zoom == zoom && changes.x == x && changes.y == y);
+	/* the glide that follows isn't */
+	for (i = 0; i < 5; i++) Rdraw_frame();
+	CHECK(changes.count == 1);
+	/* a middle-button drag: the view follows the hand, each move reported */
+	Rwindow_inject_mouse_button(window, R_MOUSE_MIDDLE, R_TRUE);
+	Rwindow_inject_mouse_move(window, 320.0f, 200.0f);
+	Rwindow_inject_mouse_move(window, 360.0f, 220.0f);
+	Rwindow_inject_mouse_button(window, R_MOUSE_MIDDLE, R_FALSE);
+	CHECK(changes.count >= 3);
+	Rnode_graph_get_view(graph, &x, &y, &zoom);
+	CHECK(changes.x == x && changes.y == y && changes.zoom == zoom);
+	CHECK(x < 100.0f && y < 80.0f);
+	/* a mouse move without a button changes nothing */
+	i = changes.count;
+	Rwindow_inject_mouse_move(window, 200.0f, 100.0f);
+	CHECK(changes.count == i);
+	/* the API again, after the user */
+	Rnode_graph_set_view(graph, 0.0f, 0.0f, 0.5f);
+	Rnode_graph_frame_all(graph);
+	CHECK(changes.count == i);
+	Rshutdown();
+}
+
 int main(void) {
 	RUN(test_color_picker);
 	RUN(test_timeline);
@@ -1625,6 +1689,7 @@ int main(void) {
 	RUN(test_node_graph);
 	RUN(test_node_graph_editor_hooks);
 	RUN(test_node_graph_own_strings);
+	RUN(test_node_graph_view_changed);
 	RUN(test_zoomed_content);
 	RUN(test_blur_and_transparency);
 	RUN(test_hooks);

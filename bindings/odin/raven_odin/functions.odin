@@ -14,8 +14,8 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1226 of the 1723 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 465 are raw only: call them through the package `raven`, imported as `raw`.
+// 1226 of the 1724 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 466 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
 //   a handle that is not known (219):
@@ -78,7 +78,7 @@
 //     Rtest_click_at Rtest_hover_at Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden
 //     Rtest_dump_tree Rtest_save_tree Rtest_save_png
 //
-//   a callback (122):
+//   a callback (123):
 //     Rset_app_event_callback Rtask_post Rtask_run_async Rparallel_for Raction_set_list_callback
 //     Raction_set_default_handler Raction_bind_with_parameters Rset_device_reset_callback
 //     Rwindow_set_keyboard_callback Rwindow_set_back_callback Rwindow_set_close_callback
@@ -110,12 +110,12 @@
 //     Rtimeline_set_selection_callback Rtimeline_set_activated_callback Rtimeline_set_removed_callback
 //     Rnode_graph_set_connect_callback Rnode_graph_set_linked_callback Rnode_graph_set_unlinked_callback
 //     Rnode_graph_set_moved_callback Rnode_graph_set_selection_callback Rnode_graph_set_removed_callback
-//     Rnode_graph_set_activated_callback Rnode_graph_set_context_callback
-//     Rnode_graph_set_canvas_activated_callback Rnode_graph_set_wire_dropped_callback
-//     Rnode_graph_set_pin_clicked_callback Rblock_editor_set_changed_callback
-//     Rblock_editor_set_clicked_callback Rblock_editor_set_context_callback Rdialog_open
-//     Rdialog_set_dismiss_callback Rpopup_open Rpopup_set_dismiss_callback
-//     Rfile_browser_set_accepted_callback Rfile_browser_set_cancelled_callback
+//     Rnode_graph_set_view_changed_callback Rnode_graph_set_activated_callback
+//     Rnode_graph_set_context_callback Rnode_graph_set_canvas_activated_callback
+//     Rnode_graph_set_wire_dropped_callback Rnode_graph_set_pin_clicked_callback
+//     Rblock_editor_set_changed_callback Rblock_editor_set_clicked_callback
+//     Rblock_editor_set_context_callback Rdialog_open Rdialog_set_dismiss_callback Rpopup_open
+//     Rpopup_set_dismiss_callback Rfile_browser_set_accepted_callback Rfile_browser_set_cancelled_callback
 //     Rfile_browser_set_selection_changed_callback Rnotification_set_fallback
 //     Rnotification_set_clicked_callback Rnotification_set_callback Rpermission_request Rcamera_take_photo
 //     Rphoto_pick Rviewport_set_draw_callback Rviewport_set_resize_callback Rcustom_set_paint_callback

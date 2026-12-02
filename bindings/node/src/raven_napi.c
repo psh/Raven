@@ -1355,6 +1355,7 @@ static struct {
 	void (*Rnode_graph_set_moved_callback)(Rid, RNodeGraphItemCallback, void*);
 	void (*Rnode_graph_set_selection_callback)(Rid, RNodeGraphItemCallback, void*);
 	void (*Rnode_graph_set_removed_callback)(Rid, RNodeGraphItemCallback, void*);
+	void (*Rnode_graph_set_view_changed_callback)(Rid, RNodeGraphViewChangedCallback, void*);
 	void (*Rnode_graph_set_activated_callback)(Rid, RNodeGraphItemCallback, void*);
 	void (*Rnode_graph_set_context_callback)(Rid, RNodeGraphContextCallback, void*);
 	void (*Rnode_graph_set_canvas_activated_callback)(Rid, RNodeGraphPointCallback, void*);
@@ -3084,6 +3085,7 @@ static const struct {
 	{"Rnode_graph_set_moved_callback", offsetof(__typeof__(rn), Rnode_graph_set_moved_callback)},
 	{"Rnode_graph_set_selection_callback", offsetof(__typeof__(rn), Rnode_graph_set_selection_callback)},
 	{"Rnode_graph_set_removed_callback", offsetof(__typeof__(rn), Rnode_graph_set_removed_callback)},
+	{"Rnode_graph_set_view_changed_callback", offsetof(__typeof__(rn), Rnode_graph_set_view_changed_callback)},
 	{"Rnode_graph_set_activated_callback", offsetof(__typeof__(rn), Rnode_graph_set_activated_callback)},
 	{"Rnode_graph_set_context_callback", offsetof(__typeof__(rn), Rnode_graph_set_context_callback)},
 	{"Rnode_graph_set_canvas_activated_callback", offsetof(__typeof__(rn), Rnode_graph_set_canvas_activated_callback)},
@@ -4418,6 +4420,7 @@ static void rn_t_RTimelineTimeCallback(Rid, double, void*);
 static void rn_t_RTimelineItemCallback(Rid, int, void*);
 static int rn_t_RNodeGraphConnectCallback(Rid, int, int, void*);
 static void rn_t_RNodeGraphItemCallback(Rid, int, void*);
+static void rn_t_RNodeGraphViewChangedCallback(Rid, float, float, float, void*);
 static void rn_t_RNodeGraphContextCallback(Rid, int, float, float, void*);
 static void rn_t_RNodeGraphPointCallback(Rid, int, float, float, void*);
 static void rn_t_RBlockEditorCallback(Rid, int, void*);
@@ -5942,6 +5945,23 @@ static void rn_t_RNodeGraphItemCallback(Rid a0, int a1, void* a2) {
 	napi_create_int32(env, (int32_t)a1, &argv[1]);
 	argv[2] = rn_make_ptr(env, cb->user_data);
 	rn_call(cb, 0, 3, argv);
+	napi_close_handle_scope(env, scope);
+	rn_cb_leave(cb);
+}
+
+static void rn_t_RNodeGraphViewChangedCallback(Rid a0, float a1, float a2, float a3, void* a4) {
+	rn_cb* cb = (rn_cb*)a4;
+	napi_env env = cb->env;
+	napi_handle_scope scope;
+	napi_value argv[5];
+	napi_open_handle_scope(env, &scope);
+	cb->depth++;
+	napi_create_uint32(env, a0, &argv[0]);
+	napi_create_double(env, (double)a1, &argv[1]);
+	napi_create_double(env, (double)a2, &argv[2]);
+	napi_create_double(env, (double)a3, &argv[3]);
+	argv[4] = rn_make_ptr(env, cb->user_data);
+	rn_call(cb, 0, 5, argv);
 	napi_close_handle_scope(env, scope);
 	rn_cb_leave(cb);
 }
@@ -28116,6 +28136,31 @@ static napi_value rn_w_Rnode_graph_set_removed_callback(napi_env env, napi_callb
 	return result_;
 }
 
+static napi_value rn_w_Rnode_graph_set_view_changed_callback(napi_env env, napi_callback_info info) {
+	size_t argc = 3;
+	napi_value argv[3];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	void* a2;
+	rn_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_ptr(env, argv[2], &a2)) return NULL;
+	k0_ = rn_callback_arg(env, argv[1], &n0_);
+	if (k0_ == RN_CALLBACK_THROWN) return NULL;
+	if (k0_ == RN_CALLBACK_FUNCTION && !rn_check_thread(env)) return NULL;
+	if (k0_ == RN_CALLBACK_FUNCTION && rn.Rwidget_is_valid(a0)) {
+		cb_ = rn_cb_new(env, &argv[1], 1, a2);
+		if (!cb_) return NULL;
+	}
+	rn.Rnode_graph_set_view_changed_callback((Rid)a0, cb_ ? (RNodeGraphViewChangedCallback)rn_t_RNodeGraphViewChangedCallback : (RNodeGraphViewChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
+	rn_bind(a0, RN_OWNER_WIDGET, 113, NULL, cb_);
+	return result_;
+}
+
 static napi_value rn_w_Rnode_graph_set_activated_callback(napi_env env, napi_callback_info info) {
 	size_t argc = 3;
 	napi_value argv[3];
@@ -28137,7 +28182,7 @@ static napi_value rn_w_Rnode_graph_set_activated_callback(napi_env env, napi_cal
 		if (!cb_) return NULL;
 	}
 	rn.Rnode_graph_set_activated_callback((Rid)a0, cb_ ? (RNodeGraphItemCallback)rn_t_RNodeGraphItemCallback : (RNodeGraphItemCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 113, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 114, NULL, cb_);
 	return result_;
 }
 
@@ -28162,7 +28207,7 @@ static napi_value rn_w_Rnode_graph_set_context_callback(napi_env env, napi_callb
 		if (!cb_) return NULL;
 	}
 	rn.Rnode_graph_set_context_callback((Rid)a0, cb_ ? (RNodeGraphContextCallback)rn_t_RNodeGraphContextCallback : (RNodeGraphContextCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 114, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 115, NULL, cb_);
 	return result_;
 }
 
@@ -28187,7 +28232,7 @@ static napi_value rn_w_Rnode_graph_set_canvas_activated_callback(napi_env env, n
 		if (!cb_) return NULL;
 	}
 	rn.Rnode_graph_set_canvas_activated_callback((Rid)a0, cb_ ? (RNodeGraphPointCallback)rn_t_RNodeGraphPointCallback : (RNodeGraphPointCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 115, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 116, NULL, cb_);
 	return result_;
 }
 
@@ -28212,7 +28257,7 @@ static napi_value rn_w_Rnode_graph_set_wire_dropped_callback(napi_env env, napi_
 		if (!cb_) return NULL;
 	}
 	rn.Rnode_graph_set_wire_dropped_callback((Rid)a0, cb_ ? (RNodeGraphPointCallback)rn_t_RNodeGraphPointCallback : (RNodeGraphPointCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 116, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 117, NULL, cb_);
 	return result_;
 }
 
@@ -28237,7 +28282,7 @@ static napi_value rn_w_Rnode_graph_set_pin_clicked_callback(napi_env env, napi_c
 		if (!cb_) return NULL;
 	}
 	rn.Rnode_graph_set_pin_clicked_callback((Rid)a0, cb_ ? (RNodeGraphPointCallback)rn_t_RNodeGraphPointCallback : (RNodeGraphPointCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 117, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 118, NULL, cb_);
 	return result_;
 }
 
@@ -28993,7 +29038,7 @@ static napi_value rn_w_Rblock_editor_set_changed_callback(napi_env env, napi_cal
 		if (!cb_) return NULL;
 	}
 	rn.Rblock_editor_set_changed_callback((Rid)a0, cb_ ? (RBlockEditorCallback)rn_t_RBlockEditorCallback : (RBlockEditorCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 118, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 119, NULL, cb_);
 	return result_;
 }
 
@@ -29018,7 +29063,7 @@ static napi_value rn_w_Rblock_editor_set_clicked_callback(napi_env env, napi_cal
 		if (!cb_) return NULL;
 	}
 	rn.Rblock_editor_set_clicked_callback((Rid)a0, cb_ ? (RBlockEditorCallback)rn_t_RBlockEditorCallback : (RBlockEditorCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 119, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 120, NULL, cb_);
 	return result_;
 }
 
@@ -29043,7 +29088,7 @@ static napi_value rn_w_Rblock_editor_set_context_callback(napi_env env, napi_cal
 		if (!cb_) return NULL;
 	}
 	rn.Rblock_editor_set_context_callback((Rid)a0, cb_ ? (RBlockEditorContextCallback)rn_t_RBlockEditorContextCallback : (RBlockEditorContextCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 120, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 121, NULL, cb_);
 	return result_;
 }
 
@@ -29767,7 +29812,7 @@ static napi_value rn_w_Rdiff_view_set_line_clicked_callback(napi_env env, napi_c
 		if (!cb_) return NULL;
 	}
 	rn.Rdiff_view_set_line_clicked_callback((Rid)a0, cb_ ? (RDiffViewLineCallback)rn_t_RDiffViewLineCallback : (RDiffViewLineCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 121, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 122, NULL, cb_);
 	return result_;
 }
 
@@ -29789,14 +29834,14 @@ static napi_value rn_w_Rdialog_open(napi_env env, napi_callback_info info) {
 	k0_ = rn_callback_arg(env, argv[2], &n0_);
 	if (k0_ == RN_CALLBACK_THROWN) return NULL;
 	if (k0_ == RN_CALLBACK_FUNCTION && !rn_check_thread(env)) return NULL;
-	if (k0_ == RN_CALLBACK_FUNCTION && rn.Rwindow_is_valid(a0) && rn.Rwidget_is_valid(a1) && !rn_dialog_pending(a1, 122)) {
+	if (k0_ == RN_CALLBACK_FUNCTION && rn.Rwindow_is_valid(a0) && rn.Rwidget_is_valid(a1) && !rn_dialog_pending(a1, 123)) {
 		cb_ = rn_cb_new(env, &argv[2], 1, a3);
 		if (!cb_) return NULL;
 	}
 	rn.Rdialog_open((Rid)a0, (Rid)a1, cb_ ? (RDialogClosedCallback)rn_t_RDialogClosedCallback : (RDialogClosedCallback)n0_, cb_ ? (void*)cb_ : a3);
 	if (cb_) {
 		cb_->once = 1;
-		rn_bind(a1, RN_OWNER_WIDGET, 122, NULL, cb_);
+		rn_bind(a1, RN_OWNER_WIDGET, 123, NULL, cb_);
 	}
 	return result_;
 }
@@ -29836,7 +29881,7 @@ static napi_value rn_w_Rdialog_set_dismiss_callback(napi_env env, napi_callback_
 		if (!cb_) return NULL;
 	}
 	rn.Rdialog_set_dismiss_callback((Rid)a0, cb_ ? (RDialogDismissCallback)rn_t_RDialogDismissCallback : (RDialogDismissCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 123, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 124, NULL, cb_);
 	return result_;
 }
 
@@ -29882,7 +29927,7 @@ static napi_value rn_w_Rpopup_open(napi_env env, napi_callback_info info) {
 		if (!cb_) return NULL;
 	}
 	rn.Rpopup_open((Rid)a0, (Rid)a1, (float)a2, (float)a3, cb_ ? (RDialogClosedCallback)rn_t_RDialogClosedCallback : (RDialogClosedCallback)n0_, cb_ ? (void*)cb_ : a5);
-	rn_bind(a0, RN_OWNER_WIDGET, 124, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 125, NULL, cb_);
 	return result_;
 }
 
@@ -29950,7 +29995,7 @@ static napi_value rn_w_Rpopup_set_dismiss_callback(napi_env env, napi_callback_i
 		if (!cb_) return NULL;
 	}
 	rn.Rpopup_set_dismiss_callback((Rid)a0, cb_ ? (RPopupDismissCallback)rn_t_RPopupDismissCallback : (RPopupDismissCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 125, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 126, NULL, cb_);
 	return result_;
 }
 
@@ -30386,7 +30431,7 @@ static napi_value rn_w_Rfile_browser_set_accepted_callback(napi_env env, napi_ca
 		if (!cb_) return NULL;
 	}
 	rn.Rfile_browser_set_accepted_callback((Rid)a0, cb_ ? (RFileBrowserCallback)rn_t_RFileBrowserCallback : (RFileBrowserCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 126, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 127, NULL, cb_);
 	return result_;
 }
 
@@ -30411,7 +30456,7 @@ static napi_value rn_w_Rfile_browser_set_cancelled_callback(napi_env env, napi_c
 		if (!cb_) return NULL;
 	}
 	rn.Rfile_browser_set_cancelled_callback((Rid)a0, cb_ ? (RFileBrowserCallback)rn_t_RFileBrowserCallback : (RFileBrowserCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 127, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 128, NULL, cb_);
 	return result_;
 }
 
@@ -30436,7 +30481,7 @@ static napi_value rn_w_Rfile_browser_set_selection_changed_callback(napi_env env
 		if (!cb_) return NULL;
 	}
 	rn.Rfile_browser_set_selection_changed_callback((Rid)a0, cb_ ? (RFileBrowserCallback)rn_t_RFileBrowserCallback : (RFileBrowserCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 128, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 129, NULL, cb_);
 	return result_;
 }
 
@@ -30490,7 +30535,7 @@ static napi_value rn_w_Rnotification_set_fallback(napi_env env, napi_callback_in
 		if (!cb_) return NULL;
 	}
 	rn.Rnotification_set_fallback(cb_ ? (RNotificationFallback)rn_t_RNotificationFallback : (RNotificationFallback)n0_, cb_ ? (void*)cb_ : a1);
-	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 129, NULL, cb_);
+	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 130, NULL, cb_);
 	return result_;
 }
 
@@ -30513,7 +30558,7 @@ static napi_value rn_w_Rnotification_set_clicked_callback(napi_env env, napi_cal
 		if (!cb_) return NULL;
 	}
 	rn.Rnotification_set_clicked_callback(cb_ ? (RNotificationClickedCallback)rn_t_RNotificationClickedCallback : (RNotificationClickedCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 130, NULL, cb_);
+	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 131, NULL, cb_);
 	return result_;
 }
 
@@ -30564,7 +30609,7 @@ static napi_value rn_w_Rnotification_set_callback(napi_env env, napi_callback_in
 		if (!cb_) return NULL;
 	}
 	rn.Rnotification_set_callback(cb_ ? (RNotificationCallback)rn_t_RNotificationCallback : (RNotificationCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 131, NULL, cb_);
+	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 132, NULL, cb_);
 	return result_;
 }
 
@@ -31047,7 +31092,7 @@ static napi_value rn_w_Rviewport_set_resize_callback(napi_env env, napi_callback
 		if (!cb_) return NULL;
 	}
 	rn.Rviewport_set_resize_callback((Rid)a0, cb_ ? (RViewportResizeCallback)rn_t_RViewportResizeCallback : (RViewportResizeCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 140, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 141, NULL, cb_);
 	return result_;
 }
 
@@ -31086,7 +31131,7 @@ static napi_value rn_w_Rcustom_set_paint_callback(napi_env env, napi_callback_in
 		if (!cb_) return NULL;
 	}
 	rn.Rcustom_set_paint_callback((Rid)a0, cb_ ? (RPaintCallback)rn_t_RPaintCallback : (RPaintCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 141, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 142, NULL, cb_);
 	return result_;
 }
 
@@ -31111,7 +31156,7 @@ static napi_value rn_w_Rcustom_set_measure_callback(napi_env env, napi_callback_
 		if (!cb_) return NULL;
 	}
 	rn.Rcustom_set_measure_callback((Rid)a0, cb_ ? (RMeasureCallback)rn_t_RMeasureCallback : (RMeasureCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 142, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 143, NULL, cb_);
 	return result_;
 }
 
@@ -31148,7 +31193,7 @@ static napi_value rn_w_Rcustom_set_layout_callbacks(napi_env env, napi_callback_
 		if (!cb_) return NULL;
 	}
 	rn.Rcustom_set_layout_callbacks((Rid)a0, cb_ ? (RCustomMeasureCallback)rn_t_RCustomMeasureCallback : (RCustomMeasureCallback)n0_, cb_ ? (RCustomArrangeCallback)rn_t_RCustomArrangeCallback : (RCustomArrangeCallback)n1_, cb_ ? (void*)cb_ : a3);
-	rn_bind(a0, RN_OWNER_WIDGET, 143, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 144, NULL, cb_);
 	return result_;
 }
 
@@ -32119,7 +32164,7 @@ static napi_value rn_w_Rxml_set_reload_callback(napi_env env, napi_callback_info
 		if (!cb_) return NULL;
 	}
 	rn.Rxml_set_reload_callback(cb_ ? (RXmlReloadCallback)rn_t_RXmlReloadCallback : (RXmlReloadCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 144, NULL, cb_);
+	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 145, NULL, cb_);
 	return result_;
 }
 
@@ -32254,7 +32299,7 @@ static napi_value rn_w_Rxml_register_tag(napi_env env, napi_callback_info info) 
 		rn_cb_release(cb_);
 		cb_ = NULL;
 	}
-	if (a0.p && a0.p[0]) rn_bind(rn_name_key(a0.p), RN_OWNER_PLAIN, 145, a0.p, cb_);
+	if (a0.p && a0.p[0]) rn_bind(rn_name_key(a0.p), RN_OWNER_PLAIN, 146, a0.p, cb_);
 	napi_create_int32(env, (int32_t)value_, &result_);
 done:
 	free(a0.heap);
@@ -32271,7 +32316,7 @@ static napi_value rn_w_Rxml_unregister_tag(napi_env env, napi_callback_info info
 	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
 	if (!rn_str_get(env, argv[0], &a0)) goto done;
 	rn.Rxml_unregister_tag(a0.p);
-	if (a0.p && a0.p[0]) rn_bind(rn_name_key(a0.p), RN_OWNER_PLAIN, 145, a0.p, NULL);
+	if (a0.p && a0.p[0]) rn_bind(rn_name_key(a0.p), RN_OWNER_PLAIN, 146, a0.p, NULL);
 done:
 	free(a0.heap);
 	return result_;
@@ -33116,7 +33161,7 @@ static napi_value rn_w_Rscript_set_log_callback(napi_env env, napi_callback_info
 		if (!cb_) return NULL;
 	}
 	rn.Rscript_set_log_callback(cb_ ? (RScriptLogCallback)rn_t_RScriptLogCallback : (RScriptLogCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 146, NULL, cb_);
+	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 147, NULL, cb_);
 	return result_;
 }
 
@@ -33139,7 +33184,7 @@ static napi_value rn_w_Rscript_set_diagnostic_callback(napi_env env, napi_callba
 		if (!cb_) return NULL;
 	}
 	rn.Rscript_set_diagnostic_callback(cb_ ? (RScriptDiagnosticCallback)rn_t_RScriptDiagnosticCallback : (RScriptDiagnosticCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 147, NULL, cb_);
+	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 148, NULL, cb_);
 	return result_;
 }
 
@@ -33302,7 +33347,7 @@ static napi_value rn_w_Rlocale_set_changed_callback(napi_env env, napi_callback_
 		if (!cb_) return NULL;
 	}
 	rn.Rlocale_set_changed_callback(cb_ ? (RLocaleChangedCallback)rn_t_RLocaleChangedCallback : (RLocaleChangedCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 148, NULL, cb_);
+	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 149, NULL, cb_);
 	return result_;
 }
 
@@ -33942,7 +33987,7 @@ static napi_value rn_w_Rwidget_set_accessible_action(napi_env env, napi_callback
 		if (!cb_) return NULL;
 	}
 	rn.Rwidget_set_accessible_action((Rid)a0, cb_ ? (RAccessiblePressCallback)rn_t_RAccessiblePressCallback : (RAccessiblePressCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 149, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 150, NULL, cb_);
 	return result_;
 }
 
@@ -36384,6 +36429,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rnode_graph_set_moved_callback", NULL, rn_w_Rnode_graph_set_moved_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rnode_graph_set_selection_callback", NULL, rn_w_Rnode_graph_set_selection_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rnode_graph_set_removed_callback", NULL, rn_w_Rnode_graph_set_removed_callback, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rnode_graph_set_view_changed_callback", NULL, rn_w_Rnode_graph_set_view_changed_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rnode_graph_set_activated_callback", NULL, rn_w_Rnode_graph_set_activated_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rnode_graph_set_context_callback", NULL, rn_w_Rnode_graph_set_context_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rnode_graph_set_canvas_activated_callback", NULL, rn_w_Rnode_graph_set_canvas_activated_callback, NULL, NULL, NULL, napi_enumerable, NULL},

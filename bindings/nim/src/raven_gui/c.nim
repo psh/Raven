@@ -556,6 +556,12 @@ type
     ## linked: return R_FALSE to refuse (a loop, a rule of the application).
   RNodeGraphItemCallback* = proc (graph: Rid, item: cint, user_data: pointer) {.cdecl.}
     ## Something happened to a link or to a node; which thing depends on the function the callback was given to.
+  RNodeGraphViewChangedCallback* = proc (graph: Rid, center_x: cfloat, center_y: cfloat, zoom: cfloat, user_data: pointer) {.cdecl.}
+    ## Called when the user pans or zooms the view (the wheel, the
+    ## keys, a pinch, a middle-button or Alt drag, a double-click or Home that
+    ## frames the graph), with the view it goes to, as Rnode_graph_get_view
+    ## gives it: once per change, not for each frame of the glide. Not called
+    ## for Rnode_graph_set_view, Rnode_graph_frame_all or the XML's attributes.
   RNodeGraphContextCallback* = proc (graph: Rid, node: cint, x: cfloat, y: cfloat, user_data: pointer) {.cdecl.}
     ## Right click: `node` is the node under the pointer (selected first),
     ## or 0 on the empty canvas; x, y are in the widget (Rnode_graph_to_canvas).
@@ -5886,6 +5892,7 @@ proc Rnode_graph_set_removed_callback*(graph: Rid, callback: RNodeGraphItemCallb
   ## Called when the user deletes a node (the Delete key), before
   ## it is removed. Without this callback the Delete key only removes
   ## links: the application decides whether nodes can be deleted.
+proc Rnode_graph_set_view_changed_callback*(graph: Rid, callback: RNodeGraphViewChangedCallback, user_data: pointer) {.rapi.}
 proc Rnode_graph_set_activated_callback*(graph: Rid, callback: RNodeGraphItemCallback, user_data: pointer) {.rapi.}
   ## Called when the user double-clicks a node (to open what it stands for).
 proc Rnode_graph_set_context_callback*(graph: Rid, callback: RNodeGraphContextCallback, user_data: pointer) {.rapi.}

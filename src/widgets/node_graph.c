@@ -265,6 +265,10 @@ typedef struct rvn_node_graph_t {
 	void* selection_user;
 	RNodeGraphItemCallback removed_callback;
 	void* removed_user;
+	RNodeGraphViewChangedCallback view_changed_callback;
+	void* view_changed_user;
+	/** Set by the application's own changes of the view, so that an event's handler that makes one doesn't report it. */
+	int view_set_by_api;
 	RNodeGraphItemCallback activated_callback;
 	void* activated_user;
 	RNodeGraphContextCallback context_callback;
@@ -2200,7 +2204,7 @@ static float rvn_ng_next_stop(float zoom, int direction) {
 static int rvn_node_graph_pan(rvn_widget_t* widget, float dx, float dy, int coasting);
 static int rvn_node_graph_zoom(rvn_widget_t* widget, float factor, float x, float y);
 
-static int rvn_node_graph_event(rvn_widget_t* widget, const REvent* event) {
+static int rvn_node_graph_handle(rvn_widget_t* widget, const REvent* event) {
 	rvn_node_graph_t* graph = (rvn_node_graph_t*)widget;
 	rvn_vec2_t origin = rvn_widget_origin(widget);
 	float x = event->x - origin.x, y = event->y - origin.y;
@@ -2798,25 +2802,64 @@ static int rvn_node_graph_set_attribute(rvn_widget_t* widget, const char* name, 
 	return R_TRUE;
 }
 
+/* The view the user goes to, before something they did. */
+typedef struct {
+	float x, y, zoom;
+} rvn_ng_view_t;
+
+static rvn_ng_view_t rvn_ng_view_before(rvn_node_graph_t* graph) {
+	rvn_ng_view_t view;
+	rvn_ng_target(graph, &view.x, &view.y);
+	view.zoom = graph->zoom;
+	graph->view_set_by_api = R_FALSE;
+	return view;
+}
+
+/* After something the user did: the view it goes to is reported if it changed (and the application didn't set it). */
+static void rvn_ng_view_after(rvn_node_graph_t* graph, rvn_ng_view_t before) {
+	rvn_ng_view_t now;
+	if (!graph->view_changed_callback || graph->view_set_by_api) return;
+	rvn_ng_target(graph, &now.x, &now.y);
+	now.zoom = graph->zoom;
+	if (now.x == before.x && now.y == before.y && now.zoom == before.zoom) return;
+	graph->view_changed_callback(graph->base.id, now.x, now.y, now.zoom, graph->view_changed_user);
+}
+
+static int rvn_node_graph_event(rvn_widget_t* widget, const REvent* event) {
+	rvn_node_graph_t* graph = (rvn_node_graph_t*)widget;
+	Rid id = widget->id;
+	rvn_ng_view_t before = rvn_ng_view_before(graph);
+	int handled = rvn_node_graph_handle(widget, event);
+	/* (a callback of the event may have destroyed the graph) */
+	if (rvn_widget_get(id) == widget) rvn_ng_view_after(graph, before);
+	return handled;
+}
+
 /* A finger on the empty canvas moves the view; on a node or a pin, it drags it as the mouse does. */
 static int rvn_node_graph_pan(rvn_widget_t* widget, float dx, float dy, int coasting) {
 	rvn_node_graph_t* graph = (rvn_node_graph_t*)widget;
+	rvn_ng_view_t before;
 	RVN_UNUSED(coasting);
 	if (graph->drag != RVN_NG_DRAG_NONE || (dx == 0.0f && dy == 0.0f)) return R_FALSE;
+	before = rvn_ng_view_before(graph);
 	rvn_ng_unpin(graph);
 	rvn_ng_set_view(graph, graph->center_x - dx / graph->zoom, graph->center_y - dy / graph->zoom, graph->zoom, R_FALSE);
+	rvn_ng_view_after(graph, before);
 	return R_TRUE;
 }
 
 static int rvn_node_graph_zoom(rvn_widget_t* widget, float factor, float x, float y) {
 	rvn_node_graph_t* graph = (rvn_node_graph_t*)widget;
 	float before = graph->zoom;
+	rvn_ng_view_t view;
 	if (graph->drag != RVN_NG_DRAG_NONE) return R_FALSE;
+	view = rvn_ng_view_before(graph);
 	rvn_ng_zoom_at(graph, x, y, graph->zoom * factor);
 	/* (the view follows the fingers at once) */
 	rvn_spring_set(&graph->shown_x, graph->center_x);
 	rvn_spring_set(&graph->shown_y, graph->center_y);
 	rvn_spring_set(&graph->shown_zoom, graph->zoom);
+	rvn_ng_view_after(graph, view);
 	return graph->zoom != before;
 }
 
@@ -3288,6 +3331,7 @@ void Rnode_graph_set_view(Rid id, float center_x, float center_y, float zoom) {
 		return;
 	}
 	graph->frame_pending = R_FALSE;
+	graph->view_set_by_api = R_TRUE;
 	rvn_ng_set_view(graph, center_x, center_y, zoom, R_FALSE);
 }
 
@@ -3315,7 +3359,14 @@ void Rnode_graph_from_canvas(Rid id, float canvas_x, float canvas_y, float* x, f
 
 void Rnode_graph_frame_all(Rid id) {
 	RVN_NODE_GRAPH_VOID(graph, id);
+	graph->view_set_by_api = R_TRUE;
 	rvn_ng_frame_all(graph, R_TRUE);
+}
+
+void Rnode_graph_set_view_changed_callback(Rid id, RNodeGraphViewChangedCallback callback, void* user_data) {
+	RVN_NODE_GRAPH_VOID(graph, id);
+	graph->view_changed_callback = callback;
+	graph->view_changed_user = user_data;
 }
 
 void Rnode_graph_set_grid_visible(Rid id, int visible) {

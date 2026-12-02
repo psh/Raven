@@ -7740,6 +7740,31 @@ public final class R {
     }
 
     /**
+     * Called when the user pans or zooms the view (the wheel, the
+     * keys, a pinch, a middle-button or Alt drag, a double-click or Home that
+     * frames the graph), with the view it goes to, as Rnode_graph_get_view
+     * gives it: once per change, not for each frame of the glide. Not called
+     * for Rnode_graph_set_view, Rnode_graph_frame_all or the XML's attributes.
+     */
+    @FunctionalInterface
+    public interface RNodeGraphViewChangedCallback {
+        void invoke(int graph, float center_x, float center_y, float zoom, MemorySegment user_data);
+    }
+
+    private static void RNodeGraphViewChangedCallback$raw(RNodeGraphViewChangedCallback f, int graph, float center_x, float center_y, float zoom, MemorySegment user_data) {
+        try {
+            f.invoke(graph, center_x, center_y, zoom, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RNodeGraphViewChangedCallback f) {
+        return stub(f, RNodeGraphViewChangedCallback.class, "RNodeGraphViewChangedCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT, ADDRESS));
+    }
+
+    /**
      * Right click: `node` is the node under the pointer (selected first),
      * or 0 on the empty canvas; x, y are in the widget (Rnode_graph_to_canvas).
      * Without this callback the right button does nothing.
@@ -29459,6 +29484,22 @@ public final class R {
      */
     public static void Rnode_graph_set_removed_callback(int graph, RNodeGraphItemCallback callback) {
         Rnode_graph_set_removed_callback(graph, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rnode_graph_set_view_changed_callback$;
+
+    public static void Rnode_graph_set_view_changed_callback(int graph, RNodeGraphViewChangedCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rnode_graph_set_view_changed_callback$;
+        if ($h == null) Rnode_graph_set_view_changed_callback$ = $h = find("Rnode_graph_set_view_changed_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(graph, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    public static void Rnode_graph_set_view_changed_callback(int graph, RNodeGraphViewChangedCallback callback) {
+        Rnode_graph_set_view_changed_callback(graph, callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rnode_graph_set_activated_callback$;

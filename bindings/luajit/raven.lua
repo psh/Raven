@@ -1151,6 +1151,7 @@ typedef void (*RTimelineTimeCallback)(Rid timeline, double seconds, void* user_d
 typedef void (*RTimelineItemCallback)(Rid timeline, int item, void* user_data);
 typedef int (*RNodeGraphConnectCallback)(Rid graph, int output_pin, int input_pin, void* user_data);
 typedef void (*RNodeGraphItemCallback)(Rid graph, int item, void* user_data);
+typedef void (*RNodeGraphViewChangedCallback)(Rid graph, float center_x, float center_y, float zoom, void* user_data);
 typedef void (*RNodeGraphContextCallback)(Rid graph, int node, float x, float y, void* user_data);
 typedef void (*RNodeGraphPointCallback)(Rid graph, int item, float x, float y, void* user_data);
 typedef void (*RBlockEditorCallback)(Rid editor, int block, void* user_data);
@@ -2907,6 +2908,7 @@ void Rnode_graph_set_unlinked_callback(Rid graph, RNodeGraphItemCallback callbac
 void Rnode_graph_set_moved_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data);
 void Rnode_graph_set_selection_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data);
 void Rnode_graph_set_removed_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data);
+void Rnode_graph_set_view_changed_callback(Rid graph, RNodeGraphViewChangedCallback callback, void* user_data);
 void Rnode_graph_set_activated_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data);
 void Rnode_graph_set_context_callback(Rid graph, RNodeGraphContextCallback callback, void* user_data);
 void Rnode_graph_set_canvas_activated_callback(Rid graph, RNodeGraphPointCallback callback, void* user_data);

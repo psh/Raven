@@ -3437,6 +3437,14 @@ def _adapt_RNodeGraphItemCallback(function):
         function(graph, item, user_data)
     return call
 
+RNodeGraphViewChangedCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_void_p)
+
+
+def _adapt_RNodeGraphViewChangedCallback(function):
+    def call(graph, center_x, center_y, zoom, user_data):
+        function(graph, center_x, center_y, zoom, user_data)
+    return call
+
 RNodeGraphContextCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_float, ctypes.c_float, ctypes.c_void_p)
 
 
@@ -16316,6 +16324,14 @@ def Rnode_graph_set_removed_callback(graph, callback, user_data=None):
     it is removed. Without this callback the Delete key only removes
     links: the application decides whether nodes can be deleted."""
     _lib.Rnode_graph_set_removed_callback(graph, _callback(RNodeGraphItemCallback, _adapt_RNodeGraphItemCallback, callback), user_data)
+
+
+_lib.Rnode_graph_set_view_changed_callback.argtypes = [ctypes.c_uint32, RNodeGraphViewChangedCallback, ctypes.c_void_p]
+_lib.Rnode_graph_set_view_changed_callback.restype = None
+
+
+def Rnode_graph_set_view_changed_callback(graph, callback, user_data=None):
+    _lib.Rnode_graph_set_view_changed_callback(graph, _callback(RNodeGraphViewChangedCallback, _adapt_RNodeGraphViewChangedCallback, callback), user_data)
 
 
 _lib.Rnode_graph_set_activated_callback.argtypes = [ctypes.c_uint32, RNodeGraphItemCallback, ctypes.c_void_p]

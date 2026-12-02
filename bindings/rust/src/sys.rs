@@ -1849,6 +1849,12 @@ pub type RTimelineItemCallback = Option<unsafe extern "C" fn(timeline: Rid, item
 pub type RNodeGraphConnectCallback = Option<unsafe extern "C" fn(graph: Rid, output_pin: c_int, input_pin: c_int, user_data: *mut c_void) -> c_int>;
 /// Something happened to a link or to a node; which thing depends on the function the callback was given to.
 pub type RNodeGraphItemCallback = Option<unsafe extern "C" fn(graph: Rid, item: c_int, user_data: *mut c_void)>;
+/// Called when the user pans or zooms the view (the wheel, the
+/// keys, a pinch, a middle-button or Alt drag, a double-click or Home that
+/// frames the graph), with the view it goes to, as Rnode_graph_get_view
+/// gives it: once per change, not for each frame of the glide. Not called
+/// for Rnode_graph_set_view, Rnode_graph_frame_all or the XML's attributes.
+pub type RNodeGraphViewChangedCallback = Option<unsafe extern "C" fn(graph: Rid, center_x: f32, center_y: f32, zoom: f32, user_data: *mut c_void)>;
 /// Right click: `node` is the node under the pointer (selected first),
 /// or 0 on the empty canvas; x, y are in the widget (Rnode_graph_to_canvas).
 /// Without this callback the right button does nothing.
@@ -5909,6 +5915,7 @@ extern "C" {
     /// it is removed. Without this callback the Delete key only removes
     /// links: the application decides whether nodes can be deleted.
     pub fn Rnode_graph_set_removed_callback(graph: Rid, callback: RNodeGraphItemCallback, user_data: *mut c_void);
+    pub fn Rnode_graph_set_view_changed_callback(graph: Rid, callback: RNodeGraphViewChangedCallback, user_data: *mut c_void);
     /// Called when the user double-clicks a node (to open what it stands for).
     pub fn Rnode_graph_set_activated_callback(graph: Rid, callback: RNodeGraphItemCallback, user_data: *mut c_void);
     pub fn Rnode_graph_set_context_callback(graph: Rid, callback: RNodeGraphContextCallback, user_data: *mut c_void);
