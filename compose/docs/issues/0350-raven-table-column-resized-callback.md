@@ -6,7 +6,7 @@ status: open
 
 Report a column resized by the user, so an app can keep a table's layout. Spec: [11: change 27](../spec.md#11-required-raven-changes). Planned in [Lists at scale, continued: Table extras](archive/0296-lists-at-scale-continued-table-extras.md).
 
-**Depends on:** [Raven: table row at a point](0348-raven-table-row-at-a-point.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: table row at a point](archive/0348-raven-table-row-at-a-point.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

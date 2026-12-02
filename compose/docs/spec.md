@@ -3277,7 +3277,8 @@ for change 6, which only a real macOS window reaches.
 
 26. **`Rtable_get_row_at(Rid table, float local_x, float local_y)`** (required for a table's context
     menu and drops on it): the row under a point, -1 for none, as `Rtree_view_get_item_at` gives a
-    tree's item. With a C test. Planned in [Lists at scale, continued: Table extras](issues/archive/0296-lists-at-scale-continued-table-extras.md).
+    tree's item. With a C test. Made in `0414bc4`. Planned in [Lists at scale, continued: Table extras](issues/archive/0296-lists-at-scale-continued-table-extras.md);
+    built in [Raven: table row at a point](issues/archive/0348-raven-table-row-at-a-point.md).
 
 27. **`Rtable_set_column_resized_callback(Rid table, RTableColumnResizedCallback callback, void*
     user_data)`**, `typedef void (*RTableColumnResizedCallback)(Rid table, int column, float width,
