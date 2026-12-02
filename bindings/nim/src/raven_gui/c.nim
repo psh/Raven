@@ -499,6 +499,12 @@ type
     ## string as it is, anything else as JSON). Answer it with
     ## Rsystem_web_view_reply and `id`, now or later. A call never reaches
     ## the message callback.
+  RSystemWebViewNavigationCallback* = proc (view: Rid, url: cstring, new_window: cint, user_data: pointer): cint {.cdecl.}
+    ## Asked, synchronously, before a navigation of the page itself goes
+    ## on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+    ## for the application's own loads, back, forward or reload. `new_window`
+    ## is R_TRUE for a link to a new window (target="_blank", window.open),
+    ## which loads in this view when allowed, without being asked again.
   RSystemWebViewEventCallback* = proc (view: Rid, event: RSystemWebViewEvent, user_data: pointer) {.cdecl.}
   RTextEditorZoomCallback* = proc (editor: Rid, zoom: cfloat, user_data: pointer) {.cdecl.}
     ## Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
@@ -5110,6 +5116,7 @@ proc Rsystem_web_view_reply*(view: Rid, id: uint64, result_value: cstring, error
   ## `result` (a string; NULL is ""), else rejects it with an Error of that
   ## message. A call whose page navigated away is rejected by Raven and
   ## forgotten: a late reply finds nothing.
+proc Rsystem_web_view_set_navigation_callback*(view: Rid, callback: RSystemWebViewNavigationCallback, user_data: pointer) {.rapi.}
 proc Rsystem_web_view_set_event_callback*(view: Rid, callback: RSystemWebViewEventCallback, user_data: pointer) {.rapi.}
   ## Called when something happens in the page. The action of the
   ## widget (Rwidget_set_action, OnChanged in XML) is fired as well each

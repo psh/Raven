@@ -2338,6 +2338,14 @@ alias SystemWebViewMessageCallback = fn void(Id view, ZString message, void* use
  the message callback.
 *>
 alias SystemWebViewCallCallback = fn void(Id view, ulong id, ZString name, ZString value, void* user_data);
+<*
+ Asked, synchronously, before a navigation of the page itself goes
+ on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+ for the application's own loads, back, forward or reload. `new_window`
+ is R_TRUE for a link to a new window (target="_blank", window.open),
+ which loads in this view when allowed, without being asked again.
+*>
+alias SystemWebViewNavigationCallback = fn CInt(Id view, ZString url, CInt new_window, void* user_data);
 alias SystemWebViewEventCallback = fn void(Id view, SystemWebViewEvent event, void* user_data);
 <* Called when the user zoomed (to zoom other editors the same, or to keep it for the next time). *>
 alias TextEditorZoomCallback = fn void(Id editor, float zoom, void* user_data);
@@ -7468,6 +7476,8 @@ fn void SystemWebView.set_call_callback(self, SystemWebViewCallCallback callback
  forgotten: a late reply finds nothing.
 *>
 fn void SystemWebView.reply(self, ulong id, ZString result, ZString error) @inline => c::r_system_web_view_reply((c::Rid)self, id, (char*)result, (char*)error);
+
+fn void SystemWebView.set_navigation_callback(self, SystemWebViewNavigationCallback callback, void* user_data) @inline => c::r_system_web_view_set_navigation_callback((c::Rid)self, (c::RSystemWebViewNavigationCallback)callback, user_data);
 
 <*
  Called when something happens in the page. The action of the

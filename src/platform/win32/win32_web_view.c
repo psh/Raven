@@ -269,6 +269,8 @@ struct rvn_pweb_view_t {
 	/** The address as WebView2 wrote it when it went there, and whether the next navigation is the one. */
 	WCHAR* html_seen;
 	int html_expect;
+	/** The next navigation is the core's own (a load, a command, an allowed new window): not asked about. */
+	int own_navigation;
 	int html_filter;
 
 	/** Scripts whose promise is waited for: they fail when the page changes. */
@@ -1085,6 +1087,7 @@ static void rvn_wv2_navigate_failed(rvn_pweb_view_t* view, HRESULT result, const
 static void rvn_wv2_navigate_now(rvn_pweb_view_t* view, const char* url) {
 	WCHAR* wide = rvn_wv2_widen(url);
 	HRESULT result;
+	view->own_navigation = 1;
 	/* the address of a page given as text is the page from the network again when asked for by itself */
 	if (view->html_uri && _wcsicmp(wide, view->html_uri) == 0) rvn_wv2_drop_html(view);
 	rvn_wv2_log("Navigate %s", url);
@@ -1206,6 +1209,20 @@ static void rvn_wv2_on(rvn_pweb_view_t* view, int kind, void* args) {
 					CoTaskMemFree(uri);
 				}
 			}
+			/* a navigation the page started is asked about (Rsystem_web_view_set_navigation_callback) */
+			if (view->own_navigation) {
+				view->own_navigation = 0;
+			} else {
+				LPWSTR uri = NULL;
+				char* text = NULL;
+				if (SUCCEEDED(a->lpVtbl->get_Uri(a, &uri)) && uri) text = rvn_wv2_take(uri);
+				if (!rvn_web_view_decide(view->user, text ? text : "", 0)) {
+					rvn_free(text);
+					a->lpVtbl->put_Cancel(a, TRUE);
+					break;
+				}
+				rvn_free(text);
+			}
 			rvn_wv2_fail_waiting(view);
 			rvn_wv2_send(view, RVN_PWEB_LOADING, NULL, NULL, 0);
 			break;
@@ -1279,8 +1296,19 @@ static void rvn_wv2_on(rvn_pweb_view_t* view, int kind, void* args) {
 			LPWSTR uri = NULL;
 			a->lpVtbl->put_Handled(a, TRUE);
 			if (SUCCEEDED(a->lpVtbl->get_Uri(a, &uri)) && uri) {
-				if (uri[0] && wcscmp(uri, L"about:blank") != 0) core->lpVtbl->Navigate(core, uri);
-				CoTaskMemFree(uri);
+				if (uri[0] && wcscmp(uri, L"about:blank") != 0) {
+					char* text = rvn_wv2_take(uri);
+					/* asked once, with new_window: the load that follows isn't asked about again */
+					if (rvn_web_view_decide(view->user, text ? text : "", 1)) {
+						WCHAR* wide = rvn_wv2_widen(text ? text : "");
+						view->own_navigation = 1;
+						if (wide) core->lpVtbl->Navigate(core, wide);
+						rvn_free(wide);
+					}
+					rvn_free(text);
+				} else {
+					CoTaskMemFree(uri);
+				}
 			}
 			break;
 		}
@@ -1801,6 +1829,7 @@ void rvn_wv2_load_html(rvn_pweb_view_t* view, const char* html, const char* base
 	if (!view || view->closed) return;
 	rvn_wv2_enter();
 	if (view->state == RVN_WV2_READY) {
+		view->own_navigation = 1;
 		rvn_wv2_html_now(view, html ? html : "", base_url);
 	} else if (view->state == RVN_WV2_FAILED) {
 		rvn_wv2_send(view, RVN_PWEB_FAILED, NULL, "Microsoft Edge WebView2 could not be started", 0);
@@ -1821,6 +1850,7 @@ void rvn_wv2_command(rvn_pweb_view_t* view, rvn_pweb_command_t command) {
 	HRESULT result = S_OK;
 	if (!view || view->closed || view->state != RVN_WV2_READY) return;
 	core = view->core;
+	if (command != RVN_PWEB_STOP) view->own_navigation = 1;
 	rvn_wv2_enter();
 	switch (command) {
 		case RVN_PWEB_BACK: result = core->lpVtbl->GoBack(core); break;

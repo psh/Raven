@@ -14,11 +14,11 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1226 of the 1721 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 463 are raw only: call them through the package `raven`, imported as `raw`.
+// 1226 of the 1722 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 464 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
-//   a handle that is not known (217):
+//   a handle that is not known (218):
 //     Rwindow_set_owner Rmenu_add_menu Rvector_map_set_style_json Rvector_map_set_sprite
 //     Rvector_map_set_tile_zoom_range Rvector_map_set_tile_source Rvector_map_set_tile_data
 //     Rvector_map_set_tile_failed Rvector_map_set_tile_path Rvector_map_get_tile_path
@@ -65,17 +65,18 @@
 //     Rsystem_web_view_go_forward Rsystem_web_view_can_go_back Rsystem_web_view_can_go_forward
 //     Rsystem_web_view_get_url Rsystem_web_view_get_title Rsystem_web_view_is_loading
 //     Rsystem_web_view_get_error Rsystem_web_view_run_javascript Rsystem_web_view_set_message_callback
-//     Rsystem_web_view_set_call_callback Rsystem_web_view_reply Rsystem_web_view_set_event_callback
-//     Rsystem_web_view_get_native_handle Rdiff_view_set_texts Rdiff_view_set_names Rdiff_view_load_files
-//     Rdiff_view_set_patch Rdiff_view_set_mode Rdiff_view_get_mode Rdiff_view_set_context
-//     Rdiff_view_get_context Rdiff_view_set_flags Rdiff_view_get_flags Rdiff_view_set_word_diff
-//     Rdiff_view_set_line_numbers Rdiff_view_set_language Rdiff_view_get_change_count Rdiff_view_get_change
-//     Rdiff_view_go_to_change Rdiff_view_get_current_change Rdiff_view_next_change Rdiff_view_prev_change
-//     Rdiff_view_get_row_count Rdiff_view_get_row Rdiff_view_get_row_text Rdiff_view_expand
-//     Rdiff_view_get_first_visible_row Rdiff_view_scroll_to_row Rdiff_view_add_annotation
-//     Rdiff_view_clear_annotations Rdiff_view_get_selected_text Rdiff_view_set_line_clicked_callback
-//     Rtest_click_at Rtest_hover_at Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden
-//     Rtest_dump_tree Rtest_save_tree Rtest_save_png
+//     Rsystem_web_view_set_call_callback Rsystem_web_view_reply Rsystem_web_view_set_navigation_callback
+//     Rsystem_web_view_set_event_callback Rsystem_web_view_get_native_handle Rdiff_view_set_texts
+//     Rdiff_view_set_names Rdiff_view_load_files Rdiff_view_set_patch Rdiff_view_set_mode
+//     Rdiff_view_get_mode Rdiff_view_set_context Rdiff_view_get_context Rdiff_view_set_flags
+//     Rdiff_view_get_flags Rdiff_view_set_word_diff Rdiff_view_set_line_numbers Rdiff_view_set_language
+//     Rdiff_view_get_change_count Rdiff_view_get_change Rdiff_view_go_to_change
+//     Rdiff_view_get_current_change Rdiff_view_next_change Rdiff_view_prev_change Rdiff_view_get_row_count
+//     Rdiff_view_get_row Rdiff_view_get_row_text Rdiff_view_expand Rdiff_view_get_first_visible_row
+//     Rdiff_view_scroll_to_row Rdiff_view_add_annotation Rdiff_view_clear_annotations
+//     Rdiff_view_get_selected_text Rdiff_view_set_line_clicked_callback Rtest_click_at Rtest_hover_at
+//     Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden Rtest_dump_tree Rtest_save_tree
+//     Rtest_save_png
 //
 //   a callback (122):
 //     Rset_app_event_callback Rtask_post Rtask_run_async Rparallel_for Raction_set_list_callback

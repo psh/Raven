@@ -1818,6 +1818,12 @@ RSystemWebViewMessageCallback :: #type proc "c" (view: Rid, message: cstring, us
 // Rsystem_web_view_reply and `id`, now or later. A call never reaches
 // the message callback.
 RSystemWebViewCallCallback :: #type proc "c" (view: Rid, id: u64, name: cstring, value: cstring, user_data: rawptr)
+// Asked, synchronously, before a navigation of the page itself goes
+// on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+// for the application's own loads, back, forward or reload. `new_window`
+// is R_TRUE for a link to a new window (target="_blank", window.open),
+// which loads in this view when allowed, without being asked again.
+RSystemWebViewNavigationCallback :: #type proc "c" (view: Rid, url: cstring, new_window: i32, user_data: rawptr) -> i32
 RSystemWebViewEventCallback :: #type proc "c" (view: Rid, event: RSystemWebViewEvent, user_data: rawptr)
 // Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
 RTextEditorZoomCallback :: #type proc "c" (editor: Rid, zoom: f32, user_data: rawptr)
@@ -5086,6 +5092,7 @@ foreign lib {
 	// message. A call whose page navigated away is rejected by Raven and
 	// forgotten: a late reply finds nothing.
 	Rsystem_web_view_reply :: proc(view: Rid, id: u64, result: cstring, error: cstring) ---
+	Rsystem_web_view_set_navigation_callback :: proc(view: Rid, callback: RSystemWebViewNavigationCallback, user_data: rawptr) ---
 	// Called when something happens in the page. The action of the
 	// widget (Rwidget_set_action, OnChanged in XML) is fired as well each
 	// time the address changes.

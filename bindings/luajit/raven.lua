@@ -1135,6 +1135,7 @@ typedef void (*RMapViewCallback)(Rid map, double latitude, double longitude, dou
 typedef void (*RSystemWebViewResultCallback)(Rid view, const char* result, const char* error, void* user_data);
 typedef void (*RSystemWebViewMessageCallback)(Rid view, const char* message, void* user_data);
 typedef void (*RSystemWebViewCallCallback)(Rid view, uint64_t id, const char* name, const char* value, void* user_data);
+typedef int (*RSystemWebViewNavigationCallback)(Rid view, const char* url, int new_window, void* user_data);
 typedef void (*RSystemWebViewEventCallback)(Rid view, RSystemWebViewEvent event, void* user_data);
 typedef void (*RTextEditorZoomCallback)(Rid editor, float zoom, void* user_data);
 typedef void (*RCompletionCallback)(Rid editor, const char* prefix, void* user_data);
@@ -2583,6 +2584,7 @@ void Rsystem_web_view_run_javascript(Rid view, const char* script, RSystemWebVie
 void Rsystem_web_view_set_message_callback(Rid view, RSystemWebViewMessageCallback callback, void* user_data);
 void Rsystem_web_view_set_call_callback(Rid view, RSystemWebViewCallCallback callback, void* user_data);
 void Rsystem_web_view_reply(Rid view, uint64_t id, const char* result, const char* error);
+void Rsystem_web_view_set_navigation_callback(Rid view, RSystemWebViewNavigationCallback callback, void* user_data);
 void Rsystem_web_view_set_event_callback(Rid view, RSystemWebViewEventCallback callback, void* user_data);
 void* Rsystem_web_view_get_native_handle(Rid view);
 Rid Rpdf_document_create(void);

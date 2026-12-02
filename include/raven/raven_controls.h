@@ -2231,6 +2231,15 @@ extern "C" {
 	 * forgotten: a late reply finds nothing.
 	 */
 	RAVEN_API void Rsystem_web_view_reply(Rid view, uint64_t id, const char* result, const char* error);
+	/**
+	 * @brief Asked, synchronously, before a navigation of the page itself goes
+	 * on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+	 * for the application's own loads, back, forward or reload. `new_window`
+	 * is R_TRUE for a link to a new window (target="_blank", window.open),
+	 * which loads in this view when allowed, without being asked again.
+	 */
+	typedef int (*RSystemWebViewNavigationCallback)(Rid view, const char* url, int new_window, void* user_data);
+	RAVEN_API void Rsystem_web_view_set_navigation_callback(Rid view, RSystemWebViewNavigationCallback callback, void* user_data);
 	typedef void (*RSystemWebViewEventCallback)(Rid view, RSystemWebViewEvent event, void* user_data);
 	/**
 	 * @brief Called when something happens in the page. The action of the

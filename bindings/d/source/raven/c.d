@@ -2126,6 +2126,12 @@ alias RSystemWebViewMessageCallback = extern (C) void function(Rid view, const(c
 /// Rsystem_web_view_reply and `id`, now or later. A call never reaches
 /// the message callback.
 alias RSystemWebViewCallCallback = extern (C) void function(Rid view, ulong id, const(char)* name, const(char)* value, void* user_data);
+/// Asked, synchronously, before a navigation of the page itself goes
+/// on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+/// for the application's own loads, back, forward or reload. `new_window`
+/// is R_TRUE for a link to a new window (target="_blank", window.open),
+/// which loads in this view when allowed, without being asked again.
+alias RSystemWebViewNavigationCallback = extern (C) int function(Rid view, const(char)* url, int new_window, void* user_data);
 alias RSystemWebViewEventCallback = extern (C) void function(Rid view, RSystemWebViewEvent event, void* user_data);
 /// Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
 alias RTextEditorZoomCallback = extern (C) void function(Rid editor, float zoom, void* user_data);
@@ -5429,6 +5435,7 @@ void Rsystem_web_view_set_call_callback(Rid view, RSystemWebViewCallCallback cal
 /// message. A call whose page navigated away is rejected by Raven and
 /// forgotten: a late reply finds nothing.
 void Rsystem_web_view_reply(Rid view, ulong id, const(char)* result, const(char)* error);
+void Rsystem_web_view_set_navigation_callback(Rid view, RSystemWebViewNavigationCallback callback, void* user_data);
 /// Called when something happens in the page. The action of the
 /// widget (Rwidget_set_action, OnChanged in XML) is fired as well each
 /// time the address changes.

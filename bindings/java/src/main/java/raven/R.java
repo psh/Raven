@@ -7371,6 +7371,32 @@ public final class R {
         return stub(f, RSystemWebViewCallCallback.class, "RSystemWebViewCallCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
     }
 
+    /**
+     * Asked, synchronously, before a navigation of the page itself goes
+     * on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+     * for the application's own loads, back, forward or reload. `new_window`
+     * is R_TRUE for a link to a new window (target="_blank", window.open),
+     * which loads in this view when allowed, without being asked again.
+     */
+    @FunctionalInterface
+    public interface RSystemWebViewNavigationCallback {
+        int invoke(int view, String url, int new_window, MemorySegment user_data);
+    }
+
+    private static int RSystemWebViewNavigationCallback$raw(RSystemWebViewNavigationCallback f, int view, MemorySegment url, int new_window, MemorySegment user_data) {
+        try {
+            return f.invoke(view, text(url), new_window, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+            return 0;
+        }
+    }
+
+    private static MemorySegment upcall(RSystemWebViewNavigationCallback f) {
+        return stub(f, RSystemWebViewNavigationCallback.class, "RSystemWebViewNavigationCallback$raw", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT, ADDRESS));
+    }
+
     @FunctionalInterface
     public interface RSystemWebViewEventCallback {
         void invoke(int view, int event, MemorySegment user_data);
@@ -24216,6 +24242,22 @@ public final class R {
         } catch (Throwable $t) {
             throw fail($t);
         }
+    }
+
+    private static MethodHandle Rsystem_web_view_set_navigation_callback$;
+
+    public static void Rsystem_web_view_set_navigation_callback(int view, RSystemWebViewNavigationCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rsystem_web_view_set_navigation_callback$;
+        if ($h == null) Rsystem_web_view_set_navigation_callback$ = $h = find("Rsystem_web_view_set_navigation_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(view, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    public static void Rsystem_web_view_set_navigation_callback(int view, RSystemWebViewNavigationCallback callback) {
+        Rsystem_web_view_set_navigation_callback(view, callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rsystem_web_view_set_event_callback$;

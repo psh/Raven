@@ -61,6 +61,8 @@ typedef struct rvn_system_web_view_t {
 	void* message_user;
 	RSystemWebViewCallCallback call_callback;
 	void* call_user;
+	RSystemWebViewNavigationCallback navigation_callback;
+	void* navigation_user;
 	/* the calls of window.raven.call waiting for a reply: Raven's id, and the page's */
 	struct { uint64_t id; long page_id; }* calls;
 	uint32_t call_count, call_cap;
@@ -650,4 +652,27 @@ void Rsystem_web_view_reply(Rid id, uint64_t call, const char* result, const cha
 		return;
 	}
 	/* a late reply (the page navigated) or an unknown one: nothing to settle */
+}
+
+/* ---------------------------------------------------------------------------
+ *  Navigations the page starts
+ * ------------------------------------------------------------------------- */
+
+int rvn_web_view_decide(void* user, const char* url, int new_window) {
+	rvn_system_web_view_t* view;
+	int allowed;
+	if (!g_rvn.initialized) return R_TRUE;
+	view = rvn_web_view_from_user(user);
+	if (!view || !view->navigation_callback) return R_TRUE;
+	rvn_dispatch_begin();
+	allowed = view->navigation_callback(view->base.id, url ? url : "", new_window ? R_TRUE : R_FALSE, view->navigation_user) != R_FALSE;
+	rvn_dispatch_end();
+	rvn_wake();
+	return allowed;
+}
+
+void Rsystem_web_view_set_navigation_callback(Rid id, RSystemWebViewNavigationCallback callback, void* user_data) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_SYSTEM_WEB_VIEW);
+	((rvn_system_web_view_t*)widget)->navigation_callback = callback;
+	((rvn_system_web_view_t*)widget)->navigation_user = callback ? user_data : NULL;
 }

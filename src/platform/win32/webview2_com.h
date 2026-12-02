@@ -236,6 +236,11 @@ typedef struct rvn_wv2_navigation_starting_args_vtbl_t {
 	ULONG (STDMETHODCALLTYPE *AddRef)(rvn_wv2_navigation_starting_args_t* self);
 	ULONG (STDMETHODCALLTYPE *Release)(rvn_wv2_navigation_starting_args_t* self);
 	HRESULT (STDMETHODCALLTYPE *get_Uri)(rvn_wv2_navigation_starting_args_t* self, LPWSTR* uri);
+	HRESULT (STDMETHODCALLTYPE *get_IsUserInitiated)(rvn_wv2_navigation_starting_args_t* self, BOOL* isUserInitiated);
+	HRESULT (STDMETHODCALLTYPE *get_IsRedirected)(rvn_wv2_navigation_starting_args_t* self, BOOL* isRedirected);
+	HRESULT (STDMETHODCALLTYPE *get_RequestHeaders)(rvn_wv2_navigation_starting_args_t* self, void** requestHeaders);
+	HRESULT (STDMETHODCALLTYPE *get_Cancel)(rvn_wv2_navigation_starting_args_t* self, BOOL* cancel);
+	HRESULT (STDMETHODCALLTYPE *put_Cancel)(rvn_wv2_navigation_starting_args_t* self, BOOL cancel);
 } rvn_wv2_navigation_starting_args_vtbl_t;
 struct rvn_wv2_navigation_starting_args_t { const rvn_wv2_navigation_starting_args_vtbl_t* lpVtbl; };
 

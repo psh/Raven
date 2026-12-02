@@ -5400,6 +5400,7 @@ export const Rsystem_web_view_run_javascript = _lib.Rsystem_web_view_run_javascr
 export const Rsystem_web_view_set_message_callback = _lib.Rsystem_web_view_set_message_callback;
 export const Rsystem_web_view_set_call_callback = _lib.Rsystem_web_view_set_call_callback;
 export const Rsystem_web_view_reply = _lib.Rsystem_web_view_reply;
+export const Rsystem_web_view_set_navigation_callback = _lib.Rsystem_web_view_set_navigation_callback;
 export const Rsystem_web_view_set_event_callback = _lib.Rsystem_web_view_set_event_callback;
 export const Rsystem_web_view_get_native_handle = _lib.Rsystem_web_view_get_native_handle;
 export const Rpdf_document_create = _lib.Rpdf_document_create;

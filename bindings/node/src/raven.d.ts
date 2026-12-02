@@ -4191,6 +4191,15 @@ export type RSystemWebViewMessageCallback = (view: Rid, message: string | null, 
  */
 export type RSystemWebViewCallCallback = (view: Rid, id: bigint, name: string | null, value: string | null, user_data: Pointer | null) => void;
 
+/**
+ * Asked, synchronously, before a navigation of the page itself goes
+ * on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+ * for the application's own loads, back, forward or reload. `new_window`
+ * is R_TRUE for a link to a new window (target="_blank", window.open),
+ * which loads in this view when allowed, without being asked again.
+ */
+export type RSystemWebViewNavigationCallback = (view: Rid, url: string | null, new_window: number, user_data: Pointer | null) => number | boolean;
+
 export type RSystemWebViewEventCallback = (view: Rid, event: RSystemWebViewEvent, user_data: Pointer | null) => void;
 
 /** Called when the user zoomed (to zoom other editors the same, or to keep it for the next time). */
@@ -8204,6 +8213,8 @@ export function Rsystem_web_view_set_call_callback(view: Rid, callback: RSystemW
  * forgotten: a late reply finds nothing.
  */
 export function Rsystem_web_view_reply(view: Rid, id: bigint, result: string | null, error: string | null): void;
+
+export function Rsystem_web_view_set_navigation_callback(view: Rid, callback: RSystemWebViewNavigationCallback | Pointer | null, user_data?: RPointer): void;
 
 /**
  * Called when something happens in the page. The action of the

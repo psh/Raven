@@ -356,6 +356,75 @@ static void test_calls(void) {
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
 
+/* Rsystem_web_view_set_navigation_callback: the page's own navigations asked about, the app's not. */
+typedef struct navigations_t {
+	int count;
+	char urls[8][160];
+	int new_window[8];
+	int allow;
+} navigations_t;
+
+static int on_navigation(Rid view, const char* url, int new_window, void* user_data) {
+	navigations_t* n = (navigations_t*)user_data;
+	(void)view;
+	if (n->count < 8) {
+		snprintf(n->urls[n->count], sizeof(n->urls[0]), "%s", url);
+		n->new_window[n->count] = new_window;
+	}
+	n->count++;
+	return n->allow;
+}
+
+static const char* LINK_PAGE =
+	"<!doctype html><html><head><title>Links</title></head><body>"
+	"<a id='go' href='about:blank#went'>go</a> <a id='blank' href='about:blank#new' target='_blank'>new</a>"
+	"</body></html>";
+
+static void test_navigation_callback(void) {
+	events_t events;
+	navigations_t n;
+	result_t r;
+	Rid view = Rsystem_web_view_create();
+	memset(&events, 0, sizeof(events));
+	memset(&n, 0, sizeof(n));
+	Rwindow_set_content(g_window, view);
+	Rsystem_web_view_set_event_callback(view, on_event, &events);
+	Rsystem_web_view_set_navigation_callback(view, on_navigation, &n);
+	/* the application's own load isn't asked about */
+	Rsystem_web_view_load_html(view, LINK_PAGE, "https://raven.invalid/links/");
+	CHECK(wait_for(&events.loaded, 1));
+	CHECK(n.count == 0);
+
+	/* refused: asked, and the page stays */
+	n.allow = R_FALSE;
+	run_script(view, "document.getElementById('go').click(); 0", &r);
+	CHECK(wait_for(&n.count, 1));
+	CHECK_STR(n.urls[0], "about:blank#went");
+	CHECK(n.new_window[0] == R_FALSE);
+	run_script(view, "location.href", &r);
+	CHECK(strstr(r.value, "raven.invalid") != NULL && strstr(r.value, "went") == NULL);
+
+	/* allowed: it goes */
+	n.allow = R_TRUE;
+	run_script(view, "document.getElementById('go').click(); 0", &r);
+	CHECK(wait_for(&n.count, 2));
+	CHECK(wait_for(&events.loaded, 2));
+	CHECK_STR(Rsystem_web_view_get_url(view), "about:blank#went");
+
+	/* a new window: flagged, asked once, loading here */
+	Rsystem_web_view_load_html(view, LINK_PAGE, "https://raven.invalid/links/");
+	CHECK(wait_for(&events.loaded, 3));
+	n.count = 0;
+	run_script(view, "document.getElementById('blank').click(); 0", &r);
+	CHECK(wait_for(&n.count, 1));
+	CHECK(n.new_window[0] == R_TRUE);
+	CHECK_STR(n.urls[0], "about:blank#new");
+	CHECK(wait_for(&events.loaded, 4));
+	CHECK(n.count == 1);
+	CHECK_STR(Rsystem_web_view_get_url(view), "about:blank#new");
+	Rwindow_set_content(g_window, R_INVALID_ID);
+}
+
 int main(void) {
 	RInitDesc desc;
 	/* the waits below are short timeouts of the run loop: App Nap would stretch them in a process in the background */
@@ -376,6 +445,7 @@ int main(void) {
 	g_window = Rwindow_create("SystemWebView tests", 480, 320, R_WINDOW_DEFAULT);
 	RUN(test_page);
 	RUN(test_calls);
+	RUN(test_navigation_callback);
 	RUN(test_placement);
 	Rwindow_destroy(g_window);
 	Rshutdown();

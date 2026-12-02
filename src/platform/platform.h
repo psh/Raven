@@ -77,6 +77,14 @@ typedef enum rvn_pweb_command_t {
  */
 void rvn_web_view_event(const rvn_pweb_event_t* event);
 
+/**
+ * Asks the core whether a main-frame navigation the page started may go on (a link, a redirect,
+ * location =, a new window with `new_window`): the application's navigation callback, R_TRUE
+ * without one. Synchronous, on the UI thread, from the engine's own navigation hook; never for a
+ * load the core asked for (the engine skips those).
+ */
+int rvn_web_view_decide(void* user, const char* url, int new_window);
+
 typedef enum rvn_pevent_type_t {
 	/** The user asked to close the window. */
 	RVN_PEVENT_CLOSE,

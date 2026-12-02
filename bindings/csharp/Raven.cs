@@ -4524,6 +4524,16 @@ namespace Raven
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void RSystemWebViewCallCallback(uint view, ulong id, IntPtr name, IntPtr value, IntPtr user_data);
 
+    /// <summary>
+    /// Asked, synchronously, before a navigation of the page itself goes
+    /// on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+    /// for the application's own loads, back, forward or reload. `new_window`
+    /// is R_TRUE for a link to a new window (target="_blank", window.open),
+    /// which loads in this view when allowed, without being asked again.
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int RSystemWebViewNavigationCallback(uint view, IntPtr url, int new_window, IntPtr user_data);
+
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void RSystemWebViewEventCallback(uint view, RSystemWebViewEvent @event, IntPtr user_data);
 
@@ -10645,6 +10655,9 @@ namespace Raven
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rsystem_web_view_reply(uint view, ulong id, [MarshalAs(Utf8.Str)] string result, [MarshalAs(Utf8.Str)] string error);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rsystem_web_view_set_navigation_callback(uint view, RSystemWebViewNavigationCallback callback, IntPtr user_data);
 
         /// <summary>
         /// Called when something happens in the page. The action of the

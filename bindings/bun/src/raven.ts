@@ -1156,6 +1156,7 @@ const _symbols = {
 	Rsystem_web_view_set_message_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rsystem_web_view_set_call_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rsystem_web_view_reply: { args: ["u32", "u64", "ptr", "ptr"], returns: "void" },
+	Rsystem_web_view_set_navigation_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rsystem_web_view_set_event_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rsystem_web_view_get_native_handle: { args: ["u32"], returns: "ptr" },
 	Rpdf_document_create: { args: [], returns: "u32" },
@@ -9078,6 +9079,29 @@ function _adapt_RSystemWebViewCallCallback(function_: RSystemWebViewCallCallback
 	}, { args: ["u32", "u64", "ptr", "ptr", "ptr"], returns: "void", threadsafe }));
 }
 
+/**
+ * Asked, synchronously, before a navigation of the page itself goes
+ * on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+ * for the application's own loads, back, forward or reload. `new_window`
+ * is R_TRUE for a link to a new window (target="_blank", window.open),
+ * which loads in this view when allowed, without being asked again.
+ */
+export type RSystemWebViewNavigationCallback = (view: Rid, url: string | null, new_window: number, user_data: Pointer | null) => number | boolean;
+
+function _adapt_RSystemWebViewNavigationCallback(function_: RSystemWebViewNavigationCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((view: number, url: Pointer | null, new_window: number, user_data: Pointer | null): number => {
+		try {
+			return Number(function_(view, _text(url), new_window, user_data) ?? 0);
+		} catch (error) {
+			_report(error as Error);
+			return 0;
+		}
+	}, { args: ["u32", "ptr", "i32", "ptr"], returns: "i32", threadsafe }));
+}
+
 export type RSystemWebViewEventCallback = (view: Rid, event: RSystemWebViewEvent, user_data: Pointer | null) => void;
 
 function _adapt_RSystemWebViewEventCallback(function_: RSystemWebViewEventCallback | Pointer | null, threadsafe = false): Pointer | null {
@@ -15818,6 +15842,10 @@ export function Rsystem_web_view_set_call_callback(view: Rid, callback: RSystemW
  */
 export function Rsystem_web_view_reply(view: Rid, id: bigint, result: string | null, error: string | null): void {
 	_lib.Rsystem_web_view_reply(view, id, _s(result), _s(error));
+}
+
+export function Rsystem_web_view_set_navigation_callback(view: Rid, callback: RSystemWebViewNavigationCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rsystem_web_view_set_navigation_callback(view, _adapt_RSystemWebViewNavigationCallback(callback), user_data);
 }
 
 /**

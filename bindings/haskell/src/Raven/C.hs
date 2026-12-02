@@ -3201,6 +3201,17 @@ type RSystemWebViewCallCallback = FunPtr (Rid -> Word64 -> CString -> CString ->
 -- no longer calls it.
 foreign import ccall "wrapper" mkRSystemWebViewCallCallback :: (Rid -> Word64 -> CString -> CString -> Ptr () -> IO ()) -> IO RSystemWebViewCallCallback
 
+-- | Asked, synchronously, before a navigation of the page itself goes
+-- on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+-- for the application's own loads, back, forward or reload. `new_window`
+-- is R_TRUE for a link to a new window (target="_blank", window.open),
+-- which loads in this view when allowed, without being asked again.
+type RSystemWebViewNavigationCallback = FunPtr (Rid -> CString -> CInt -> Ptr () -> IO CInt)
+
+-- | Makes a 'RSystemWebViewNavigationCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRSystemWebViewNavigationCallback :: (Rid -> CString -> CInt -> Ptr () -> IO CInt) -> IO RSystemWebViewNavigationCallback
+
 type RSystemWebViewEventCallback = FunPtr (Rid -> RSystemWebViewEvent -> Ptr () -> IO ())
 
 -- | Makes a 'RSystemWebViewEventCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
@@ -8707,6 +8718,8 @@ foreign import ccall safe "Rsystem_web_view_set_call_callback" rsystem_web_view_
 -- message. A call whose page navigated away is rejected by Raven and
 -- forgotten: a late reply finds nothing.
 foreign import ccall safe "Rsystem_web_view_reply" rsystem_web_view_reply :: Rid -> Word64 -> CString -> CString -> IO ()
+
+foreign import ccall safe "Rsystem_web_view_set_navigation_callback" rsystem_web_view_set_navigation_callback :: Rid -> RSystemWebViewNavigationCallback -> Ptr () -> IO ()
 
 -- | Called when something happens in the page. The action of the
 -- widget (Rwidget_set_action, OnChanged in XML) is fired as well each

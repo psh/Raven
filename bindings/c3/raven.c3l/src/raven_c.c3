@@ -1995,6 +1995,14 @@ alias RSystemWebViewMessageCallback = fn void(Rid view, char* message, void* use
  the message callback.
 *>
 alias RSystemWebViewCallCallback = fn void(Rid view, ulong id, char* name, char* value, void* user_data);
+<*
+ Asked, synchronously, before a navigation of the page itself goes
+ on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+ for the application's own loads, back, forward or reload. `new_window`
+ is R_TRUE for a link to a new window (target="_blank", window.open),
+ which loads in this view when allowed, without being asked again.
+*>
+alias RSystemWebViewNavigationCallback = fn CInt(Rid view, char* url, CInt new_window, void* user_data);
 alias RSystemWebViewEventCallback = fn void(Rid view, RSystemWebViewEvent event, void* user_data);
 <* Called when the user zoomed (to zoom other editors the same, or to keep it for the next time). *>
 alias RTextEditorZoomCallback = fn void(Rid editor, float zoom, void* user_data);
@@ -6981,6 +6989,8 @@ extern fn void r_system_web_view_set_call_callback(Rid view, RSystemWebViewCallC
  forgotten: a late reply finds nothing.
 *>
 extern fn void r_system_web_view_reply(Rid view, ulong id, char* result, char* error) @cname("Rsystem_web_view_reply");
+
+extern fn void r_system_web_view_set_navigation_callback(Rid view, RSystemWebViewNavigationCallback callback, void* user_data) @cname("Rsystem_web_view_set_navigation_callback");
 
 <*
  Called when something happens in the page. The action of the

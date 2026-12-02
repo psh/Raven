@@ -1792,6 +1792,12 @@ pub type RSystemWebViewMessageCallback = Option<unsafe extern "C" fn(view: Rid, 
 /// Rsystem_web_view_reply and `id`, now or later. A call never reaches
 /// the message callback.
 pub type RSystemWebViewCallCallback = Option<unsafe extern "C" fn(view: Rid, id: u64, name: *const c_char, value: *const c_char, user_data: *mut c_void)>;
+/// Asked, synchronously, before a navigation of the page itself goes
+/// on (a link clicked, a redirect, `location =`): R_FALSE cancels it. Not
+/// for the application's own loads, back, forward or reload. `new_window`
+/// is R_TRUE for a link to a new window (target="_blank", window.open),
+/// which loads in this view when allowed, without being asked again.
+pub type RSystemWebViewNavigationCallback = Option<unsafe extern "C" fn(view: Rid, url: *const c_char, new_window: c_int, user_data: *mut c_void) -> c_int>;
 pub type RSystemWebViewEventCallback = Option<unsafe extern "C" fn(view: Rid, event: RSystemWebViewEvent, user_data: *mut c_void)>;
 /// Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
 pub type RTextEditorZoomCallback = Option<unsafe extern "C" fn(editor: Rid, zoom: f32, user_data: *mut c_void)>;
@@ -5133,6 +5139,7 @@ extern "C" {
     /// message. A call whose page navigated away is rejected by Raven and
     /// forgotten: a late reply finds nothing.
     pub fn Rsystem_web_view_reply(view: Rid, id: u64, result: *const c_char, error: *const c_char);
+    pub fn Rsystem_web_view_set_navigation_callback(view: Rid, callback: RSystemWebViewNavigationCallback, user_data: *mut c_void);
     /// Called when something happens in the page. The action of the
     /// widget (Rwidget_set_action, OnChanged in XML) is fired as well each
     /// time the address changes.

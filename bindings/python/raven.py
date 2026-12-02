@@ -3307,6 +3307,14 @@ def _adapt_RSystemWebViewCallCallback(function):
         function(view, id_, _r(name), _r(value), user_data)
     return call
 
+RSystemWebViewNavigationCallback = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int, ctypes.c_void_p)
+
+
+def _adapt_RSystemWebViewNavigationCallback(function):
+    def call(view, url, new_window, user_data):
+        return function(view, _r(url), new_window, user_data) or 0
+    return call
+
 RSystemWebViewEventCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_void_p)
 
 
@@ -13198,6 +13206,14 @@ def Rsystem_web_view_reply(view, id_, result, error):
     message. A call whose page navigated away is rejected by Raven and
     forgotten: a late reply finds nothing."""
     _lib.Rsystem_web_view_reply(view, id_, _s(result), _s(error))
+
+
+_lib.Rsystem_web_view_set_navigation_callback.argtypes = [ctypes.c_uint32, RSystemWebViewNavigationCallback, ctypes.c_void_p]
+_lib.Rsystem_web_view_set_navigation_callback.restype = None
+
+
+def Rsystem_web_view_set_navigation_callback(view, callback, user_data=None):
+    _lib.Rsystem_web_view_set_navigation_callback(view, _callback(RSystemWebViewNavigationCallback, _adapt_RSystemWebViewNavigationCallback, callback), user_data)
 
 
 _lib.Rsystem_web_view_set_event_callback.argtypes = [ctypes.c_uint32, RSystemWebViewEventCallback, ctypes.c_void_p]

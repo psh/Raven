@@ -130,6 +130,8 @@ static NSString* rvn_wk_json(id value) {
 	BOOL closed;
 	RVN_WK_VIEW* container;
 	WKWebView* web;
+	/** The next navigation is the core's own (a load, back, forward, reload, an allowed new window): not asked about. */
+	BOOL own_navigation;
 }
 @end
 
@@ -166,8 +168,26 @@ static NSString* rvn_wk_json(id value) {
 	}
 }
 
+/* A navigation of the main frame the page starts is asked about (Rsystem_web_view_set_navigation_callback). */
+- (void)webView:(WKWebView*)webView decidePolicyForNavigationAction:(WKNavigationAction*)action
+	decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+	(void)webView;
+	/* (no target frame: a new window, which createWebViewWithConfiguration asks about; a frame: not the page's own) */
+	if (closed || !action.targetFrame || !action.targetFrame.isMainFrame) {
+		decisionHandler(WKNavigationActionPolicyAllow);
+		return;
+	}
+	if (own_navigation) {
+		own_navigation = NO;
+		decisionHandler(WKNavigationActionPolicyAllow);
+		return;
+	}
+	decisionHandler(rvn_web_view_decide(user, [action.request.URL.absoluteString UTF8String], 0) ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+}
+
 - (void)webView:(WKWebView*)webView didStartProvisionalNavigation:(WKNavigation*)navigation {
 	(void)webView; (void)navigation;
+	own_navigation = NO;
 	[self send:RVN_PWEB_LOADING text:nil error:nil request:0];
 }
 
@@ -201,7 +221,13 @@ static NSString* rvn_wk_json(id value) {
 - (WKWebView*)webView:(WKWebView*)webView createWebViewWithConfiguration:(WKWebViewConfiguration*)configuration
 	forNavigationAction:(WKNavigationAction*)action windowFeatures:(WKWindowFeatures*)features {
 	(void)configuration; (void)features;
-	if (!action.targetFrame || !action.targetFrame.isMainFrame) [webView loadRequest:action.request];
+	if (!action.targetFrame || !action.targetFrame.isMainFrame) {
+		/* asked once, with new_window: the load that follows isn't asked about again */
+		if (!closed && rvn_web_view_decide(user, [action.request.URL.absoluteString UTF8String], 1)) {
+			own_navigation = YES;
+			[webView loadRequest:action.request];
+		}
+	}
 	return nil;
 }
 
@@ -354,6 +380,8 @@ void rvn_webkit_load_url(rvn_pweb_view_t* view, const char* url) {
 		[bridge send:RVN_PWEB_FAILED text:nil error:@"not a valid address" request:0];
 		return;
 	}
+	/* the application's own load: not asked about */
+	bridge->own_navigation = YES;
 	if (address.isFileURL) {
 		/* a page of the computer may read the files of its folder */
 		[bridge->web loadFileURL:address allowingReadAccessToURL:[address URLByDeletingLastPathComponent]];
@@ -366,12 +394,14 @@ void rvn_webkit_load_html(rvn_pweb_view_t* view, const char* html, const char* b
 	RavenWebBridge* bridge = rvn_wk_bridge(view);
 	NSURL* base = base_url ? [NSURL URLWithString:rvn_wk_string(base_url)] : nil;
 	if (!bridge || bridge->closed) return;
+	bridge->own_navigation = YES;
 	[bridge->web loadHTMLString:rvn_wk_string(html) baseURL:base];
 }
 
 void rvn_webkit_command(rvn_pweb_view_t* view, rvn_pweb_command_t command) {
 	RavenWebBridge* bridge = rvn_wk_bridge(view);
 	if (!bridge || bridge->closed) return;
+	if (command != RVN_PWEB_STOP) bridge->own_navigation = YES;
 	switch (command) {
 		case RVN_PWEB_BACK: [bridge->web goBack]; break;
 		case RVN_PWEB_FORWARD: [bridge->web goForward]; break;
