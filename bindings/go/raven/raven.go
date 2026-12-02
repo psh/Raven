@@ -10123,6 +10123,17 @@ func TestGetPlatformTag() string {
 	return C.GoString(C.Rtest_get_platform_tag())
 }
 
+// TestSystemWebViewCutouts: The rectangles cut out of a SystemWebView for what Raven paints over it (popups,
+// menus, the tooltip, the island, the drag label), as the platform is given them: x, y, width, height in
+// pixels of the window, 4 ints each, at most `max`; computed now, whether the platform shows web views or
+// not. Returns: How many.
+func TestSystemWebViewCutouts(view ID, max int) (result int, rects int) {
+	var rects_ C.int
+	result = int(C.Rtest_system_web_view_cutouts(C.Rid(view), &rects_, C.int(max)))
+	rects = int(rects_)
+	return
+}
+
 // TestFind: Finds a widget by name (Rwidget_set_name, Name="" in XML). The path may have several names
 // separated by '/': "settings/ok" is the widget named "ok" inside the one named "settings". In a window, the
 // open popups (menus, dialogs) are searched first, top first, then the content. scope A window or a widget.

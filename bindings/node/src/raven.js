@@ -6165,6 +6165,7 @@ export function Rhost_service_complete(request, result, files) {
 export const Rtest_set_deterministic = _lib.Rtest_set_deterministic;
 export const Rtest_is_deterministic = _lib.Rtest_is_deterministic;
 export const Rtest_get_platform_tag = _lib.Rtest_get_platform_tag;
+export const Rtest_system_web_view_cutouts = _lib.Rtest_system_web_view_cutouts;
 export const Rtest_find = _lib.Rtest_find;
 export const Rtest_click = _lib.Rtest_click;
 export const Rtest_double_click = _lib.Rtest_double_click;

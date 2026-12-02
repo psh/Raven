@@ -1725,6 +1725,7 @@ static struct {
 	void (*Rtest_set_deterministic)(int);
 	int (*Rtest_is_deterministic)(void);
 	const char* (*Rtest_get_platform_tag)(void);
+	int (*Rtest_system_web_view_cutouts)(Rid, int*, int);
 	Rid (*Rtest_find)(Rid, const char*);
 	int (*Rtest_click)(Rid);
 	int (*Rtest_double_click)(Rid);
@@ -3453,6 +3454,7 @@ static const struct {
 	{"Rtest_set_deterministic", offsetof(__typeof__(rn), Rtest_set_deterministic)},
 	{"Rtest_is_deterministic", offsetof(__typeof__(rn), Rtest_is_deterministic)},
 	{"Rtest_get_platform_tag", offsetof(__typeof__(rn), Rtest_get_platform_tag)},
+	{"Rtest_system_web_view_cutouts", offsetof(__typeof__(rn), Rtest_system_web_view_cutouts)},
 	{"Rtest_find", offsetof(__typeof__(rn), Rtest_find)},
 	{"Rtest_click", offsetof(__typeof__(rn), Rtest_click)},
 	{"Rtest_double_click", offsetof(__typeof__(rn), Rtest_double_click)},
@@ -34471,6 +34473,30 @@ static napi_value rn_w_Rtest_get_platform_tag(napi_env env, napi_callback_info i
 	return result_;
 }
 
+static napi_value rn_w_Rtest_system_web_view_cutouts(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1 = 0;
+	int a2;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a2)) return NULL;
+	int value_ = rn.Rtest_system_web_view_cutouts((Rid)a0, &a1, (int)a2);
+	napi_create_int32(env, (int32_t)value_, &result_);
+	{
+		napi_value o0_;
+		napi_create_int32(env, (int32_t)a1, &o0_);
+		{
+			const napi_value values_[2] = {result_, o0_};
+			result_ = rn_tuple(env, 2, values_);
+		}
+	}
+	return result_;
+}
+
 static napi_value rn_w_Rtest_find(napi_env env, napi_callback_info info) {
 	size_t argc = 2;
 	napi_value argv[2];
@@ -36728,6 +36754,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rtest_set_deterministic", NULL, rn_w_Rtest_set_deterministic, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtest_is_deterministic", NULL, rn_w_Rtest_is_deterministic, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtest_get_platform_tag", NULL, rn_w_Rtest_get_platform_tag, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rtest_system_web_view_cutouts", NULL, rn_w_Rtest_system_web_view_cutouts, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtest_find", NULL, rn_w_Rtest_find, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtest_click", NULL, rn_w_Rtest_click, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rtest_double_click", NULL, rn_w_Rtest_double_click, NULL, NULL, NULL, napi_enumerable, NULL},

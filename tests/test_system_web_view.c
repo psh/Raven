@@ -8,6 +8,7 @@
  */
 
 #include "test.h"
+#include <raven/raven_testing.h>
 
 static Rid g_window;
 
@@ -136,12 +137,56 @@ static void test_xml(void) {
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
 
+/* Rtest_system_web_view_cutouts: a menu over the view, one beside it, one partly over. */
+static void test_cutouts(void) {
+	Rid row = Rwidget_create(R_WIDGET_HBOX);
+	Rid view = Rwidget_add_child(row, Rsystem_web_view_create());
+	Rid other = Rwidget_add_child(row, Rwidget_create(R_WIDGET_OVERLAY));
+	Rid menu = Rwidget_create(R_WIDGET_MENU);
+	int rects[16];
+	float mx, my, mw, mh;
+	Rslot_set_fill(view, 1.0f);
+	Rslot_set_fill(other, 1.0f);
+	Rmenu_add_item(menu, "Copy");
+	Rmenu_add_item(menu, "Paste");
+	Rwindow_set_content(g_window, row);
+	Rdraw_frame();
+	/* nothing over it */
+	CHECK(Rtest_system_web_view_cutouts(view, rects, 4) == 0);
+	/* a menu over the view (the left half, 200 wide): cut out whole */
+	Rmenu_open(menu, g_window, 20, 20);
+	Rdraw_frame();
+	Rwidget_get_rect(menu, &mx, &my, &mw, &mh);
+	CHECK(Rtest_system_web_view_cutouts(view, rects, 4) == 1);
+	CHECK(rects[0] == (int)mx && rects[1] == (int)my);
+	CHECK(rects[2] >= (int)mw - 1 && rects[3] >= (int)mh - 1);
+	Rwindow_close_popups(g_window);
+	/* beside it, on the right half: nothing */
+	Rmenu_open(menu, g_window, 260, 20);
+	Rdraw_frame();
+	CHECK(Rtest_system_web_view_cutouts(view, rects, 4) == 0);
+	Rwindow_close_popups(g_window);
+	/* partly over: only what is over the view, up to its right edge */
+	Rmenu_open(menu, g_window, 170, 60);
+	Rdraw_frame();
+	Rwidget_get_rect(menu, &mx, &my, &mw, &mh);
+	CHECK(Rtest_system_web_view_cutouts(view, rects, 4) == 1);
+	CHECK(rects[0] == (int)mx);
+	CHECK(rects[0] + rects[2] == 200);
+	Rwindow_close_popups(g_window);
+	Rdraw_frame();
+	CHECK(Rtest_system_web_view_cutouts(view, rects, 4) == 0);
+	Rwindow_set_content(g_window, R_INVALID_ID);
+	Rwidget_destroy(menu);
+}
+
 int main(void) {
 	if (!test_init(1)) return 1;
 	g_window = Rwindow_create("SystemWebView", 400, 300, R_WINDOW_DEFAULT);
 	RUN(test_unsupported);
 	RUN(test_errors);
 	RUN(test_xml);
+	RUN(test_cutouts);
 	Rwindow_destroy(g_window);
 	Rshutdown();
 	return test_report("test_system_web_view");

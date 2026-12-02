@@ -6820,6 +6820,12 @@ proc Rtest_get_platform_tag*(): cstring {.rapi.}
   ## Returns: What the goldens of this run are made with, "OS-backend":
   ## "macos-metal", "linux-vulkan", "windows-vulkan", "web-webgl"... and
   ## "null" with the null backend.
+proc Rtest_system_web_view_cutouts*(view: Rid, rects: ptr cint, max: cint): cint {.rapi.}
+  ## The rectangles cut out of a SystemWebView for what Raven paints
+  ## over it (popups, menus, the tooltip, the island, the drag label), as
+  ## the platform is given them: x, y, width, height in pixels of the
+  ## window, 4 ints each, at most `max`; computed now, whether the platform
+  ## shows web views or not. Returns: How many.
 proc Rtest_find*(scope: Rid, path: cstring): Rid {.rapi.}
   ## Finds a widget by name (Rwidget_set_name, Name="" in XML). The
   ## path may have several names separated by '/': "settings/ok" is the

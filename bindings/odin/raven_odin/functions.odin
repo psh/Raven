@@ -14,11 +14,11 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1226 of the 1722 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 464 are raw only: call them through the package `raven`, imported as `raw`.
+// 1226 of the 1723 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 465 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
-//   a handle that is not known (218):
+//   a handle that is not known (219):
 //     Rwindow_set_owner Rmenu_add_menu Rvector_map_set_style_json Rvector_map_set_sprite
 //     Rvector_map_set_tile_zoom_range Rvector_map_set_tile_source Rvector_map_set_tile_data
 //     Rvector_map_set_tile_failed Rvector_map_set_tile_path Rvector_map_get_tile_path
@@ -74,9 +74,9 @@
 //     Rdiff_view_get_current_change Rdiff_view_next_change Rdiff_view_prev_change Rdiff_view_get_row_count
 //     Rdiff_view_get_row Rdiff_view_get_row_text Rdiff_view_expand Rdiff_view_get_first_visible_row
 //     Rdiff_view_scroll_to_row Rdiff_view_add_annotation Rdiff_view_clear_annotations
-//     Rdiff_view_get_selected_text Rdiff_view_set_line_clicked_callback Rtest_click_at Rtest_hover_at
-//     Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden Rtest_dump_tree Rtest_save_tree
-//     Rtest_save_png
+//     Rdiff_view_get_selected_text Rdiff_view_set_line_clicked_callback Rtest_system_web_view_cutouts
+//     Rtest_click_at Rtest_hover_at Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden
+//     Rtest_dump_tree Rtest_save_tree Rtest_save_png
 //
 //   a callback (122):
 //     Rset_app_event_callback Rtask_post Rtask_run_async Rparallel_for Raction_set_list_callback

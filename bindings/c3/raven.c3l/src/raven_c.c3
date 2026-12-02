@@ -9677,6 +9677,15 @@ extern fn CInt r_test_is_deterministic() @cname("Rtest_is_deterministic");
 extern fn char* r_test_get_platform_tag() @cname("Rtest_get_platform_tag");
 
 <*
+ The rectangles cut out of a SystemWebView for what Raven paints
+ over it (popups, menus, the tooltip, the island, the drag label), as
+ the platform is given them: x, y, width, height in pixels of the
+ window, 4 ints each, at most `max`; computed now, whether the platform
+ shows web views or not. @return How many.
+*>
+extern fn CInt r_test_system_web_view_cutouts(Rid view, CInt* rects, CInt max) @cname("Rtest_system_web_view_cutouts");
+
+<*
  Finds a widget by name (Rwidget_set_name, Name="" in XML). The
  path may have several names separated by '/': "settings/ok" is the
  widget named "ok" inside the one named "settings". In a window, the

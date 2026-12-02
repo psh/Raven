@@ -1771,6 +1771,7 @@ typedef struct rl_table {
 	void (*Rtest_set_deterministic)(int);
 	int (*Rtest_is_deterministic)(void);
 	const char* (*Rtest_get_platform_tag)(void);
+	int (*Rtest_system_web_view_cutouts)(Rid, int*, int);
 	Rid (*Rtest_find)(Rid, const char*);
 	int (*Rtest_click)(Rid);
 	int (*Rtest_double_click)(Rid);
@@ -3501,6 +3502,7 @@ static const struct {
 	{"Rtest_set_deterministic", offsetof(rl_table, Rtest_set_deterministic)},
 	{"Rtest_is_deterministic", offsetof(rl_table, Rtest_is_deterministic)},
 	{"Rtest_get_platform_tag", offsetof(rl_table, Rtest_get_platform_tag)},
+	{"Rtest_system_web_view_cutouts", offsetof(rl_table, Rtest_system_web_view_cutouts)},
 	{"Rtest_find", offsetof(rl_table, Rtest_find)},
 	{"Rtest_click", offsetof(rl_table, Rtest_click)},
 	{"Rtest_double_click", offsetof(rl_table, Rtest_double_click)},
@@ -35861,6 +35863,27 @@ static int rl_w_Rtest_get_platform_tag(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rtest_system_web_view_cutouts(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	memset(&a1, 0, sizeof(a1));
+	a2 = rl_int(L, 2, NULL);
+	{
+		int value_ = RL(Rtest_system_web_view_cutouts)((Rid)a0, &a1, (int)a2);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	luaL_checkstack(L, 3, "raven");
+	lua_pushinteger(L, (lua_Integer)a1);
+	results_++;
+	return results_;
+}
+
 static int rl_w_Rtest_find(lua_State* L) {
 	uint32_t a0;
 	const char* a1;
@@ -38020,6 +38043,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rtest_set_deterministic", rl_w_Rtest_set_deterministic},
 	{"Rtest_is_deterministic", rl_w_Rtest_is_deterministic},
 	{"Rtest_get_platform_tag", rl_w_Rtest_get_platform_tag},
+	{"Rtest_system_web_view_cutouts", rl_w_Rtest_system_web_view_cutouts},
 	{"Rtest_find", rl_w_Rtest_find},
 	{"Rtest_click", rl_w_Rtest_click},
 	{"Rtest_double_click", rl_w_Rtest_double_click},

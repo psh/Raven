@@ -19900,6 +19900,21 @@ def Rtest_get_platform_tag():
     return _r(_lib.Rtest_get_platform_tag())
 
 
+_lib.Rtest_system_web_view_cutouts.argtypes = [ctypes.c_uint32, ctypes.POINTER(ctypes.c_int), ctypes.c_int]
+_lib.Rtest_system_web_view_cutouts.restype = ctypes.c_int
+
+
+def Rtest_system_web_view_cutouts(view, max):
+    """The rectangles cut out of a SystemWebView for what Raven paints
+    over it (popups, menus, the tooltip, the island, the drag label), as
+    the platform is given them: x, y, width, height in pixels of the
+    window, 4 ints each, at most `max`; computed now, whether the platform
+    shows web views or not. Returns: How many."""
+    rects_ = ctypes.c_int()
+    result = _lib.Rtest_system_web_view_cutouts(view, ctypes.byref(rects_), max)
+    return (result, rects_.value)
+
+
 _lib.Rtest_find.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
 _lib.Rtest_find.restype = ctypes.c_uint32
 

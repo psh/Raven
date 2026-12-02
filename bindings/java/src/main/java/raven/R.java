@@ -35661,6 +35661,28 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rtest_system_web_view_cutouts$;
+
+    /**
+     * The rectangles cut out of a SystemWebView for what Raven paints
+     * over it (popups, menus, the tooltip, the island, the drag label), as
+     * the platform is given them: x, y, width, height in pixels of the
+     * window, 4 ints each, at most `max`; computed now, whether the platform
+     * shows web views or not. Returns: How many.
+     */
+    public static int Rtest_system_web_view_cutouts(int view, int[] rects, int max) {
+        MethodHandle $h = Rtest_system_web_view_cutouts$;
+        if ($h == null) Rtest_system_web_view_cutouts$ = $h = find("Rtest_system_web_view_cutouts", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment rects$ = rects == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            int $r = (int) $h.invokeExact(view, rects$, max);
+            if (rects != null && rects.length > 0) rects[0] = rects$.get(JAVA_INT, 0);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rtest_find$;
 
     /**

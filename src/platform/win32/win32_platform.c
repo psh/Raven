@@ -2295,7 +2295,7 @@ const rvn_platform_t* rvn_platform_win32(void) {
 		.notify_features = rvn_win32_notify_features,
 		.web_view_supported = rvn_wv2_supported, .web_view_create = rvn_wv2_create,
 		.web_view_destroy = rvn_wv2_destroy, .web_view_set_parent = rvn_win32_web_view_set_parent,
-		.web_view_set_rect = rvn_wv2_set_rect, .web_view_load_url = rvn_wv2_load_url,
+		.web_view_set_rect = rvn_wv2_set_rect, .web_view_set_cutouts = rvn_wv2_set_cutouts, .web_view_load_url = rvn_wv2_load_url,
 		.web_view_load_html = rvn_wv2_load_html, .web_view_command = rvn_wv2_command,
 		.web_view_can = rvn_wv2_can, .web_view_run_javascript = rvn_wv2_run_javascript,
 		.web_view_focus = rvn_wv2_focus, .web_view_native = rvn_wv2_native

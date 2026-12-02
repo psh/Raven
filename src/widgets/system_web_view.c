@@ -46,6 +46,9 @@ typedef struct rvn_system_web_view_t {
 	int shown_rect[4];
 	int shown_clip[4];
 	float shown_scale;
+	/** The cut-outs last sent (web_view_set_cutouts), 4 ints each. */
+	int* cutouts;
+	int cutout_count, cutout_cap;
 
 	char* url;
 	char* title;
@@ -126,19 +129,76 @@ void rvn_system_web_view_native_release(rvn_widget_t* widget, rvn_window_t* wind
 }
 
 /* After each paint of its window: moves, shows or hides the view. */
+/* Adds one cut-out: a rectangle of the window (logical units) where it overlaps the part of the view seen (pixels). */
+static int rvn_web_cutout_add(int* out, int count, int max, rvn_rect_t rect, float scale, const int clip[4]) {
+	int x0 = (int)floorf(rect.x * scale), y0 = (int)floorf(rect.y * scale);
+	int x1 = (int)ceilf((rect.x + rect.w) * scale), y1 = (int)ceilf((rect.y + rect.h) * scale);
+	if (rect.w <= 0.0f || rect.h <= 0.0f || count >= max) return count;
+	if (x0 < clip[0]) x0 = clip[0];
+	if (y0 < clip[1]) y0 = clip[1];
+	if (x1 > clip[0] + clip[2]) x1 = clip[0] + clip[2];
+	if (y1 > clip[1] + clip[3]) y1 = clip[1] + clip[3];
+	if (x1 <= x0 || y1 <= y0) return count;
+	out[count * 4 + 0] = x0;
+	out[count * 4 + 1] = y0;
+	out[count * 4 + 2] = x1 - x0;
+	out[count * 4 + 3] = y1 - y0;
+	return count + 1;
+}
+
+/*
+ * What Raven paints over the widget tree of `window` that overlaps `clip` (pixels): the popups
+ * (menus, lists, dialogs), the tooltip, the island and the drag label, as bounding rectangles in
+ * pixels, 4 ints each, at most `max`. Returns how many.
+ */
+int rvn_system_web_view_cutouts(rvn_window_t* window, const int clip[4], float scale, int* out, int max) {
+	int count = 0;
+	uint32_t i;
+	if (!window) return 0;
+	for (i = 0; i < window->popup_count; i++) {
+		rvn_widget_t* root = window->popups[i].root;
+		if (root && root->visibility == R_VISIBLE) count = rvn_web_cutout_add(out, count, max, root->rect, scale, clip);
+	}
+	if (window->tooltip_visible && window->tooltip_widget) count = rvn_web_cutout_add(out, count, max, window->tooltip_widget->rect, scale, clip);
+	if (window->island && window->island->visibility == R_VISIBLE) count = rvn_web_cutout_add(out, count, max, window->island->rect, scale, clip);
+	if (window->drag_active && window->mouse_inside && window->drag_label && window->drag_label[0]) {
+		/* as rvn_window_paint_drag draws it: beside the pointer, its text and a margin wide, a little more for its shadow */
+		const rvn_theme_t* theme = rvn_window_theme(window);
+		float size = RVN_THEME_METRIC_OF(theme, R_METRIC_FONT_SIZE);
+		rvn_font_t* font = rvn_font_resolve(R_INVALID_ID);
+		float width = (font ? rvn_text_width(font, size, window->drag_label, -1) : 80.0f) + 20.0f;
+		count = rvn_web_cutout_add(out, count, max, rvn_rect(window->mouse_x + 14.0f - 12.0f, window->mouse_y + 10.0f - 12.0f, width + 24.0f, size + 36.0f), scale, clip);
+	}
+	return count;
+}
+
+#define RVN_WEB_CUTOUTS_MAX 32
+
 void rvn_system_web_view_native_sync(rvn_widget_t* widget, uint64_t frame) {
 	rvn_system_web_view_t* view = (rvn_system_web_view_t*)widget;
 	float scale = view->host ? view->host->scale : 1.0f;
 	int visible = view->frame == frame && view->rect[2] > 0 && view->rect[3] > 0 && view->clip[2] > 0 && view->clip[3] > 0;
+	int cutouts[RVN_WEB_CUTOUTS_MAX * 4];
+	int count;
 	if (!view->native || !view->host) return;
 	if (!visible && !view->shown) return;
-	if (visible && view->shown && view->shown_scale == scale && memcmp(view->shown_rect, view->rect, sizeof(view->rect)) == 0 &&
-		memcmp(view->shown_clip, view->clip, sizeof(view->clip)) == 0) return;
-	g_rvn.platform->web_view_set_rect(view->native, view->rect, view->clip, scale, visible);
-	view->shown = visible;
-	memcpy(view->shown_rect, view->rect, sizeof(view->rect));
-	memcpy(view->shown_clip, view->clip, sizeof(view->clip));
-	view->shown_scale = scale;
+	if (!(visible && view->shown && view->shown_scale == scale && memcmp(view->shown_rect, view->rect, sizeof(view->rect)) == 0 &&
+		memcmp(view->shown_clip, view->clip, sizeof(view->clip)) == 0)) {
+		g_rvn.platform->web_view_set_rect(view->native, view->rect, view->clip, scale, visible);
+		view->shown = visible;
+		memcpy(view->shown_rect, view->rect, sizeof(view->rect));
+		memcpy(view->shown_clip, view->clip, sizeof(view->clip));
+		view->shown_scale = scale;
+	}
+	/* what Raven paints over it is cut out of it, sent again only when it changes */
+	if (!g_rvn.platform->web_view_set_cutouts) return;
+	count = visible ? rvn_system_web_view_cutouts(view->host, view->clip, scale, cutouts, RVN_WEB_CUTOUTS_MAX) : 0;
+	if (count == view->cutout_count && (count == 0 || memcmp(cutouts, view->cutouts, sizeof(int) * 4 * (size_t)count) == 0)) return;
+	RVN_ARRAY_RESERVE(view->cutouts, view->cutout_cap, count * 4 + 4);
+	if (!view->cutouts) return;
+	memcpy(view->cutouts, cutouts, sizeof(int) * 4 * (size_t)count);
+	view->cutout_count = count;
+	g_rvn.platform->web_view_set_cutouts(view->native, view->cutouts, count);
 }
 
 static void rvn_system_web_view_destroy(rvn_widget_t* widget) {
@@ -154,6 +214,7 @@ static void rvn_system_web_view_destroy(rvn_widget_t* widget) {
 	/* the scripts still running are forgotten: their callbacks are not called */
 	rvn_free(view->requests);
 	rvn_free(view->calls);
+	rvn_free(view->cutouts);
 }
 
 static rvn_vec2_t rvn_system_web_view_measure(rvn_widget_t* widget) {
@@ -675,4 +736,23 @@ void Rsystem_web_view_set_navigation_callback(Rid id, RSystemWebViewNavigationCa
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_SYSTEM_WEB_VIEW);
 	((rvn_system_web_view_t*)widget)->navigation_callback = callback;
 	((rvn_system_web_view_t*)widget)->navigation_user = callback ? user_data : NULL;
+}
+
+int Rtest_system_web_view_cutouts(Rid id, int* rects, int max) {
+	rvn_system_web_view_t* view;
+	int clip[4];
+	float scale;
+	rvn_vec2_t origin;
+	RVN_WIDGET(widget, id, R_WIDGET_SYSTEM_WEB_VIEW, 0);
+	view = (rvn_system_web_view_t*)widget;
+	if (!widget->window || !rects || max <= 0) return 0;
+	/* the part of the view seen, as a paint gives it, at the window's scale */
+	scale = widget->window->scale > 0.0f ? widget->window->scale : 1.0f;
+	origin = rvn_widget_origin(widget);
+	clip[0] = (int)floorf(origin.x * scale);
+	clip[1] = (int)floorf(origin.y * scale);
+	clip[2] = (int)ceilf(widget->rect.w * scale);
+	clip[3] = (int)ceilf(widget->rect.h * scale);
+	(void)view;
+	return rvn_system_web_view_cutouts(widget->window, clip, scale, rects, max);
 }

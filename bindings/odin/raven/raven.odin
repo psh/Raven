@@ -6796,6 +6796,12 @@ foreign lib {
 	// "macos-metal", "linux-vulkan", "windows-vulkan", "web-webgl"... and
 	// "null" with the null backend.
 	Rtest_get_platform_tag :: proc() -> cstring ---
+	// The rectangles cut out of a SystemWebView for what Raven paints
+	// over it (popups, menus, the tooltip, the island, the drag label), as
+	// the platform is given them: x, y, width, height in pixels of the
+	// window, 4 ints each, at most `max`; computed now, whether the platform
+	// shows web views or not. Returns: How many.
+	Rtest_system_web_view_cutouts :: proc(view: Rid, rects: ^i32, max_: i32) -> i32 ---
 	// Finds a widget by name (Rwidget_set_name, Name="" in XML). The
 	// path may have several names separated by '/': "settings/ok" is the
 	// widget named "ok" inside the one named "settings". In a window, the

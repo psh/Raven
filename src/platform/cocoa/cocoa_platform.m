@@ -2415,7 +2415,7 @@ const rvn_platform_t* rvn_platform_cocoa(void) {
         .overlay_set_input = rvn_cocoa_overlay_set_input, .overlay_set_key = rvn_cocoa_overlay_set_key,
         .web_view_supported = rvn_webkit_supported, .web_view_create = rvn_webkit_create,
         .web_view_destroy = rvn_webkit_destroy, .web_view_set_parent = rvn_cocoa_web_view_set_parent,
-        .web_view_set_rect = rvn_webkit_set_rect, .web_view_load_url = rvn_webkit_load_url,
+        .web_view_set_rect = rvn_webkit_set_rect, .web_view_set_cutouts = rvn_webkit_set_cutouts, .web_view_load_url = rvn_webkit_load_url,
         .web_view_load_html = rvn_webkit_load_html, .web_view_command = rvn_webkit_command,
         .web_view_can = rvn_webkit_can, .web_view_run_javascript = rvn_webkit_run_javascript,
         .web_view_focus = rvn_webkit_focus, .web_view_native = rvn_webkit_native

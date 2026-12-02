@@ -6843,6 +6843,12 @@ extern "C" {
     /// "macos-metal", "linux-vulkan", "windows-vulkan", "web-webgl"... and
     /// "null" with the null backend.
     pub fn Rtest_get_platform_tag() -> *const c_char;
+    /// The rectangles cut out of a SystemWebView for what Raven paints
+    /// over it (popups, menus, the tooltip, the island, the drag label), as
+    /// the platform is given them: x, y, width, height in pixels of the
+    /// window, 4 ints each, at most `max`; computed now, whether the platform
+    /// shows web views or not. Returns: How many.
+    pub fn Rtest_system_web_view_cutouts(view: Rid, rects: *mut c_int, max: c_int) -> c_int;
     /// Finds a widget by name (Rwidget_set_name, Name="" in XML). The
     /// path may have several names separated by '/': "settings/ok" is the
     /// widget named "ok" inside the one named "settings". In a window, the

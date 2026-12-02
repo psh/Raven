@@ -10,6 +10,7 @@
  */
 
 #import <AppKit/AppKit.h>
+#import <QuartzCore/QuartzCore.h>
 #include <unistd.h>
 #include "test.h"
 
@@ -425,6 +426,48 @@ static void test_navigation_callback(void) {
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
 
+/* What Raven paints over the view is cut out of it: a mask while a menu is over it, none after. */
+static void test_cutout_mask(void) {
+	Rid view = Rsystem_web_view_create();
+	Rid menu = Rwidget_create(R_WIDGET_MENU);
+	events_t events;
+	NSView* web;
+	CALayer* layer;
+	float mx, my, mw, mh;
+	memset(&events, 0, sizeof(events));
+	Rmenu_add_item(menu, "Copy");
+	Rwindow_set_content(g_window, view);
+	Rsystem_web_view_set_event_callback(view, on_event, &events);
+	Rsystem_web_view_load_html(view, PAGE, "https://raven.invalid/mask/");
+	CHECK(wait_for(&events.loaded, 1));
+	Rdraw_frame();
+	web = (__bridge NSView*)Rsystem_web_view_get_native_handle(view);
+	layer = web.superview.layer;
+	CHECK(layer == nil || layer.mask == nil);
+	Rmenu_open(menu, g_window, 40, 40);
+	Rdraw_frame();
+	Rdraw_frame();
+	layer = web.superview.layer;
+	CHECK(layer != nil && [layer.mask isKindOfClass:[CAShapeLayer class]]);
+	if (layer && [layer.mask isKindOfClass:[CAShapeLayer class]]) {
+		CAShapeLayer* mask = (CAShapeLayer*)layer.mask;
+		CGRect bounds = layer.bounds;
+		CGFloat inside_y, outside_y;
+		Rwidget_get_rect(menu, &mx, &my, &mw, &mh);
+		/* the menu's middle is cut out (even-odd: not in the path's fill), a far corner of the view is kept */
+		inside_y = layer.geometryFlipped ? my + mh / 2 : bounds.size.height - (my + mh / 2);
+		outside_y = layer.geometryFlipped ? bounds.size.height - 4 : 4;
+		CHECK(!CGPathContainsPoint(mask.path, NULL, CGPointMake(mx + mw / 2, inside_y), true));
+		CHECK(CGPathContainsPoint(mask.path, NULL, CGPointMake(bounds.size.width - 4, outside_y), true));
+	}
+	Rwindow_close_popups(g_window);
+	Rdraw_frame();
+	Rdraw_frame();
+	CHECK(web.superview.layer.mask == nil);
+	Rwindow_set_content(g_window, R_INVALID_ID);
+	Rwidget_destroy(menu);
+}
+
 int main(void) {
 	RInitDesc desc;
 	/* the waits below are short timeouts of the run loop: App Nap would stretch them in a process in the background */
@@ -446,6 +489,7 @@ int main(void) {
 	RUN(test_page);
 	RUN(test_calls);
 	RUN(test_navigation_callback);
+	RUN(test_cutout_mask);
 	RUN(test_placement);
 	Rwindow_destroy(g_window);
 	Rshutdown();

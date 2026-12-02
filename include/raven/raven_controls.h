@@ -2149,8 +2149,11 @@ extern "C" {
 	 *
 	 * Like a native child window (Rviewport_set_native), the page is not
 	 * drawn by Raven: it follows the widget (its place, its size, whether it
-	 * is shown, the part of it a ScrollBox lets be seen), but Raven cannot
-	 * draw over it: popups, menus and tooltips that cross it go under it.
+	 * is shown, the part of it a ScrollBox lets be seen). What Raven paints
+	 * over the widgets (popups, menus, tooltips, the island, the drag label)
+	 * is cut out of the page where it crosses it, as rectangles, so it shows;
+	 * anything else Raven draws there (a widget placed over the view) does
+	 * not.
 	 *
 	 * Elsewhere (Linux, the browser, Android, Windows without the WebView2
 	 * Runtime, and without a window system) Rsystem_web_view_is_supported is

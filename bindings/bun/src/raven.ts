@@ -1849,6 +1849,7 @@ const _symbols = {
 	Rtest_set_deterministic: { args: ["i32"], returns: "void" },
 	Rtest_is_deterministic: { args: [], returns: "i32" },
 	Rtest_get_platform_tag: { args: [], returns: "cstring" },
+	Rtest_system_web_view_cutouts: { args: ["u32", "ptr", "i32"], returns: "i32" },
 	Rtest_find: { args: ["u32", "ptr"], returns: "u32" },
 	Rtest_click: { args: ["u32"], returns: "i32" },
 	Rtest_double_click: { args: ["u32"], returns: "i32" },
@@ -20135,6 +20136,19 @@ export function Rtest_is_deterministic(): number {
  */
 export function Rtest_get_platform_tag(): string | null {
 	return _lib.Rtest_get_platform_tag();
+}
+
+/**
+ * The rectangles cut out of a SystemWebView for what Raven paints
+ * over it (popups, menus, the tooltip, the island, the drag label), as
+ * the platform is given them: x, y, width, height in pixels of the
+ * window, 4 ints each, at most `max`; computed now, whether the platform
+ * shows web views or not. Returns: How many.
+ */
+export function Rtest_system_web_view_cutouts(view: Rid, max: number): [result: number, rects: number] {
+	const rects_ = new Int32Array(1);
+	const result_ = _lib.Rtest_system_web_view_cutouts(view, rects_, max);
+	return [result_, rects_[0]!];
 }
 
 /**

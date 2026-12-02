@@ -30,6 +30,7 @@
 #define RVN_WK_VIEW NSView
 #endif
 #import <WebKit/WebKit.h>
+#import <QuartzCore/QuartzCore.h>
 #include <dlfcn.h>
 
 #include "webkit_web_view.h"
@@ -132,6 +133,9 @@ static NSString* rvn_wk_json(id value) {
 	WKWebView* web;
 	/** The next navigation is the core's own (a load, back, forward, reload, an allowed new window): not asked about. */
 	BOOL own_navigation;
+	/** The part seen (pixels) and the scale, as web_view_set_rect last gave them, for the cut-outs. */
+	int clip[4];
+	CGFloat scale;
 }
 @end
 
@@ -361,6 +365,8 @@ void rvn_webkit_set_rect(rvn_pweb_view_t* view, const int rect[4], const int cli
 	RavenWebBridge* bridge = rvn_wk_bridge(view);
 	CGFloat s = scale > 0.0f ? (CGFloat)scale : 1.0;
 	if (!bridge || bridge->closed) return;
+	memcpy(bridge->clip, clip, sizeof(bridge->clip));
+	bridge->scale = s;
 	if (!visible) {
 		bridge->container.hidden = YES;
 		return;
@@ -448,4 +454,46 @@ void rvn_webkit_focus(rvn_pweb_view_t* view, int focused) {
 void* rvn_webkit_native(rvn_pweb_view_t* view) {
 	RavenWebBridge* bridge = rvn_wk_bridge(view);
 	return bridge && !bridge->closed ? (__bridge void*)bridge->web : NULL;
+}
+
+/* What Raven paints over the view is cut out of it: a mask on the container, the part seen less the rectangles. */
+void rvn_webkit_set_cutouts(rvn_pweb_view_t* view, const int* rects, int count) {
+	RavenWebBridge* bridge = rvn_wk_bridge(view);
+	CALayer* layer;
+	CAShapeLayer* mask;
+	CGMutablePathRef path;
+	CGRect bounds;
+	CGFloat s;
+	int i;
+	if (!bridge || bridge->closed) return;
+#if !TARGET_OS_IPHONE
+	bridge->container.wantsLayer = YES;
+#endif
+	layer = bridge->container.layer;
+	if (!layer) return;
+	if (count <= 0) {
+		layer.mask = nil;
+		return;
+	}
+	s = bridge->scale > 0.0 ? bridge->scale : 1.0;
+	bounds = layer.bounds;
+	path = CGPathCreateMutable();
+	CGPathAddRect(path, NULL, bounds);
+	for (i = 0; i < count; i++) {
+		const int* r = rects + i * 4;
+		CGFloat x = (r[0] - bridge->clip[0]) / s, top = (r[1] - bridge->clip[1]) / s, w = r[2] / s, h = r[3] / s;
+		/* (the window's y goes down; a layer whose geometry isn't flipped goes up, on macOS) */
+#if TARGET_OS_IPHONE
+		CGFloat y = top;
+#else
+		CGFloat y = layer.geometryFlipped ? top : bounds.size.height - top - h;
+#endif
+		CGPathAddRect(path, NULL, CGRectMake(x, y, w, h));
+	}
+	mask = [CAShapeLayer layer];
+	mask.frame = bounds;
+	mask.fillRule = kCAFillRuleEvenOdd;
+	mask.path = path;
+	CGPathRelease(path);
+	layer.mask = mask;
 }

@@ -11116,6 +11116,13 @@ foreign import ccall safe "Rtest_is_deterministic" rtest_is_deterministic :: IO 
 -- "null" with the null backend.
 foreign import ccall safe "Rtest_get_platform_tag" rtest_get_platform_tag :: IO CString
 
+-- | The rectangles cut out of a SystemWebView for what Raven paints
+-- over it (popups, menus, the tooltip, the island, the drag label), as
+-- the platform is given them: x, y, width, height in pixels of the
+-- window, 4 ints each, at most `max`; computed now, whether the platform
+-- shows web views or not. Returns: How many.
+foreign import ccall safe "Rtest_system_web_view_cutouts" rtest_system_web_view_cutouts :: Rid -> Ptr CInt -> CInt -> IO CInt
+
 -- | Finds a widget by name (Rwidget_set_name, Name="" in XML). The
 -- path may have several names separated by '/': "settings/ok" is the
 -- widget named "ok" inside the one named "settings". In a window, the

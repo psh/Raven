@@ -16,6 +16,7 @@ void  rvn_webkit_destroy(rvn_pweb_view_t* view);
 /** `parent_view`: the NSView* / UIView* of the window, or NULL to take the view out of it. */
 void  rvn_webkit_set_parent_view(rvn_pweb_view_t* view, void* parent_view);
 void  rvn_webkit_set_rect(rvn_pweb_view_t* view, const int rect[4], const int clip[4], float scale, int visible);
+void  rvn_webkit_set_cutouts(rvn_pweb_view_t* view, const int* rects, int count);
 void  rvn_webkit_load_url(rvn_pweb_view_t* view, const char* url);
 void  rvn_webkit_load_html(rvn_pweb_view_t* view, const char* html, const char* base_url);
 void  rvn_webkit_command(rvn_pweb_view_t* view, rvn_pweb_command_t command);

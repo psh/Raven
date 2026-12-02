@@ -3277,6 +3277,7 @@ void Rhost_service_complete(Ruint request, RDeviceResult result, const RPickedFi
 void Rtest_set_deterministic(int enabled);
 int Rtest_is_deterministic(void);
 const char* Rtest_get_platform_tag(void);
+int Rtest_system_web_view_cutouts(Rid view, int* rects, int max);
 Rid Rtest_find(Rid scope, const char* path);
 int Rtest_click(Rid widget);
 int Rtest_double_click(Rid widget);

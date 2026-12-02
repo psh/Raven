@@ -115,6 +115,14 @@ extern "C" {
 	 * "null" with the null backend.
 	 */
 	RAVEN_API const char* Rtest_get_platform_tag(void);
+	/**
+	 * @brief The rectangles cut out of a SystemWebView for what Raven paints
+	 * over it (popups, menus, the tooltip, the island, the drag label), as
+	 * the platform is given them: x, y, width, height in pixels of the
+	 * window, 4 ints each, at most `max`; computed now, whether the platform
+	 * shows web views or not. @return How many.
+	 */
+	RAVEN_API int Rtest_system_web_view_cutouts(Rid view, int* rects, int max);
 
 	/* ============================================================================
 	 *  FINDING WIDGETS

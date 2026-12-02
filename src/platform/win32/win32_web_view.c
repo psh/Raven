@@ -253,6 +253,8 @@ struct rvn_pweb_view_t {
 	/** Where the page is in the container (pixels), and whether it is shown. */
 	RECT bounds;
 	int visible;
+	/** The container's place in the window (pixels), for the cut-outs. */
+	int clip[4];
 
 	/** What was asked before the view was ready: the last address or page, then the scripts. */
 	int pending;
@@ -1798,6 +1800,7 @@ void rvn_wv2_set_rect(rvn_pweb_view_t* view, const int rect[4], const int clip[4
 	view->bounds.right = view->bounds.left + rect[2];
 	view->bounds.bottom = view->bounds.top + rect[3];
 	view->visible = 1;
+	memcpy(view->clip, clip, sizeof(view->clip));
 	SetWindowPos(view->container, NULL, clip[0], clip[1], clip[2] > 1 ? clip[2] : 1, clip[3] > 1 ? clip[3] : 1,
 		SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
 	if (view->controller) {
@@ -1936,3 +1939,23 @@ void rvn_wv2_shutdown(void) {
 }
 
 #endif /* _WIN32 */
+
+/* What Raven paints over the view is cut out of it: a region on the container, the part seen less the rectangles. */
+void rvn_wv2_set_cutouts(rvn_pweb_view_t* view, const int* rects, int count) {
+	HRGN region;
+	int i;
+	if (!view || view->closed || !view->container) return;
+	if (count <= 0) {
+		SetWindowRgn(view->container, NULL, TRUE);
+		return;
+	}
+	region = CreateRectRgn(0, 0, view->clip[2], view->clip[3]);
+	for (i = 0; i < count; i++) {
+		const int* r = rects + i * 4;
+		HRGN cut = CreateRectRgn(r[0] - view->clip[0], r[1] - view->clip[1], r[0] - view->clip[0] + r[2], r[1] - view->clip[1] + r[3]);
+		CombineRgn(region, region, cut, RGN_DIFF);
+		DeleteObject(cut);
+	}
+	/* the window owns the region from here */
+	SetWindowRgn(view->container, region, TRUE);
+}

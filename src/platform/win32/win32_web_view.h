@@ -20,6 +20,7 @@ void  rvn_wv2_load_url(rvn_pweb_view_t* view, const char* url);
 void  rvn_wv2_load_html(rvn_pweb_view_t* view, const char* html, const char* base_url);
 void  rvn_wv2_command(rvn_pweb_view_t* view, rvn_pweb_command_t command);
 int   rvn_wv2_can(rvn_pweb_view_t* view, rvn_pweb_command_t command);
+void  rvn_wv2_set_cutouts(rvn_pweb_view_t* view, const int* rects, int count);
 void  rvn_wv2_run_javascript(rvn_pweb_view_t* view, const char* script, uint64_t request);
 void  rvn_wv2_focus(rvn_pweb_view_t* view, int focused);
 void* rvn_wv2_native(rvn_pweb_view_t* view);

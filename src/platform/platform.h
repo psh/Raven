@@ -715,6 +715,13 @@ typedef struct rvn_platform_t {
 	 * `scale` pixels per logical unit), or hides it.
 	 */
 	void  (*web_view_set_rect)(rvn_pweb_view_t* view, const int rect[4], const int clip[4], float scale, int visible);
+	/**
+	 * What Raven paints over the view (popups, menus, the tooltip, the island, the drag label),
+	 * cut out of it so that it shows: `count` rectangles of x, y, width, height in pixels of the
+	 * client area of the parent, as web_view_set_rect's; none, the view whole again. NULL where the
+	 * platform can't (the view then covers what Raven paints there).
+	 */
+	void  (*web_view_set_cutouts)(rvn_pweb_view_t* view, const int* rects, int count);
 	void  (*web_view_load_url)(rvn_pweb_view_t* view, const char* url);
 	/** `base_url` may be NULL. */
 	void  (*web_view_load_html)(rvn_pweb_view_t* view, const char* html, const char* base_url);
