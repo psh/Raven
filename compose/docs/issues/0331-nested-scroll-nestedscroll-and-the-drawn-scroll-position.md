@@ -6,7 +6,7 @@ status: open
 
 Compose's nested scroll over the scroll hook, and the scroll position as drawn. Spec: [8: Nested scroll](../spec.md#nested-scroll-phase-5) and section 12. Planned in [Gestures and drag: nested scroll](archive/0290-gestures-and-drag-nested-scroll.md).
 
-**Depends on:** [Raven: scroll box drawn offset and animated offset](0329-raven-scroll-box-drawn-offset.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: scroll box drawn offset and animated offset](archive/0329-raven-scroll-box-drawn-offset.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

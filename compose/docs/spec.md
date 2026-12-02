@@ -3178,7 +3178,11 @@ for change 6, which only a real macOS window reaches.
     **`Rscroll_box_animate_offset(Rid box, float x, float y)`** (required for the drawn scroll
     position and `animateScrollTo`): the offset drawn this frame while the box glides, and a
     target reached with the box's spring, as the wheel's is. `Rscroll_box_get_offset` stays the
-    target and `Rscroll_box_set_offset` still jumps. With a C test. Planned in [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md).
+    target and `Rscroll_box_set_offset` still jumps. With a C test. Made in `eb35807`, with one
+    correction: `Rscroll_box_set_offset` already glided (and `test_animation` relies on it), so it
+    keeps its glide and `Rscroll_box_animate_offset` is the same scroll under the name a binding's
+    animated scroll asks for; both are now documented. Planned in [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md);
+    built in [Raven: scroll box drawn offset and animated offset](issues/archive/0329-raven-scroll-box-drawn-offset.md).
 
 23. **`Rpopup_set_dismiss_callback(Rid content, RPopupDismissCallback callback, void* user_data)`**,
     `typedef int (*RPopupDismissCallback)(Rid content, RPopupDismissReason reason, void*
