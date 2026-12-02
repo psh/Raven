@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-02, when [Raven: drawing over a system web view](issues/archive/0395-raven-drawing-over-a-system-web-view.md) was built (fork change 36).*
+*Last updated 2026-12-02, when [WebView: bridge, onNavigate and nativeHandle](issues/archive/0397-webview-bridge-onnavigate-and-nativehandle.md) was built.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 986 of 1,762 (56%) |
+| Functions used | 370 of 1,157 (31%) | 990 of 1,762 (56%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
@@ -36,7 +36,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 
 | Header | Used | Declared | Coverage | Main reason for the rest |
 |---|---:|---:|---:|---|
-| `raven_controls.h` | 377 | 597 | 63% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's cell colours; the tile view's sections and its drags out of the window; the pickers' time zones and instants; getters |
+| `raven_controls.h` | 381 | 597 | 64% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's cell colours; the tile view's sections and its drags out of the window; the pickers' time zones and instants; getters |
 | `raven_tools.h` | 154 | 231 | 67% | the block editor's blocks made, attached and moved one by one (the saved program stands for them), undeletable blocks and the getters; the timeline's track and item styles by name and the getters; NodeGraph's node and pin styles by name, user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row |
 | `raven_window.h` | 52 | 110 | 47% | window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
 | `raven_text_editor.h` | 40 | 94 | 43% | find bar, folding, spell checking, several cursors, search, the language server; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
@@ -48,7 +48,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_dialogs.h` | 32 | 49 | 65% | notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`) |
 | `raven_resources.h` | 18 | 36 | 50% | SVG, async and URL textures, animated images, text measuring |
 | `raven_locale.h` | 9 | 33 | 27% | keyed widgets, dates, numbers and time zones (Kotlin formats them) |
-| `raven_testing.h` | 0 | 30 | 0% | C UI tests (the Kotlin harness replaces them) |
+| `raven_testing.h` | 0 | 31 | 0% | C UI tests (the Kotlin harness replaces them) |
 | `raven_style.h` | 17 | 29 | 59% | per-style theme overrides, wallpaper |
 | `raven_accessibility.h` | 18 | 24 | 75% | colour filters, getters |
 | `raven_touch.h` | 0 | 23 | 0% | touch, pen and gestures |
@@ -145,7 +145,7 @@ Found while doing them:
 | MapView | 34 | raster slippy-map tiles with markers; compose-raven's vector map is `VectorMapView` ([Maps: VectorMapView](issues/archive/0273-maps-vectormapview.md)), which has the same flights, markers, coordinates and file tiles since [Vector map: features from upstream's MapView](issues/archive/0271-vector-map-features-from-upstreams-mapview.md) | built: [Maps: MapView over upstream's raster map](issues/archive/0274-maps-mapview-over-upstreams-raster-map.md), shown in [samples/map](issues/archive/0275-samples-map.md); `set_tile` (RGBA pixels), `clear_tiles`, the tile states and the getters left out |
 | DiffView | 32 | two texts or a patch compared | built: [Documents: DiffView](issues/archive/0266-documents-diffview.md), shown in [samples/diff-view](issues/archive/0267-samples-diff-view.md); its rows (`get_row`, `get_row_text`, `expand`, the first visible row, `scroll_to_row`) and `get_change` left out, as are the getters |
 | TileView | 29 | virtualised grid of items. With lazy virtualisation | built: [Lists at scale: TileView](issues/archive/0236-lists-at-scale-tileview.md); sections left out; drags and `get_item_at` built in [Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md) |
-| SystemWebView | 19 | the system's web engine in a view | built: [The web: WebView and WebViewState](issues/archive/0269-the-web-webview-and-webviewstate.md), shown in [samples/web-view](issues/archive/0270-samples-web-view.md); the native handle left out, as the spec says; it, calls with replies, navigation interception and drawing over the view designed in batch 17: [WebView: bridge, onNavigate and nativeHandle](issues/0397-webview-bridge-onnavigate-and-nativehandle.md), over changes 34 to 36 |
+| SystemWebView | 19 | the system's web engine in a view | built: [The web: WebView and WebViewState](issues/archive/0269-the-web-webview-and-webviewstate.md), shown in [samples/web-view](issues/archive/0270-samples-web-view.md); the native handle, calls with replies, navigation interception and drawing over the view built in [WebView: bridge, onNavigate and nativeHandle](issues/archive/0397-webview-bridge-onnavigate-and-nativehandle.md), over changes 34 to 36 |
 | Carousel | 17 | pages swiped one at a time | built: [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md); lazy pages built in [Pagers: lazy pages](issues/archive/0345-pagers-lazy-pages.md) |
 | TimePicker | 15 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md) |
 | DatePicker | 13 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md) |

@@ -6,7 +6,7 @@ status: open
 
 Report the user's pans and zooms of a NodeGraph, so its view can be followed without reading it on demand. Spec: [11: change 37](../spec.md#11-required-raven-changes). Planned in [Widget extras: NodeGraph's view observed](archive/0306-widget-extras-nodegraphs-view-observed.md).
 
-**Depends on:** [WebView: bridge, onNavigate and nativeHandle](0397-webview-bridge-onnavigate-and-nativehandle.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [WebView: bridge, onNavigate and nativeHandle](archive/0397-webview-bridge-onnavigate-and-nativehandle.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

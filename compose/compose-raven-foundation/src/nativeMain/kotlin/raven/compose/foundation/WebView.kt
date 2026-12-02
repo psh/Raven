@@ -1,5 +1,13 @@
 package raven.compose.foundation
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import raven.compose.ui.WebViewNavigation
+import raven.compose.ui.WebViewCall
+import raven.cinterop.Rsystem_web_view_get_native_handle
+import raven.cinterop.Rsystem_web_view_reply
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -118,6 +126,12 @@ public class WebViewState private constructor(private var pending: WebLoad?) {
         view()?.let { Rsystem_web_view_go_back(it) }
     }
 
+    /**
+     * The system's view, to go further than this API: a `WKWebView*` on macOS, an `ICoreWebView2*` on
+     * Windows (null until WebView2 has made it, a moment after); null without an engine or a view.
+     */
+    public val nativeHandle: COpaquePointer? get() = view()?.let { Rsystem_web_view_get_native_handle(it) }
+
     public fun goForward() {
         view()?.let { Rsystem_web_view_go_forward(it) }
     }
@@ -223,7 +237,8 @@ public fun rememberWebViewStateWithHtml(html: String, baseUrl: String? = null): 
 
 /** Points a [WebViewState] at its view while the view's node holds it. */
 private class WebFollower : WidgetFollower {
-    private var widget: Rid? = null
+    var widget: Rid? = null
+        private set
     private var attached: WebViewState? = null
 
     var state: WebViewState? = null
@@ -254,7 +269,44 @@ private class WebFollower : WidgetFollower {
     }
 }
 
-private val WebWidget = WidgetDescriptor("WebView", R_WIDGET_SYSTEM_WEB_VIEW, events = listOf(WebViewChanged, WebViewMessage))
+private val WebWidget = WidgetDescriptor("WebView", R_WIDGET_SYSTEM_WEB_VIEW, events = listOf(WebViewChanged, WebViewMessage, WebViewCall, WebViewNavigation))
+
+/** A navigation the page starts: where to, and whether it asks for a new window (target="_blank", window.open). */
+public data class WebNavigation(val url: String, val isNewWindow: Boolean)
+
+/** What a [rememberWebViewBridge] block declares: a handler for each name a page calls. */
+public class WebViewBridgeScope internal constructor() {
+    internal val handlers = LinkedHashMap<String, suspend (String) -> String>()
+
+    /** Answers the page's `raven.call(name, value)` with what [handler] returns; a throw rejects it with its message. */
+    public fun on(name: String, handler: suspend (value: String) -> String) {
+        handlers[name] = handler
+    }
+}
+
+/** The handlers a page's `window.raven.call` reaches, given to [WebView]. */
+@Stable
+public class WebViewBridge internal constructor() {
+    internal var handlers: Map<String, suspend (String) -> String> = emptyMap()
+}
+
+/**
+ * The handlers of a page's `raven.call(name, value)`, declared with `on(name) { value -> reply }`,
+ * the latest of each composition used. Strings both ways.
+ */
+@Composable
+public fun rememberWebViewBridge(handlers: WebViewBridgeScope.() -> Unit): WebViewBridge {
+    val bridge = remember { WebViewBridge() }
+    bridge.handlers = WebViewBridgeScope().apply(handlers).handlers
+    return bridge
+}
+
+/** How a call is answered; the tests replace [webCalls] to see the replies. */
+internal open class WebCalls {
+    open fun reply(view: Rid, id: ULong, result: String?, error: String?) = Rsystem_web_view_reply(view, id, result, error)
+}
+
+internal var webCalls: WebCalls = WebCalls()
 
 /**
  * Web pages shown by the system's engine (WebKit on macOS, WebView2 on Windows) over Raven's
@@ -263,16 +315,58 @@ private val WebWidget = WidgetDescriptor("WebView", R_WIDGET_SYSTEM_WEB_VIEW, ev
  * loads the pages and follows them; [onMessage] receives what a page sends with
  * `window.raven.postMessage(value)`: a string as it was sent, anything else as JSON. Every page the
  * view shows can send one: check it as any input. Where there is no engine (see [isSupported]) the
- * same view shows Raven's message.
+ * same view shows Raven's message. What Raven paints over it (menus, popups, tooltips) is cut out of it.
+ *
+ * A page's `window.raven.call(name, value)` returns a promise [bridge] settles: its handler for
+ * the name runs in this composition's scope, its result resolving the promise, a throw rejecting it
+ * with its message, and the view leaving cancelling it (the call rejected); a name without a
+ * handler is rejected with "no handler for name". [onNavigate] is asked before a navigation the
+ * page starts (a link, a redirect, a new window): false cancels it; the app's own loads aren't asked
+ * about.
  */
 @Composable
-public fun WebView(state: WebViewState, modifier: Modifier = Modifier, onMessage: (String) -> Unit = {}) {
+public fun WebView(
+    state: WebViewState,
+    modifier: Modifier = Modifier,
+    bridge: WebViewBridge? = null,
+    onNavigate: (WebNavigation) -> Boolean = { true },
+    onMessage: (String) -> Unit = {},
+) {
     val follower = remember { WebFollower() }
+    val scope = rememberCoroutineScope()
+    val latestBridge by rememberUpdatedState(bridge)
     RavenWidget(WebWidget, modifier, {
         bind(follower)
         set(state) { follower.state = it }
         bind({ _: RSystemWebViewEvent -> follower.changed() }, WebViewChanged)
         bind(onMessage, WebViewMessage)
+        bind({ url: String, newWindow: Boolean -> onNavigate(WebNavigation(url, newWindow)) }, WebViewNavigation)
+        bind({ id: ULong, name: String, value: String ->
+            val view = follower.widget
+            val handler = latestBridge?.handlers?.get(name)
+            if (view == null) {
+                Unit
+            } else if (handler == null) {
+                webCalls.reply(view, id, null, "no handler for $name")
+            } else {
+                scope.launch {
+                    val answer = try {
+                        Result.success(handler(value))
+                    } catch (e: CancellationException) {
+                        // (the view is leaving: the page goes with it, or hears the rejection)
+                        if (Rwidget_is_valid(view) == R_TRUE) webCalls.reply(view, id, null, "cancelled")
+                        throw e
+                    } catch (t: Throwable) {
+                        Result.failure(t)
+                    }
+                    if (Rwidget_is_valid(view) != R_TRUE) return@launch
+                    answer.fold(
+                        { webCalls.reply(view, id, it, null) },
+                        { webCalls.reply(view, id, null, it.message ?: it.toString()) },
+                    )
+                }
+            }
+        }, WebViewCall)
     })
 }
 

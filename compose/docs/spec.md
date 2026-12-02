@@ -1974,8 +1974,15 @@ Web pages shown by the system's engine (WKWebView, WebView2) over Raven's System
   `WebNavigation(url, isNewWindow)`: the page's own main-frame navigations, allowed or refused; the
   app's loads aren't asked.
 - **`WebViewState.nativeHandle: COpaquePointer?`**: the `WKWebView*` or `ICoreWebView2Controller*`,
-  null without one. Not bound: the back key. Designed in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md), filed as
-  [WebView: bridge, onNavigate and nativeHandle](issues/0397-webview-bridge-onnavigate-and-nativehandle.md).
+  null without one. Not bound: the back key. Designed in [Widget extras: web view extras](issues/archive/0305-widget-extras-web-view-extras.md).
+  *As built* ([WebView: bridge, onNavigate and nativeHandle](issues/archive/0397-webview-bridge-onnavigate-and-nativehandle.md)): the
+  parameters are `WebView(state, modifier, bridge, onNavigate, onMessage)`, `onMessage` kept last
+  for the trailing lambda; ui gains `WebViewCall` and `WebViewNavigation` (and `onWebViewCall`,
+  `onWebViewNavigation` for the tests). A handler cancelled by the view leaving rejects the call
+  with "cancelled" while the view is still there; the native handle on Windows is Raven's
+  `ICoreWebView2*`. `samples/web-view` gains a More menu crossing the page, a bridge page of its
+  own whose button awaits `raven.call("pickColor")` (answered with the picker's colour), and links
+  to the web opened in the browser.
 - Tests are headless: the unsupported path's state and scripts, and Raven's events and messages sent
   as its callbacks; no new harness API.
 - The XML translator turns `<SystemWebView>` into `WebView(rememberWebViewState...)` from its

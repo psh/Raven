@@ -17,6 +17,7 @@ import raven.compose.ui.callbackUserData
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.input.key.Key
 import raven.compose.ui.onWebViewMessage
+import raven.compose.ui.onWebViewNavigation
 import raven.compose.ui.test.RavenTestScope
 import raven.compose.ui.test.runRavenTest
 import raven.native.toRavenString
@@ -92,5 +93,23 @@ class WebViewSampleTest {
         assertEquals("https://example.org", address("example.org"))
         assertEquals("file:///tmp/a.html", address("file:///tmp/a.html"))
         assertEquals("#7C5CFF", Color(0xFF7C5CFF).css())
+    }
+
+    @Test
+    fun theMoreMenuLoadsTheBridgePageAndItsOwnPagesAreAllowed() = runRavenTest {
+        setContent { WebViewSample() }
+        onNodeWithTag("more").performClick()
+        waitForIdle()
+        assertEquals(1, openMenuCount())
+        clickOpenMenuItem("The bridge page")
+        waitForIdle()
+        assertEquals("https://raven.invalid/bridge/", address())
+        val node = onNodeWithTag("page").fetchNode()
+        // The sample's own pages go on in the view; a page of the web would open in the browser.
+        val allowed = memScoped { onWebViewNavigation.invoke(node.widget, "https://raven.invalid/bridge/#top".cstr.ptr, 0, node.callbackUserData) }
+        assertEquals(R_TRUE, allowed)
+        val file = memScoped { onWebViewNavigation.invoke(node.widget, "file:///tmp/page.html".cstr.ptr, 0, node.callbackUserData) }
+        assertEquals(R_TRUE, file)
+        assertTrue("raven.call('pickColor')" in BridgePage)
     }
 }
