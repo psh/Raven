@@ -105,6 +105,8 @@ internal data class FoldedModifier(
     /** The child's cell in a Grid; null when the chain gives none. */
     val gridCell: GridCellElement? = null,
     val testTag: String? = null,
+    /** `Modifier.layoutId`'s id, for a `Layout`'s policy. */
+    val layoutId: Any? = null,
     val tooltip: String? = null,
     /** The widget's own material; null is none, the theme's. */
     val material: Material? = null,
@@ -206,6 +208,7 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
             vertical = element.vertical?.align ?: folded.vertical,
         )
         is TestTagElement -> folded.copy(testTag = element.tag)
+        is raven.compose.ui.layout.LayoutIdElement -> folded.copy(layoutId = element.layoutId)
         is TooltipElement -> folded.copy(tooltip = element.text)
         is MaterialElement -> folded.copy(material = element.material)
         is AppearTransitionElement -> folded.copy(appearTransition = element)

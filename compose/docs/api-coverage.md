@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-02, when [Raven: custom widget layout callbacks](issues/archive/0362-raven-custom-widget-layout-callbacks.md) was built (fork change 28).*
+*Last updated 2026-12-02, when [Layout: custom Layout and BoxWithConstraints](issues/archive/0364-layout-custom-layout-and-boxwithconstraints.md) was built.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 950 of 1,743 (54%) |
+| Functions used | 370 of 1,157 (31%) | 953 of 1,743 (54%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
@@ -43,7 +43,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, vsync, actions with parameters |
 | `raven_widget.h` | 58 | 85 | 68% | getters, style classes, free-form slots, drop targets on widgets; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
 | `raven_xml.h` | 15 | 64 | 23% | the XML loader, replaced by the composition; `compose-raven-xml` reads documents with Raven's parser |
-| `raven_layout.h` | 37 | 65 | 57% | Switcher, SizeBox, Spacer (Compose idioms), layout direction |
+| `raven_layout.h` | 36 | 65 | 55% | Switcher, SizeBox, Spacer (Compose idioms), layout direction |
 | `raven_shell.h` | 38 | 60 | 63% | the jump list (with the Windows target), the tray's title and position, parts of the header bar and dock area; floating panels built in [Docking: floating panels](issues/archive/0356-docking-floating-panels.md): only the float window's flags and content are left |
 | `raven_dialogs.h` | 32 | 49 | 65% | notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`) |
 | `raven_resources.h` | 18 | 36 | 50% | SVG, async and URL textures, animated images, text measuring |
@@ -52,7 +52,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_style.h` | 17 | 29 | 59% | per-style theme overrides, wallpaper |
 | `raven_accessibility.h` | 18 | 24 | 75% | colour filters, getters |
 | `raven_touch.h` | 0 | 23 | 0% | touch, pen and gestures |
-| `raven_draw.h` | 17 | 25 | 68% | springs |
+| `raven_draw.h` | 20 | 25 | 80% | springs |
 | `raven_host.h` | 0 | 16 | 0% | host embedding and device services for embedders (not needed) |
 | `raven_device.h` | 0 | 15 | 0% | permissions, pickers, camera, haptics, sharing (mobile) |
 | `raven_driver.h` | 13 | 14 | 93% | |

@@ -6,7 +6,7 @@ status: open
 
 Right-to-left in Compose's terms, over Raven's mirror. Spec: [6: Right-to-left](../spec.md#right-to-left-phase-5) and section 12. Planned in [Layout and direction: right-to-left and localisation](archive/0301-layout-and-direction-right-to-left-and-localisation.md).
 
-**Depends on:** [Layout: custom Layout and BoxWithConstraints](0364-layout-custom-layout-and-boxwithconstraints.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Layout: custom Layout and BoxWithConstraints](archive/0364-layout-custom-layout-and-boxwithconstraints.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

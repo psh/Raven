@@ -543,6 +543,14 @@ Decided in: [Layout and Modifiers](issues/archive/0009-layout-and-modifiers.md).
   `SubcomposeLayout` or `Modifier.layout`.
 - **`BoxWithConstraints { }`** (`maxWidth`, `maxHeight`, `constraints`) composes its content with
   the box's size from the last layout and recomposes when it changes: it settles a frame late.
+- *As built* ([Layout: custom Layout and BoxWithConstraints](issues/archive/0364-layout-custom-layout-and-boxwithconstraints.md)): in
+  `raven.compose.ui.layout`, with `Constraints` in whole dp (Raven's logical units, where Compose's
+  are pixels) and `Constraints.Infinity` for no bound. The policy lives on the Layout's node and
+  the callbacks find it through the widget's user handle; a changed policy sets the callbacks again,
+  which measures again. `place` is mirrored before Raven's mirror so it stays absolute under
+  right-to-left. `BoxWithConstraints`' constraints are fixed to the box's last rectangle, unbounded
+  (`Dp.Infinity`, added) before its first layout; a follower keeps the test's `waitForIdle` until
+  they settle.
 
 Decided in: [Layout and direction: custom Layout](issues/archive/0300-layout-and-direction-custom-layout.md).
 

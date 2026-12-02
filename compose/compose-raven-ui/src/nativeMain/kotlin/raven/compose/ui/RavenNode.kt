@@ -140,6 +140,12 @@ public class RavenNode internal constructor(
     // What Raven was last told about this widget's slot and size.
     private var appliedLayout = SlotLayout.RavenDefault
 
+    /** What a `Layout` measures and places its children by; null for any other node. */
+    internal var measurePolicy: raven.compose.ui.layout.MeasurePolicy? = null
+
+    /** The id of `Modifier.layoutId`, which a `Layout`'s policy reads from its children. */
+    internal val layoutId: Any? get() = modifier.layoutId
+
     /** The tag of `Modifier.testTag`, for test finders. */
     public val testTag: String? get() = modifier.testTag
 

@@ -15,6 +15,9 @@ public value class Dp(public val value: Float) : Comparable<Dp> {
     public companion object {
         /** No length: the constraint or setting is left as it is. */
         public val Unspecified: Dp = Dp(Float.NaN)
+
+        /** No bound: `BoxWithConstraints`' size before its first layout, as Compose's. */
+        public val Infinity: Dp = Dp(Float.POSITIVE_INFINITY)
     }
 }
 
