@@ -168,16 +168,20 @@ class PdfSampleTest {
         assertEquals("1 of 1 match", matchText(0, 1, "INVOICE"))
         assertEquals("2 of 5 matches", matchText(1, 5, "Revenue"))
         setApplicationContent { PdfApp({}) }
-        onNodeWithTag("find").performTextReplacement("INVOICE")
+        onNodeWithTag("find").performTextReplacement("Revenue in 2026")
         waitForIdle()
         if (!pdfium()) {
             assertEquals("No match", label("matches"), "nothing to find without PDFium")
             return@runRavenTest
         }
         assertEquals("1 of 1 match", label("matches"))
+        assertEquals(1, Rpdf_view_get_page(pdf()), "scrolled to the chart's page")
         onNodeWithTag("match.next").performClick()
         waitForIdle()
         assertEquals("1 of 1 match", label("matches"), "one match wraps to itself")
+        onNodeWithTag("find").performTextReplacement("invoice")
+        waitForIdle()
+        assertTrue(label("matches").endsWith("matches"), "several, whatever the case: ${label("matches")}")
         onNodeWithTag("find").performTextReplacement("zebra")
         waitForIdle()
         assertEquals("No match", label("matches"))

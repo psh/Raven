@@ -1878,8 +1878,7 @@ are decided with batch ten.
   matches in theme colours, the current one stronger. The app owns the field and the keys; the query
   isn't saved, and a new source clears the matches. *As built* ([PdfView: find](issues/archive/0387-pdfview-find.md)):
   without a loaded document `find` clears; `samples/pdf` has a find row (a field searching as it is
-  typed, "2 of 5 matches", Previous match and Next match). Its PDFium half is untested on the
-  machine that built it, which has no PDFium.
+  typed, "2 of 5 matches", Previous match and Next match).
 - **Links, outline, page labels and metadata** ([change 33](#11-required-raven-changes), [Widget extras: links, outline and labels in a PDF](issues/archive/0381-widget-extras-links-outline-and-labels-in-a-pdf.md)):
   a click on a link inside the document is followed by Raven to its exact spot; a web or mail link
   goes to `PdfView(onLinkClick: ((String) -> Unit)? = null)`, `null` opening it through
@@ -3444,7 +3443,7 @@ for change 6, which only a real macOS window reaches.
     **`_get_match_page`** (required for `PdfViewState.find`): every page searched through PDFium,
     synchronously, the matches highlighted and the current one scrolled into view. Raven gave only a
     page's text. With a C test. Made in `bca316c` (bindings `bc7f3a2`). Planned in [Widget extras: search in a PDF](issues/archive/0304-widget-extras-search-in-a-pdf.md).
-    Built in [Raven: find in a PDF view](issues/archive/0385-raven-find-in-a-pdf-view.md); its PDFium half untested on the machine that built it, which has no PDFium.
+    Built in [Raven: find in a PDF view](issues/archive/0385-raven-find-in-a-pdf-view.md), verified with PDFium.
 
 33. **PdfView links, outline, page labels and metadata** (required for `onLinkClick`, `outline`,
     `pageLabel` and `metadata`): a link clicked (inside ones followed, web ones to
