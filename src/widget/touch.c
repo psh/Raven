@@ -898,7 +898,7 @@ static void rvn_pen(rvn_window_t* window, RPenPhase phase, float x, float y, flo
 		case R_PEN_DOWN:
 			if (!emulate) break;
 			rvn_window_emulate_move(window, x, y);
-			state->pen_button = (buttons & R_PEN_BUTTON_BARREL) ? R_MOUSE_RIGHT : R_MOUSE_LEFT;
+			state->pen_button = (buttons & R_PEN_BUTTON_BARREL) ? R_MOUSE_RIGHT : (buttons & R_PEN_BUTTON_BARREL2) ? R_MOUSE_MIDDLE : R_MOUSE_LEFT;
 			rvn_window_emulate_button(window, state->pen_button, R_TRUE);
 			state->pen_emulating = R_TRUE;
 			break;

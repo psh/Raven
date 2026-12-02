@@ -992,6 +992,11 @@ static void test_pointer_data(void) {
 	CHECK_NEAR(g_pointer_last_move.pressure, 0.8f);
 	Rwindow_inject_pen(window, R_PEN_UP, 130, 50, 0.0f, 0, 0, 0, R_FALSE);
 
+	/* the second barrel button: the middle button */
+	Rwindow_inject_pen(window, R_PEN_DOWN, 100, 50, 0.5f, 0, 0, R_PEN_BUTTON_BARREL2, R_FALSE);
+	CHECK(g_pointer_last_down.button == R_MOUSE_MIDDLE);
+	Rwindow_inject_pen(window, R_PEN_UP, 100, 50, 0.0f, 0, 0, R_PEN_BUTTON_BARREL2, R_FALSE);
+
 	/* the eraser */
 	Rwindow_inject_pen(window, R_PEN_DOWN, 100, 150, 0.3f, 0, 0, 0, R_TRUE);
 	CHECK(g_pointer_last_down.pointer_type == R_POINTER_ERASER);

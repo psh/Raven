@@ -16,8 +16,8 @@
  *   - two fingers pinch to zoom and move together to pan, where a widget
  *     zooms (NodeGraph, TextEditor, Timeline, BlockEditor) or scrolls;
  *   - a pen is a mouse with a pressure; its barrel button makes a right
- *     click; while a pen is near the screen, the palm resting on it is
- *     ignored;
+ *     click, its second barrel button a middle click; while a pen is near
+ *     the screen, the palm resting on it is ignored;
  *   - on a trackpad, two fingers that move scroll (REvent::wheel_precise
  *     tells it from a wheel: the content follows the fingers, and keeps going
  *     when they are flicked); two fingers that pinch or turn zoom and rotate
