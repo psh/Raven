@@ -201,6 +201,13 @@ typedef struct rvn_widget_class_t {
 	 * (a node, a clip, a scrollbar) instead of panning it. NULL: it pans everywhere.
 	 */
 	int  (*touch_drags)(rvn_widget_t* widget, float x, float y);
+
+	/**
+	 * The widget's own drop target (text fields take dropped text): called as
+	 * an RDropCallback would be, when the application gave the widget none
+	 * (Rwidget_set_drop_callback), which then wins. NULL: not a drop target.
+	 */
+	int  (*drop)(rvn_widget_t* widget, const RDropEvent* event);
 } rvn_widget_class_t;
 
 /** What a widget was told about fingers and pens (widget/touch.c), allocated on first use. */

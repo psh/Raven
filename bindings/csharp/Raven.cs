@@ -5940,6 +5940,14 @@ namespace Raven
         /// R_DROP_ENTER / MOVE / LEAVE and, on release, R_DROP_DROPPED, with
         /// `drag_type` set and `text` = `data`. Returning R_FALSE from the callback
         /// refuses the drop there. Escape cancels. `label` follows the pointer.
+        /// 
+        /// Text fields (TextInput) and editors (TextEditor) do this themselves: a
+        /// press inside the selection, moved a few units, drags the selected text
+        /// with the type "text/plain", as a move (a copy with Alt); and they take
+        /// "text/plain" drags, and text from other applications, at a caret that
+        /// follows the pointer, the dropped text selected. A move removes the text
+        /// from where it came from. An application's drop callback on the widget
+        /// replaces its own handling.
         /// Returns: R_FALSE when the widget is not in a window.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]

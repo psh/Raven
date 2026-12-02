@@ -595,6 +595,12 @@ void rvn_textedit_mouse_down(rvn_textedit_t* edit, const rvn_widget_t* widget, R
 void rvn_textedit_mouse_drag(rvn_textedit_t* edit, const rvn_widget_t* widget, Rid font, float size, float x);
 /** The byte offset of the text at a horizontal position relative to the left of the text area. */
 int  rvn_textedit_offset_at(const rvn_textedit_t* edit, const rvn_widget_t* widget, Rid font, float size, float x);
+/** The horizontal position of a byte offset, relative to the left of the text area (the scroll taken off). */
+float rvn_textedit_x_at(const rvn_textedit_t* edit, const rvn_widget_t* widget, Rid font, float size, int offset);
+/** How far the pointer moves, pressed inside the selection, before the selection is dragged. */
+#define RVN_TEXT_DRAG_SLOP 4.0f
+/** The drag type of text dragged from a text widget (Rdrag_begin). */
+#define RVN_TEXT_DRAG_TYPE "text/plain"
 /** Draws selection, text and caret inside `area` (widget coordinates). */
 void rvn_text_input_rect(const rvn_widget_t* widget, const RPainter* painter, rvn_rect_t caret);
 /** The composition of an input method when the widget has the focus (Rwindow_inject_composition), else NULL. */

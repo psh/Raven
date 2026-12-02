@@ -2043,6 +2043,109 @@ static void test_drag_result(void) {
 	Rdrag_set_finished_callback(on_drag_finished, NULL);
 }
 
+/* Text fields and editors drag their selection and take dropped text. */
+static void press_at(Rid window, float x, float y) {
+	/* (a click of another button there first: the press is a single click, however soon after the last one) */
+	Rwindow_inject_mouse_move(window, x, y);
+	Rwindow_inject_mouse_button(window, R_MOUSE_MIDDLE, R_TRUE);
+	Rwindow_inject_mouse_button(window, R_MOUSE_MIDDLE, R_FALSE);
+	Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_TRUE);
+}
+
+static void test_text_drag_and_drop(void) {
+	Rid box = column();
+	Rid a = Rwidget_add_child(box, Rwidget_create(R_WIDGET_TEXT_INPUT));
+	Rid b = Rwidget_add_child(box, Rwidget_create(R_WIDGET_TEXT_INPUT));
+	Rid editor = Rwidget_add_child(box, Rtext_editor_create(""));
+	float ax, ay, aw, ah, bx, by, bw, bh, ex, ey, ew, eh;
+	Rwidget_set_size(a, 200, -1);
+	Rwidget_set_size(b, 200, -1);
+	Rwidget_set_size(editor, 300, 120);
+	Rdraw_frame();
+	Rwidget_get_rect(a, &ax, &ay, &aw, &ah);
+	Rwidget_get_rect(b, &bx, &by, &bw, &bh);
+	Rwidget_get_rect(editor, &ex, &ey, &ew, &eh);
+
+	/* within a field: the word moves to the end */
+	Rtext_input_set_text(a, "hello world");
+	Rtext_input_set_text(b, "");
+	test_click_at(g_window, ax + 12, ay + ah * 0.5f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	press_at(g_window, ax + 12, ay + ah * 0.5f);
+	CHECK(!Rdrag_is_active(g_window));
+	Rwindow_inject_mouse_move(g_window, ax + aw - 4, ay + ah * 0.5f);
+	CHECK(Rdrag_is_active(g_window));
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK_STR(Rtext_input_get_text(a), " worldhello");
+
+	/* pressed in the selection and released without moving: the caret goes there, nothing is dragged */
+	Rtext_input_select_all(a);
+	press_at(g_window, ax + 12, ay + ah * 0.5f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	test_key(g_window, R_KEY_DELETE, 0);
+	CHECK(strlen(Rtext_input_get_text(a)) == strlen(" worldhello") - 1);
+
+	/* between two fields: moved */
+	Rtext_input_set_text(a, "abc");
+	Rtext_input_select_all(a);
+	press_at(g_window, ax + 12, ay + ah * 0.5f);
+	Rwindow_inject_mouse_move(g_window, bx + 20, by + bh * 0.5f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK_STR(Rtext_input_get_text(a), "");
+	CHECK_STR(Rtext_input_get_text(b), "abc");
+
+	/* with Alt: copied */
+	Rtext_input_set_text(a, "xyz");
+	Rtext_input_set_text(b, "");
+	Rtext_input_select_all(a);
+	press_at(g_window, ax + 12, ay + ah * 0.5f);
+	Rwindow_inject_mouse_move(g_window, bx + 20, by + bh * 0.5f);
+	Rwindow_inject_key(g_window, R_KEY_LEFT_ALT, R_TRUE, R_MOD_ALT);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	Rwindow_inject_key(g_window, R_KEY_LEFT_ALT, R_FALSE, 0);
+	CHECK_STR(Rtext_input_get_text(a), "xyz");
+	CHECK_STR(Rtext_input_get_text(b), "xyz");
+
+	/* a read-only field refuses the drop: both untouched */
+	Rtext_input_set_text(b, "");
+	Rtext_input_set_read_only(b, R_TRUE);
+	Rtext_input_select_all(a);
+	press_at(g_window, ax + 12, ay + ah * 0.5f);
+	Rwindow_inject_mouse_move(g_window, bx + 20, by + bh * 0.5f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK_STR(Rtext_input_get_text(a), "xyz");
+	CHECK_STR(Rtext_input_get_text(b), "");
+	Rtext_input_set_read_only(b, R_FALSE);
+
+	/* Escape: both untouched */
+	Rtext_input_select_all(a);
+	press_at(g_window, ax + 12, ay + ah * 0.5f);
+	Rwindow_inject_mouse_move(g_window, bx + 20, by + bh * 0.5f);
+	test_key(g_window, R_KEY_ESCAPE, 0);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK_STR(Rtext_input_get_text(a), "xyz");
+	CHECK_STR(Rtext_input_get_text(b), "");
+
+	/* a field's text into an editor, and an editor's line moved down within it, undone in one step */
+	Rtext_editor_set_text(editor, "one\ntwo");
+	Rtext_input_select_all(a);
+	press_at(g_window, ax + 12, ay + ah * 0.5f);
+	Rwindow_inject_mouse_move(g_window, ex + ew * 0.5f, ey + eh - 8);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK_STR(Rtext_editor_get_text(editor), "one\ntwoxyz");
+	CHECK_STR(Rtext_input_get_text(a), "");
+	Rtext_editor_set_text(editor, "one\ntwo");
+	Rtext_editor_select(editor, 0, 0, 1, 0);
+	press_at(g_window, ex + ew * 0.5f, ey + 12);
+	Rwindow_inject_mouse_move(g_window, ex + ew * 0.5f, ey + eh - 8);
+	CHECK(Rdrag_is_active(g_window));
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK_STR(Rtext_editor_get_text(editor), "twoone\n");
+	Rtext_editor_undo(editor);
+	CHECK_STR(Rtext_editor_get_text(editor), "one\ntwo");
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("cannot initialize Raven\n");
@@ -2053,6 +2156,7 @@ int main(void) {
 	RUN(test_button);
 	RUN(test_pointer_capture);
 	RUN(test_drag_result);
+	RUN(test_text_drag_and_drop);
 	RUN(test_checkbox_and_radio);
 	RUN(test_radio_rebuild_in_callback);
 	RUN(test_slider_and_spin_box);

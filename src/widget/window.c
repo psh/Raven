@@ -1765,6 +1765,7 @@ static int rvn_window_drop_send(rvn_window_t* window, RDropPhase phase, float x,
 	RDropCallback callback;
 	void* user;
 	Rid target;
+	rvn_widget_t* own = NULL;
 	int result;
 	rvn_drop_context_t context;
 	rvn_drop_context_t* previous = g_drop_context;
@@ -1802,6 +1803,8 @@ static int rvn_window_drop_send(rvn_window_t* window, RDropPhase phase, float x,
 		callback = window->drop_target->drop_callback;
 		user = window->drop_target->drop_user;
 		target = window->drop_target->id;
+		/* the widget's own handling, unless the application gave it a callback */
+		if (!callback) own = window->drop_target;
 	} else if (window->drop_on_window) {
 		rvn_vec2_t size = rvn_window_size(window);
 		context.bounds = rvn_rect(0, 0, size.x, size.y);
@@ -1811,10 +1814,10 @@ static int rvn_window_drop_send(rvn_window_t* window, RDropPhase phase, float x,
 	} else {
 		return R_FALSE;
 	}
-	if (!callback) return R_FALSE;
+	if (!callback && !own) return R_FALSE;
 	rvn_dispatch_begin();
 	g_drop_context = &context;
-	result = callback(target, &event, user) != 0;
+	result = (own ? own->cls->drop(own, &event) : callback(target, &event, user)) != 0;
 	g_drop_context = previous;
 	if (phase == R_DROP_ENTER || phase == R_DROP_MOVE) {
 		window->drop_custom = context.custom;
@@ -1839,7 +1842,7 @@ static int rvn_window_drag(rvn_window_t* window, float x, float y, int inside) {
 
 	if (inside) {
 		for (target = rvn_window_hit(window, x, y, NULL); target; target = target->parent) {
-			if (target->drop_callback && rvn_widget_is_enabled(target)) break;
+			if ((target->drop_callback || target->cls->drop) && rvn_widget_is_enabled(target)) break;
 		}
 	}
 	/* a drag inside the application only goes to widgets */

@@ -334,6 +334,12 @@ void rvn_textedit_mouse_down(rvn_textedit_t* edit, const rvn_widget_t* widget, R
 	edit->blink_start = rvn_clock_seconds();
 }
 
+float rvn_textedit_x_at(const rvn_textedit_t* edit, const rvn_widget_t* widget, Rid font_id, float size, int offset) {
+	rvn_font_t* font = rvn_font_resolve(font_id);
+	if (!font) return 0.0f;
+	return rvn_te_offset_to_x(edit, font, rvn_widget_font_size(widget, size), offset) - edit->scroll;
+}
+
 int rvn_textedit_offset_at(const rvn_textedit_t* edit, const rvn_widget_t* widget, Rid font_id, float size, float x) {
 	rvn_font_t* font = rvn_font_resolve(font_id);
 	if (!font) return 0;

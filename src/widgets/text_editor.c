@@ -275,6 +275,14 @@ typedef struct rvn_text_editor_t {
 	/** Colors of kinds of token for this editor, over its theme's: those whose bit is in token_mask. */
 	rvn_color_t tokens[RVN_TOKEN_COUNT];
 	uint32_t token_mask;
+	/** Pressed inside the selection: it is dragged once the pointer moves past the slop, else the caret goes there. */
+	int drag_pending;
+	float drag_x, drag_y;
+	/** What a drag of the selection took, to remove it once moved elsewhere. */
+	rvn_ed_pos_t drag_from, drag_to;
+	char* drag_text;
+	/** The drag was dropped back into this editor, which moved it there itself. */
+	int drag_moved_here;
 } rvn_text_editor_t;
 
 /** What is needed to measure and place text, computed once per function. */
@@ -4674,6 +4682,131 @@ static int rvn_ed_fold_click(rvn_text_editor_t* ed, const rvn_ed_metrics_t* m, f
 	return R_FALSE;
 }
 
+/* ---------------------------------------------------------------------------
+ *  Dragging the selection, and taking dropped text
+ * ------------------------------------------------------------------------- */
+
+/* A position as a byte offset in the whole text, line breaks counted, and back. */
+static int rvn_ed_abs_offset(const rvn_text_editor_t* ed, rvn_ed_pos_t pos) {
+	int offset = 0, i;
+	for (i = 0; i < pos.line && i < (int)ed->line_count; i++) offset += ed->lines[i].length + 1;
+	return offset + pos.column;
+}
+
+static rvn_ed_pos_t rvn_ed_abs_pos(const rvn_text_editor_t* ed, int offset) {
+	int line = 0;
+	while (line + 1 < (int)ed->line_count && offset > ed->lines[line].length) {
+		offset -= ed->lines[line].length + 1;
+		line++;
+	}
+	return rvn_ed_clamp(ed, rvn_ed_pos(line, offset));
+}
+
+/* Runs edits as one step of the history: undone together. */
+static void rvn_ed_group_begin(rvn_text_editor_t* ed, rvn_ed_edit_t* group) {
+	memset(group, 0, sizeof(*group));
+	group->before_count = rvn_ed_cursors_copy(ed, &group->before);
+	ed->group = group;
+}
+
+static void rvn_ed_group_end(rvn_text_editor_t* ed, rvn_ed_edit_t* group) {
+	ed->group = NULL;
+	group->typing = R_FALSE;
+	rvn_ed_group_push(ed, group);
+	rvn_ed_break_typing(ed);
+}
+
+/* The end of a drag of the selection: a move elsewhere removes what was dragged, if it is still there, as one step. */
+static void rvn_ed_drag_finished(Rid source, RDragOperation operation, void* user_data) {
+	rvn_widget_t* widget = rvn_widget_get(source);
+	rvn_text_editor_t* ed;
+	char* there;
+	int length, moved = R_FALSE;
+	RVN_UNUSED(user_data);
+	if (!widget || widget->cls != &rvn_class_text_editor) return;
+	ed = (rvn_text_editor_t*)widget;
+	if (operation == R_DRAG_OPERATION_MOVE && !ed->drag_moved_here && ed->drag_text && !ed->read_only &&
+		ed->drag_to.line < (int)ed->line_count) {
+		there = rvn_ed_range(ed, ed->drag_from, rvn_ed_clamp(ed, ed->drag_to), &length);
+		moved = strcmp(there, ed->drag_text) == 0;
+		rvn_free(there);
+	}
+	rvn_free(ed->drag_text);
+	ed->drag_text = NULL;
+	ed->drag_moved_here = R_FALSE;
+	if (!moved) return;
+	rvn_ed_single(ed);
+	rvn_ed_break_typing(ed);
+	ed->caret = ed->anchor = rvn_ed_replace(ed, ed->drag_from, ed->drag_to, "", 0, R_TRUE);
+	rvn_ed_break_typing(ed);
+	rvn_ed_caret_moved(ed, R_FALSE);
+	rvn_ed_notify(widget);
+}
+
+/* The pointer moved past the slop: the selection is dragged, as a move (a copy with Alt, or from a read-only editor). */
+static void rvn_ed_drag_selection(rvn_widget_t* widget) {
+	rvn_text_editor_t* ed = (rvn_text_editor_t*)widget;
+	char* text;
+	ed->drag_pending = R_FALSE;
+	ed->drag_from = rvn_ed_sel_min(ed);
+	ed->drag_to = rvn_ed_sel_max(ed);
+	text = rvn_ed_range(ed, ed->drag_from, ed->drag_to, NULL);
+	rvn_free(ed->drag_text);
+	ed->drag_text = text;
+	ed->drag_moved_here = R_FALSE;
+	if (!Rdrag_begin(widget->id, RVN_TEXT_DRAG_TYPE, text, text)) {
+		rvn_free(ed->drag_text);
+		ed->drag_text = NULL;
+		return;
+	}
+	Rdrag_set_operations(ed->read_only ? R_DRAG_OPERATION_COPY : R_DRAG_OPERATION_MOVE | R_DRAG_OPERATION_COPY);
+	Rdrag_set_finished_callback(rvn_ed_drag_finished, NULL);
+}
+
+/* An editor takes dropped text: a caret shows where it goes, and the drop inserts it there, selected, as one step. */
+static int rvn_text_editor_drop(rvn_widget_t* widget, const RDropEvent* event) {
+	rvn_text_editor_t* ed = (rvn_text_editor_t*)widget;
+	rvn_ed_metrics_t m;
+	rvn_ed_pos_t pos;
+	int own = event->drag_source == widget->id && ed->drag_text != NULL;
+	if (ed->read_only) return R_FALSE;
+	if (event->drag_type && strcmp(event->drag_type, RVN_TEXT_DRAG_TYPE) != 0) return R_FALSE;
+	if (event->phase == R_DROP_LEAVE) return R_FALSE;
+	rvn_ed_metrics(ed, &m);
+	rvn_ed_update_rows(ed, &m);
+	pos = rvn_ed_point_pos(ed, &m, event->local_x - m.area.x + ed->hbar.offset, event->local_y - m.area.y + ed->vbar.offset);
+	/* (dropped on itself, a selection goes nowhere) */
+	if (own && rvn_ed_pos_cmp(pos, ed->drag_from) > 0 && rvn_ed_pos_cmp(pos, ed->drag_to) < 0) return R_FALSE;
+	if (event->phase != R_DROP_DROPPED) {
+		rvn_vec2_t point = rvn_ed_pos_point(ed, &m, pos);
+		Rdrop_set_highlight_rect(m.area.x + point.x - ed->hbar.offset - 1.0f, m.area.y + point.y - ed->vbar.offset, 2.0f, m.line_height);
+		return R_TRUE;
+	}
+	if (!event->text || !event->text[0]) return R_FALSE;
+	{
+		rvn_ed_edit_t group;
+		int start = rvn_ed_abs_offset(ed, pos), end;
+		rvn_ed_single(ed);
+		rvn_ed_break_typing(ed);
+		rvn_ed_group_begin(ed, &group);
+		if (own && event->operation == R_DRAG_OPERATION_MOVE) {
+			/* moved within the editor: taken out first, so the place it goes shifts back with it */
+			int from = rvn_ed_abs_offset(ed, ed->drag_from), to = rvn_ed_abs_offset(ed, ed->drag_to);
+			rvn_ed_replace(ed, ed->drag_from, ed->drag_to, "", 0, R_TRUE);
+			if (start >= to) start -= to - from;
+			ed->drag_moved_here = R_TRUE;
+		}
+		end = rvn_ed_abs_offset(ed, rvn_ed_replace(ed, rvn_ed_abs_pos(ed, start), rvn_ed_abs_pos(ed, start), event->text, -1, R_TRUE));
+		ed->anchor = rvn_ed_abs_pos(ed, start);
+		ed->caret = rvn_ed_abs_pos(ed, end);
+		rvn_ed_group_end(ed, &group);
+	}
+	rvn_widget_focus(widget);
+	rvn_ed_caret_moved(ed, R_FALSE);
+	rvn_ed_notify(widget);
+	return R_TRUE;
+}
+
 static int rvn_text_editor_event(rvn_widget_t* widget, const REvent* event) {
 	rvn_text_editor_t* ed = (rvn_text_editor_t*)widget;
 	rvn_ed_metrics_t m;
@@ -4759,6 +4892,22 @@ static int rvn_text_editor_event(rvn_widget_t* widget, const REvent* event) {
 					rvn_widget_invalidate_paint(widget);
 					return R_TRUE;
 				}
+			}
+			if (event->type == R_EVENT_MOUSE_UP && event->button == R_MOUSE_LEFT && ed->drag_pending) {
+				/* pressed in the selection and released without dragging: the caret goes there */
+				ed->drag_pending = R_FALSE;
+				ed->caret = ed->anchor = rvn_ed_point_pos(ed, &m, event->local_x - m.area.x + ed->hbar.offset,
+					event->local_y - m.area.y + ed->vbar.offset);
+				rvn_widget_release_mouse(widget);
+				rvn_ed_break_typing(ed);
+				rvn_ed_caret_moved(ed, R_FALSE);
+				return R_TRUE;
+			}
+			if (event->type == R_EVENT_MOUSE_MOVE && ed->drag_pending) {
+				if (fabsf(event->x - ed->drag_x) > RVN_TEXT_DRAG_SLOP || fabsf(event->y - ed->drag_y) > RVN_TEXT_DRAG_SLOP) {
+					rvn_ed_drag_selection(widget);
+				}
+				return R_TRUE;
 			}
 			if (event->type == R_EVENT_MOUSE_UP) {
 				if (event->button == R_MOUSE_RIGHT && !ed->selecting) return rvn_ed_spell_menu(ed, &m, event->local_x, event->local_y);
@@ -4858,6 +5007,16 @@ static int rvn_text_editor_event(rvn_widget_t* widget, const REvent* event) {
 					rvn_ed_caret_moved(ed, R_FALSE);
 					return R_TRUE;
 				}
+				if (event->clicks == 1 && !(modifiers & R_MOD_SHIFT) && ed->extra_count == 0 && rvn_ed_has_selection(ed) &&
+					rvn_ed_pos_cmp(pos, rvn_ed_sel_min(ed)) >= 0 && rvn_ed_pos_cmp(pos, rvn_ed_sel_max(ed)) <= 0) {
+					/* in the selection: held until the pointer moves past the slop (a drag) or is released (the caret) */
+					ed->drag_pending = R_TRUE;
+					ed->drag_x = event->x;
+					ed->drag_y = event->y;
+					rvn_widget_capture_mouse(widget);
+					rvn_ed_complete_close(ed);
+					return R_TRUE;
+				}
 				rvn_ed_single(ed);
 				if (event->clicks >= 3) {
 					/* the whole line, with its line break (a folded line with what it hides) */
@@ -4932,6 +5091,7 @@ static void rvn_text_editor_init(rvn_widget_t* widget) {
 static void rvn_text_editor_destroy(rvn_widget_t* widget) {
 	rvn_text_editor_t* ed = (rvn_text_editor_t*)widget;
 	uint32_t i;
+	rvn_free(ed->drag_text);
 	if (ed->blink_timer != R_INVALID_ID && Rtimer_is_valid(ed->blink_timer)) Rtimer_destroy(ed->blink_timer);
 	for (i = 0; i < ed->line_count; i++) rvn_ed_line_free(&ed->lines[i]);
 	rvn_free(ed->lines);
@@ -5084,7 +5244,8 @@ const rvn_widget_class_t rvn_class_text_editor = {
 	.event = rvn_text_editor_event,
 	.set_attribute = rvn_text_editor_set_attribute,
 	.pan = rvn_text_editor_pan,
-	.zoom = rvn_text_editor_zoom
+	.zoom = rvn_text_editor_zoom,
+	.drop = rvn_text_editor_drop
 };
 
 /* ---------------------------------------------------------------------------

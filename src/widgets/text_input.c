@@ -23,9 +23,18 @@ typedef struct rvn_text_input_t {
 	/** Spell checking (off by default) and the misspelled words of the text. */
 	rvn_spelling_t spelling;
 	rvn_spell_line_t spell_line;
+	/** Pressed inside the selection: it is dragged once the pointer moves past the slop, else the caret goes there. */
+	int drag_pending;
+	float drag_x, drag_y;
+	/** What a drag of the selection took, to remove it once moved elsewhere. */
+	int drag_from, drag_to;
+	char* drag_text;
+	/** The drag was dropped back into this field, which moved it there itself. */
+	int drag_moved_here;
 } rvn_text_input_t;
 
 static void rvn_text_input_spell_replace(rvn_widget_t* widget, int line, int from, int to, const char* word, const char* text);
+static void rvn_text_input_notify(rvn_widget_t* widget, int flags);
 
 static void rvn_text_input_init(rvn_widget_t* widget) {
 	rvn_textedit_init(&((rvn_text_input_t*)widget)->edit);
@@ -36,6 +45,7 @@ static void rvn_text_input_init(rvn_widget_t* widget) {
 }
 
 static void rvn_text_input_destroy(rvn_widget_t* widget) {
+	rvn_free(((rvn_text_input_t*)widget)->drag_text);
 	rvn_text_input_t* input = (rvn_text_input_t*)widget;
 	rvn_textedit_free(&input->edit);
 	rvn_free(input->placeholder);
@@ -171,6 +181,107 @@ static void rvn_text_input_spell_replace(rvn_widget_t* widget, int line, int fro
 	if (rvn_textedit_replace(&input->edit, from, to, text)) rvn_text_input_notify(widget, RVN_TEXTEDIT_CHANGED);
 }
 
+/* ---------------------------------------------------------------------------
+ *  Dragging the selection, and taking dropped text
+ * ------------------------------------------------------------------------- */
+
+/* A single press of the left button inside the selection: held until the pointer moves past the slop (a drag) or is released (the caret). */
+static int rvn_text_input_press_in_selection(rvn_widget_t* widget, const REvent* event, rvn_rect_t area) {
+	rvn_text_input_t* input = (rvn_text_input_t*)widget;
+	int offset, from = rvn_mini(input->edit.caret, input->edit.anchor), to = rvn_maxi(input->edit.caret, input->edit.anchor);
+	if (event->clicks != 1 || (event->modifiers & R_MOD_SHIFT) || from == to || input->edit.password) return R_FALSE;
+	offset = rvn_textedit_offset_at(&input->edit, widget, R_INVALID_ID, 0.0f, event->local_x - area.x);
+	if (offset < from || offset > to) return R_FALSE;
+	input->drag_pending = R_TRUE;
+	input->drag_x = event->x;
+	input->drag_y = event->y;
+	rvn_widget_capture_mouse(widget);
+	return R_TRUE;
+}
+
+/* The end of a drag of the selection: a move elsewhere removes what was dragged, if it is still there. */
+static void rvn_text_input_drag_finished(Rid source, RDragOperation operation, void* user_data) {
+	rvn_widget_t* widget = rvn_widget_get(source);
+	rvn_text_input_t* input;
+	int moved;
+	RVN_UNUSED(user_data);
+	if (!widget || widget->cls != &rvn_class_text_input) return;
+	input = (rvn_text_input_t*)widget;
+	moved = operation == R_DRAG_OPERATION_MOVE && !input->drag_moved_here && input->drag_text && !input->edit.read_only &&
+		input->drag_to <= input->edit.length && (int)strlen(input->drag_text) == input->drag_to - input->drag_from &&
+		memcmp(input->edit.text + input->drag_from, input->drag_text, (size_t)(input->drag_to - input->drag_from)) == 0;
+	rvn_free(input->drag_text);
+	input->drag_text = NULL;
+	input->drag_moved_here = R_FALSE;
+	if (!moved) return;
+	rvn_widget_invalidate_paint(widget);
+	if (rvn_textedit_replace(&input->edit, input->drag_from, input->drag_to, "")) rvn_text_input_notify(widget, RVN_TEXTEDIT_CHANGED);
+}
+
+/* The pointer moved past the slop: the selection is dragged, as a move (a copy with Alt, or from a read-only field). */
+static void rvn_text_input_drag_selection(rvn_widget_t* widget) {
+	rvn_text_input_t* input = (rvn_text_input_t*)widget;
+	int from = rvn_mini(input->edit.caret, input->edit.anchor), to = rvn_maxi(input->edit.caret, input->edit.anchor);
+	char* text = rvn_strndup(input->edit.text + from, (size_t)(to - from));
+	input->drag_pending = R_FALSE;
+	rvn_free(input->drag_text);
+	input->drag_text = text;
+	input->drag_from = from;
+	input->drag_to = to;
+	input->drag_moved_here = R_FALSE;
+	if (!Rdrag_begin(widget->id, RVN_TEXT_DRAG_TYPE, text, text)) {
+		rvn_free(input->drag_text);
+		input->drag_text = NULL;
+		return;
+	}
+	Rdrag_set_operations(input->edit.read_only ? R_DRAG_OPERATION_COPY : R_DRAG_OPERATION_MOVE | R_DRAG_OPERATION_COPY);
+	Rdrag_set_finished_callback(rvn_text_input_drag_finished, NULL);
+}
+
+/* A field takes dropped text: a caret shows where it goes, and the drop inserts it there, selected. */
+static int rvn_text_input_drop(rvn_widget_t* widget, const RDropEvent* event) {
+	rvn_text_input_t* input = (rvn_text_input_t*)widget;
+	rvn_rect_t area = rvn_text_input_area(widget);
+	int own = event->drag_source == widget->id && input->drag_text != NULL;
+	int offset;
+	if (input->edit.read_only || input->edit.password) return R_FALSE;
+	/* text dragged inside the application, or anything from another one (only known as text when dropped) */
+	if (event->drag_type && strcmp(event->drag_type, RVN_TEXT_DRAG_TYPE) != 0) return R_FALSE;
+	if (event->phase == R_DROP_LEAVE) return R_FALSE;
+	offset = rvn_textedit_offset_at(&input->edit, widget, R_INVALID_ID, 0.0f, event->local_x - area.x);
+	/* (dropped on itself, a selection goes nowhere) */
+	if (own && offset > input->drag_from && offset < input->drag_to) return R_FALSE;
+	if (event->phase != R_DROP_DROPPED) {
+		float x = area.x + rvn_textedit_x_at(&input->edit, widget, R_INVALID_ID, 0.0f, offset);
+		Rdrop_set_highlight_rect(x - 1.0f, area.y, 2.0f, area.h);
+		return R_TRUE;
+	}
+	if (!event->text || !event->text[0]) return R_FALSE;
+	{
+		/* one line: the line breaks become spaces */
+		char* text = rvn_strdup(event->text);
+		char* c;
+		int start = offset, length;
+		for (c = text; *c; c++) if (*c == '\n' || *c == '\r') *c = ' ';
+		length = (int)strlen(text);
+		if (own && event->operation == R_DRAG_OPERATION_MOVE) {
+			/* moved within the field: taken out first, so the place it goes shifts back with it */
+			int taken = input->drag_to - input->drag_from;
+			rvn_textedit_replace(&input->edit, input->drag_from, input->drag_to, "");
+			if (start >= input->drag_to) start -= taken;
+			input->drag_moved_here = R_TRUE;
+		}
+		rvn_textedit_replace(&input->edit, start, start, text);
+		rvn_free(text);
+		/* (a maximum length can have cut it short) */
+		rvn_textedit_set_selection(&input->edit, start, rvn_mini(start + length, input->edit.caret));
+	}
+	rvn_widget_focus(widget);
+	rvn_widget_invalidate_paint(widget);
+	rvn_text_input_notify(widget, RVN_TEXTEDIT_CHANGED);
+	return R_TRUE;
+}
+
 static int rvn_text_input_event(rvn_widget_t* widget, const REvent* event) {
 	rvn_text_input_t* input = (rvn_text_input_t*)widget;
 	rvn_rect_t area = rvn_text_input_area(widget);
@@ -187,12 +298,19 @@ static int rvn_text_input_event(rvn_widget_t* widget, const REvent* event) {
 			return R_TRUE;
 		case R_EVENT_MOUSE_DOWN:
 			if (event->button != R_MOUSE_LEFT) return R_FALSE;
+			if (rvn_text_input_press_in_selection(widget, event, area)) return R_TRUE;
 			rvn_textedit_mouse_down(&input->edit, widget, R_INVALID_ID, 0.0f, event->local_x - area.x,
 				event->clicks, (event->modifiers & R_MOD_SHIFT) != 0);
 			rvn_widget_capture_mouse(widget);
 			rvn_widget_invalidate_paint(widget);
 			return R_TRUE;
 		case R_EVENT_MOUSE_MOVE:
+			if (input->drag_pending) {
+				if (fabsf(event->x - input->drag_x) > RVN_TEXT_DRAG_SLOP || fabsf(event->y - input->drag_y) > RVN_TEXT_DRAG_SLOP) {
+					rvn_text_input_drag_selection(widget);
+				}
+				return R_TRUE;
+			}
 			if (!input->edit.mouse_selecting) return R_FALSE;
 			rvn_textedit_mouse_drag(&input->edit, widget, R_INVALID_ID, 0.0f, event->local_x - area.x);
 			rvn_widget_invalidate_paint(widget);
@@ -200,6 +318,14 @@ static int rvn_text_input_event(rvn_widget_t* widget, const REvent* event) {
 		case R_EVENT_MOUSE_UP:
 			if (event->button == R_MOUSE_RIGHT) return rvn_text_input_spell_menu(widget, event->local_x - area.x);
 			if (event->button != R_MOUSE_LEFT) return R_FALSE;
+			if (input->drag_pending) {
+				/* pressed in the selection and released without dragging: the caret goes there */
+				int offset = rvn_textedit_offset_at(&input->edit, widget, R_INVALID_ID, 0.0f, event->local_x - area.x);
+				input->drag_pending = R_FALSE;
+				rvn_textedit_set_selection(&input->edit, offset, offset);
+				input->edit.blink_start = rvn_clock_seconds();
+				rvn_widget_invalidate_paint(widget);
+			}
 			input->edit.mouse_selecting = R_FALSE;
 			rvn_widget_release_mouse(widget);
 			return R_TRUE;
@@ -282,7 +408,8 @@ const rvn_widget_class_t rvn_class_text_input = {
 	.measure = rvn_text_input_measure,
 	.paint = rvn_text_input_paint,
 	.event = rvn_text_input_event,
-	.set_attribute = rvn_text_input_set_attribute
+	.set_attribute = rvn_text_input_set_attribute,
+	.drop = rvn_text_input_drop
 };
 
 void Rtext_input_set_text(Rid id, const char* text) {
