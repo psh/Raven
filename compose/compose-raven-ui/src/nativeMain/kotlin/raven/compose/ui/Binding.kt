@@ -2,6 +2,11 @@
 
 package raven.compose.ui
 
+import raven.cinterop.Rtable_set_column_resized_callback
+import raven.cinterop.Rtable_get_selection_range
+import raven.cinterop.Rtable_get_selection_range_count
+import raven.cinterop.Rtable_set_row_selected
+import raven.cinterop.Rtable_clear_selection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposeNode
 import androidx.compose.runtime.DisallowComposableCalls
@@ -920,6 +925,39 @@ public val TableSelectionChanged: Event<(Int) -> Unit> = Event(marks = TableSele
     Rtable_set_selection_changed_callback(widget, onTableSelectionChanged, userData)
 }
 
+/** A table's selected rows, in its multiple selection mode: read and written by ranges. */
+@InternalComposeRavenApi
+public val TableSelection: ControlledValue<Set<Int>> = ControlledValue(
+    read = { tableSelection(it) },
+    write = { widget, rows ->
+        Rtable_clear_selection(widget)
+        rows.forEach { Rtable_set_row_selected(widget, it, R_TRUE) }
+    },
+)
+
+/** The rows a table has selected now, from its ranges. */
+@InternalComposeRavenApi
+public fun tableSelection(widget: Rid): Set<Int> = memScoped {
+    val first = alloc<IntVar>()
+    val last = alloc<IntVar>()
+    val rows = LinkedHashSet<Int>()
+    for (i in 0 until Rtable_get_selection_range_count(widget)) {
+        if (Rtable_get_selection_range(widget, i, first.ptr, last.ptr) == R_TRUE) for (row in first.value..last.value) rows += row
+    }
+    rows
+}
+
+@InternalComposeRavenApi
+public val TableSelectionSetChanged: Event<(Set<Int>) -> Unit> = Event(marks = TableSelection) { widget, userData ->
+    Rtable_set_selection_changed_callback(widget, onTableSelectionSetChanged, userData)
+}
+
+/** The user dragged a column's edge: the column and its new width, in dp. */
+@InternalComposeRavenApi
+public val TableColumnResized: Event<(Int, Float) -> Unit> = Event { widget, userData ->
+    Rtable_set_column_resized_callback(widget, onTableColumnResized, userData)
+}
+
 /** A row activated: double-clicked, or Enter pressed on it. */
 @InternalComposeRavenApi
 public val TableActivated: Event<(Int) -> Unit> = Event { widget, userData ->
@@ -940,6 +978,14 @@ private val onTableCellText = staticCFunction { _: Rid, row: Int, column: Int, u
 
 private val onTableSelectionChanged = staticCFunction { _: Rid, row: Int, userData: COpaquePointer? ->
     dispatchEvent(userData, TableSelectionChanged) { it(row) }
+}
+
+private val onTableSelectionSetChanged = staticCFunction { table: Rid, _: Int, userData: COpaquePointer? ->
+    dispatchEvent(userData, TableSelectionSetChanged) { it(tableSelection(table)) }
+}
+
+private val onTableColumnResized = staticCFunction { _: Rid, column: Int, width: Float, userData: COpaquePointer? ->
+    dispatchEvent(userData, TableColumnResized) { it(column, width) }
 }
 
 private val onTableActivated = staticCFunction { _: Rid, row: Int, userData: COpaquePointer? ->

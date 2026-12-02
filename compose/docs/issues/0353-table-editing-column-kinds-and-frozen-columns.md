@@ -6,7 +6,7 @@ status: open
 
 Cells edited in place, check and progress columns, and frozen columns, over what Raven's Table has. Spec: [8: Table](../spec.md#table-phase-5). Planned in [Lists at scale, continued: Table extras](archive/0296-lists-at-scale-continued-table-extras.md).
 
-**Depends on:** [Table: several rows, a context menu and column widths](0352-table-several-rows-a-context-menu-and-column-widths.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Table: several rows, a context menu and column widths](archive/0352-table-several-rows-a-context-menu-and-column-widths.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

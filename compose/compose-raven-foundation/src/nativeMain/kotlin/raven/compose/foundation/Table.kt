@@ -1,5 +1,26 @@
 package raven.compose.foundation
 
+import raven.compose.ui.rememberErrorReporter
+import raven.compose.ui.input.pointer.PointerEventType
+import raven.compose.ui.input.pointer.PointerEventListenerElement
+import raven.compose.ui.input.pointer.PointerEvent
+import raven.compose.ui.input.pointer.PointerButton
+import raven.compose.ui.geometry.Offset
+import raven.compose.ui.TableColumnResized
+import raven.compose.ui.TableSelectionSetChanged
+import raven.compose.ui.RavenNode
+import raven.cinterop.Rtable_set_multi_select
+import raven.cinterop.Rtable_get_column_width
+import raven.cinterop.Rtable_get_column_count
+import raven.cinterop.Rtable_get_row_at
+import androidx.compose.runtime.Updater
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -31,6 +52,7 @@ import raven.compose.ui.TableActivated
 import raven.compose.ui.TableCellText
 import raven.compose.ui.TableRows
 import raven.compose.ui.TableSelected
+import raven.compose.ui.TableSelection
 import raven.compose.ui.TableSelectionChanged
 import raven.compose.ui.TableSortChanged
 import raven.compose.ui.TableSortOrder
@@ -41,7 +63,12 @@ import raven.compose.ui.unit.Dp
 import raven.compose.ui.unit.dp
 
 private val TableWidget = WidgetDescriptor(
-    "Table", R_WIDGET_TABLE, events = listOf(TableCellText, TableSelectionChanged, TableActivated, TableSortChanged),
+    "Table", R_WIDGET_TABLE, events = listOf(TableCellText, TableSelectionChanged, TableActivated, TableSortChanged, TableColumnResized),
+)
+
+// Raven has one selection callback: a table of several rows reports its whole selection instead.
+private val MultiTableWidget = WidgetDescriptor(
+    "Table", R_WIDGET_TABLE, events = listOf(TableCellText, TableSelectionSetChanged, TableActivated, TableSortChanged, TableColumnResized),
 )
 
 /** A [Table]'s sort: by the column at [column], down when [descending]. The app sorts its items. */
@@ -152,9 +179,68 @@ public fun <T> Table(
     headerVisible: Boolean = true,
     gridLines: Boolean = false,
     striped: Boolean = false,
+    contextMenu: ((rows: List<Int>) -> List<ContextMenuItem>)? = null,
     columns: TableScope<T>.() -> Unit,
 ) {
     require(selectedIndex in -1..items.lastIndex) { "selectedIndex $selectedIndex is not -1 or an index of the ${items.size} items" }
+    val selection = if (selectedIndex >= 0) setOf(selectedIndex) else emptySet()
+    TableImpl(
+        items, selection, { rows -> onSelectedIndexChange(rows.firstOrNull() ?: -1) }, TableWidget, modifier, sort, onSortChange,
+        state, onActivate, headerVisible, gridLines, striped, contextMenu, columns,
+    ) {
+        bind(selectedIndex, TableSelected)
+        bind(onSelectedIndexChange, TableSelectionChanged)
+    }
+}
+
+/**
+ * A [Table] whose user selects several rows, with Ctrl and Shift and select all: [selection] holds
+ * them (indices of [items]), controlled, a change the app doesn't take reverting.
+ */
+@Composable
+public fun <T> Table(
+    items: List<T>,
+    selection: Set<Int>,
+    onSelectionChange: (Set<Int>) -> Unit,
+    modifier: Modifier = Modifier,
+    sort: TableSort? = null,
+    onSortChange: (TableSort?) -> Unit = {},
+    state: TableState = rememberTableState(),
+    onActivate: (Int) -> Unit = {},
+    headerVisible: Boolean = true,
+    gridLines: Boolean = false,
+    striped: Boolean = false,
+    contextMenu: ((rows: List<Int>) -> List<ContextMenuItem>)? = null,
+    columns: TableScope<T>.() -> Unit,
+) {
+    require(selection.all { it in items.indices }) { "the selection ${selection.filterNot { it in items.indices }} isn't of the ${items.size} items" }
+    TableImpl(
+        items, selection, onSelectionChange, MultiTableWidget, modifier, sort, onSortChange,
+        state, onActivate, headerVisible, gridLines, striped, contextMenu, columns,
+    ) {
+        bind(selection, TableSelection)
+        bind(onSelectionChange, TableSelectionSetChanged)
+    }
+}
+
+@Composable
+private fun <T> TableImpl(
+    items: List<T>,
+    selection: Set<Int>,
+    onSelectionChange: (Set<Int>) -> Unit,
+    descriptor: WidgetDescriptor,
+    modifier: Modifier,
+    sort: TableSort?,
+    onSortChange: (TableSort?) -> Unit,
+    state: TableState,
+    onActivate: (Int) -> Unit,
+    headerVisible: Boolean,
+    gridLines: Boolean,
+    striped: Boolean,
+    contextMenu: ((rows: List<Int>) -> List<ContextMenuItem>)?,
+    columns: TableScope<T>.() -> Unit,
+    bindSelection: Updater<RavenNode>.() -> Unit,
+) {
     val declared = TableColumns<T>().apply(columns)
     val mirror = remember { TableColumnMirror() }
     val follower = remember { TableFollower() }
@@ -163,18 +249,38 @@ public fun <T> Table(
         val item = items.getOrNull(row)
         if (item == null) "" else texts.getOrNull(column)?.invoke(item) ?: ""
     }
-    RavenWidget(TableWidget, modifier, {
+    // The widths the user set, kept by the state, over the columns' starting widths.
+    val kept = state.columnWidths.takeIf { it.size == declared.specs.size }
+    val specs = if (kept == null) declared.specs.toList() else declared.specs.mapIndexed { i, spec -> spec.copy(width = kept[i].value) }
+    val reportError = rememberErrorReporter()
+    val menu = remember(reportError) { ContextMenu(reportError) }
+    DisposableEffect(menu) { onDispose { menu.discard() } }
+    val latestSelection by rememberUpdatedState(selection)
+    val latestChange by rememberUpdatedState(onSelectionChange)
+    val opener = if (contextMenu == null) Modifier else Modifier.then(
+        TableMenuElement(state) { row, window, x, y ->
+            // A right-click on a row outside the selection selects it first; the menu is for the selection.
+            val rows = when {
+                row < 0 -> emptyList()
+                row in latestSelection -> latestSelection.sorted()
+                else -> listOf(row).also { latestChange(setOf(row)) }
+            }
+            menu.open(contextMenu(rows), window, x, y)
+        },
+    )
+    RavenWidget(descriptor, modifier.then(opener), {
         bind(follower)
         set(state) { follower.state = it }
         // The columns first: the rows, the sort and the selection are of them.
-        set(declared.specs.toList()) { mirror.sync(widget, it) }
+        set(specs) { mirror.sync(widget, it) }
+        bind(descriptor === MultiTableWidget, MultiSelect)
         bind(cellText, TableCellText)
         // A copy: a list changed in place, a SnapshotStateList say, is equal to itself.
         bind(items.toList(), TableRows)
         bind(sort?.let { it.column to it.descending } ?: (-1 to false), TableSortOrder)
-        bind(selectedIndex, TableSelected)
-        bind(onSelectedIndexChange, TableSelectionChanged)
+        bindSelection()
         bind({ column: Int, descending: Boolean -> onSortChange(if (column < 0) null else TableSort(column, descending)) }, TableSortChanged)
+        bind({ column: Int, width: Float -> state.resized(column, width) }, TableColumnResized)
         bind(onActivate, TableActivated)
         bind(headerVisible, HeaderVisible)
         bind(gridLines, GridLines)
@@ -182,13 +288,58 @@ public fun <T> Table(
     })
 }
 
+private val MultiSelect = Property<Boolean> { widget, multiple -> Rtable_set_multi_select(widget, multiple.toRaven()) }
+
+/** Opens a table's context menu on a click of the secondary button, with the row under it (-1 for none). */
+private class TableMenuElement(
+    val state: TableState,
+    val open: (row: Int, window: Rid, x: Float, y: Float) -> Unit,
+) : PointerEventListenerElement {
+    override fun onPointerEvent(event: PointerEvent) {
+        if (event.button != PointerButton.Secondary) return
+        val change = event.changes[0]
+        if (change.isConsumed) return
+        if (event.type == PointerEventType.Release) {
+            val row = state.rowAt(change.position) ?: -1
+            open(row, event.window, event.windowPosition.x, event.windowPosition.y)
+        }
+        if (event.type == PointerEventType.Press || event.type == PointerEventType.Release) change.consume()
+    }
+}
+
 /**
  * What an app can ask of a [Table]'s position: [revealRow]. Raven can't report the table's
  * position, so it isn't saved; on a state not attached to a table, [revealRow] does nothing.
  */
 @Stable
-public class TableState internal constructor() {
+public class TableState internal constructor(columnWidths: List<Dp> = emptyList()) {
     internal var table: Rid? = null
+
+    /**
+     * The columns' widths as the user left them, by dragging a header's edge: empty until the user
+     * resizes one, and the columns' starting widths (`column(width)`) apply. Saved with the state.
+     */
+    public var columnWidths: List<Dp> by mutableStateOf(columnWidths)
+        internal set
+
+    /** The row at [position] in the table (a drop event's), scrolled as it is; null over the header or the empty space. */
+    public fun rowAt(position: Offset): Int? =
+        table?.takeIf { Rwidget_is_valid(it) == R_TRUE }?.let { Rtable_get_row_at(it, position.x, position.y) }?.takeIf { it >= 0 }
+
+    /** The user dragged [column]'s edge to [width]: the widths of every column, kept. */
+    internal fun resized(column: Int, width: Float) {
+        val table = table ?: return
+        val count = Rtable_get_column_count(table)
+        columnWidths = List(count) { if (it == column) width.dp else Rtable_get_column_width(table, it).dp }
+    }
+
+    public companion object {
+        /** Saves the widths the user set. */
+        public val Saver: Saver<TableState, List<Float>> = Saver(
+            save = { it.columnWidths.map { width -> width.value } },
+            restore = { TableState(it.map { width -> width.dp }) },
+        )
+    }
 
     /** Scrolls just enough to show the row at [index] (`Rtable_scroll_to_row`). */
     public suspend fun revealRow(index: Int) {
@@ -196,9 +347,9 @@ public class TableState internal constructor() {
     }
 }
 
-/** A [TableState]. */
+/** A [TableState], saved and restored (the widths the user set) wherever saveable state is kept. */
 @Composable
-public fun rememberTableState(): TableState = remember { TableState() }
+public fun rememberTableState(): TableState = rememberSaveable(saver = TableState.Saver) { TableState() }
 
 /** Points a [TableState] at its table while the table's node holds it. */
 private class TableFollower : WidgetFollower {

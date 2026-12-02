@@ -1513,6 +1513,13 @@ Compose has no data table, so the shape follows `ListView`'s.
 - **Widths the user sets** are kept: `TableState.columnWidths: List<Dp>` is observable and saveable,
   over the column resized callback ([change 27](#11-required-raven-changes)); `column(width)` is the
   starting width.
+- *As built* ([Table: several rows, a context menu and column widths](issues/archive/0352-table-several-rows-a-context-menu-and-column-widths.md)):
+  both `Table`s take `contextMenu`; the menu opens on the secondary button's release, as Raven's own,
+  with an empty list of rows over the header or the empty space. The table of several rows is its
+  own widget kind (Raven has one selection callback, and it reports the whole selection, read by
+  ranges). `columnWidths` is empty until the user resizes a column, then holds every column's
+  width; it applies over `column(width)` while the number of columns matches, and
+  `rememberTableState()` saves it (`TableState.Saver`). `rowAt` gives null where Raven gives -1.
 - **Editing, kinds and frozen columns**: `column(editable = false, kind = TableColumnKind.Text |
   Check | Progress)`, `Table(onCellEdit: (row, column, text) -> Boolean, frozenColumns = 0)` (false
   keeps the editor open after Enter or Tab; a check toggled arrives as "1" or "0"; the app keeps the
