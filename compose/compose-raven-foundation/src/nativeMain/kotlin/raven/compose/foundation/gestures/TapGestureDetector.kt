@@ -2,6 +2,7 @@
 
 package raven.compose.foundation.gestures
 
+import raven.compose.ui.input.pointer.PointerType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -143,7 +144,17 @@ internal suspend fun PointerInputScope.tapGestures(
 ): Unit = coroutineScope {
     val pressScope = PressGestureScopeImpl()
     awaitEachGesture {
-        val down = awaitPrimaryDown()
+        // A finger resting is Raven's right click (a touch long press): onLongPress takes it, no context menu opening.
+        val first = awaitFirstDown()
+        val longPress = onLongPress()
+        if (currentEvent.button == PointerButton.Secondary && first.type == PointerType.Touch && longPress != null) {
+            longPress(first.position)
+            first.consume()
+            consumeUntilUp()
+            return@awaitEachGesture
+        }
+        if (currentEvent.button != PointerButton.Primary) return@awaitEachGesture
+        val down = first
         down.consume()
         val clicks = currentEvent.clicks
         pressScope.reset()

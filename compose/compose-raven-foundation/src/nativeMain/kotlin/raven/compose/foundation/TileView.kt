@@ -1,5 +1,8 @@
 package raven.compose.foundation
 
+import raven.cinterop.R_TOUCH_LONG_PRESS_CLICK
+import raven.cinterop.R_TOUCH_LONG_PRESS_DRAG
+import raven.cinterop.Rwidget_set_touch_long_press
 import raven.cinterop.Rtile_view_get_item_at
 import raven.cinterop.Rtile_view_set_drag_type
 import raven.cinterop.Rtile_view_set_drop_highlight
@@ -151,6 +154,8 @@ private data class TileDrag(val draggable: Boolean, val mirror: TileMirror)
 
 /** Raven's own drag of the selected tiles, their indices turned back into keys for the drop targets. */
 private val TileDraggable = Property<TileDrag> { widget, (draggable, mirror) ->
+    // A finger's long press drags the tiles, a swipe scrolls them.
+    Rwidget_set_touch_long_press(widget, if (draggable) R_TOUCH_LONG_PRESS_DRAG else R_TOUCH_LONG_PRESS_CLICK)
     if (draggable) {
         Rtile_view_set_drag_type(widget, TileViewDragType)
         registerDragSource(widget, TileViewDragType) { data ->

@@ -2,6 +2,11 @@
 
 package raven.compose.foundation.gestures
 
+import raven.compose.ui.input.pointer.PointerEventTimeoutCancellationException
+import raven.compose.ui.input.pointer.PointerType
+import raven.compose.ui.input.pointer.widget
+import raven.cinterop.R_TOUCH_LONG_PRESS_DRAG
+import raven.cinterop.Rwidget_set_touch_long_press
 import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.geometry.Offset
 import raven.compose.ui.input.pointer.AwaitPointerEventScope
@@ -98,6 +103,41 @@ internal suspend fun AwaitPointerEventScope.awaitTouchSlop(
         } ?: if (event.type == PointerEventType.Exit) return null else continue
         onSlopReached(change, beyond)
         if (change.isConsumed) return change
+    }
+}
+
+/**
+ * Detects a drag that starts with a long press, as Compose's `detectDragGesturesAfterLongPress`: with a
+ * mouse, the primary button held still for the long-press time (leaving the widget or another gesture
+ * consuming the press cancels it); with a finger, Raven's long press, its widget set to
+ * `R_TOUCH_LONG_PRESS_DRAG`, so a swipe still scrolls and a tap still clicks. The drag then claims the
+ * pointer and hands each move to [onDrag], until the button comes up ([onDragEnd]) or another
+ * gesture takes it ([onDragCancel]).
+ */
+public suspend fun PointerInputScope.detectDragGesturesAfterLongPress(
+    onDragStart: (Offset) -> Unit = { },
+    onDragEnd: () -> Unit = { },
+    onDragCancel: () -> Unit = { },
+    onDrag: (change: PointerInputChange, dragAmount: Offset) -> Unit,
+) {
+    Rwidget_set_touch_long_press(widget, R_TOUCH_LONG_PRESS_DRAG)
+    awaitEachGesture {
+        val down = awaitPrimaryDown()
+        val held = when {
+            currentEvent.longPress -> true
+            // A finger's press that isn't its long press: a tap, or a drag Raven made of a swipe.
+            down.type == PointerType.Touch -> false
+            else -> try {
+                withTimeout(viewConfiguration.longPressTimeoutMillis) { waitForUpOrCancellation() }
+                false
+            } catch (_: PointerEventTimeoutCancellationException) {
+                true
+            }
+        }
+        if (!held) return@awaitEachGesture
+        claimPointer()
+        onDragStart(down.position)
+        if (dragUntilUp(down.position, null, onDrag)) onDragEnd() else onDragCancel()
     }
 }
 

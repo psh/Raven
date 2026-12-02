@@ -2,6 +2,9 @@
 
 package raven.compose.foundation.draganddrop
 
+import raven.compose.ui.input.pointer.PointerType
+import raven.cinterop.R_TOUCH_LONG_PRESS_DRAG
+import raven.cinterop.Rwidget_set_touch_long_press
 import raven.compose.foundation.gestures.awaitPrimaryDown
 import raven.compose.foundation.gestures.awaitTouchSlop
 import raven.compose.ui.InternalComposeRavenApi
@@ -34,10 +37,14 @@ private class DragAndDropSourceElement(val transferData: (Offset) -> DragAndDrop
 
 private suspend fun PointerInputScope.transfers() {
     val widget = widget
+    // A finger's long press holds the button for a drag: a swipe still scrolls, a tap still clicks.
+    Rwidget_set_touch_long_press(widget, R_TOUCH_LONG_PRESS_DRAG)
     awaitPointerEventScope {
         while (true) {
             // A press another gesture (a child's tap) consumed can still start a transfer.
             val down = awaitPrimaryDown(requireUnconsumed = false)
+            // With a finger, only its long press starts a transfer, not a drag Raven made of a swipe.
+            if (down.type == PointerType.Touch && !currentEvent.longPress) continue
             val past = awaitTouchSlop(down, null) { change, _ -> change.consume() } ?: continue
             val data = (currentElement as DragAndDropSourceElement).transferData(down.position) ?: continue
             past.consume()

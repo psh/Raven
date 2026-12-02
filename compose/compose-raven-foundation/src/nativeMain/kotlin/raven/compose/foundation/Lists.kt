@@ -1,5 +1,8 @@
 package raven.compose.foundation
 
+import raven.cinterop.R_TOUCH_LONG_PRESS_CLICK
+import raven.cinterop.R_TOUCH_LONG_PRESS_DRAG
+import raven.cinterop.Rwidget_set_touch_long_press
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -169,6 +172,8 @@ private data class TreeDrag(val draggable: Boolean, val mirror: TreeMirror<*>)
 
 /** Raven's own drag of the selection, its handles turned back into keys for the drop targets. */
 private val TreeDraggable = Property<TreeDrag> { widget, (draggable, mirror) ->
+    // A finger's long press drags the items, a swipe scrolls them.
+    Rwidget_set_touch_long_press(widget, if (draggable) R_TOUCH_LONG_PRESS_DRAG else R_TOUCH_LONG_PRESS_CLICK)
     if (draggable) {
         Rtree_view_set_drag_type(widget, TreeViewDragType)
         registerDragSource(widget, TreeViewDragType) { data ->

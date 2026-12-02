@@ -118,7 +118,7 @@ internal class PointerDispatcher(private val nowMillis: () -> Long) {
             isAltPressed = r.modifiers and R_MOD_ALT != 0u,
             isMetaPressed = r.modifiers and R_MOD_SUPER != 0u,
         )
-        return PointerEvent(listOf(change), type, PointerButtons(held), modifiers, button, r.clicks, r.window, position)
+        return PointerEvent(listOf(change), type, PointerButtons(held), modifiers, button, r.clicks, r.window, position, r.long_press != 0)
     }
 
     /** Records that [session] received [event], which it takes part in while the pointer is pressed. */

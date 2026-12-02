@@ -6,7 +6,7 @@ status: open
 
 A new sample proving batch 16: a drawing canvas. Spec: [10: samples/sketch](../spec.md#samplessketch-phase-5). Planned in [Touch and pen: the pen](archive/0371-touch-and-pen-the-pen.md).
 
-**Depends on:** [Touch and pen: long press and long-press drags](0379-touch-and-pen-long-press-and-long-press-drags.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Touch and pen: long press and long-press drags](archive/0379-touch-and-pen-long-press-and-long-press-drags.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

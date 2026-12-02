@@ -303,8 +303,10 @@ public class RavenNode internal constructor(
             if (session != null && session.element::class == element::class && session.element.keys == element.keys) {
                 session.also { it.element = element }
             } else {
-                session?.let { end(it) }
-                PointerInputSession(this, element)
+                // A new block starts with the node; one replacing another (its keys changed) on its first
+                // event, once the other has ended (its cancellation goes through the dispatcher).
+                if (session != null) end(session)
+                PointerInputSession(this, element).also { if (session == null) it.start() }
             }
         }
         old.drop(elements.size).forEach { end(it) }

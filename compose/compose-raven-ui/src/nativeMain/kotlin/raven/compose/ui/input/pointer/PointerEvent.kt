@@ -170,10 +170,12 @@ public class PointerEvent internal constructor(
     /** The window the event is in, and the position in it, in logical units. */
     @property:InternalComposeRavenApi public val window: Rid,
     @property:InternalComposeRavenApi public val windowPosition: Offset,
+    /** A press that is a finger's long press, under Raven's `R_TOUCH_LONG_PRESS_DRAG`. */
+    @property:InternalComposeRavenApi public val longPress: Boolean = false,
 ) {
     /** The same event, its positions moved by [by]. */
     internal fun translated(by: Offset): PointerEvent =
-        PointerEvent(changes.map { it.translated(by) }, type, buttons, keyboardModifiers, button, clicks, window, windowPosition)
+        PointerEvent(changes.map { it.translated(by) }, type, buttons, keyboardModifiers, button, clicks, window, windowPosition, longPress)
 
     /** The same event, every change consumed: what a gesture the pointer was claimed from sees last. */
     internal fun consumedCopy(): PointerEvent {
@@ -184,7 +186,7 @@ public class PointerEvent internal constructor(
                 it.scrollDelta, flag, it.pressure, it.penTilt, it.penRotation,
             )
         }
-        return PointerEvent(changes, type, buttons, keyboardModifiers, button, clicks, window, windowPosition)
+        return PointerEvent(changes, type, buttons, keyboardModifiers, button, clicks, window, windowPosition, longPress)
     }
 
     override fun toString(): String = "PointerEvent($type, ${changes.firstOrNull()?.position}, $button)"

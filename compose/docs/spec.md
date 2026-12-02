@@ -860,7 +860,16 @@ Fingers and pens ride on Raven's mouse emulation, so `pointerInput` keeps one po
   click opening `ContextMenuArea` when nothing takes it. `detectDragGesturesAfterLongPress`,
   `dragAndDropSource` on touch, and TreeView's and TileView's `draggable` start after a long press,
   through a long press that turns into a held button ([change 30](#11-required-raven-changes)),
-  while a swipe still scrolls.
+  while a swipe still scrolls. *As built* ([Touch and pen: long press and long-press drags](issues/archive/0379-touch-and-pen-long-press-and-long-press-drags.md)):
+  the tap detector takes a touch right click (Raven's long press under `CLICK`) as `onLongPress`
+  when it has one, consuming it so `ContextMenuArea` opens nothing. `detectDragGesturesAfterLongPress`
+  sets `R_TOUCH_LONG_PRESS_DRAG` on its widget and starts on a press with `REvent.long_press`
+  (`PointerEvent.longPress`, internal), a finger's other presses not dragging; with a mouse it waits
+  out the long-press time with the button still. `dragAndDropSource` and draggable TreeViews and
+  TileViews set `DRAG` too; a finger's press that isn't its long press starts no transfer. For a
+  block to set up its widget before any input, a `pointerInput` block now starts with its node
+  rather than on the first event (one whose keys changed still starts on its first event, after the
+  old block has ended).
 - **Tests**: `performTouchInput { down, moveTo, up, click, swipe, longClick, longPressAndDrag, pinch }`,
   `performPenInput { down(position, pressure, tilt), moveTo, up, hover, eraser }` and
   `performTrackpadInput { pinch, rotate, pan }`. Proved by `samples/sketch`.

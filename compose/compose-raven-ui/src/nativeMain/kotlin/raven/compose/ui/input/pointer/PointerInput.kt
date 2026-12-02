@@ -130,7 +130,7 @@ private class PointerInputElement(override val keys: List<Any?>, override val bl
 
 /**
  * Runs [block] in the widget's [PointerInputScope] to handle its pointer events, as Compose's
- * `pointerInput`: it starts with the first event, runs on the UI thread, starts again when [key1]
+ * `pointerInput`: it starts with the widget (Compose's with the first event), runs on the UI thread, starts again when [key1]
  * changes, and is cancelled when the widget leaves the composition. A [block] that reads values
  * that change should take them as keys.
  */
@@ -162,6 +162,15 @@ internal class PointerInputSession(internal val node: RavenNode, var element: Su
 
     override val size: IntSize get() = node.widgetSize()
     override val viewConfiguration: ViewConfiguration get() = ViewConfiguration.Default
+
+    /**
+     * Starts the coroutine now, with the node, rather than on the first event as Compose does: a block
+     * then sets up its widget before any input (a long-press drag sets Raven's touch long press, which
+     * a finger resting sends no event before).
+     */
+    fun start() {
+        if (job == null) job = host.pointerScope.launch(start = CoroutineStart.UNDISPATCHED) { element.block(this@PointerInputSession) }
+    }
 
     /** Hands [event] to the waiting handlers, starting the coroutine on the first event unless [final]. */
     fun offer(event: PointerEvent, final: Boolean = false) {
