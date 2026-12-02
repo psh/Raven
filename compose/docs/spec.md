@@ -3225,7 +3225,8 @@ for change 6, which only a real macOS window reaches.
     float scale_y, float origin_x, float origin_y)`** (required for enter and exit transitions with
     their specs, and `graphicsLayer`): moves and scales what a widget and its children draw, not
     its layout or hit-testing, as a transition does. Raven had only opacity for that. With a C
-    test. Planned in [Popups and motion: exit transitions](issues/archive/0292-popups-and-motion-exit-transitions.md).
+    test. Made in `098c81c`. Planned in [Popups and motion: exit transitions](issues/archive/0292-popups-and-motion-exit-transitions.md);
+    built in [Raven: render transform](issues/archive/0338-raven-render-transform.md).
 
 26. **`Rtable_get_row_at(Rid table, float local_x, float local_y)`** (required for a table's context
     menu and drops on it): the row under a point, -1 for none, as `Rtree_view_get_item_at` gives a

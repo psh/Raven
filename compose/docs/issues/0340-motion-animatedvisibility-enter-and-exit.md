@@ -6,7 +6,7 @@ status: open
 
 `AnimatedVisibility`'s enter and exit on compose-raven's own animations, with their specs. Spec: [8: Enter and exit transitions](../spec.md#enter-and-exit-transitions-phase-5) and section 12. Planned in [Popups and motion: exit transitions](archive/0292-popups-and-motion-exit-transitions.md).
 
-**Depends on:** [Raven: render transform](0338-raven-render-transform.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: render transform](archive/0338-raven-render-transform.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 
