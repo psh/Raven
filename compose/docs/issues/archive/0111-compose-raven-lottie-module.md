@@ -6,7 +6,7 @@ status: closed
 
 An idea to revisit after phase 3: an opt-in module that plays Lottie animations with Compose's
 familiar API, over ThorVG. No sample needs it, so it waits in the phase 5 fog
-([compose-raven phase 3 spec](maps/0023-compose-raven-phase-3-spec.md#not-yet-specified)). This ticket
+([compose-raven phase 3 spec](../maps/0023-compose-raven-phase-3-spec.md#not-yet-specified)). This ticket
 keeps what was found on 2026-11-12, so nothing has to be looked up again.
 
 ## What was found
@@ -78,11 +78,11 @@ LottieAnimation(composition, progress = { progress }, modifier = Modifier.size(1
 - **`LottieAnimation`** is a `Viewport(image)` over an `ImageBitmap` it owns. It renders at the
   viewport's pixel size (`Viewport(onSizeChanged)`), so edges stay sharp; the frame is `progress`
   times the total frames; `ImageBitmap.update` redraws it. Rendering can run off the UI thread, as
-  [The editor's scene viewport](archive/0101-the-editors-scene-viewport.md) decided, with `update`
+  [The editor's scene viewport](0101-the-editors-scene-viewport.md) decided, with `update`
   on the UI thread.
 - **`animateLottieCompositionAsState`** is a `withFrameNanos` loop on compose-raven's frame clock, so
   it obeys `RavenAnimation.speed`/`.enabled` and the system's reduced motion
-  ([Animations beyond appear transitions](archive/0103-animations-beyond-appear-transitions.md)), and
+  ([Animations beyond appear transitions](0103-animations-beyond-appear-transitions.md)), and
   tests drive it with `mainClock`.
 - **Layering**: an ordinary widget, so `Box { Canvas { ... }; LottieAnimation(...) }` puts it over a
   custom canvas, as the spike does.
