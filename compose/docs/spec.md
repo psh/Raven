@@ -3133,8 +3133,11 @@ for change 6, which only a real macOS window reaches.
     callback, void* user_data)`** and **`RDropEvent.operation`** (required for
     `onTransferCompleted` and moving text): called right after `Rdrag_begin`, they let a drag inside
     the app be a move or a copy (Alt/Option) and tell its source once, however it ends, what was
-    done. Raven told only the source of a drag out of the window. With a C test. Planned in
-    [Gestures and drag: drag and drop inside the app](issues/archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
+    done. Raven told only the source of a drag out of the window. With a C test. Made in
+    `e545919`: a drop from another application is a copy; a drag that leaves the window tells its
+    source what the other application, or a drop back in the application, did. Planned in
+    [Gestures and drag: drag and drop inside the app](issues/archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md);
+    built in [Raven: a drag's result inside the app](issues/archive/0321-raven-drag-result-inside-the-app.md).
 
 20. **Text widgets drag and drop text** (required for dragging text): a press inside the selection
     and a move past the slop drag it (`text/plain`); the fields take dropped text at a drop caret

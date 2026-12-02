@@ -6,7 +6,7 @@ status: open
 
 Have Raven's text widgets drag their selection and take dropped text, as native text fields do. No new API: it is their own behaviour. Spec: [11: change 20](../spec.md#11-required-raven-changes). Planned in [Gestures and drag: drag and drop inside the app](archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
 
-**Depends on:** [Raven: a drag's result inside the app](0321-raven-drag-result-inside-the-app.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: a drag's result inside the app](archive/0321-raven-drag-result-inside-the-app.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 
