@@ -9,6 +9,7 @@ kotlin {
         api(libs.compose.runtime)
         // Each window's LifecycleOwner and SavedStateRegistryOwner, and their CompositionLocals.
         api(libs.lifecycle.runtime.compose)
+        api(libs.lifecycle.viewmodel.compose)
         api(libs.savedstate.compose)
         // Each window's NavigationEventDispatcher, which Navigation 3's back goes through.
         api(libs.navigationevent)

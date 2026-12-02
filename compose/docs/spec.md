@@ -65,8 +65,9 @@ depend on `compose-raven-foundation`, which brings `compose-raven-ui` with it.
   `org.jetbrains.kotlin.plugin.compose`. The dependency is `androidx.compose.runtime:runtime:1.12.1`
   from Google Maven; the JetBrains coordinates only redirect to it. Neither Compose UI nor the
   `org.jetbrains.compose` plugin is used. The window owners (phase 3) add
-  `lifecycle-runtime-compose:2.10.0` and `savedstate-compose:1.4.0`, the versions
-  `navigation3-runtime` 1.2.1 brings; they need only the Compose runtime.
+  `lifecycle-runtime-compose` and `savedstate-compose:1.4.0`, the versions
+  `navigation3-runtime` 1.2.1 brings; they need only the Compose runtime. Lifecycle is 2.11.1 from
+  phase 5 (2.10.0 before), with `lifecycle-viewmodel-compose` for the windows' ViewModel stores.
 - **Targets**: `macosArm64` and `linuxX64`, plus `mingwX64` from phase 4. Each target builds and is
   tested on its own host, with no cross-compilation. On Windows, libraven is built with Raven's
   `mingw` CMake preset under MSYS2 MINGW64. The implementation first verifies that it links with
@@ -2466,7 +2467,10 @@ NavDisplay(
     removes it, by default.
   - ViewModels: AndroidX's `rememberViewModelStoreNavEntryDecorator()` (`lifecycle-viewmodel-navigation3`,
     native without Compose UI from 2.11; lifecycle is 2.11.1), and every `Window` provides
-    `LocalViewModelStoreOwner`, cleared when it closes.
+    `LocalViewModelStoreOwner`, cleared when it closes. *As built* ([Navigation 3: ViewModels](issues/archive/0359-navigation-3-viewmodels.md)): the
+    store is the window owners' (`WindowOwners`, cleared after the lifecycle is DESTROYED);
+    `compose-raven-ui` brings `lifecycle-viewmodel-compose` with `api`, and `compose-raven-navigation3`
+    `lifecycle-viewmodel-navigation3`.
 
 ### Lottie animations (phase 5, `compose-raven-lottie`)
 

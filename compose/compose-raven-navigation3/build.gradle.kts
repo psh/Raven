@@ -12,6 +12,7 @@ kotlin {
     sourceSets.nativeMain.dependencies {
         api(project(":compose-raven-foundation"))
         api(libs.navigation3.runtime)
+        api(libs.lifecycle.viewmodel.navigation3)
         implementation(project(":compose-raven-native"))
     }
     sourceSets.nativeTest.dependencies { implementation(project(":compose-raven-test")) }

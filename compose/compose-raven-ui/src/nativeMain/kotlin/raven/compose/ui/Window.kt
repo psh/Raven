@@ -2,6 +2,7 @@
 
 package raven.compose.ui
 
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import raven.compose.ui.unit.IntSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
@@ -439,6 +440,7 @@ internal class RavenWindow(
             LocalClipboardManager provides RavenClipboardManager,
             LocalLifecycleOwner provides owners,
             LocalSavedStateRegistryOwner provides owners,
+            LocalViewModelStoreOwner provides owners,
             LocalFocusManager provides WindowFocusManager(window),
             LocalThemePlacement provides ThemePlacement.Window,
             content = content,
