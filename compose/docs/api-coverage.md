@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-02, when [Docking: floating panels](issues/archive/0356-docking-floating-panels.md) was built.*
+*Last updated 2026-12-02, when [Raven: custom widget layout callbacks](issues/archive/0362-raven-custom-widget-layout-callbacks.md) was built (fork change 28).*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 949 of 1,740 (54%) |
+| Functions used | 370 of 1,157 (31%) | 950 of 1,743 (54%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
@@ -52,7 +52,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_style.h` | 17 | 29 | 59% | per-style theme overrides, wallpaper |
 | `raven_accessibility.h` | 18 | 24 | 75% | colour filters, getters |
 | `raven_touch.h` | 0 | 23 | 0% | touch, pen and gestures |
-| `raven_draw.h` | 17 | 22 | 77% | springs |
+| `raven_draw.h` | 17 | 25 | 68% | springs |
 | `raven_host.h` | 0 | 16 | 0% | host embedding and device services for embedders (not needed) |
 | `raven_device.h` | 0 | 15 | 0% | permissions, pickers, camera, haptics, sharing (mobile) |
 | `raven_driver.h` | 13 | 14 | 93% | |

@@ -275,7 +275,7 @@ moves to 2.11.1), its tickets running from
 [Testing: several windows, dialogs and popups](issues/archive/0355-testing-several-windows-dialogs-and-popups.md) to
 [samples/music: a Now playing window and list-detail](issues/archive/0361-samples-music-now-playing-window-and-list-detail.md).
 Batch fifteen, layout and direction, follows (spec sections 6 and 8, change 28), its tickets running from
-[Raven: custom widget layout callbacks](issues/0362-raven-custom-widget-layout-callbacks.md) to
+[Raven: custom widget layout callbacks](issues/archive/0362-raven-custom-widget-layout-callbacks.md) to
 [samples/notes: localised, right to left, and staggered](issues/0367-samples-notes-localised-right-to-left-and-staggered.md).
 Batch sixteen, touch and pen, follows (spec section 7, changes 29 and 30), its tickets running from
 [Raven: pointer data in REvent](issues/0373-raven-pointer-data-in-revent.md) to [samples/sketch](issues/0380-samples-sketch.md).

@@ -3343,7 +3343,8 @@ for change 6, which only a real macOS window reaches.
     height)`** and **`Rwidget_arrange_child(Rid child, float x, float y, float width, float height)`**
     allowed only inside them (required for `Layout`): a custom widget that holds children and lays
     them out through the application, in Raven's measure-then-arrange. Raven's custom widget only
-    painted and reported a size. With a C test. Planned in [Layout and direction: custom Layout](issues/archive/0300-layout-and-direction-custom-layout.md).
+    painted and reported a size. With a C test. Made in `92e9779`. Planned in [Layout and direction: custom Layout](issues/archive/0300-layout-and-direction-custom-layout.md).
+    Built in [Raven: custom widget layout callbacks](issues/archive/0362-raven-custom-widget-layout-callbacks.md).
 
 29. **`REvent.pointer_type`** (`R_POINTER_MOUSE`, `_TOUCH`, `_PEN`, `_ERASER`), **`REvent.pressure`**,
     **`REvent.tilt_x`, `tilt_y`** and **`rotation`** (required for Compose's pointer types and
