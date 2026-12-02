@@ -23,6 +23,8 @@ import raven.cinterop.Rwidget_get_window
 import raven.cinterop.Rwindow_get_focused_widget
 import raven.compose.foundation.ScrollTarget
 import raven.compose.foundation.canScroll
+import raven.compose.foundation.drawnScrollOffset
+import raven.compose.foundation.glideScrollOffset
 import raven.compose.foundation.scrollOffset
 import raven.compose.foundation.setScrollOffset
 import raven.compose.foundation.warnSecondScrollable
@@ -87,7 +89,15 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
     }
 
     /** As [scrollToItem]: Raven doesn't animate scrolling, so it jumps. */
-    public suspend fun animateScrollToItem(index: Int, scrollOffset: Int = 0): Unit = scrollToItem(index, scrollOffset)
+    public suspend fun animateScrollToItem(index: Int, scrollOffset: Int = 0) {
+        // An item composed now is glided to with the box's spring; one further away is jumped to.
+        val box = box?.takeIf(::canScroll)
+        val composed = composed
+        val spans = if (box != null && composed != null) spans(box, composed) else null
+        val span = spans?.firstOrNull { it.slot == LazySlot.Item(index) }
+        if (box == null || span == null) return scrollToItem(index, scrollOffset)
+        glideScrollOffset(box, vertical, span.start + scrollOffset)
+    }
 
     /**
      * Anchors the list at the item, and scrolls the box to its estimated place now: the next frame
@@ -180,8 +190,10 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
         placedOffset = offset
         // Clamped to the content: the start is somewhere else now.
         if (abs(offset - target) >= 0.5f) anchorAt(offset, composed, spans)
-        readFirstVisible(offset, composed, spans)
-        readLayout(offset, span(widget).let { it.second - it.first }, composed, spans)
+        // What is reported is where the content is drawn, so it moves with a glide.
+        val drawn = drawnScrollOffset(widget, vertical)
+        readFirstVisible(drawn, composed, spans)
+        readLayout(drawn, span(widget).let { it.second - it.first }, composed, spans)
         // What this frame composed is measured, for the next frame.
         observe(widget)
     }
@@ -205,9 +217,10 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
             // The user's scrolling (or Raven's, bringing something into view).
             anchorAt(offset, composed, spans)
             placedOffset = offset
-            readFirstVisible(offset, composed, spans)
             changed = true
         }
+        // Where the content is drawn, every frame while it glides.
+        readFirstVisible(drawnScrollOffset(widget, vertical), composed, spans)
         val focused = focusedKey(widget, composed)
         if (focused != pinnedKey) {
             pinnedKey = focused

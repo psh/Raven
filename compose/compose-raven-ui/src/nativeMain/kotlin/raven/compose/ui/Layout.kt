@@ -114,6 +114,8 @@ internal data class FoldedModifier(
     val inputs: List<InputElement> = emptyList(),
     /** The pointer handlers, in chain order; called innermost (last) first. */
     val pointerHandlers: List<PointerHandlerElement> = emptyList(),
+    /** The nested scroll connections, in chain order: outermost first. */
+    val nestedScroll: List<raven.compose.ui.input.nestedscroll.NestedScrollConnection> = emptyList(),
     /** The pointer icon over the widget; null leaves it to the widget. */
     val pointerIcon: PointerIcon? = null,
     /** Whether `focusable` lets the widget take the focus; null when the chain has none. */
@@ -203,6 +205,7 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
         is ClipToBoundsElement -> folded.copy(clipToBounds = true)
         is InputElement -> folded.copy(inputs = folded.inputs + element)
         is PointerHandlerElement -> folded.copy(pointerHandlers = folded.pointerHandlers + element)
+        is raven.compose.ui.input.nestedscroll.NestedScrollElement -> folded.copy(nestedScroll = folded.nestedScroll + element.connection)
         is PointerHoverIconElement -> folded.copy(pointerIcon = element.icon)
         is FocusableElement -> folded.copy(focusable = element.enabled)
         is FocusRequesterElement -> folded.copy(focusRequesters = folded.focusRequesters + element.requester)

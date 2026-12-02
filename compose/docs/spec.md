@@ -1326,6 +1326,16 @@ is.
   `LazyListState`'s first visible item and offset follow the offset drawn, every frame while the
   box glides, so scroll-linked effects move with the content. `animateScrollTo` and
   `animateScrollToItem` glide with the box's spring and return when it settles.
+- **As built** ([Nested scroll: nestedScroll and the drawn scroll position](issues/archive/0331-nested-scroll-nestedscroll-and-the-drawn-scroll-position.md)):
+  `nestedScroll`, `NestedScrollConnection` and `NestedScrollSource` are in
+  `raven.compose.ui.input.nestedscroll`; deltas are in dp, Compose's way round (negative towards
+  the end). The connections are the box node's own chain's and its ancestors'. Programmatic scrolls
+  take effect at once: `scrollTo`, the lazy list's jumps, `scrollToEnd`, `bringIntoView` and the
+  test actions jump (`Rscroll_box_jump_to_offset`, or a Raven call that glides followed by a snap),
+  while `animateScrollTo` glides (`Rscroll_box_animate_offset`) and, called with no frame clock
+  (`runBlocking`), jumps. `animateScrollToItem` glides to an item composed now and jumps to one
+  further away. A gliding box keeps the host from being idle until its state has caught up, so
+  `waitForIdle` and `awaitIdle` see the settled position.
 
 Decided in: [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md).
 
@@ -3181,7 +3191,8 @@ for change 6, which only a real macOS window reaches.
     target and `Rscroll_box_set_offset` still jumps. With a C test. Made in `eb35807`, with one
     correction: `Rscroll_box_set_offset` already glided (and `test_animation` relies on it), so it
     keeps its glide and `Rscroll_box_animate_offset` is the same scroll under the name a binding's
-    animated scroll asks for; both are now documented. Planned in [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md);
+    animated scroll asks for; both are now documented. `Rscroll_box_jump_to_offset` (`e7000e3`)
+    was added for a scroll that must not glide (Compose's `scrollTo`). Planned in [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md);
     built in [Raven: scroll box drawn offset and animated offset](issues/archive/0329-raven-scroll-box-drawn-offset.md).
 
 23. **`Rpopup_set_dismiss_callback(Rid content, RPopupDismissCallback callback, void* user_data)`**,

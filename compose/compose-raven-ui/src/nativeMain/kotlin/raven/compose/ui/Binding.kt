@@ -641,6 +641,9 @@ public interface WidgetFollower {
     /** After the frame's changes are applied: what needs the new widgets laid out (a lazy list's offset). */
     public fun settle(widget: Rid) {}
 
+    /** Whether the widget is still moving towards what the follower will read (a scroll box gliding): the host isn't idle until it settles. */
+    public fun isSettling(widget: Rid): Boolean = false
+
     public fun detach(widget: Rid)
 }
 

@@ -226,10 +226,12 @@ public class RavenHost(
     public fun waitFrame(): Boolean = Rwait_frame(-1.0) == R_TRUE
 
     /**
-     * Whether nothing is left to do but wait: no dispatched task, no snapshot apply and no
-     * recomposition pending. Frame awaiters (animations, `withFrameNanos` loops) don't count.
+     * Whether nothing is left to do but wait: no dispatched task, no snapshot apply, no
+     * recomposition pending and no scroll box gliding (whose state follows it). Frame awaiters
+     * (animations, `withFrameNanos` loops) don't count.
      */
-    public fun isIdle(): Boolean = markedInputs.isEmpty() && !hasPendingRecomposition()
+    public fun isIdle(): Boolean =
+        markedInputs.isEmpty() && !hasPendingRecomposition() && followedNodes.none { it.follower?.isSettling(it.widget) == true }
 
     /**
      * Suspends until a frame ends with the host [idle][isIdle] and returns true, or returns false

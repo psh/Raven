@@ -19,14 +19,22 @@ import raven.cinterop.Rid
 import raven.cinterop.Rlist_view_scroll_to_item
 import raven.cinterop.Rscroll_box_get_offset
 import raven.cinterop.Rscroll_box_scroll_to_end
-import raven.cinterop.Rscroll_box_set_offset
+import raven.cinterop.Rscroll_box_animate_offset
+import raven.cinterop.Rscroll_box_get_drawn_offset
+import raven.cinterop.Rscroll_box_jump_to_offset
 import raven.cinterop.Rwidget_get_window
 import raven.cinterop.Rwidget_is_valid
 import raven.compose.ui.ScrollsToIndex
 import raven.compose.ui.WidgetFollower
+import raven.compose.ui.input.nestedscroll.installNestedScroll
+import raven.compose.ui.input.nestedscroll.uninstallNestedScroll
 import raven.compose.foundation.lazy.LazyListState
 import raven.compose.ui.layoutWarningSink
+import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.currentCoroutineContext
 
 /** A state that follows one scroll box: attached, read once a frame, and detached. */
 internal interface ScrollTarget {
@@ -40,6 +48,9 @@ internal interface ScrollTarget {
 
     /** Once the frame's composition is applied, before Raven lays out and paints. */
     fun settle(widget: Rid) {}
+
+    /** Whether what it last read isn't where the box is drawn now: it reads it at the next frame. */
+    fun isBehind(widget: Rid): Boolean = false
 }
 
 /** Has a scroll box's node follow its state's [target], which can change from one composition to the next. */
@@ -60,6 +71,8 @@ internal class ScrollFollower(private val vertical: Boolean) : WidgetFollower, S
     override fun attach(widget: Rid) {
         this.widget = widget
         attached = target?.takeIf { it.attach(widget, vertical) }
+        // The box offers its scrolling to the nestedScroll connections around it.
+        installNestedScroll(widget)
     }
 
     override fun follow(widget: Rid) {
@@ -70,6 +83,13 @@ internal class ScrollFollower(private val vertical: Boolean) : WidgetFollower, S
         attached?.settle(widget)
     }
 
+    /** A box gliding, which its state follows frame by frame, has the host wait for it. */
+    override fun isSettling(widget: Rid): Boolean {
+        val state = attached ?: return false
+        if (!canScroll(widget)) return false
+        return drawnScrollOffset(widget, vertical) != scrollOffset(widget, vertical) || state.isBehind(widget)
+    }
+
     /** A lazy list's items; -1 for a plain scroll box, whose children are its items. */
     override val itemCount: Int get() = (attached as? LazyListState)?.itemCount ?: -1
 
@@ -78,6 +98,7 @@ internal class ScrollFollower(private val vertical: Boolean) : WidgetFollower, S
     }
 
     override fun detach(widget: Rid) {
+        if (Rwidget_is_valid(widget) == R_TRUE) uninstallNestedScroll(widget)
         attached?.detach(widget)
         attached = null
         this.widget = null
@@ -92,8 +113,36 @@ internal fun scrollOffset(box: Rid, vertical: Boolean): Float = memScoped {
     if (vertical) y.value else x.value
 }
 
+/** The scroll box's offset drawn this frame along its axis, in dp: between where it was and [scrollOffset] while it glides. */
+internal fun drawnScrollOffset(box: Rid, vertical: Boolean): Float = memScoped {
+    val x = alloc<FloatVar>()
+    val y = alloc<FloatVar>()
+    Rscroll_box_get_drawn_offset(box, x.ptr, y.ptr)
+    if (vertical) y.value else x.value
+}
+
+/**
+ * Draws [box] where it is scrolled to, at once: after a Raven call that glides (`scroll_to_end`,
+ * `Rwidget_scroll_into_view`) for a programmatic scroll, which takes effect at once as in Compose.
+ */
+internal fun snapScroll(box: Rid) = memScoped {
+    val x = alloc<FloatVar>()
+    val y = alloc<FloatVar>()
+    Rscroll_box_get_offset(box, x.ptr, y.ptr)
+    Rscroll_box_jump_to_offset(box, x.value, y.value)
+}
+
+/** Scrolls [box] to [offset] at once, drawn there with no glide. */
 internal fun setScrollOffset(box: Rid, vertical: Boolean, offset: Float) =
-    if (vertical) Rscroll_box_set_offset(box, 0f, offset) else Rscroll_box_set_offset(box, offset, 0f)
+    if (vertical) Rscroll_box_jump_to_offset(box, 0f, offset) else Rscroll_box_jump_to_offset(box, offset, 0f)
+
+/** Scrolls [box] to [offset] with its glide, and returns once what is drawn has settled there (or the box is gone). */
+internal suspend fun glideScrollOffset(box: Rid, vertical: Boolean, offset: Float) {
+    // (a coroutine with no frame clock, outside the composition, can't wait for frames: it jumps)
+    if (currentCoroutineContext()[MonotonicFrameClock] == null) return setScrollOffset(box, vertical, offset)
+    if (vertical) Rscroll_box_animate_offset(box, 0f, offset) else Rscroll_box_animate_offset(box, offset, 0f)
+    while (canScroll(box) && drawnScrollOffset(box, vertical) != scrollOffset(box, vertical)) withFrameNanos { }
+}
 
 /** Whether [box] can be scrolled now: Raven lays out its window first, which a box in none has not. */
 internal fun canScroll(box: Rid): Boolean = Rwidget_is_valid(box) == R_TRUE && Rwidget_get_window(box) != R_INVALID_ID
@@ -109,7 +158,7 @@ internal fun warnSecondScrollable(state: String) =
  */
 @Stable
 public class ScrollState(initial: Int) : ScrollTarget {
-    /** The offset in dp, along the box's axis. */
+    /** The offset in dp, along the box's axis: the one drawn, so it moves frame by frame while the box glides. */
     public var value: Int by mutableIntStateOf(initial)
         private set
 
@@ -133,8 +182,18 @@ public class ScrollState(initial: Int) : ScrollTarget {
         return (this.value - before).toFloat()
     }
 
-    /** As [scrollTo]: Raven doesn't animate scrolling, so it jumps. */
-    public suspend fun animateScrollTo(value: Int): Float = scrollTo(value)
+    /**
+     * Scrolls to [value] dp with the box's glide, as the wheel does (`Rscroll_box_animate_offset`),
+     * and returns how far it moved once the glide has settled; [this.value] follows it frame by frame.
+     * Before the box is shown, as [scrollTo].
+     */
+    public suspend fun animateScrollTo(value: Int): Float {
+        val box = box?.takeIf(::canScroll) ?: return scrollTo(value)
+        val before = this.value
+        glideScrollOffset(box, vertical, value.toFloat())
+        read(box)
+        return (this.value - before).toFloat()
+    }
 
     /** Scrolls to the end of the content (`Rscroll_box_scroll_to_end`), a compose-raven extension. */
     public suspend fun scrollToEnd() {
@@ -144,6 +203,7 @@ public class ScrollState(initial: Int) : ScrollTarget {
             return
         }
         Rscroll_box_scroll_to_end(box)
+        snapScroll(box)
         read(box)
     }
 
@@ -167,14 +227,20 @@ public class ScrollState(initial: Int) : ScrollTarget {
     override fun follow(widget: Rid) {
         if (!canScroll(widget)) return
         pending?.let { setScrollOffset(widget, vertical, it.toFloat()) }
-        if (pendingEnd) Rscroll_box_scroll_to_end(widget)
+        if (pendingEnd) {
+            Rscroll_box_scroll_to_end(widget)
+            snapScroll(widget)
+        }
         pending = null
         pendingEnd = false
         read(widget)
     }
 
+    override fun isBehind(widget: Rid): Boolean = drawnScrollOffset(widget, vertical).roundToInt() != value
+
+    /** Reads the offset drawn, so effects that follow [value] move with the content while it glides. */
     private fun read(widget: Rid) {
-        val offset = scrollOffset(widget, vertical).roundToInt()
+        val offset = drawnScrollOffset(widget, vertical).roundToInt()
         if (offset != value) value = offset
     }
 

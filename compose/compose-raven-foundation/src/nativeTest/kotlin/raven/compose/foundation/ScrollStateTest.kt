@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.runBlocking
-import raven.cinterop.Rscroll_box_set_offset
+import raven.cinterop.Rscroll_box_jump_to_offset
 import raven.compose.foundation.layout.Box
 import raven.compose.foundation.layout.Column
 import raven.compose.foundation.layout.HorizontalScroll
@@ -45,7 +45,7 @@ class ScrollStateTest {
             }
         }
         assertEquals(0, state.value)
-        Rscroll_box_set_offset(onNodeWithTag("scroll").fetchWidget(), 0f, 120f)
+        Rscroll_box_jump_to_offset(onNodeWithTag("scroll").fetchWidget(), 0f, 120f)
         frame()
         assertEquals(120, state.value, "the user's scroll, read")
 
@@ -108,7 +108,7 @@ class ScrollStateTest {
             }
         }
         assertEquals(listOf("ScrollState: a state follows one scrollable at most, so only the first uses it"), warnings)
-        Rscroll_box_set_offset(onNodeWithTag("second").fetchWidget(), 0f, 40f)
+        Rscroll_box_jump_to_offset(onNodeWithTag("second").fetchWidget(), 0f, 40f)
         frame()
         assertEquals(0, state.value, "the second isn't followed")
     }
@@ -128,7 +128,7 @@ class ScrollStateTest {
         runBlocking { state.animateScrollToItem(12, 5) }
         assertEquals(12 to 5, state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset)
 
-        Rscroll_box_set_offset(onNodeWithTag("list").fetchWidget(), 0f, 215f)
+        Rscroll_box_jump_to_offset(onNodeWithTag("list").fetchWidget(), 0f, 215f)
         frame()
         assertEquals(10 to 15, state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset, "the user's scroll, read")
 

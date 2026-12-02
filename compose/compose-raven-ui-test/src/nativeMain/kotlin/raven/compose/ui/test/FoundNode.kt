@@ -38,7 +38,9 @@ import raven.cinterop.Rmenu_item_is_checked
 import raven.cinterop.Rmenu_open
 import raven.cinterop.Rprogress_bar_get_value
 import raven.cinterop.Rscroll_box_get_offset
-import raven.cinterop.Rscroll_box_set_offset
+import raven.cinterop.Rscroll_box_jump_to_offset
+import raven.cinterop.R_INVALID_ID
+import raven.cinterop.Rwidget_get_parent
 import raven.cinterop.Rslider_get_value
 import raven.cinterop.Rspin_box_get_value
 import raven.cinterop.Rtext_editor_get_text
@@ -248,12 +250,21 @@ public class FoundNode internal constructor(
     public fun performScrollBy(dx: Float = 0f, dy: Float = 0f) {
         if (Rwidget_get_type(widget) != R_WIDGET_SCROLL_BOX) fail("the node with $selector does not scroll")
         val (x, y) = scrollOffset(widget)
-        Rscroll_box_set_offset(widget, x + dx, y + dy)
+        Rscroll_box_jump_to_offset(widget, x + dx, y + dy)
     }
 
     /** Scrolls every scroll box above the node's widget until it is in view (`Rwidget_scroll_into_view`). */
     public fun performScrollTo() {
         Rwidget_scroll_into_view(widget)
+        // At once, as a test's action is: the boxes above drawn where they scrolled to, not gliding there.
+        var box = Rwidget_get_parent(widget)
+        while (box != R_INVALID_ID) {
+            if (Rwidget_get_type(box) == R_WIDGET_SCROLL_BOX) {
+                val (x, y) = scrollOffset(box)
+                Rscroll_box_jump_to_offset(box, x, y)
+            }
+            box = Rwidget_get_parent(box)
+        }
     }
 
     /**
@@ -282,9 +293,9 @@ public class FoundNode internal constructor(
                 val vertical = Rwidget_get_child_count(widget) < 2 ||
                     widgetRect(Rwidget_get_child(widget, 1)).y != widgetRect(Rwidget_get_child(widget, 0)).y
                 if (vertical) {
-                    Rscroll_box_set_offset(widget, 0f, item.y - box.y + offset.second)
+                    Rscroll_box_jump_to_offset(widget, 0f, item.y - box.y + offset.second)
                 } else {
-                    Rscroll_box_set_offset(widget, item.x - box.x + offset.first, 0f)
+                    Rscroll_box_jump_to_offset(widget, item.x - box.x + offset.first, 0f)
                 }
             }
             else -> fail("the node with $selector is no lazy list or ListView")

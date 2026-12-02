@@ -2,6 +2,9 @@
 
 package raven.compose.ui
 
+import raven.compose.ui.geometry.Offset
+import raven.compose.ui.input.nestedscroll.NestedScrollConnection
+import raven.compose.ui.input.nestedscroll.NestedScrollSource
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.alloc
@@ -303,6 +306,42 @@ public class RavenNode internal constructor(
             walk = walk.parent
         }
         return false
+    }
+
+    // What the box's scroll left for itself, from the hook before it, for the hook after it.
+    private var nestedScrollLeft = Offset.Zero
+
+    /**
+     * One step of the hook of this node's scroll box: the connections of its chain and its
+     * ancestors' offered [available] (Compose's direction), before the box applies it ([pre],
+     * outermost first) or after with what it left (innermost first). Returns what they took.
+     */
+    internal fun nestedScroll(pre: Boolean, source: NestedScrollSource, available: Offset): Offset {
+        val chain = ArrayList<NestedScrollConnection>()
+        var walk: RavenNode? = this
+        while (walk != null) {
+            chain.addAll(0, walk.modifier.nestedScroll)
+            walk = walk.parent
+        }
+        var left = available
+        var taken = Offset.Zero
+        if (pre) {
+            for (connection in chain) {
+                val used = connection.onPreScroll(left, source)
+                taken += used
+                left -= used
+            }
+            nestedScrollLeft = left
+        } else {
+            var consumed = nestedScrollLeft - available
+            for (connection in chain.asReversed()) {
+                val used = connection.onPostScroll(consumed, left, source)
+                taken += used
+                consumed += used
+                left -= used
+            }
+        }
+        return taken
     }
 
     /** The widget's size, in logical units. */

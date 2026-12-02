@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.runBlocking
 import raven.cinterop.R_TRUE
 import raven.cinterop.Rid
-import raven.cinterop.Rscroll_box_set_offset
+import raven.cinterop.Rscroll_box_jump_to_offset
 import raven.cinterop.Rwidget_focus
 import raven.cinterop.Rwidget_get_child_count
 import raven.cinterop.Rwidget_is_focused
@@ -64,7 +64,7 @@ class LazyVirtualisationTest {
             }
         }
         // Into the Spacer, as dragging the scroll bar does.
-        Rscroll_box_set_offset(widget("list"), 0f, 1_000f)
+        Rscroll_box_jump_to_offset(widget("list"), 0f, 1_000f)
         frame()
         waitForIdle()
         assertEquals(50 to 0, state.position())

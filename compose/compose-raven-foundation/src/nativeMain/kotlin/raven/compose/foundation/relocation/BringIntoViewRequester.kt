@@ -2,6 +2,11 @@
 
 package raven.compose.foundation.relocation
 
+import raven.cinterop.R_INVALID_ID
+import raven.cinterop.R_WIDGET_SCROLL_BOX
+import raven.cinterop.Rwidget_get_parent
+import raven.cinterop.Rwidget_get_type
+import raven.compose.foundation.snapScroll
 import raven.cinterop.R_TRUE
 import raven.cinterop.Rid
 import raven.cinterop.Rwidget_is_valid
@@ -39,7 +44,14 @@ private class RavenBringIntoViewRequester : BringIntoViewRequester {
 
     override suspend fun bringIntoView() {
         for (widget in widgets.toList()) {
-            if (Rwidget_is_valid(widget) == R_TRUE) Rwidget_scroll_into_view(widget)
+            if (Rwidget_is_valid(widget) != R_TRUE) continue
+            Rwidget_scroll_into_view(widget)
+            // At once, as a programmatic scroll is: the boxes above it drawn where they scrolled to.
+            var box = Rwidget_get_parent(widget)
+            while (box != R_INVALID_ID) {
+                if (Rwidget_get_type(box) == R_WIDGET_SCROLL_BOX) snapScroll(box)
+                box = Rwidget_get_parent(box)
+            }
         }
     }
 }
