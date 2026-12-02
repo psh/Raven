@@ -6,7 +6,7 @@ status: open
 
 Tell the drag source how a drag inside the app ended, and let it be a move or a copy, so `onTransferCompleted` and moving text can work. Spec: [11: change 19](../spec.md#11-required-raven-changes). Planned in [Gestures and drag: drag and drop inside the app](archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
 
-**Depends on:** [Gestures: tap and drag detectors, draggable, and clickable on taps](0320-gestures-tap-and-drag-detectors.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Gestures: tap and drag detectors, draggable, and clickable on taps](archive/0320-gestures-tap-and-drag-detectors.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

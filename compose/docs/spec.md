@@ -692,10 +692,25 @@ Compose's coroutine pointer input, over Raven's single event callback per widget
   `detectDragGestures` and its horizontal and vertical variants, and
   `Modifier.draggable(state, orientation)` with `rememberDraggableState`. They react to the
   primary button only; every button reaches `awaitPointerEvent`. `detectTransformGestures` and
-  `detectDragGesturesAfterLongPress` wait for touch and pen.
-- **`clickable` and `combinedClickable(onClick, onDoubleClick, onLongClick)`** are built on
-  `detectTapGestures`: they respect consumption, and a release outside the widget cancels the
-  click. `onDoubleClick` keeps Raven's click count. A right-click still opens `ContextMenuArea`.
+  `detectDragGesturesAfterLongPress` wait for touch and pen. In `raven.compose.foundation.gestures`,
+  as in Compose, with `Orientation`, `awaitEachGesture`, `waitForUpOrCancellation`,
+  `PressGestureScope` (`awaitRelease`, `tryAwaitRelease`) and `GestureCancellationException`.
+  - `detectTapGestures`: `onPress` runs as the button goes down; with `onDoubleTap`, a tap waits
+    the double-tap time for a second one (no sooner than 40 ms), as in Compose; a long press calls
+    `onLongPress`, claims the pointer and isn't a tap; an Exit, a move outside or a consumed event
+    cancels.
+  - The drag detectors start past the slop (along their axis, or as a distance), claim the
+    pointer, and call `onDragStart` with where the press was and `onDrag` first with what lies
+    beyond the slop; a press a child's tap consumed can still become a drag, which then cancels the
+    tap.
+  - `draggable(state, orientation, enabled, onDragStarted, onDragStopped, reverseDirection)` hands
+    the drag to `state.drag(MutatePriority.UserInput)`; `DraggableState(onDelta)`, `DragScope`
+    and `MutatePriority` as in Compose. No `interactionSource` or `startDragImmediately`, and
+    `onDragStopped`'s velocity is 0: nothing tracks velocity.
+- **`clickable` and `combinedClickable(enabled, onLongClick, onDoubleClick, onClick)`** are built
+  on the tap detector: they respect consumption, and a release outside the widget, or a drag that
+  takes the pointer, cancels the click. `onDoubleClick` keeps Raven's click count, so it doesn't
+  wait for a second tap; a long click isn't a click. A right-click still opens `ContextMenuArea`.
 - **`LocalViewConfiguration`** (`ViewConfiguration.Default`): a long press of 400 ms, the
   double-tap window from Raven's click timing (400 ms), and a touch slop of 8 dp. A
   `pointerInput` block isn't composed, so its scope's `viewConfiguration` is always the default.
@@ -725,9 +740,8 @@ Compose's coroutine pointer input, over Raven's single event callback per widget
   default), as `mainClock` frames. `performTouchInput` waits for touch and pen.
 
 Decided in: [Gestures and drag: pointerInput and drag gestures](issues/archive/0288-gestures-and-drag-pointerinput-and-drag-gestures.md).
-Built in [Gestures: pointerInput and PointerEvent in Compose's shape](issues/archive/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md):
-until the detectors, `clickable` and `combinedClickable` already run as a `pointerInput` tap
-(a primary press nothing consumed, released over the widget).
+Built in [Gestures: pointerInput and PointerEvent in Compose's shape](issues/archive/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md)
+and [Gestures: tap and drag detectors, draggable, and clickable on taps](issues/archive/0320-gestures-tap-and-drag-detectors.md).
 
 ### Drag and drop (phase 5)
 
@@ -3295,6 +3309,8 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `Icon`'s `tint = Color.Unspecified` is the text colour where it sits; an untinted icon is an `Image` | `Unspecified` draws the icon untinted, and the default is `LocalContentColor.current` | [8](#images-and-resources-phase-3) |
 | No `ImageVector` and no bundled icons: an app ships the SVG files it downloads | `Icons.Filled.*` from the material-icons libraries | [8](#images-and-resources-phase-3) |
 | No `PointerEventPass`: Raven only bubbles events, Compose's Main pass | Initial, Main and Final passes | [7](#gestures-phase-5) |
+| `draggable` has no `interactionSource` or `startDragImmediately`, and its `onDragStopped` velocity is 0 | a `VelocityTracker`'s fling velocity | [7](#gestures-phase-5) |
+| `combinedClickable`'s `onDoubleClick` follows Raven's click count: the first click calls `onClick` at once | waits the double-tap time before `onClick` | [7](#gestures-phase-5) |
 | A gesture can't start on Raven's own interactive widgets (`Button`, `Slider`, `TextField`) | a parent's drag starts over a button | [7](#gestures-phase-5) |
 | One pointer: fingers and pens ride on Raven's mouse emulation, so no gestures from several raw pointers and no `detectTransformGestures` | multi-pointer `changes` | [7](#touch-and-pen-phase-5) |
 | On touch, a tap's press arrives at lift, a drag along a scrollable's axis scrolls it, and a long press is Raven's 0.5 s | press at down, Compose's slop and timeout | [7](#touch-and-pen-phase-5) |

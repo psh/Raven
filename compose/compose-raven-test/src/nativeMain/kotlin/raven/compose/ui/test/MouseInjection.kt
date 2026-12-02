@@ -109,9 +109,13 @@ public fun MouseInjectionScope.rightClick(position: Offset = center) {
     release(MouseButton.Secondary)
 }
 
-/** Moves to [position] and clicks twice, as Raven counts a double click. */
+/**
+ * Moves to [position] and clicks twice, 50 ms of the test's clock apart: past the shortest double
+ * tap, and well inside Raven's double-click time.
+ */
 public fun MouseInjectionScope.doubleClick(position: Offset = center) {
     click(position)
+    advanceEventTime(viewConfiguration.doubleTapMinTimeMillis + 10)
     press()
     release()
 }
