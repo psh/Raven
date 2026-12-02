@@ -1,5 +1,6 @@
 package raven.compose.foundation
 
+import raven.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -39,18 +40,21 @@ private val ContextMenuAreaWidget = WidgetDescriptor("ContextMenuArea", R_WIDGET
  * dismisses the menu: a chosen entry, a click outside, Escape. While [enabled] is false, the click
  * goes on to what is around the area.
  *
- * The content goes in an internal Box, which takes the click when nothing inside consumes it.
+ * The content goes in an internal Box, which takes the click when nothing inside consumes it; it is
+ * as large as the content wants, or as [modifier] makes it (compose-raven's: a content that fills,
+ * a drawing page say, needs the Box to fill too).
  */
 @Composable
 public fun ContextMenuArea(
     items: () -> List<ContextMenuItem>,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val reportError = rememberErrorReporter()
     val menu = remember(reportError) { ContextMenu(reportError) }
     DisposableEffect(menu) { onDispose { menu.discard() } }
-    RavenWidget(ContextMenuAreaWidget, OpenContextMenuElement(menu, items, enabled), {}) { content() }
+    RavenWidget(ContextMenuAreaWidget, modifier.then(OpenContextMenuElement(menu, items, enabled)), {}) { content() }
 }
 
 /** Opens [menu] with [items] on a click of the secondary button that nothing else consumed. */

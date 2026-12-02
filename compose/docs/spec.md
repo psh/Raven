@@ -658,7 +658,8 @@ Decided in: [Layout and direction: right-to-left and localisation](issues/archiv
   - Tab traversal is Raven's own.
 - **Context menus**: `ContextMenuArea(items = { listOf(ContextMenuItem(label) { ... }) }) { }`
   builds an unparented Raven Menu on a right-click and opens it with `Rmenu_open`. The content goes
-  in an internal Box.
+  in an internal Box, sized by its content or by the area's `modifier` (compose-raven's, from
+  [samples/sketch](issues/archive/0380-samples-sketch.md), for a content that fills).
 - **Menus opened from a button**: `DropdownMenu(state = rememberDropdownMenuState(), modifier,
   offset: DpOffset = DpOffset.Zero) { }` holds phase 2's `MenuScope` items (`Item`,
   `CheckboxItem`, `Separator`, sub-`Menu`), and `state.open()` opens them as a Raven Menu
@@ -3087,7 +3088,13 @@ canvas. A pen draws strokes whose width follows its pressure and whose shade fol
 (`penTilt`), the eraser erases, and a finger draws too. The canvas is `transformable` (pinch,
 trackpad pinch, Ctrl+scroll), and a long press on a stroke opens a menu with "Delete". The headless
 tests drive it with `performPenInput`, `performTouchInput` and `performTrackpadInput`
-([Touch and pen: the pen](issues/archive/0371-touch-and-pen-the-pen.md)).
+([Touch and pen: the pen](issues/archive/0371-touch-and-pen-the-pen.md)). *As built* ([samples/sketch](issues/archive/0380-samples-sketch.md)): strokes are
+kept in page units under the `transformable` view (zoom 25% to 800%), a pen's width up to 10 units
+by its pressure and its shade from its lean (upright darkest, 60 degrees the lightest), a finger
+drawing 5 wide; the eraser removes the strokes it touches. The menu is a `ContextMenuArea` whose
+items read where the long press (a touch right click) was; to fill the page it needed a `modifier`
+for its internal Box, added as a compose-raven extra. A pen still in range makes Raven ignore
+fingers (its palm rejection), so the tests take it out of reach before a finger's long press.
 
 ### `samples/board` (phase 5)
 

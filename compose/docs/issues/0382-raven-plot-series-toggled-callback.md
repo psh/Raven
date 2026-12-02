@@ -6,7 +6,7 @@ status: open
 
 Report a series the user toggles in the legend, so compose-raven can control a series' visibility. Raven toggles it and reports nothing today. Spec: [11: change 31](../spec.md#11-required-raven-changes). Planned in [Widget extras: Plot extras](archive/0303-widget-extras-plot-extras.md).
 
-**Depends on:** [samples/sketch](0380-samples-sketch.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [samples/sketch](archive/0380-samples-sketch.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

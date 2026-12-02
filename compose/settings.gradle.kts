@@ -42,6 +42,7 @@ include(
     ":samples:studio",
     ":samples:blocks",
     ":samples:board",
+    ":samples:sketch",
     ":samples:music",
     ":samples:components",
     ":samples:editor",

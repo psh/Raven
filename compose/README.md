@@ -174,6 +174,11 @@ within and between them; a tap selects, a double tap renames, a long press opens
 notes' text dragged between cards; a header that collapses as a column scrolls; handles that
 resize the columns), runs the same way: `launch-board`.
 
+`samples/sketch`, a sample of compose-raven's own for touch and the pen (a drawing page: a pen's
+strokes as wide as it presses and as dark as it stands upright, its eraser, a finger drawing too, two
+fingers, a trackpad's pinch or Ctrl with the wheel zooming the page, and a long press on a stroke
+offering Delete), runs the same way: `launch-sketch`.
+
 `samples/effects`, the port of Raven's `examples/effects` (Raven's eight built-in effects as cards,
 and two shaders of the application, one reading what is behind it), runs the same way:
 `./gradlew :samples:effects:runReleaseExecutableMacosArm64`, or `effects.kexe`. It reads `wave.spv`
