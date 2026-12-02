@@ -6,7 +6,7 @@ status: open
 
 Several rows selected, a context menu on rows, the row at a point, and the widths the user sets kept. Spec: [8: Table](../spec.md#table-phase-5) and section 12. Planned in [Lists at scale, continued: Table extras](archive/0296-lists-at-scale-continued-table-extras.md).
 
-**Depends on:** [Raven: table column resized callback](0350-raven-table-column-resized-callback.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: table column resized callback](archive/0350-raven-table-column-resized-callback.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

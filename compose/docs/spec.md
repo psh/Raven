@@ -3283,7 +3283,8 @@ for change 6, which only a real macOS window reaches.
 27. **`Rtable_set_column_resized_callback(Rid table, RTableColumnResizedCallback callback, void*
     user_data)`**, `typedef void (*RTableColumnResizedCallback)(Rid table, int column, float width,
     void* user_data)` (required for keeping the widths the user sets): called as the user drags a
-    column's edge, not for `Rtable_set_column_width`. With a C test. Planned in [Lists at scale, continued: Table extras](issues/archive/0296-lists-at-scale-continued-table-extras.md).
+    column's edge, not for `Rtable_set_column_width`. With a C test. Made in `db5699b`. Planned in [Lists at scale, continued: Table extras](issues/archive/0296-lists-at-scale-continued-table-extras.md).
+    Built in [Raven: table column resized callback](issues/archive/0350-raven-table-column-resized-callback.md).
 
 28. **`Rcustom_set_layout_callbacks(Rid widget, RCustomMeasureCallback measure, RCustomArrangeCallback
     arrange, void* user_data)`**, with **`Rwidget_measure_child(Rid child, float* width, float*
