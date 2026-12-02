@@ -1649,6 +1649,12 @@ shaped after Compose Foundation's pagers, with Raven's dots, arrows, loop and au
   `Autoplay` (as `.seconds`), `Indicators` and `Arrows` as their parameters. Each child element is
   a page, chosen by a `when (page)`; `OnChanged` is a warning pointing at `currentPage`.
 
+- **Lazy pages** (as built, [Pagers: lazy pages](issues/archive/0345-pagers-lazy-pages.md)): every page is an empty
+  Box in the Carousel, its content composed only for the current page and one on each side, plus
+  `beyondViewportPageCount` (both ways round with `loop`). `key: ((page: Int) -> Any)?` names each
+  page (its index without one); a page leaving the window is disposed, its `rememberSaveable` kept
+  under its key. An empty page's Box takes the size its page last had, or the average of those
+  measured, so a pager sized by its pages keeps its size.
 ### Snackbars (phase 5)
 
 Short messages over the content, shown through Material 3's `SnackbarHost` and `SnackbarHostState`

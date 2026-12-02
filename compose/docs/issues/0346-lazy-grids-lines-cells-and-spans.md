@@ -6,7 +6,7 @@ status: open
 
 `LazyVerticalGrid` over the lazy list window, by lines, with Compose's cells, arrangements and spans. Spec: [8: Lazy grids](../spec.md#lazy-grids-phase-5) and section 12. Planned in [Lists at scale, continued: lazy grids](archive/0295-lists-at-scale-continued-lazy-grids.md).
 
-**Depends on:** [Pagers: lazy pages](0345-pagers-lazy-pages.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Pagers: lazy pages](archive/0345-pagers-lazy-pages.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

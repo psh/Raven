@@ -116,9 +116,13 @@ class PagerTest {
         count = 5
         waitForIdle()
         assertEquals(5, Rcarousel_get_page_count(pager))
-        onNodeWithTag("page4").assertExists()
+        // Only the pages beside the one shown are composed.
+        onNodeWithTag("page2").assertExists()
+        onNodeWithTag("page4").assertDoesNotExist()
         runBlocking { state.scrollToPage(3) }
         assertEquals(3 to 3, state.currentPage to Rcarousel_get_page(pager))
+        waitForIdle()
+        onNodeWithTag("page4").assertExists()
         count = 2
         waitForIdle()
         assertEquals(2, Rcarousel_get_page_count(pager))

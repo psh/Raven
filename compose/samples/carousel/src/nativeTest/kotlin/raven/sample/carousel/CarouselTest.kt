@@ -32,6 +32,9 @@ class CarouselTest {
         status("Welcome  -  1 / 5")
         assertEquals(R_FALSE, backEnabled(), "nothing before the first page")
         onNodeWithText("Welcome to Raven").assertExists()
+        // The pages beside the one shown are composed: the third comes with the second.
+        onNodeWithText("A button on a page").assertDoesNotExist()
+        onNodeWithText("Next").performClick()
         onNodeWithText("A button on a page").assertExists()
     }
 

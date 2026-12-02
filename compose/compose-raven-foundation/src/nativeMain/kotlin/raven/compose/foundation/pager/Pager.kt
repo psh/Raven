@@ -1,5 +1,16 @@
 package raven.compose.foundation.pager
 
+import kotlin.math.roundToInt
+import raven.compose.ui.unit.dp
+import raven.compose.ui.unit.IntSize
+import raven.compose.foundation.layout.size
+import raven.cinterop.Rwidget_get_desired_size
+import kotlinx.cinterop.value
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.FloatVar
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -205,9 +216,11 @@ public fun HorizontalPager(
     indicators: Boolean = true,
     arrows: Boolean = true,
     autoplay: Duration? = null,
+    beyondViewportPageCount: Int = 0,
+    key: ((page: Int) -> Any)? = null,
     content: @Composable (page: Int) -> Unit,
 ) {
-    Pager(R_HORIZONTAL, state, modifier, loop, indicators, arrows, autoplay, content)
+    Pager(R_HORIZONTAL, state, modifier, loop, indicators, arrows, autoplay, beyondViewportPageCount, key, content)
 }
 
 /** Pages shown one at a time one above the other, as [HorizontalPager] shows them side by side. */
@@ -219,9 +232,11 @@ public fun VerticalPager(
     indicators: Boolean = true,
     arrows: Boolean = true,
     autoplay: Duration? = null,
+    beyondViewportPageCount: Int = 0,
+    key: ((page: Int) -> Any)? = null,
     content: @Composable (page: Int) -> Unit,
 ) {
-    Pager(R_VERTICAL, state, modifier, loop, indicators, arrows, autoplay, content)
+    Pager(R_VERTICAL, state, modifier, loop, indicators, arrows, autoplay, beyondViewportPageCount, key, content)
 }
 
 @Composable
@@ -233,9 +248,21 @@ private fun Pager(
     indicators: Boolean,
     arrows: Boolean,
     autoplay: Duration?,
+    beyondViewportPageCount: Int,
+    key: ((page: Int) -> Any)?,
     content: @Composable (page: Int) -> Unit,
 ) {
+    require(beyondViewportPageCount >= 0) { "beyondViewportPageCount must not be negative, not $beyondViewportPageCount" }
     val follower = remember { PagerFollower() }
+    val holder = rememberSaveableStateHolder()
+    val sizes = remember { PageSizes() }
+    val count = state.pageCount
+    // The page shown and those on each side composed; the others are empty Boxes of their size.
+    val reach = 1 + beyondViewportPageCount
+    fun composed(page: Int): Boolean {
+        val distance = kotlin.math.abs(page - state.currentPage)
+        return distance <= reach || (loop && count - distance <= reach)
+    }
     RavenWidget(CarouselWidget, modifier, {
         bind(follower)
         set(state) { follower.state = it }
@@ -246,10 +273,50 @@ private fun Pager(
         bind(autoplay, Autoplay)
         bind({ page: Int -> state.shown(page) }, CarouselPageChanged)
     }) {
-        repeat(state.pageCount) { page ->
-            key(page) {
-                RavenWidget(PageWidget, Modifier, { bind(PanelLayout.Box) }) { content(page) }
+        repeat(count) { page ->
+            val pageKey = key?.invoke(page) ?: page
+            key(pageKey) {
+                val shown = composed(page)
+                val sizeFollower = remember { PageSizeFollower(sizes, pageKey) }
+                val held = if (shown) Modifier else sizes.sizeOf(pageKey)?.let { Modifier.size(it.width.dp, it.height.dp) } ?: Modifier
+                RavenWidget(PageWidget, held, {
+                    bind(PanelLayout.Box)
+                    bind(sizeFollower.takeIf { shown })
+                }) {
+                    // A page leaving the window is disposed; its rememberSaveable is kept under its key.
+                    if (shown) holder.SaveableStateProvider(pageKey) { content(page) }
+                }
             }
         }
     }
+}
+
+/** The sizes pages had when composed, by key, for the empty Boxes standing in for them. */
+private class PageSizes {
+    private val sizes = HashMap<Any, IntSize>()
+
+    fun put(key: Any, size: IntSize) {
+        if (size.width > 0 || size.height > 0) sizes[key] = size
+    }
+
+    /** The size the page last had, or the average of those measured; null before any is. */
+    fun sizeOf(key: Any): IntSize? = sizes[key] ?: sizes.values.takeIf { it.isNotEmpty() }?.let { all ->
+        IntSize(all.sumOf { it.width } / all.size, all.sumOf { it.height } / all.size)
+    }
+}
+
+/** Records a composed page's desired size once a frame. */
+private class PageSizeFollower(private val sizes: PageSizes, private val key: Any) : WidgetFollower {
+    override fun attach(widget: Rid) {}
+
+    override fun follow(widget: Rid) {
+        memScoped {
+            val w = alloc<FloatVar>()
+            val h = alloc<FloatVar>()
+            Rwidget_get_desired_size(widget, w.ptr, h.ptr)
+            sizes.put(key, IntSize(w.value.roundToInt(), h.value.roundToInt()))
+        }
+    }
+
+    override fun detach(widget: Rid) {}
 }
