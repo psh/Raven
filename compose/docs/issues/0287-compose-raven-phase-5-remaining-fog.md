@@ -24,7 +24,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 | 14. Windows | tests of several windows; torn-off panels as Windows; Navigation 3 scenes | 0204 |
 | 15. Layout and direction | custom `Layout { }`; right-to-left and localisation | 0204 |
 | 16. Touch and pen | `raven_touch.h` | 0204 |
-| 17. Widget extras | Plot extras; search in a PDF; web view extras; NodeGraph's view observed; printing's result | 0241 |
+| 17. Widget extras | Plot extras; search in a PDF; links, outline and labels in a PDF; web view extras; NodeGraph's view observed; printing's result | 0241 |
 | 18. Opt-in modules | `compose-raven-lottie`; graphics extras | 0204 |
 
 ## Notes
@@ -74,6 +74,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 - [Touch and pen: long press](archive/0370-touch-and-pen-long-press.md): Raven's 0.5 s touch long press becomes `onLongPress` and `onLongClick` (a right click when nobody takes it). A fork change lets a long press turn into a held button, so `detectDragGesturesAfterLongPress`, touch transfers, TreeView and TileView drags, and text drags start after a long press. Filed as [Raven: a touch long press that drags](0375-raven-a-touch-long-press-that-drags.md), [Propose a touch long press that drags upstream](on-hold/0376-propose-a-touch-long-press-that-drags-upstream.md) and [Touch and pen: long press and long-press drags](0379-touch-and-pen-long-press-and-long-press-drags.md).
 - [Touch and pen: the pen](archive/0371-touch-and-pen-the-pen.md): the fork change grows (`REvent` gains pressure, tilt, rotation and the eraser), so Compose gets `pressure` and `Stylus`/`Eraser`, plus `penTilt` and `penRotation` extras. Raven's X11 and macOS pen bug is kept on hold. Batch 16 is proved by a new `samples/sketch`. Filed with the pointers' tickets, and as [samples/sketch](0380-samples-sketch.md); batch sixteen runs from the pointer data to samples/sketch, after samples/notes.
 - [Widget extras: Plot extras](archive/0303-widget-extras-plot-extras.md): an explicit `PlotSeriesData` stream (appends forwarded, `maxPoints` rolling) instead of detected appends, and optionally controlled series visibility over a new Raven callback for legend toggles.
+- [Widget extras: search in a PDF](archive/0304-widget-extras-search-in-a-pdf.md): a fork change finds text through PDFium in every page at once and highlights the matches in theme colours, with a current match scrolled into view. `PdfViewState` gains `find`, `matchCount`, `currentMatch`, `nextMatch`, `previousMatch` and `clearFind`, and `samples/pdf` a find field. The app owns the field and the keys.
 
 ## Not yet specified
 
@@ -82,9 +83,13 @@ from those two maps' fog; phase 5 is then wholly designed.
   [Opt-in modules: graphics extras](0309-opt-in-modules-graphics-extras.md) will show.
 - **A picture during a transfer inside the app**: Raven shows only a text label. Compose draws the node's content, so this would be a fork change (the source widget's pixels or an app's image), once a sample needs it.
 - **Dragging text out to other apps**: Raven's text widgets could also hand their selection to `Rdrag_begin_external` (macOS and Windows), after [Gestures and drag: drag and drop inside the app](archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md)'s text drag inside the app.
+- **Searching a large PDF incrementally**: `Rpdf_view_find` walks every page before it returns. A book of a thousand pages may want the search spread over idle frames with matches reported as they come, once a document that size is shown ([Widget extras: search in a PDF](archive/0304-widget-extras-search-in-a-pdf.md)).
+- **PDF page thumbnails and a rotated view**: a sidebar of small pages would need Raven to render a page into a bitmap the app can show, and PDFium's render already takes a rotation Raven leaves at 0. Both wait for a sample that needs them (raised beside [Widget extras: links, outline and labels in a PDF](0381-widget-extras-links-outline-and-labels-in-a-pdf.md)).
 
 ## Out of scope
 
+- **A PDF editor's features**: interactive form fields (PDFium's form-fill environment, with focus, keys and callbacks; fields are drawn but can't be used), editing annotations, attachments, signatures and saving a document back. `PdfView` is a viewer (raised beside [Widget extras: links, outline and labels in a PDF](0381-widget-extras-links-outline-and-labels-in-a-pdf.md)).
+- **Selecting and copying text in a `PdfView`**: a far larger fork change that search doesn't need; `pageText` already lets an app copy a page ([Widget extras: search in a PDF](archive/0304-widget-extras-search-in-a-pdf.md)).
 - **The pen on iOS and Android** (Apple Pencil and styluses arriving as fingers, no tilt): compose-raven targets macOS, Linux and Windows ([Touch and pen: the pen](archive/0371-touch-and-pen-the-pen.md)).
 - **A torn-off panel as a real `Window`**: content can't move between compositions, and Raven makes the floating window itself; panels stay in Raven's floating windows ([Windows: torn-off panels as Windows](archive/0298-windows-torn-off-panels-as-windows.md)).
 - **A table with composable cells**: a different widget, built by an app from `LazyColumn`, `Row` and `stickyHeader`; `Table` stays Raven's text grid ([Lists at scale, continued: Table extras](archive/0296-lists-at-scale-continued-table-extras.md)).
