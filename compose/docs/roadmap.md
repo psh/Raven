@@ -269,7 +269,7 @@ was designed the same day (spec sections 4 and 8, changes 23 to 25), and its tic
 [Motion: graphicsLayer](issues/archive/0341-motion-graphicslayer.md), after samples/board. Batch thirteen, lists at scale
 continued, followed (spec section 8, changes 26 and 27), its tickets running from
 [Lazy lists: keys near the view](issues/archive/0342-lazy-lists-keys-near-the-view.md) to
-[samples/workspace: the Tasks panel](issues/0354-samples-workspace-the-tasks-panel.md); `animateItem` needs
+[samples/workspace: the Tasks panel](issues/archive/0354-samples-workspace-the-tasks-panel.md); `animateItem` needs
 batch twelve's render transform. Batch fourteen, windows, needs no Raven change (spec sections 8 and 9; lifecycle
 moves to 2.11.1), its tickets running from
 [Testing: several windows, dialogs and popups](issues/0355-testing-several-windows-dialogs-and-popups.md) to

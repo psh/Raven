@@ -1,5 +1,8 @@
 package raven.compose.ui.test
 
+import raven.cinterop.R_KEY_UP
+import raven.cinterop.Rcombo_box_is_editable
+import raven.cinterop.Rcombo_box_is_searchable
 import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -195,7 +198,8 @@ public class FoundNode internal constructor(
         val count = Rcombo_box_get_item_count(box)
         if (index !in 0 until count) fail("the node with $selector has $count items, so none at $index")
         click(box)
-        press(box, R_KEY_HOME)
+        // A searchable or editable box leaves Home to its text field: Up, enough times, reaches the first item.
+        if (Rcombo_box_is_searchable(box) == R_TRUE || Rcombo_box_is_editable(box) == R_TRUE) repeat(count) { press(box, R_KEY_UP) } else press(box, R_KEY_HOME)
         repeat(index) { press(box, R_KEY_DOWN) }
         press(box, R_KEY_ENTER)
     }

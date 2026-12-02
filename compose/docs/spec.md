@@ -929,7 +929,7 @@ Added for the `notepad`, `themes` and `overlay` ports (and `glass` in phase 3). 
 
 | Composable | Raven widget | Notes |
 |---|---|---|
-| `ComboBox(items: List<String>, selectedIndex: Int, onSelectedIndexChange: (Int) -> Unit, modifier, enabled = true)` | ComboBox | -1 means nothing selected. When `items` changes (by value), the node calls `clear_items` and `add_item` again |
+| `ComboBox(items: List<String>, selectedIndex: Int, onSelectedIndexChange: (Int) -> Unit, modifier, enabled = true, searchable = false)` | ComboBox | -1 means nothing selected. When `items` changes (by value), the node calls `clear_items` and `add_item` again. `searchable` (`Rcombo_box_set_searchable`, added for [samples/workspace: the Tasks panel](issues/archive/0354-samples-workspace-the-tasks-panel.md)) filters the list as the user types |
 | `SpinBox(value: Double, onValueChange: (Double) -> Unit, modifier, valueRange = 0.0..100.0, step = 1.0, decimals = 2, enabled = true)` | SpinBox | Raven's `Double` and defaults |
 | `SpinBox(value: Int, onValueChange: (Int) -> Unit, modifier, valueRange: IntRange = 0..100, step = 1, enabled = true)` | SpinBox | `decimals = 0`, values rounded with `roundToInt()` |
 

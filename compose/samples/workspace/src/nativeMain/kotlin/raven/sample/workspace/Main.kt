@@ -55,6 +55,7 @@ import raven.compose.ui.unit.sp
 //                  it in a new panel
 //   materials      RavenTheme(material) for everything, Modifier.material for one panel and what
 //                  it contains
+//   Table          the Tasks panel (Tasks.kt): tasks edited in place, several selected and assigned
 //   Island         tells what just happened, then folds back
 //   HeaderBar      without background: the bar is the top of the window
 
@@ -81,6 +82,7 @@ internal class EditorPanel(val name: String, val title: String, text: String, va
 /** The workspace's state: its panels, what the island says, the log, and the layout saved. */
 internal class Workspace {
     var welcomeOpen by mutableStateOf(true)
+    val tasks = Tasks(::say)
     val editors = mutableStateListOf<EditorPanel>()
     val log = mutableStateListOf("Ready.")
     var saved: String? = null
@@ -221,6 +223,9 @@ private fun Panels(
         // Closed, it is gone: a new panel then takes the middle of the area.
         Panel("welcome", "Welcome", open = workspace.welcomeOpen, onClose = { workspace.welcomeOpen = false }) {
             CodeEditor(welcome, { welcome = it }, Modifier.fillMaxSize(), language = "C")
+        }
+        Panel("tasks", "Tasks", Dock.Tab("welcome")) {
+            TasksPanel(workspace.tasks)
         }
         Panel("files", "Files", Dock.Left(0.24f), closable = false) {
             val language = { path: String -> codeEditorLanguageForFile(path) }

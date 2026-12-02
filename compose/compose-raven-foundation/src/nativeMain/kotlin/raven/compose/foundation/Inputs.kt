@@ -1,5 +1,6 @@
 package raven.compose.foundation
 
+import raven.cinterop.Rcombo_box_set_searchable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -428,7 +429,8 @@ private fun RavenSlider(
 /**
  * A drop-down list of [items] showing the one at [selectedIndex], or none at -1, controlled as
  * [TextField] is: picking an item calls [onSelectedIndexChange] with its index. New [items] (by
- * value) replace the old ones and keep [selectedIndex].
+ * value) replace the old ones and keep [selectedIndex]. When [searchable], typing filters the list
+ * to the items containing the text, without regard to case or accents ("zoe" finds "Zoë").
  */
 @Composable
 public fun ComboBox(
@@ -437,16 +439,20 @@ public fun ComboBox(
     onSelectedIndexChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    searchable: Boolean = false,
 ) {
     require(selectedIndex in -1..items.lastIndex) { "selectedIndex $selectedIndex is not -1 or an index of the ${items.size} items" }
     RavenWidget(ComboBoxWidget, modifier, {
         bind(enabled, Enabled)
+        bind(searchable, ComboBoxSearchable)
         // The items before the selection: Raven selects nothing for an index it doesn't have.
         bind(items, ComboBoxItems)
         bind(selectedIndex, ComboBoxSelected)
         bind(onSelectedIndexChange, ComboBoxChanged)
     })
 }
+
+private val ComboBoxSearchable = Property<Boolean> { widget, searchable -> Rcombo_box_set_searchable(widget, if (searchable) R_TRUE else R_FALSE) }
 
 /**
  * A number field showing [value] within [valueRange] with [decimals] digits after the point,
