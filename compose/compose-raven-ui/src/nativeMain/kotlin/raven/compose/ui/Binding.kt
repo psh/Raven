@@ -2,6 +2,8 @@
 
 package raven.compose.ui
 
+import kotlinx.cinterop.toKString
+import raven.cinterop.Rtable_set_cell_edited_callback
 import raven.cinterop.Rtable_set_column_resized_callback
 import raven.cinterop.Rtable_get_selection_range
 import raven.cinterop.Rtable_get_selection_range_count
@@ -952,6 +954,15 @@ public val TableSelectionSetChanged: Event<(Set<Int>) -> Unit> = Event(marks = T
     Rtable_set_selection_changed_callback(widget, onTableSelectionSetChanged, userData)
 }
 
+/**
+ * The user kept the text typed in a cell (or toggled a check box, as "1" or "0"): true takes it,
+ * false keeps the editor open after Enter or Tab. Without a handler, an edit is taken.
+ */
+@InternalComposeRavenApi
+public val TableCellEdited: Event<(row: Int, column: Int, text: String) -> Boolean> = Event { widget, userData ->
+    Rtable_set_cell_edited_callback(widget, onTableCellEdited, userData)
+}
+
 /** The user dragged a column's edge: the column and its new width, in dp. */
 @InternalComposeRavenApi
 public val TableColumnResized: Event<(Int, Float) -> Unit> = Event { widget, userData ->
@@ -982,6 +993,12 @@ private val onTableSelectionChanged = staticCFunction { _: Rid, row: Int, userDa
 
 private val onTableSelectionSetChanged = staticCFunction { table: Rid, _: Int, userData: COpaquePointer? ->
     dispatchEvent(userData, TableSelectionSetChanged) { it(tableSelection(table)) }
+}
+
+private val onTableCellEdited = staticCFunction { _: Rid, row: Int, column: Int, text: CPointer<ByteVar>?, userData: COpaquePointer? ->
+    var taken = true
+    dispatchEvent(userData, TableCellEdited) { taken = it(row, column, text?.toKString() ?: "") }
+    if (taken) R_TRUE else R_FALSE
 }
 
 private val onTableColumnResized = staticCFunction { _: Rid, column: Int, width: Float, userData: COpaquePointer? ->

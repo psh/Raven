@@ -1523,7 +1523,10 @@ Compose has no data table, so the shape follows `ListView`'s.
 - **Editing, kinds and frozen columns**: `column(editable = false, kind = TableColumnKind.Text |
   Check | Progress)`, `Table(onCellEdit: (row, column, text) -> Boolean, frozenColumns = 0)` (false
   keeps the editor open after Enter or Tab; a check toggled arrives as "1" or "0"; the app keeps the
-  text in its data) and `TableState.editCell(row, column)`.
+  text in its data) and `TableState.editCell(row, column)`. *As built* ([Table: editing, column kinds and frozen columns](issues/archive/0353-table-editing-column-kinds-and-frozen-columns.md)):
+  `onCellEdit` is null by default, an edit then taken with nothing kept; a check column is editable
+  only with `editable = true` (Raven's own default makes it so); `editCell` gives false for a cell
+  out of range, without asking Raven.
 - **Composable cells** are a different widget, out of scope: an app builds one from a `LazyColumn` of
   `Row`s under a `stickyHeader`. Proved by `samples/workspace`'s Tasks panel ([Lists at scale, continued: Table extras](issues/archive/0296-lists-at-scale-continued-table-extras.md)).
 - **Columns are matched by place** through a mirror of what Raven was last told: a changed header,
@@ -1534,9 +1537,11 @@ Compose has no data table, so the shape follows `ListView`'s.
 - The XML translator maps `<Table>` and its `<Column>`s (or `Columns="A|B"`) onto `Table`, its
   stored `<Row>`s becoming a `listOf` of each row's texts, padded to the columns. `Selected` and
   `SortColumn`/`SortDescending` become hoisted state, and the translation sorts the rows as Raven
-  sorts stored ones: numbers first by value, then texts without regard to case. `Editable`, `Kind`,
-  `FrozenColumns` and a `SelectionMode` other than `Single` are warnings (until phase 5's table extras,
-  which map them).
+  sorts stored ones: numbers first by value, then texts without regard to case. `Editable` and `Kind`
+  become the column's `editable` and `kind` (a check column editable unless `Editable="false"`, as
+  in Raven), with the rows then a `mutableStateListOf` kept by an `onCellEdit`; `FrozenColumns` becomes
+  `frozenColumns`, and `SelectionMode="Multiple"` (or `MultiSelect`) the table of several rows, its
+  state a set; `SelectionMode="None"` is a warning.
 
 ### TileView (phase 5)
 

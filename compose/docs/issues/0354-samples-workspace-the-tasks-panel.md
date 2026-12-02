@@ -6,7 +6,7 @@ status: open
 
 Port the Tasks panel that upstream's `examples/workspace` gained on 2026-11-18, after the Kotlin port of 2026-11-14, proving batch 13. Spec: [8: Table](../spec.md#table-phase-5). Planned in [Lists at scale, continued: Table extras](archive/0296-lists-at-scale-continued-table-extras.md).
 
-**Depends on:** [Table: editing, column kinds and frozen columns](0353-table-editing-column-kinds-and-frozen-columns.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Table: editing, column kinds and frozen columns](archive/0353-table-editing-column-kinds-and-frozen-columns.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

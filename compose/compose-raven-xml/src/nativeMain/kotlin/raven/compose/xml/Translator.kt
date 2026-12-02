@@ -117,6 +117,8 @@ private val imports = mapOf(
     "Slider" to "raven.compose.foundation",
     "Table" to "raven.compose.foundation",
     "TableSort" to "raven.compose.foundation",
+    "TableColumnKind" to "raven.compose.foundation",
+    "mutableStateListOf" to "androidx.compose.runtime",
     "TileContent" to "raven.compose.foundation",
     "TileLayout" to "raven.compose.foundation",
     "TileView" to "raven.compose.foundation",
@@ -787,6 +789,7 @@ internal class Translator(private val context: FileContext? = null) {
             if (!child.isComment && child !in columnElements && child !in rowElements) warn(child, "<${child.tag}> in a <Table> has no equivalent and is left out")
         }
         val columns = mutableListOf<Pair<String, String?>>()
+        var editing = false
         val written = attrs.raw("Columns")
         if (columnElements.isEmpty()) {
             written?.split('|')?.forEach { header -> columns += "column(${kotlinString(header)})" to null }
@@ -802,32 +805,46 @@ internal class Translator(private val context: FileContext? = null) {
                     "right", "end" -> args += "align = Alignment.End".also { use("Alignment") }
                 }
                 columnAttrs.truth("Sortable")?.let { flag("sortable", it, unless = true)?.let { args += it } }
-                if (columnAttrs.truth("Editable")?.constant == true) columnAttrs.note("Editable", "Table's cells aren't edited yet")
-                columnAttrs.choice("Kind", "text", "check", "progress")?.takeIf { it != "text" }?.let { columnAttrs.note("Kind", "Table's cells are texts") }
+                val kind = columnAttrs.choice("Kind", "text", "check", "progress")
+                // Raven makes a check column editable unless it says otherwise; Table's columns aren't, by default.
+                val editable = columnAttrs.truth("Editable")
+                val editableArg = if (editable != null) flag("editable", editable, unless = false) else if (kind == "check") "editable = true" else null
+                editableArg?.let { args += it; editing = true }
+                when (kind) {
+                    "check" -> args += "kind = TableColumnKind.Check".also { use("TableColumnKind") }
+                    "progress" -> args += "kind = TableColumnKind.Progress".also { use("TableColumnKind") }
+                }
                 columns += "column(${args.joinToString(", ")})" to columnAttrs.reportUnused("column")
             }
         }
         if (columns.isEmpty()) warn(element, "a <Table> with no columns shows nothing")
 
         val rows = rowElements.map { row -> row.text.trim().split('|').let { cells -> List(columns.size) { cells.getOrElse(it) { "" } } } }
+        val mode = attrs.choice("SelectionMode", "single", "multiple", "none")
+        if (mode == "none") attrs.note("SelectionMode", "Table's rows are always selectable")
+        val multiple = mode == "multiple" || attrs.truth("MultiSelect")?.constant == true
         val selected = attrs.num("Selected")
-        val name = state(attrs, "table", selected?.let { it.constant?.toInt()?.toString() ?: it.expr.to(KType.Int).code } ?: "-1")
+        val selectedCode = selected?.let { it.constant?.toInt()?.toString() ?: it.expr.to(KType.Int).code }
+        val name = state(
+            attrs, "table",
+            if (multiple) selectedCode?.let { "setOf($it)" } ?: "emptySet<Int>()" else selectedCode ?: "-1",
+        )
         val rowsName = unique("${name}Rows", names)
-        holder.state += if (rows.isEmpty()) {
-            "val $rowsName = emptyList<List<String>>()"
-        } else {
-            "val $rowsName = listOf(\n" + rows.joinToString("") { row -> "    listOf(${row.joinToString(", ") { kotlinString(it) }}),\n" } + ")"
+        val listed = rows.joinToString("") { row -> "    listOf(${row.joinToString(", ") { kotlinString(it) }}),\n" }
+        holder.state += when {
+            // Edited cells are kept in the rows, which are then state.
+            editing -> "val $rowsName = remember {\n    mutableStateListOf<List<String>>(\n" +
+                listed.lines().filter { it.isNotEmpty() }.joinToString("") { "    $it\n" } + "    )\n}"
+            rows.isEmpty() -> "val $rowsName = emptyList<List<String>>()"
+            else -> "val $rowsName = listOf(\n$listed)"
         }
+        if (editing) use("mutableStateListOf", "remember")
         val sortColumn = attrs.num("SortColumn")?.constant?.toInt()?.takeIf { it >= 0 }
         val descending = attrs.truth("SortDescending")?.constant == true
         val sortName = unique("${name}Sort", names)
         holder.state += "var $sortName by remember { mutableStateOf<TableSort?>(${sortColumn?.let { "TableSort($it${if (descending) ", descending = true" else ""})" } ?: "null"}) }"
         use("TableSort", "getValue", "setValue", "mutableStateOf", "remember")
 
-        val mode = attrs.choice("SelectionMode", "single", "multiple", "none")
-        if (mode != null && mode != "single") attrs.note("SelectionMode", "Table selects one row")
-        if (attrs.truth("MultiSelect")?.constant == true) attrs.note("MultiSelect", "Table selects one row")
-        attrs.raw("FrozenColumns")?.let { attrs.note("FrozenColumns", "Table freezes no columns yet") }
 
         val shown = unique("${name}Shown", names)
         out.line(
@@ -849,6 +866,14 @@ internal class Translator(private val context: FileContext? = null) {
         attrs.truth("ShowHeader")?.let { flag("headerVisible", it, unless = true)?.let { args += it } }
         attrs.truth("GridLines")?.let { flag("gridLines", it, unless = false)?.let { args += it } }
         attrs.truth("Striped")?.let { flag("striped", it, unless = false)?.let { args += it } }
+        if (editing) {
+            args += "onCellEdit = { row, column, text -> val edited = $shown[row]; " +
+                "$rowsName[$rowsName.indexOfFirst { it === edited }] = edited.toMutableList().also { it[column] = text }; true }"
+        }
+        attrs.num("FrozenColumns")?.let { frozen ->
+            val code = frozen.constant?.toInt()?.toString() ?: frozen.expr.to(KType.Int).code
+            if (code != "0") args += "frozenColumns = $code"
+        }
         val comment = attrs.reportUnused("Table")
         use("Table")
         out.block(call("Table", args), comment) {

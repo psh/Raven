@@ -1,5 +1,15 @@
 package raven.compose.foundation
 
+import raven.cinterop.Rtable_get_row_count
+import raven.compose.ui.TableCellEdited
+import raven.cinterop.Rtable_edit_cell
+import raven.cinterop.Rtable_set_frozen_columns
+import raven.cinterop.Rtable_set_column_editable
+import raven.cinterop.Rtable_set_column_kind
+import raven.cinterop.R_TABLE_COLUMN_PROGRESS
+import raven.cinterop.R_TABLE_COLUMN_CHECK
+import raven.cinterop.R_TABLE_COLUMN_TEXT
+import raven.cinterop.RTableColumnKind
 import raven.compose.ui.rememberErrorReporter
 import raven.compose.ui.input.pointer.PointerEventType
 import raven.compose.ui.input.pointer.PointerEventListenerElement
@@ -63,12 +73,12 @@ import raven.compose.ui.unit.Dp
 import raven.compose.ui.unit.dp
 
 private val TableWidget = WidgetDescriptor(
-    "Table", R_WIDGET_TABLE, events = listOf(TableCellText, TableSelectionChanged, TableActivated, TableSortChanged, TableColumnResized),
+    "Table", R_WIDGET_TABLE, events = listOf(TableCellText, TableSelectionChanged, TableActivated, TableSortChanged, TableColumnResized, TableCellEdited),
 )
 
 // Raven has one selection callback: a table of several rows reports its whole selection instead.
 private val MultiTableWidget = WidgetDescriptor(
-    "Table", R_WIDGET_TABLE, events = listOf(TableCellText, TableSelectionSetChanged, TableActivated, TableSortChanged, TableColumnResized),
+    "Table", R_WIDGET_TABLE, events = listOf(TableCellText, TableSelectionSetChanged, TableActivated, TableSortChanged, TableColumnResized, TableCellEdited),
 )
 
 /** A [Table]'s sort: by the column at [column], down when [descending]. The app sorts its items. */
@@ -80,7 +90,9 @@ public interface TableScope<T> {
     /**
      * A column headed [header], showing `text(item)` in each row: [width] wide, or sharing what is
      * left over in proportion to [fill] when it is above 0, its texts placed by [align]. The user
-     * sorts by it with a click on its header unless it isn't [sortable].
+     * sorts by it with a click on its header unless it isn't [sortable]. The user edits its cells
+     * in place when it is [editable] (the table's `onCellEdit` gets the text); [kind] draws them as
+     * a check box ("1" or "0", toggled by the user when [editable]) or a progress bar (0..1 or "45%").
      */
     public fun column(
         header: String,
@@ -88,24 +100,50 @@ public interface TableScope<T> {
         fill: Float = 0f,
         align: Alignment.Horizontal = Alignment.Start,
         sortable: Boolean = true,
+        editable: Boolean = false,
+        kind: TableColumnKind = TableColumnKind.Text,
         text: (T) -> String,
     )
 }
 
 /** What Raven is told of a column; its text stays on the Kotlin side. */
-private data class TableColumnSpec(val header: String, val width: Float, val fill: Float, val align: Float, val sortable: Boolean)
+private data class TableColumnSpec(
+    val header: String,
+    val width: Float,
+    val fill: Float,
+    val align: Float,
+    val sortable: Boolean,
+    val editable: Boolean,
+    val kind: TableColumnKind,
+)
+
+/** What a [Table] column's cells show: their text, a check box ("1" or "0"), or a progress bar (0..1, or "45%"). */
+public enum class TableColumnKind(internal val raven: RTableColumnKind) {
+    Text(R_TABLE_COLUMN_TEXT),
+    Check(R_TABLE_COLUMN_CHECK),
+    Progress(R_TABLE_COLUMN_PROGRESS),
+}
 
 private class TableColumns<T> : TableScope<T> {
     val specs = ArrayList<TableColumnSpec>()
     val texts = ArrayList<(T) -> String>()
 
-    override fun column(header: String, width: Dp, fill: Float, align: Alignment.Horizontal, sortable: Boolean, text: (T) -> String) {
+    override fun column(
+        header: String,
+        width: Dp,
+        fill: Float,
+        align: Alignment.Horizontal,
+        sortable: Boolean,
+        editable: Boolean,
+        kind: TableColumnKind,
+        text: (T) -> String,
+    ) {
         val place = when (align) {
             Alignment.CenterHorizontally -> 0.5f
             Alignment.End -> 1f
             else -> 0f
         }
-        specs += TableColumnSpec(header, width.value, fill, place, sortable)
+        specs += TableColumnSpec(header, width.value, fill, place, sortable, editable, kind)
         texts += text
     }
 }
@@ -128,6 +166,9 @@ private class TableColumnMirror {
                 Rtable_set_column_fill(table, i, spec.fill)
                 Rtable_set_column_align(table, i, spec.align)
                 Rtable_set_column_sortable(table, i, spec.sortable.toRaven())
+                // The kind first: a check column is made editable, which the spec then sets.
+                Rtable_set_column_kind(table, i, spec.kind.raven)
+                Rtable_set_column_editable(table, i, spec.editable.toRaven())
             }
             if (sorted in specs.indices) Rtable_sort(table, sorted, descending)
         } else {
@@ -138,6 +179,8 @@ private class TableColumnMirror {
                 if (spec.fill != before.fill) Rtable_set_column_fill(table, i, spec.fill)
                 if (spec.align != before.align) Rtable_set_column_align(table, i, spec.align)
                 if (spec.sortable != before.sortable) Rtable_set_column_sortable(table, i, spec.sortable.toRaven())
+                if (spec.kind != before.kind) Rtable_set_column_kind(table, i, spec.kind.raven)
+                if (spec.kind != before.kind || spec.editable != before.editable) Rtable_set_column_editable(table, i, spec.editable.toRaven())
             }
         }
         applied = specs
@@ -180,13 +223,15 @@ public fun <T> Table(
     gridLines: Boolean = false,
     striped: Boolean = false,
     contextMenu: ((rows: List<Int>) -> List<ContextMenuItem>)? = null,
+    onCellEdit: ((row: Int, column: Int, text: String) -> Boolean)? = null,
+    frozenColumns: Int = 0,
     columns: TableScope<T>.() -> Unit,
 ) {
     require(selectedIndex in -1..items.lastIndex) { "selectedIndex $selectedIndex is not -1 or an index of the ${items.size} items" }
     val selection = if (selectedIndex >= 0) setOf(selectedIndex) else emptySet()
     TableImpl(
         items, selection, { rows -> onSelectedIndexChange(rows.firstOrNull() ?: -1) }, TableWidget, modifier, sort, onSortChange,
-        state, onActivate, headerVisible, gridLines, striped, contextMenu, columns,
+        state, onActivate, headerVisible, gridLines, striped, contextMenu, onCellEdit, frozenColumns, columns,
     ) {
         bind(selectedIndex, TableSelected)
         bind(onSelectedIndexChange, TableSelectionChanged)
@@ -211,12 +256,14 @@ public fun <T> Table(
     gridLines: Boolean = false,
     striped: Boolean = false,
     contextMenu: ((rows: List<Int>) -> List<ContextMenuItem>)? = null,
+    onCellEdit: ((row: Int, column: Int, text: String) -> Boolean)? = null,
+    frozenColumns: Int = 0,
     columns: TableScope<T>.() -> Unit,
 ) {
     require(selection.all { it in items.indices }) { "the selection ${selection.filterNot { it in items.indices }} isn't of the ${items.size} items" }
     TableImpl(
         items, selection, onSelectionChange, MultiTableWidget, modifier, sort, onSortChange,
-        state, onActivate, headerVisible, gridLines, striped, contextMenu, columns,
+        state, onActivate, headerVisible, gridLines, striped, contextMenu, onCellEdit, frozenColumns, columns,
     ) {
         bind(selection, TableSelection)
         bind(onSelectionChange, TableSelectionSetChanged)
@@ -238,6 +285,8 @@ private fun <T> TableImpl(
     gridLines: Boolean,
     striped: Boolean,
     contextMenu: ((rows: List<Int>) -> List<ContextMenuItem>)?,
+    onCellEdit: ((row: Int, column: Int, text: String) -> Boolean)?,
+    frozenColumns: Int,
     columns: TableScope<T>.() -> Unit,
     bindSelection: Updater<RavenNode>.() -> Unit,
 ) {
@@ -285,8 +334,12 @@ private fun <T> TableImpl(
         bind(headerVisible, HeaderVisible)
         bind(gridLines, GridLines)
         bind(striped, Striped)
+        bind(onCellEdit, TableCellEdited)
+        bind(frozenColumns, FrozenColumns)
     })
 }
+
+private val FrozenColumns = Property<Int> { widget, count -> Rtable_set_frozen_columns(widget, count) }
 
 private val MultiSelect = Property<Boolean> { widget, multiple -> Rtable_set_multi_select(widget, multiple.toRaven()) }
 
@@ -321,6 +374,15 @@ public class TableState internal constructor(columnWidths: List<Dp> = emptyList(
      */
     public var columnWidths: List<Dp> by mutableStateOf(columnWidths)
         internal set
+
+    /**
+     * Opens the editor on the cell at [row] and [column], its text selected, as F2 does (the row
+     * selected and scrolled into view), editable column or not; false when it couldn't.
+     */
+    public fun editCell(row: Int, column: Int): Boolean =
+        table?.takeIf { Rwidget_is_valid(it) == R_TRUE }
+            ?.takeIf { row in 0 until Rtable_get_row_count(it) && column in 0 until Rtable_get_column_count(it) }
+            ?.let { Rtable_edit_cell(it, row, column) == R_TRUE } ?: false
 
     /** The row at [position] in the table (a drop event's), scrolled as it is; null over the header or the empty space. */
     public fun rowAt(position: Offset): Int? =

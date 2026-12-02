@@ -237,11 +237,11 @@ class TranslatorTest {
         val translation = translate(
             el(
                 "Table", "Name" to "people", "Selected" to "1", "SortColumn" to "0", "SortDescending" to "true", "GridLines" to "true",
-                "SelectionMode" to "Multiple", "FrozenColumns" to "1",
+                "FrozenColumns" to "1",
                 children = listOf(
                     el("Column", "Header" to "Name", "Width" to "160"),
                     el("Column", "Header" to "Age", "Width" to "60", "Align" to "Right", "Sortable" to "false"),
-                    el("Column", "Header" to "City", "Fill" to "1", "Editable" to "true"),
+                    el("Column", "Header" to "City", "Fill" to "1"),
                     el("Row", text = "Ada|36|London"),
                     el("Row", text = "Grace|85"),
                 ),
@@ -265,26 +265,53 @@ class TranslatorTest {
                 )
                 if (sort.descending) sorted.reversed() else sorted
             } ?: peopleRows
-            Table( // raven-xml: SelectionMode: Table selects one row; FrozenColumns: Table freezes no columns yet left out
+            Table(
                 peopleShown,
                 people,
                 { people = it },
                 sort = peopleSort,
                 onSortChange = { peopleSort = it },
                 gridLines = true,
+                frozenColumns = 1,
             ) {
                 column("Name", width = 160.dp) { it[0] }
                 column("Age", width = 60.dp, align = Alignment.End, sortable = false) { it[1] }
-                column("City", fill = 1f) { it[2] } // raven-xml: Editable: Table's cells aren't edited yet left out
+                column("City", fill = 1f) { it[2] }
             }
             """.trimIndent(),
             body(translation),
         )
         assertTrue("import raven.compose.foundation.TableSort" in translation.code)
-        assertEquals(
-            setOf("SelectionMode: Table selects one row", "FrozenColumns: Table freezes no columns yet", "Editable: Table's cells aren't edited yet"),
-            translation.warnings.map { it.message }.toSet(),
+        assertEquals(emptyList(), translation.warnings.map { it.message })
+    }
+
+    @Test
+    fun aTableOfSeveralRowsEditedInPlace() {
+        val translation = translate(
+            el(
+                "Table", "Name" to "tasks", "SelectionMode" to "Multiple", "Selected" to "0",
+                children = listOf(
+                    el("Column", "Header" to "Task", "Editable" to "true"),
+                    el("Column", "Header" to "Done", "Kind" to "Check"),
+                    el("Column", "Header" to "Progress", "Kind" to "Progress"),
+                    el("Row", text = "Write|1|45%"),
+                ),
+            ),
         )
+        val code = body(translation)
+        assertTrue("var tasks by remember { mutableStateOf(setOf(0)) }" in code, code)
+        assertTrue("val tasksRows = remember {\n    mutableStateListOf<List<String>>(\n        listOf(\"Write\", \"1\", \"45%\"),\n    )\n}" in code, code)
+        assertTrue("column(\"Task\", editable = true) { it[0] }" in code, code)
+        assertTrue("column(\"Done\", editable = true, kind = TableColumnKind.Check) { it[1] }" in code, code)
+        assertTrue("column(\"Progress\", kind = TableColumnKind.Progress) { it[2] }" in code, code)
+        assertTrue(
+            "onCellEdit = { row, column, text -> val edited = tasksShown[row]; " +
+                "tasksRows[tasksRows.indexOfFirst { it === edited }] = edited.toMutableList().also { it[column] = text }; true }" in code,
+            code,
+        )
+        assertTrue("import raven.compose.foundation.TableColumnKind" in translation.code)
+        assertTrue("import androidx.compose.runtime.mutableStateListOf" in translation.code)
+        assertEquals(emptyList(), translation.warnings.map { it.message })
     }
 
     @Test
