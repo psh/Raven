@@ -1,5 +1,12 @@
 package raven.compose.foundation
 
+import raven.cinterop.Rtile_view_get_item_at
+import raven.cinterop.Rtile_view_set_drag_type
+import raven.cinterop.Rtile_view_set_drop_highlight
+import raven.compose.ui.draganddrop.DragContent
+import raven.compose.ui.draganddrop.registerDragSource
+import raven.compose.ui.draganddrop.unregisterDragSource
+import raven.compose.ui.geometry.Offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -71,7 +78,9 @@ public enum class TileLayout {
  * - [onActivate] gets a tile double-clicked or Enter pressed on it; [contextMenuItems], given the
  *   tile right-clicked or null for the empty space, lists the menu opened at the pointer.
  * - [tileSize], [iconSize], [spacing] (null: Raven's), [layout] and [emptyText] are Raven's. [state]
- *   reveals items.
+ *   reveals items, tells which item lies under a point and highlights where a drop would go.
+ * - With [draggable], the selected tiles can be dragged (Raven's own drag): drop targets receive
+ *   `DragContent.App` of a list of their keys, of the type [TileViewDragType].
  */
 @Composable
 public fun <T> TileView(
@@ -87,6 +96,7 @@ public fun <T> TileView(
     emptyText: String? = null,
     onActivate: (T) -> Unit = {},
     contextMenuItems: ((T?) -> List<ContextMenuItem>)? = null,
+    draggable: Boolean = false,
     state: TileViewState = rememberTileViewState(),
     tile: (T) -> TileContent,
 ) {
@@ -96,6 +106,10 @@ public fun <T> TileView(
     // A key the items haven't is left out.
     val selected = selection.mapNotNullTo(LinkedHashSet()) { indexOfKey[it] }
     val mirror = remember { TileMirror() }
+    mirror.keys = keys
+    state.keyOf = { index -> mirror.keys.getOrNull(index) }
+    state.indexOf = { k -> mirror.keys.indexOf(k).takeIf { it >= 0 } }
+    DisposableEffect(mirror) { onDispose { mirror.tileView?.let(::unregisterDragSource) } }
     val follower = remember { TileViewFollower() }
     val reportError = rememberErrorReporter()
     val menu = remember(reportError) { ContextMenu(reportError) }
@@ -126,7 +140,26 @@ public fun <T> TileView(
         bind(spacing, SpacingProperty)
         bind(layout, LayoutProperty)
         bind(emptyText, EmptyTextProperty)
+        bind(TileDrag(draggable, mirror), TileDraggable)
     })
+}
+
+/** The type of [DragContent.App] a draggable [TileView] drags its selected tiles as: a list of their keys. */
+public const val TileViewDragType: String = "TileView"
+
+private data class TileDrag(val draggable: Boolean, val mirror: TileMirror)
+
+/** Raven's own drag of the selected tiles, their indices turned back into keys for the drop targets. */
+private val TileDraggable = Property<TileDrag> { widget, (draggable, mirror) ->
+    if (draggable) {
+        Rtile_view_set_drag_type(widget, TileViewDragType)
+        registerDragSource(widget, TileViewDragType) { data ->
+            DragContent.App(data.split(' ').mapNotNull { it.toIntOrNull()?.let(mirror.keys::getOrNull) }, TileViewDragType)
+        }
+    } else {
+        Rtile_view_set_drag_type(widget, null)
+        unregisterDragSource(widget)
+    }
 }
 
 /** The items a composition gives, with the indices it selects. */
@@ -139,6 +172,9 @@ private data class TileItems(val items: List<Any?>, val selected: Set<Int>)
 private class TileMirror {
     var tileView: Rid? = null
         private set
+
+    /** The keys of the items, as the last composition gave them. */
+    var keys: List<Any> = emptyList()
     private var count = -1
 
     fun sync(widget: Rid, data: TileItems) {
@@ -174,12 +210,31 @@ private val EmptyTextProperty = Property<String?> { widget, text -> Rtile_view_s
 @Stable
 public class TileViewState internal constructor() {
     internal var tileView: Rid? = null
+    internal var keyOf: (Int) -> Any? = { null }
+    internal var indexOf: (Any) -> Int? = { null }
+
+    /** The key of the tile at [position] in the view (a drop event's), or null in the empty space. */
+    public fun itemAt(position: Offset): Any? =
+        tileView?.takeIf { Rwidget_is_valid(it) == R_TRUE }?.let { keyOf(Rtile_view_get_item_at(it, position.x, position.y)) }
+
+    /** Highlights the tile of [key] a drop would go to; null clears it (`Rtile_view_set_drop_highlight`). */
+    public fun showDropHighlight(key: Any?) {
+        val view = tileView?.takeIf { Rwidget_is_valid(it) == R_TRUE } ?: return
+        tileCalls.setDropHighlight(view, key?.let(indexOf) ?: -1)
+    }
 
     /** Scrolls just enough to show the tile at [index] (`Rtile_view_scroll_to`). */
     public suspend fun revealItem(index: Int) {
         tileView?.takeIf { Rwidget_is_valid(it) == R_TRUE }?.let { Rtile_view_scroll_to(it, index) }
     }
 }
+
+/** The tile view's drop highlight call. Raven has no getter for it, so the tests replace [tileCalls] to see it. */
+internal open class TileCalls {
+    open fun setDropHighlight(view: Rid, index: Int) = Rtile_view_set_drop_highlight(view, index)
+}
+
+internal var tileCalls: TileCalls = TileCalls()
 
 /** A [TileViewState]. */
 @Composable

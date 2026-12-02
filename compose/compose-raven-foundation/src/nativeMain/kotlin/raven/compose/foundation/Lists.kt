@@ -6,6 +6,13 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_INVALID_ID
+import raven.compose.ui.geometry.Offset
+import raven.compose.ui.draganddrop.unregisterDragSource
+import raven.compose.ui.draganddrop.registerDragSource
+import raven.compose.ui.draganddrop.DragContent
+import raven.cinterop.Rtree_view_set_drop_highlight
+import raven.cinterop.Rtree_view_set_drag_type
+import raven.cinterop.Rtree_view_get_item_at
 import raven.cinterop.R_TRUE
 import raven.cinterop.R_WIDGET_LIST_VIEW
 import raven.cinterop.R_WIDGET_TREE_VIEW
@@ -103,7 +110,10 @@ public fun <T> ListView(
  * - [onActivate] gets an item double-clicked, or Enter pressed on it.
  * - [contextMenuItems], given the item right-clicked (selected first) or null for the empty space,
  *   lists the menu opened at the pointer; none opens when it is null or the list is empty.
- * - [state] reveals an item by key, opening the branches above it.
+ * - [state] reveals an item by key, opening the branches above it, and tells which item lies under a
+ *   point and highlights where a drop would go, for a drop target placed on the tree.
+ * - With [draggable], the selected items can be dragged (Raven's own drag): drop targets receive
+ *   `DragContent.App` of a list of their keys, of the type [TreeViewDragType].
  */
 @Composable
 public fun <T> TreeView(
@@ -119,6 +129,7 @@ public fun <T> TreeView(
     onActivate: (T) -> Unit = {},
     contextMenuItems: ((T?) -> List<ContextMenuItem>)? = null,
     itemIcon: ((T) -> Painter?)? = null,
+    draggable: Boolean = false,
     modifier: Modifier = Modifier,
     state: TreeViewState = rememberTreeViewState(),
 ) {
@@ -129,6 +140,9 @@ public fun <T> TreeView(
     DisposableEffect(menu) { onDispose { menu.discard() } }
     val data = TreeData(mirror, roots, children, itemText, key, expanded, itemIcon, selection)
     state.reveal = { target -> mirror.reveal(target, data, onExpandedChange) }
+    state.itemAt = { position -> mirror.keyOf(Rtree_view_get_item_at(mirror.tree, position.x, position.y)) }
+    state.highlight = { target, wholeTree -> treeCalls.setDropHighlight(mirror.tree, target?.let(mirror::handleOf) ?: R_INVALID_ID, wholeTree) }
+    DisposableEffect(mirror) { onDispose { unregisterDragSource(mirror.tree) } }
     val onContext: (Rid, Float, Float) -> Unit = { item, x, y ->
         val entries = contextMenuItems?.invoke(mirror.itemOf(item)).orEmpty()
         menu.open(entries, Rwidget_get_window(mirror.tree), x, y)
@@ -144,7 +158,26 @@ public fun <T> TreeView(
         bind({ _: Rid, _: Boolean -> onExpandedChange(mirror.expandedKeys(expanded)) }, TreeViewExpandedChanged)
         bind({ item: Rid -> mirror.itemOf(item)?.let(onActivate) ?: Unit }, TreeViewActivated)
         bind(if (contextMenuItems != null) onContext else null, TreeViewContext)
+        bind(TreeDrag(draggable, mirror), TreeDraggable)
     })
+}
+
+/** The type of [DragContent.App] a draggable [TreeView] drags its selected items as: a list of their keys. */
+public const val TreeViewDragType: String = "TreeView"
+
+private data class TreeDrag(val draggable: Boolean, val mirror: TreeMirror<*>)
+
+/** Raven's own drag of the selection, its handles turned back into keys for the drop targets. */
+private val TreeDraggable = Property<TreeDrag> { widget, (draggable, mirror) ->
+    if (draggable) {
+        Rtree_view_set_drag_type(widget, TreeViewDragType)
+        registerDragSource(widget, TreeViewDragType) { data ->
+            DragContent.App(data.split(' ').mapNotNull { it.toUIntOrNull()?.let(mirror::keyOf) }, TreeViewDragType)
+        }
+    } else {
+        Rtree_view_set_drag_type(widget, null)
+        unregisterDragSource(widget)
+    }
 }
 
 /**
@@ -154,6 +187,19 @@ public fun <T> TreeView(
 @Stable
 public class TreeViewState internal constructor() {
     internal var reveal: ((Any) -> Unit)? = null
+    internal var itemAt: ((Offset) -> Any?)? = null
+    internal var highlight: ((Any?, Boolean) -> Unit)? = null
+
+    /** The key of the item at [position] in the tree (a drop event's), or null in the empty space. */
+    public fun itemAt(position: Offset): Any? = itemAt?.invoke(position)
+
+    /**
+     * Highlights where a drop would go: the item of [key], or with [wholeTree] the whole tree; a null
+     * [key] and no [wholeTree] clear it (`Rtree_view_set_drop_highlight`).
+     */
+    public fun showDropHighlight(key: Any?, wholeTree: Boolean = false) {
+        highlight?.invoke(key, wholeTree)
+    }
 
     /**
      * Shows the item of [key]: one inside a closed branch calls `onExpandedChange` with the branches
@@ -198,6 +244,9 @@ private class TreeData<T>(
 internal open class TreeCalls {
     open fun setIcon(item: Rid, texture: Rid, region: TextureRegion) =
         Rtree_item_set_icon(item, texture, region.minU, region.minV, region.maxU, region.maxV)
+
+    open fun setDropHighlight(tree: Rid, item: Rid, wholeTree: Boolean) =
+        Rtree_view_set_drop_highlight(tree, item, if (wholeTree) R_TRUE else R_FALSE)
 }
 
 internal var treeCalls: TreeCalls = TreeCalls()

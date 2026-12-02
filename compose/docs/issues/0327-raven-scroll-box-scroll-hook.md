@@ -6,7 +6,7 @@ status: open
 
 Offer each scroll of the user to a callback before and after the scroll box applies it, so compose-raven can run Compose's nested scroll chain. Spec: [11: change 21](../spec.md#11-required-raven-changes). Planned in [Gestures and drag: nested scroll](archive/0290-gestures-and-drag-nested-scroll.md).
 
-**Depends on:** [Drag and drop: TreeView and TileView](0326-drag-and-drop-treeview-and-tileview.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Drag and drop: TreeView and TileView](archive/0326-drag-and-drop-treeview-and-tileview.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

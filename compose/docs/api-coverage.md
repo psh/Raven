@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-01, when [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/archive/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md) was built.*
+*Last updated 2026-12-01, when [Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md) was built.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 911 of 1,731 (53%) |
+| Functions used | 370 of 1,157 (31%) | 917 of 1,731 (53%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
@@ -36,7 +36,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 
 | Header | Used | Declared | Coverage | Main reason for the rest |
 |---|---:|---:|---:|---|
-| `raven_controls.h` | 339 | 579 | 59% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's editing, check and progress columns, cell colours, frozen columns and several rows selected; the tile view's sections, drags and `get_item_at`; the pickers' time zones and instants; getters |
+| `raven_controls.h` | 345 | 579 | 60% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's editing, check and progress columns, cell colours, frozen columns and several rows selected; the tile view's sections and its drags out of the window; the pickers' time zones and instants; getters |
 | `raven_tools.h` | 154 | 231 | 67% | the block editor's blocks made, attached and moved one by one (the saved program stands for them), undeletable blocks and the getters; the timeline's track and item styles by name and the getters; NodeGraph's node and pin styles by name, user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row |
 | `raven_window.h` | 51 | 110 | 46% | window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
 | `raven_text_editor.h` | 40 | 94 | 43% | find bar, folding, spell checking, several cursors, search, the language server; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
@@ -124,10 +124,10 @@ Found while doing them:
   eleven ([Gestures: pointerInput and PointerEvent in Compose's shape](issues/archive/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md));
   touch and pen are designed from [Touch and pen: pointers from Raven's fingers](issues/archive/0368-touch-and-pen-pointers-from-ravens-fingers.md),
   filed as [Touch and pen: pointer types, pressure and test input](issues/0377-touch-and-pen-pointer-types-pressure-and-test-input.md) and the tickets after it.
-- **Drag and drop inside the app**: no drag source (`Rdrag_begin`) and no drop target on a widget
-  (`Rwidget_set_drop_callback`); only files dropped on the window from outside. Designed in batch
-  eleven: [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/archive/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md)
-  and [Drag and drop: TreeView and TileView](issues/0326-drag-and-drop-treeview-and-tileview.md).
+- **Drag and drop inside the app**: built in batch eleven,
+  [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/archive/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md)
+  and [Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md). Left: dragging out of the
+  window (`Rdrag_begin_external`), and a picture under the pointer.
 - **Toasts and jump lists**: the tray and plain system notifications are bound ([Small widgets: Tray and notifications](issues/archive/0231-small-widgets-tray-and-notifications.md)), and the taskbar's progress, badge and Dock menu ([Small widgets: taskbar progress, badge and Dock menu](issues/archive/0232-small-widgets-taskbar-progress-badge-and-dock-menu.md)); Toast is bound as `SnackbarHost` ([Overlays and pagers: SnackbarHost](issues/archive/0257-overlays-and-pagers-snackbarhost.md)), and the jump list waits for the Windows target.
 - **Raven popups** (`Rpopup_open`): designed in batch twelve, filed as [Popups: Popup](issues/0337-popups-popup.md).
 

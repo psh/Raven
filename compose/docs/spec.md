@@ -772,7 +772,11 @@ apps on any widget.
   `DragContent.App` of their keys. `TreeViewState` and `TileViewState` gain `itemAt(position)` and
   `showDropHighlight(key)` (null clears it; trees also highlight the whole tree), for drop targets
   placed on them. `LazyColumn` and `LazyRow` reorder with plain source and target modifiers on their
-  items.
+  items. As built ([Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md)): the content is
+  `DragContent.App` of a list of keys, of the type `TreeViewDragType` or `TileViewDragType`
+  (`"TreeView"`, `"TileView"`); Raven starts the drag itself, and compose-raven turns its handles or
+  indices back into keys at the target. `TreeViewState.showDropHighlight(key, wholeTree = false)`;
+  `itemAt` gives null in the empty space.
 - **Tests**: `performMouseInput` drives a transfer, and an Escape key press cancels one.
   `performExternalDrop(paths, text)` is also a method on a node.
 - **As built**: the types are in `raven.compose.ui.draganddrop` (`DragAndDropTransferData`,

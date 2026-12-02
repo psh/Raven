@@ -159,10 +159,28 @@ private val onTransferFinished = staticCFunction { _: Rid, operation: RDragOpera
     Unit
 }
 
+/** The widgets that start drags of their own (TreeView, TileView), with what their drag's data stands for. */
+private val widgetSources = HashMap<Rid, Pair<String, (String) -> DragContent?>>()
+
+/**
+ * Tells what the drags [widget] starts by itself, of Raven's [type], carry: [toContent] makes the
+ * content of a drag's data (a tree's item handles, a tile view's indices). Until [unregisterDragSource].
+ */
+@InternalComposeRavenApi
+public fun registerDragSource(widget: Rid, type: String, toContent: (String) -> DragContent?) {
+    widgetSources[widget] = type to toContent
+}
+
+@InternalComposeRavenApi
+public fun unregisterDragSource(widget: Rid) {
+    widgetSources -= widget
+}
+
 /** What a drop event carries: the app's own transfer from its type and data, or files and text from another application. */
 private fun RDropEvent.content(): DragContent? {
     val type = drag_type?.toKString()
     val data = text?.toKString()
+    widgetSources[drag_source]?.let { (sourceType, toContent) -> if (sourceType == type) return toContent(data.orEmpty()) }
     if (type != null) {
         return when (type) {
             TEXT_TYPE -> DragContent.Text(data.orEmpty())
