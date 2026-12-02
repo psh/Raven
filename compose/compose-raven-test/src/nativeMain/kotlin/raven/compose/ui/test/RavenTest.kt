@@ -1,5 +1,10 @@
 package raven.compose.ui.test
 
+import raven.cinterop.Rwidget_get_window
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import raven.compose.ui.ApplicationScope
 import androidx.compose.runtime.Composable
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CPointer
@@ -66,7 +71,10 @@ private fun describe(target: Any): String =
 public class RavenTestScope internal constructor(
     /** The host the test runs: for compose-raven's own tests, which reach into Raven. */
     @property:InternalComposeRavenApi public val host: RavenHost,
-) {
+) : WindowActions() {
+    // What the content's exitApplication() ends: every window, the test going on.
+    internal val application = TestApplication()
+
     /**
      * The errors Raven reported so far, which the test's end then no longer counts: for a test that
      * expects some (a document that can't be read).
@@ -81,11 +89,13 @@ public class RavenTestScope internal constructor(
 
     /**
      * Hosts [content] as `application { }` does, then waits until it is idle: the content makes
-     * its own `Window`, with its title, island, key handling and app-wide theme, as the app's
-     * `main` does. The finders search every window, its island and its dialogs.
+     * its own `Window`s, with their titles, islands, key handling and app-wide theme, as the app's
+     * `main` does. The finders search every window, its island, its dialogs and its popups. The
+     * content's `exitApplication()` closes every window, and the test goes on:
+     * [assertApplicationExited] checks it.
      */
-    public fun setApplicationContent(content: @Composable () -> Unit) {
-        host.start(content)
+    public fun setApplicationContent(content: @Composable ApplicationScope.() -> Unit) {
+        host.start { if (!application.exited) application.content() }
         waitForIdle()
     }
 
@@ -116,7 +126,11 @@ public class RavenTestScope internal constructor(
     internal fun frame(advance: Boolean) {
         host.holdsFrameTime = !advance
         if (advance) framesDrawn++
-        if (!host.frame()) throw host.error ?: AssertionError("Raven quit")
+        // Raven stops running once no window is left: a test whose application exited goes on.
+        if (!host.frame()) {
+            host.error?.let { throw it }
+            if (host.windowRoots.isNotEmpty()) throw AssertionError("Raven quit")
+        }
     }
 
     /** How many frames have moved the clock on, each one animation time step later than the one before. */
@@ -131,72 +145,39 @@ public class RavenTestScope internal constructor(
      */
     public val mainClock: MainTestClock = MainTestClock(this)
 
-    /**
-     * Drops [paths] and [text] on the window from another application, at its centre, as the user
-     * would, and returns whether the window took them: see `Window(onExternalDrop)`.
-     */
-    public fun performExternalDrop(paths: List<String> = emptyList(), text: String? = null): Boolean {
+    override val test: RavenTestScope get() = this
+
+    override fun searchRoots(): List<RavenNode> = host.allRoots
+
+    override fun targetWindow(): Rid = reported { host.singleWindow() }
+
+    override fun owns(root: RavenNode): Boolean = true
+
+    /** How many windows are open now, once the UI is idle. */
+    public fun windowCount(): Int {
         waitForIdle()
-        val window = reported { host.singleWindow() }
-        val rect = widgetRect(host.windowRoots.single().widget)
-        return memScoped {
-            val cPaths = paths.map { it.cstr.ptr }.toCValues()
-            Rwindow_inject_drop(window, rect.x + rect.width / 2, rect.y + rect.height / 2, cPaths, paths.size, text)
-        } == R_TRUE
+        return host.windowRoots.size
     }
 
-    /** The one node [matcher] accepts. */
-    public fun onNode(matcher: NodeMatcher): NodeInteraction = NodeInteraction(this, matcher)
-
-    /** Every node [matcher] accepts, in the order of the windows' trees. */
-    public fun onAllNodes(matcher: NodeMatcher): NodeInteractionCollection = NodeInteractionCollection(this, matcher)
-
-    /** The Text or the menu item showing [text], or a part of it with [substring]. */
-    public fun onNodeWithText(text: String, substring: Boolean = false): NodeInteraction = onNode(hasText(text, substring))
-
-    public fun onAllNodesWithText(text: String, substring: Boolean = false): NodeInteractionCollection = onAllNodes(hasText(text, substring))
-
-    /** The node tagged [tag] with `Modifier.testTag`. */
-    public fun onNodeWithTag(tag: String): NodeInteraction = onNode(hasTestTag(tag))
-
-    public fun onAllNodesWithTag(tag: String): NodeInteractionCollection = onAllNodes(hasTestTag(tag))
-
-    /**
-     * The widget whose accessible name is [description]. Raven names a widget after its text when
-     * nothing else names it, so Texts are left out: [onNodeWithText] finds them.
-     */
-    public fun onNodeWithContentDescription(description: String, substring: Boolean = false): NodeInteraction =
-        onNode(hasContentDescription(description, substring))
-
-    public fun onAllNodesWithContentDescription(description: String, substring: Boolean = false): NodeInteractionCollection =
-        onAllNodes(hasContentDescription(description, substring))
-
-    /**
-     * Presses and releases [key] in the window, with the modifier keys given held, as the user
-     * would: it goes to the focused widget, or to the window when nothing has the focus.
-     */
-    public fun pressKey(key: Key, ctrl: Boolean = false, shift: Boolean = false, alt: Boolean = false, meta: Boolean = false) {
-        waitForIdle()
-        reported { injectKey(host.singleWindow(), KeyShortcut(key, ctrl, shift, alt, meta)) }
+    /** Fails unless [expected] windows are open. */
+    public fun assertWindowCount(expected: Int) {
+        val count = windowCount()
+        if (count != expected) fail("$count windows are open, expected $expected")
     }
 
-    /** Presses and releases [shortcut] in the window, as [pressKey] does. */
-    public fun pressKey(shortcut: KeyShortcut): Unit = pressKey(shortcut.key, shortcut.ctrl, shortcut.shift, shortcut.alt, shortcut.meta)
+    /** The open window titled [title]: its finders and actions, limited to it. */
+    public fun onWindow(title: String): WindowInteraction =
+        WindowInteraction(this, "titled \"$title\"") { host.windowRoots.filter { windowTitle(Rwidget_get_window(it.widget)) == title } }
 
-    /**
-     * Clicks the entry showing [text] in the menu open on top of the window, as the user would: a
-     * menu the app built from data, such as a `ContextMenuArea`'s, which no finder sees. Fails
-     * when no menu is open, or it has no such entry.
-     */
-    public fun clickOpenMenuItem(text: String) {
-        waitForIdle()
-        reported { clickOpenMenuItem(host.singleWindow(), text) }
-    }
+    /** The window at [index] of those open, in the order they opened: its finders and actions, limited to it. */
+    public fun onWindow(index: Int): WindowInteraction =
+        WindowInteraction(this, "at $index") { listOfNotNull(host.windowRoots.getOrNull(index)) }
 
-    /** How many menus are open on top of the window now. */
-    public fun openMenuCount(): Int {
-        waitForIdle()
-        return openMenus().size
+    /** Fails unless the application exited (its content called `exitApplication()`), its windows closed. */
+    public fun assertApplicationExited() {
+        val count = windowCount()
+        if (!application.exited) fail("the application didn't exit")
+        if (count != 0) fail("the application exited with $count windows still open")
     }
 
     /** The menus open in [window] now, bottom to top. */
@@ -206,6 +187,16 @@ public class RavenTestScope internal constructor(
     /** The nodes of every open window, its island and its dialogs that [matches] accepts, content nodes left out. */
     @InternalComposeRavenApi
     public fun findNodes(matches: (RavenNode) -> Boolean): List<RavenNode> = host.findNodes(matches)
+}
+
+/** A test's application: its `exitApplication()` stops composing the content, which closes every window. */
+internal class TestApplication : ApplicationScope {
+    var exited by mutableStateOf(false)
+        private set
+
+    override fun exitApplication() {
+        exited = true
+    }
 }
 
 /** The clock of a [RavenTestScope], which advances as it draws frames. */

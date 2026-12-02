@@ -35,7 +35,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -161,9 +160,9 @@ class TrayTest {
         window = false
         waitForIdle()
         assertEquals(R_TRUE, Ris_running(), "the tray keeps it running")
-        // No window and no tray: Raven ends the app, which ends the frames the test draws.
+        // No window and no tray: Raven ends the app; the test, with no window left, goes on.
         tray = false
-        assertEquals("Raven quit", assertFailsWith<AssertionError> { waitForIdle() }.message)
+        waitForIdle()
         assertEquals("destroy", calls.calls.last())
         assertEquals(R_FALSE, Ris_running())
     }

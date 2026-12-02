@@ -6,7 +6,7 @@ status: open
 
 Torn-off panels in Raven's floating windows, driven and observed from Compose. Spec: [8: Docking and the file browser](../spec.md#docking-and-the-file-browser-phase-3). Planned in [Windows: torn-off panels as Windows](archive/0298-windows-torn-off-panels-as-windows.md).
 
-**Depends on:** [Testing: several windows, dialogs and popups](0355-testing-several-windows-dialogs-and-popups.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Testing: several windows, dialogs and popups](archive/0355-testing-several-windows-dialogs-and-popups.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

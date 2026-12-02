@@ -2612,6 +2612,16 @@ The harness is `compose-raven-test`, package `raven.compose.ui.test` (as Compose
   `onDialog()` and `onPopup()` give the top dialog's or popup's, with `performDismiss()`. Window
   actions with several windows open ask for `onWindow`. `exitApplication()` in a test closes every
   window; `assertApplicationExited()` checks it.
+  *As built* ([Testing: several windows, dialogs and popups](issues/archive/0355-testing-several-windows-dialogs-and-popups.md)): the
+  finders are one base (`NodeFinders`) searching the test's every window, an `onWindow`'s (its
+  island, dialogs and popups with it), or the top dialog or popup; the window actions
+  (`pressKey`, `clickOpenMenuItem`, `openMenuCount`, `performExternalDrop`, `performMouseInput`,
+  `onDialog`, `onPopup`) are another (`WindowActions`), the test's acting on its one window and
+  failing with "2 windows are open: use onWindow(title)". `setApplicationContent`'s content has an
+  `ApplicationScope` receiver whose `exitApplication()` stops composing it; once no window is left,
+  the frames the test draws go on (Raven reporting it isn't running is no longer a failure, a quit
+  with windows open still is). `PopupInteraction.performClickOutside()` clicks a corner of the
+  window away from the popup.
 - **`runRavenTest(checkLeaks = true) { setContent { } }`** hosts a single window.
   `setApplicationContent { }` hosts what an app's `application { }` holds instead: its own
   `Window`, with its title, island, key handling and app-wide theme.

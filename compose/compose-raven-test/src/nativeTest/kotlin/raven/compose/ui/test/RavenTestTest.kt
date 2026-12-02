@@ -1,5 +1,8 @@
 package raven.compose.ui.test
 
+import raven.compose.ui.PopupProperties
+import raven.compose.ui.Popup
+import raven.compose.ui.Dialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -103,5 +106,75 @@ class RavenTestTest {
     fun theLeakCheckCanBeTurnedOff() = runRavenTest(checkLeaks = false) {
         setContent { Text("Nothing leaks, but nothing is checked") }
         onNodeWithText("Nothing leaks", substring = true).assertExists()
+    }
+
+    @Test
+    fun twoWindowsAreReachedByTitle() = runRavenTest {
+        setApplicationContent {
+            Window(onCloseRequest = {}, title = "Editor") { Text("Same") }
+            Window(onCloseRequest = {}, title = "Preview") { Column { Text("Same"); Text("Only here") } }
+        }
+        assertWindowCount(2)
+        onWindow("Editor").onNodeWithText("Same").assertExists()
+        onWindow("Preview").onNodeWithText("Only here").assertExists()
+        onWindow("Editor").onNodeWithText("Only here").assertDoesNotExist()
+        onWindow(1).assertTitleEquals("Preview")
+        onAllNodesWithText("Same").assertCountEquals(2)
+        onWindow("Nowhere").assertDoesNotExist()
+        val failure = assertFailsWith<AssertionError> { pressKey(Key.A) }
+        assertEquals("2 windows are open: use onWindow(title)", failure.message)
+        onWindow("Preview").pressKey(Key.A)
+    }
+
+    @Test
+    fun aWindowClosesThroughItsCloseRequestOrRefuses() = runRavenTest {
+        var settingsOpen by mutableStateOf(true)
+        var refused = 0
+        setApplicationContent {
+            Window(onCloseRequest = { refused++ }, title = "Main") { Text("Main") }
+            if (settingsOpen) Window(onCloseRequest = { settingsOpen = false }, title = "Settings") { Button({}) { Text("Apply") } }
+        }
+        onWindow("Main").performClose()
+        assertEquals(1, refused)
+        onWindow("Main").assertExists()
+        onWindow("Settings").performClose()
+        onWindow("Settings").assertDoesNotExist()
+        assertEquals(1, windowCount())
+        pressKey(Key.A)
+    }
+
+    @Test
+    fun aDialogAndAPopupHaveTheirScopes() = runRavenTest {
+        var dialog by mutableStateOf(true)
+        var popup by mutableStateOf(true)
+        setContent {
+            Text("Behind")
+            if (dialog) Dialog(onDismissRequest = { dialog = false }) { Text("In the dialog") }
+            if (popup) Popup(onDismissRequest = { popup = false }, properties = PopupProperties(focusable = true)) { Text("In the popup") }
+        }
+        onDialog().onNodeWithText("In the dialog").assertExists()
+        onDialog().onNodeWithText("Behind").assertDoesNotExist()
+        onPopup().onNodeWithText("In the popup").assertExists()
+        onPopup().onNodeWithText("In the dialog").assertDoesNotExist()
+        onNodeWithText("In the popup").assertExists()
+        onPopup().performClickOutside()
+        assertEquals(false, popup)
+        assertFailsWith<AssertionError> { onPopup().assertExists() }
+        onDialog().performDismiss()
+        assertEquals(false, dialog)
+        val failure = assertFailsWith<AssertionError> { onDialog().onNodeWithText("In the dialog").assertExists() }
+        assertEquals("no dialog is open", failure.message)
+    }
+
+    @Test
+    fun theApplicationExitsAndTheTestGoesOn() = runRavenTest {
+        setApplicationContent {
+            Window(onCloseRequest = ::exitApplication, title = "One") { Text("One") }
+            Window(onCloseRequest = {}, title = "Two") { Text("Two") }
+        }
+        onWindow("One").performClose()
+        assertApplicationExited()
+        assertWindowCount(0)
+        onNodeWithText("One").assertDoesNotExist()
     }
 }

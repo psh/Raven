@@ -177,6 +177,9 @@ public class RavenHost(
     /** The root node of each open dialog and `Popup`, for test finders and the UI tools. */
     public val dialogRoots: List<RavenNode> get() = dialogs.map { it.root } + popups.map { it.root }
 
+    /** The root node of each `Popup` composed now, in the order they were composed: the last of [dialogRoots]. */
+    public val popupRoots: List<RavenNode> get() = popups.map { it.root }
+
     /** The `Popup`s composed now, whose roots [dialogRoots] includes for the finders. */
     internal val popups: MutableList<RavenPopup> = mutableListOf()
 

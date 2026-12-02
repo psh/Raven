@@ -1,5 +1,6 @@
 package raven.compose.ui.test
 
+import raven.compose.ui.test.allRoots
 import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
@@ -27,13 +28,14 @@ public class NodeInteraction internal constructor(
     private val scope: RavenTestScope,
     private val matcher: NodeMatcher,
     private val index: Int? = null,
+    private val roots: () -> List<RavenNode> = { scope.host.allRoots },
 ) {
     private val selector: String = if (index == null) matcher.description else "${matcher.description} [$index]"
 
     /** The node, found again once the UI is idle. */
     private fun found(): FoundNode {
         scope.waitForIdle()
-        return reported { scope.host.findNode(matcher, index) }
+        return reported { scope.host.findNode(matcher, index, roots()) }
     }
 
     /** Runs [action] on the node, found again once the UI is idle. */
@@ -54,7 +56,7 @@ public class NodeInteraction internal constructor(
 
     public fun assertDoesNotExist(): NodeInteraction = apply {
         scope.waitForIdle()
-        val found = scope.findNodes(matcher.matches)
+        val found = reported { scope.host.findNodes(matcher.matches, roots()) }
         val exists = if (index == null) found.isNotEmpty() else found.size > index
         if (exists) fail("${found.size} nodes with $selector, expected none")
     }
@@ -239,11 +241,12 @@ public class NodeInteraction internal constructor(
 public class NodeInteractionCollection internal constructor(
     private val scope: RavenTestScope,
     private val matcher: NodeMatcher,
+    private val roots: () -> List<RavenNode> = { scope.host.allRoots },
 ) {
     /** How many nodes match now, once the UI is idle. */
     public fun fetchCount(): Int {
         scope.waitForIdle()
-        return scope.findNodes(matcher.matches).size
+        return reported { scope.host.findNodes(matcher.matches, roots()) }.size
     }
 
     public fun assertCountEquals(expected: Int): NodeInteractionCollection = apply {
@@ -252,11 +255,11 @@ public class NodeInteractionCollection internal constructor(
     }
 
     /** The node at [index] of those that match, in the order of the windows' trees. */
-    public operator fun get(index: Int): NodeInteraction = NodeInteraction(scope, matcher, index)
+    public operator fun get(index: Int): NodeInteraction = NodeInteraction(scope, matcher, index, roots)
 
     public fun onFirst(): NodeInteraction = get(0)
 
-    public fun onLast(): NodeInteraction = NodeInteraction(scope, matcher, (fetchCount() - 1).coerceAtLeast(0))
+    public fun onLast(): NodeInteraction = NodeInteraction(scope, matcher, (fetchCount() - 1).coerceAtLeast(0), roots)
 }
 
 /** Runs [block], reporting a [NodeException] as a test failure with its message. */

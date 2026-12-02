@@ -133,7 +133,7 @@ class NotepadTest {
             setNotepad()
             pressKey(Key.O, ctrl = true)
             waitForIdle()
-            onNodeWithText("Open a text").assertExists()
+            onDialog().onNodeWithText("Open a text").assertExists()
             val browser = fileBrowser()
             Rfile_browser_set_directory(browser, directory)
             Rfile_browser_select(browser, "main.rs")
@@ -158,7 +158,7 @@ class NotepadTest {
             setNotepad()
             pressKey(Key.S, ctrl = true, shift = true)
             waitForIdle()
-            onNodeWithText("Save the text").assertExists()
+            onDialog().onNodeWithText("Save the text").assertExists()
             Rfile_browser_set_directory(fileBrowser(), directory)
             // The name proposed, untitled.txt, taken with Enter in the browser's name field.
             Rwidget_focus(nameField(fileBrowser()))
@@ -170,9 +170,7 @@ class NotepadTest {
 
             // Cancelled, nothing is written and the text keeps its file.
             pressKey(Key.S, ctrl = true, shift = true)
-            waitForIdle()
-            pressKey(Key.Escape)
-            waitForIdle()
+            onDialog().performDismiss()
             onNodeWithText("Save the text").assertDoesNotExist()
             assertEquals("untitled.txt - Raven Notepad", title())
         } finally {

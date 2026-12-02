@@ -43,15 +43,19 @@ import raven.native.toRavenString
 @InternalComposeRavenApi
 public class NodeException(message: String) : Exception(message)
 
-/** The nodes of every open window, its island and its dialogs that [matches] accepts, content nodes left out. */
+/** The roots of every open window, its island, its dialogs and its popups: what the finders search. */
 @InternalComposeRavenApi
-public fun RavenHost.findNodes(matches: (RavenNode) -> Boolean): List<RavenNode> {
+public val RavenHost.allRoots: List<RavenNode> get() = windowRoots + islandRoots + dialogRoots
+
+/** The nodes under [roots] (every window's, by default) that [matches] accepts, content nodes left out. */
+@InternalComposeRavenApi
+public fun RavenHost.findNodes(matches: (RavenNode) -> Boolean, roots: List<RavenNode> = allRoots): List<RavenNode> {
     val found = mutableListOf<RavenNode>()
     fun visit(node: RavenNode) {
         if (!node.isContentNode && matches(node)) found += node
         node.children.forEach(::visit)
     }
-    (windowRoots + islandRoots + dialogRoots).forEach(::visit)
+    roots.forEach(::visit)
     return found
 }
 
@@ -60,9 +64,9 @@ public fun RavenHost.findNodes(matches: (RavenNode) -> Boolean): List<RavenNode>
  * [NodeException] when there is none, or more than one.
  */
 @InternalComposeRavenApi
-public fun RavenHost.findNode(matcher: NodeMatcher, index: Int? = null): FoundNode {
+public fun RavenHost.findNode(matcher: NodeMatcher, index: Int? = null, roots: List<RavenNode> = allRoots): FoundNode {
     val selector = if (index == null) matcher.description else "${matcher.description} [$index]"
-    val found = findNodes(matcher.matches)
+    val found = findNodes(matcher.matches, roots)
     val node = when {
         index != null -> found.getOrNull(index) ?: throw NodeException("${found.size} nodes with $selector, so none at $index")
         found.isEmpty() -> throw NodeException("no node with $selector")
@@ -79,10 +83,14 @@ internal fun RavenHost.pathTo(node: RavenNode): List<RavenNode> {
     return (windowRoots + islandRoots + dialogRoots).firstNotNullOfOrNull { search(it) } ?: throw NodeException("the node is in no window")
 }
 
-/** The one window open, or a [NodeException]. */
+/** The one window open, or a [NodeException]: with several, a window action is asked of one of them. */
 @InternalComposeRavenApi
 public fun RavenHost.singleWindow(): Rid {
-    val root = windowRoots.singleOrNull() ?: throw NodeException("${windowRoots.size} windows, expected one")
+    val root = when (windowRoots.size) {
+        0 -> throw NodeException("no window is open")
+        1 -> windowRoots.single()
+        else -> throw NodeException("${windowRoots.size} windows are open: use onWindow(title)")
+    }
     return Rwidget_get_window(root.widget)
 }
 
