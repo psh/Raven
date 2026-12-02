@@ -75,6 +75,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 - [Touch and pen: the pen](archive/0371-touch-and-pen-the-pen.md): the fork change grows (`REvent` gains pressure, tilt, rotation and the eraser), so Compose gets `pressure` and `Stylus`/`Eraser`, plus `penTilt` and `penRotation` extras. Raven's X11 and macOS pen bug is kept on hold. Batch 16 is proved by a new `samples/sketch`. Filed with the pointers' tickets, and as [samples/sketch](0380-samples-sketch.md); batch sixteen runs from the pointer data to samples/sketch, after samples/notes.
 - [Widget extras: Plot extras](archive/0303-widget-extras-plot-extras.md): an explicit `PlotSeriesData` stream (appends forwarded, `maxPoints` rolling) instead of detected appends, and optionally controlled series visibility over a new Raven callback for legend toggles.
 - [Widget extras: search in a PDF](archive/0304-widget-extras-search-in-a-pdf.md): a fork change finds text through PDFium in every page at once and highlights the matches in theme colours, with a current match scrolled into view. `PdfViewState` gains `find`, `matchCount`, `currentMatch`, `nextMatch`, `previousMatch` and `clearFind`, and `samples/pdf` a find field. The app owns the field and the keys.
+- [Widget extras: web view extras](archive/0305-widget-extras-web-view-extras.md): three fork changes. The page awaits replies through `window.raven.call` (a `rememberWebViewBridge` of suspend string handlers), the app allows or refuses the page's navigations and new windows (`onNavigate`), and Raven's popups, menus and tooltips are cut out of the native view so they show over it. `WebViewState` gains `nativeHandle`, and `samples/web-view` all three.
 
 ## Not yet specified
 
@@ -85,6 +86,7 @@ from those two maps' fog; phase 5 is then wholly designed.
 - **Dragging text out to other apps**: Raven's text widgets could also hand their selection to `Rdrag_begin_external` (macOS and Windows), after [Gestures and drag: drag and drop inside the app](archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md)'s text drag inside the app.
 - **Searching a large PDF incrementally**: `Rpdf_view_find` walks every page before it returns. A book of a thousand pages may want the search spread over idle frames with matches reported as they come, once a document that size is shown ([Widget extras: search in a PDF](archive/0304-widget-extras-search-in-a-pdf.md)).
 - **PDF page thumbnails and a rotated view**: a sidebar of small pages would need Raven to render a page into a bitmap the app can show, and PDFium's render already takes a rotation Raven leaves at 0. Both wait for a sample that needs them (raised beside [Widget extras: links, outline and labels in a PDF](0381-widget-extras-links-outline-and-labels-in-a-pdf.md)).
+- **Raven's drawing over a native viewport**: OpenGL and Vulkan viewports kept as native child windows hide popups, menus and tooltips as the web view did; the same cut-outs could apply, once a sample puts a menu over one ([Widget extras: web view extras](archive/0305-widget-extras-web-view-extras.md)).
 
 ## Out of scope
 
