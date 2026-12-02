@@ -2286,6 +2286,15 @@ not how, so the program is Raven's saved form rather than lists the app keys.
 - **Tests**: headless, with `mainClock.autoAdvance` off for values partway through and for
   interruptions.
 
+- **As built** ([Motion: AnimatedVisibility's enter and exit on compose-raven's animations](issues/archive/0340-motion-animatedvisibility-enter-and-exit.md)):
+  the defaults are Compose's (`fadeIn() + expandIn()`, `shrinkOut() + fadeOut()`), and in a `+`
+  the first given of each kind counts. Each value (alpha, offset, scale, width, height) is an
+  `Animatable` of its own, so a flip turns round from where it is; a slide's or a size's spec
+  drives each of its axes as a float. An entering content waits a few frames, hidden, for its
+  size before it starts. The values are read in composition, so the Box recomposes each frame of a
+  transition. `TransformOrigin` joins `raven.compose.ui.graphics`; a render transform reaches Raven
+  through an internal Modifier element. A shield over exiting content takes its input.
+
 Decided in: [Popups and motion: exit transitions](issues/archive/0292-popups-and-motion-exit-transitions.md).
 
 ### Docking and the file browser (phase 3)

@@ -6,7 +6,7 @@ status: open
 
 A small `Modifier.graphicsLayer` over the render transform. Spec: [8: Enter and exit transitions](../spec.md#enter-and-exit-transitions-phase-5) and section 12. Planned in [Popups and motion: exit transitions](archive/0292-popups-and-motion-exit-transitions.md).
 
-**Depends on:** [Motion: AnimatedVisibility's enter and exit on compose-raven's animations](0340-motion-animatedvisibility-enter-and-exit.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Motion: AnimatedVisibility's enter and exit on compose-raven's animations](archive/0340-motion-animatedvisibility-enter-and-exit.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

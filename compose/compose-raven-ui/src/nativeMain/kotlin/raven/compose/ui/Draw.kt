@@ -1,3 +1,5 @@
+@file:OptIn(InternalComposeRavenApi::class)
+
 package raven.compose.ui
 
 import raven.cinterop.R_FALSE
@@ -5,6 +7,7 @@ import raven.cinterop.R_TRUE
 import raven.cinterop.Rid
 import raven.cinterop.Rwidget_set_clipping
 import raven.cinterop.Rwidget_set_opacity
+import raven.cinterop.Rwidget_set_render_transform
 import raven.compose.ui.graphics.Shape
 
 // How the widget is drawn, whatever it is: its opacity and whether it clips its children. The node
@@ -47,7 +50,27 @@ public fun Modifier.clipShape(): Shape? = foldIn<Shape?>(null) { shape, element 
 internal open class DrawCalls {
     open fun setAlpha(widget: Rid, alpha: Float) = Rwidget_set_opacity(widget, alpha)
 
+    open fun setRenderTransform(widget: Rid, t: RenderTransformElement) =
+        Rwidget_set_render_transform(widget, t.translationX, t.translationY, t.scaleX, t.scaleY, t.originX, t.originY)
+
     open fun setClipping(widget: Rid, clip: Boolean) = Rwidget_set_clipping(widget, if (clip) R_TRUE else R_FALSE)
 }
 
 internal var drawCalls: DrawCalls = DrawCalls()
+
+/**
+ * Moves and scales what the widget and its children draw (`Rwidget_set_render_transform`): scaled
+ * by [scaleX], [scaleY] about ([originX], [originY]) in the widget's units, then moved by
+ * [translationX], [translationY]. Layout and hit-testing are untouched. The last in a chain wins.
+ */
+@InternalComposeRavenApi
+public data class RenderTransformElement(
+    val translationX: Float = 0f,
+    val translationY: Float = 0f,
+    val scaleX: Float = 1f,
+    val scaleY: Float = 1f,
+    val originX: Float = 0f,
+    val originY: Float = 0f,
+) : Modifier.Element {
+    internal val isIdentity: Boolean get() = translationX == 0f && translationY == 0f && scaleX == 1f && scaleY == 1f
+}

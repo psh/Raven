@@ -3,141 +3,180 @@ package raven.compose.animation
 import androidx.compose.runtime.Immutable
 import raven.compose.animation.core.AnimationSpec
 import raven.compose.animation.core.Spring
+import raven.compose.animation.core.SpringSpec
+import raven.compose.animation.core.TweenSpec
 import raven.compose.animation.core.spring
-import raven.compose.ui.AppearTransition
+import raven.compose.ui.Alignment
+import raven.compose.ui.graphics.TransformOrigin
+import raven.compose.ui.unit.IntOffset
+import raven.compose.ui.unit.IntSize
 
-/**
- * How [AnimatedVisibility]'s content arrives, as Compose's, played as the nearest of Raven's appear
- * transitions: [fadeIn] is Fade, [scaleIn] is Pop (from smaller) or Zoom (from larger), and the
- * slides are the Fly transitions. Raven's transitions are its own springs, so the animation specs
- * are ignored. Combined with `+`, a slide wins over a scale, and a scale over a fade.
- */
-@Immutable
-public class EnterTransition internal constructor(
-    private val fade: Boolean,
-    private val scale: AppearTransition?,
-    private val slide: AppearTransition?,
+// Enter and exit transitions (section 8): what AnimatedVisibility animates, each part with its own
+// spec, over compose-raven's animations, Raven's render transform and opacity.
+
+/** A fade: to or from [alpha]. */
+internal data class Fade(val alpha: Float, val spec: AnimationSpec<Float>)
+
+/** A slide: to or from [offset] of the content's size, in dp. */
+internal data class Slide(val offset: (IntSize) -> IntOffset, val spec: AnimationSpec<IntOffset>)
+
+/** A scale: to or from [scale], about [origin]. */
+internal data class Scale(val scale: Float, val origin: TransformOrigin, val spec: AnimationSpec<Float>)
+
+/** A change of the laid-out size: to or from [size] of the full one, the content aligned in it by [alignment]. */
+internal data class ChangeSize(val alignment: Alignment, val size: (IntSize) -> IntSize, val clip: Boolean, val spec: AnimationSpec<IntSize>)
+
+/** The parts of a transition, each set by the first given in a `+`. */
+internal data class TransitionData(
+    val fade: Fade? = null,
+    val slide: Slide? = null,
+    val scale: Scale? = null,
+    val changeSize: ChangeSize? = null,
 ) {
-    /** The Raven transition the content appears with; null for none. */
-    internal val appearTransition: AppearTransition? get() = slide ?: scale ?: if (fade) AppearTransition.Fade else null
-
-    /** Both: the more telling of the two is played. */
-    public operator fun plus(other: EnterTransition): EnterTransition =
-        EnterTransition(fade || other.fade, other.scale ?: scale, other.slide ?: slide)
-
-    override fun equals(other: Any?): Boolean =
-        other is EnterTransition && fade == other.fade && scale == other.scale && slide == other.slide
-
-    override fun hashCode(): Int = (fade.hashCode() * 31 + scale.hashCode()) * 31 + slide.hashCode()
-
-    override fun toString(): String = "EnterTransition($appearTransition)"
-
-    public companion object {
-        /** The content appears at once. */
-        public val None: EnterTransition = EnterTransition(fade = false, scale = null, slide = null)
-    }
+    operator fun plus(other: TransitionData): TransitionData =
+        TransitionData(fade ?: other.fade, slide ?: other.slide, scale ?: other.scale, changeSize ?: other.changeSize)
 }
 
 /**
- * How [AnimatedVisibility]'s content leaves: it fades out (`Rwidget_set_opacity`), then is removed.
- * Only [fadeOut] is played as itself; the other exits fall back to a fade with [fadeOut]'s default
- * spec.
+ * How [AnimatedVisibility]'s content arrives, as Compose's: fades, slides, scales and expansions,
+ * each with its own spec, combined with `+` (the first given of each kind counts).
  */
 @Immutable
-public class ExitTransition internal constructor(internal val fade: Fade?) {
-    /** A fade to [targetAlpha] with [spec]. */
-    internal data class Fade(val spec: AnimationSpec<Float>, val targetAlpha: Float)
+public class EnterTransition internal constructor(internal val data: TransitionData) {
+    public operator fun plus(enter: EnterTransition): EnterTransition = EnterTransition(data + enter.data)
 
-    /** Both: a fade given by [fadeOut] wins over a fallen-back one. */
-    public operator fun plus(other: ExitTransition): ExitTransition =
-        ExitTransition(if (other.fade != null && other.fade != DefaultFade) other.fade else fade ?: other.fade)
+    override fun equals(other: Any?): Boolean = other is EnterTransition && other.data == data
+    override fun hashCode(): Int = data.hashCode()
+    override fun toString(): String = "EnterTransition($data)"
 
-    override fun equals(other: Any?): Boolean = other is ExitTransition && fade == other.fade
+    public companion object {
+        /** The content appears at once. */
+        public val None: EnterTransition = EnterTransition(TransitionData())
+    }
+}
 
-    override fun hashCode(): Int = fade.hashCode()
+/** How [AnimatedVisibility]'s content leaves, as Compose's; it is removed once the exit ends. */
+@Immutable
+public class ExitTransition internal constructor(internal val data: TransitionData) {
+    public operator fun plus(exit: ExitTransition): ExitTransition = ExitTransition(data + exit.data)
 
-    override fun toString(): String = "ExitTransition($fade)"
+    override fun equals(other: Any?): Boolean = other is ExitTransition && other.data == data
+    override fun hashCode(): Int = data.hashCode()
+    override fun toString(): String = "ExitTransition($data)"
 
     public companion object {
         /** The content is removed at once. */
-        public val None: ExitTransition = ExitTransition(null)
+        public val None: ExitTransition = ExitTransition(TransitionData())
     }
 }
 
 private val DefaultFadeSpec: AnimationSpec<Float> = spring(stiffness = Spring.StiffnessMediumLow)
-private val DefaultFade = ExitTransition.Fade(DefaultFadeSpec, 0f)
+private val DefaultSlideSpec: AnimationSpec<IntOffset> = spring(stiffness = Spring.StiffnessMediumLow)
+private val DefaultSizeSpec: AnimationSpec<IntSize> = spring(stiffness = Spring.StiffnessMediumLow)
 
-/** Fades the content in: Raven's Fade. [animationSpec] and [initialAlpha] are Raven's. */
+/** Fades the content in from [initialAlpha]. */
 public fun fadeIn(animationSpec: AnimationSpec<Float> = DefaultFadeSpec, initialAlpha: Float = 0f): EnterTransition =
-    EnterTransition(fade = true, scale = null, slide = null)
+    EnterTransition(TransitionData(fade = Fade(initialAlpha, animationSpec)))
 
-/** Grows the content from smaller (Raven's Pop), or shrinks it from larger (Zoom), by [initialScale]. */
-public fun scaleIn(animationSpec: AnimationSpec<Float> = DefaultFadeSpec, initialScale: Float = 0f): EnterTransition =
-    EnterTransition(
-        fade = false,
-        scale = when {
-            initialScale < 1f -> AppearTransition.Pop
-            initialScale > 1f -> AppearTransition.Zoom
-            else -> null
-        },
-        slide = null,
-    )
-
-/**
- * Brings the content in vertically from [initialOffsetY] (given the content's height): from above
- * (a negative offset, the default) is Raven's FlyDown, from below FlyUp.
- */
-public fun slideInVertically(
-    animationSpec: AnimationSpec<Any?> = spring(),
-    initialOffsetY: (fullHeight: Int) -> Int = { -it / 2 },
-): EnterTransition {
-    val offset = initialOffsetY(NOMINAL_SIZE)
-    val slide = when {
-        offset < 0 -> AppearTransition.FlyDown
-        offset > 0 -> AppearTransition.FlyUp
-        else -> null
-    }
-    return EnterTransition(fade = false, scale = null, slide = slide)
-}
-
-/**
- * Brings the content in horizontally from [initialOffsetX] (given the content's width): from the
- * left (a negative offset, the default) is Raven's FlyRight, from the right FlyLeft.
- */
-public fun slideInHorizontally(
-    animationSpec: AnimationSpec<Any?> = spring(),
-    initialOffsetX: (fullWidth: Int) -> Int = { -it / 2 },
-): EnterTransition {
-    val offset = initialOffsetX(NOMINAL_SIZE)
-    val slide = when {
-        offset < 0 -> AppearTransition.FlyRight
-        offset > 0 -> AppearTransition.FlyLeft
-        else -> null
-    }
-    return EnterTransition(fade = false, scale = null, slide = slide)
-}
-
-/** Fades the content out to [targetAlpha] with [animationSpec], then removes it. */
+/** Fades the content out to [targetAlpha]. */
 public fun fadeOut(animationSpec: AnimationSpec<Float> = DefaultFadeSpec, targetAlpha: Float = 0f): ExitTransition {
     require(targetAlpha in 0f..1f) { "targetAlpha must be between 0 and 1, not $targetAlpha" }
-    return ExitTransition(ExitTransition.Fade(animationSpec, targetAlpha))
+    return ExitTransition(TransitionData(fade = Fade(targetAlpha, animationSpec)))
 }
 
-/** Falls back to [fadeOut]'s default fade: Raven has no transitions out. */
-public fun scaleOut(animationSpec: AnimationSpec<Float> = DefaultFadeSpec, targetScale: Float = 0f): ExitTransition =
-    ExitTransition(DefaultFade)
+/** Slides the content in from [initialOffset], given its size, in dp. */
+public fun slideIn(animationSpec: AnimationSpec<IntOffset> = DefaultSlideSpec, initialOffset: (fullSize: IntSize) -> IntOffset): EnterTransition =
+    EnterTransition(TransitionData(slide = Slide(initialOffset, animationSpec)))
 
-/** Falls back to [fadeOut]'s default fade: Raven has no transitions out. */
-public fun slideOutVertically(
-    animationSpec: AnimationSpec<Any?> = spring(),
-    targetOffsetY: (fullHeight: Int) -> Int = { -it / 2 },
-): ExitTransition = ExitTransition(DefaultFade)
+/** Slides the content out to [targetOffset], given its size, in dp. */
+public fun slideOut(animationSpec: AnimationSpec<IntOffset> = DefaultSlideSpec, targetOffset: (fullSize: IntSize) -> IntOffset): ExitTransition =
+    ExitTransition(TransitionData(slide = Slide(targetOffset, animationSpec)))
 
-/** Falls back to [fadeOut]'s default fade: Raven has no transitions out. */
-public fun slideOutHorizontally(
-    animationSpec: AnimationSpec<Any?> = spring(),
-    targetOffsetX: (fullWidth: Int) -> Int = { -it / 2 },
-): ExitTransition = ExitTransition(DefaultFade)
+/** Slides the content in from [initialOffsetX] of its width: from the left by half of it by default. */
+public fun slideInHorizontally(animationSpec: AnimationSpec<IntOffset> = DefaultSlideSpec, initialOffsetX: (fullWidth: Int) -> Int = { -it / 2 }): EnterTransition =
+    slideIn(animationSpec) { IntOffset(initialOffsetX(it.width), 0) }
 
-// The size an offset lambda is given to learn its direction: only the sign of what it returns counts.
-private const val NOMINAL_SIZE = 100
+/** Slides the content in from [initialOffsetY] of its height: from above by half of it by default. */
+public fun slideInVertically(animationSpec: AnimationSpec<IntOffset> = DefaultSlideSpec, initialOffsetY: (fullHeight: Int) -> Int = { -it / 2 }): EnterTransition =
+    slideIn(animationSpec) { IntOffset(0, initialOffsetY(it.height)) }
+
+/** Slides the content out to [targetOffsetX] of its width. */
+public fun slideOutHorizontally(animationSpec: AnimationSpec<IntOffset> = DefaultSlideSpec, targetOffsetX: (fullWidth: Int) -> Int = { -it / 2 }): ExitTransition =
+    slideOut(animationSpec) { IntOffset(targetOffsetX(it.width), 0) }
+
+/** Slides the content out to [targetOffsetY] of its height. */
+public fun slideOutVertically(animationSpec: AnimationSpec<IntOffset> = DefaultSlideSpec, targetOffsetY: (fullHeight: Int) -> Int = { -it / 2 }): ExitTransition =
+    slideOut(animationSpec) { IntOffset(0, targetOffsetY(it.height)) }
+
+/** Scales the content in from [initialScale], about [transformOrigin]. */
+public fun scaleIn(animationSpec: AnimationSpec<Float> = DefaultFadeSpec, initialScale: Float = 0f, transformOrigin: TransformOrigin = TransformOrigin.Center): EnterTransition =
+    EnterTransition(TransitionData(scale = Scale(initialScale, transformOrigin, animationSpec)))
+
+/** Scales the content out to [targetScale], about [transformOrigin]. */
+public fun scaleOut(animationSpec: AnimationSpec<Float> = DefaultFadeSpec, targetScale: Float = 0f, transformOrigin: TransformOrigin = TransformOrigin.Center): ExitTransition =
+    ExitTransition(TransitionData(scale = Scale(targetScale, transformOrigin, animationSpec)))
+
+/**
+ * Grows the laid-out size from [initialSize] of the full one, clipping the content with [clip], which
+ * is aligned by [expandFrom] in what is shown: what is around it moves with it.
+ */
+public fun expandIn(
+    animationSpec: AnimationSpec<IntSize> = DefaultSizeSpec,
+    expandFrom: Alignment = Alignment.BottomEnd,
+    clip: Boolean = true,
+    initialSize: (fullSize: IntSize) -> IntSize = { IntSize(0, 0) },
+): EnterTransition = EnterTransition(TransitionData(changeSize = ChangeSize(expandFrom, initialSize, clip, animationSpec)))
+
+/** Shrinks the laid-out size to [targetSize] of the full one, the content aligned by [shrinkTowards]. */
+public fun shrinkOut(
+    animationSpec: AnimationSpec<IntSize> = DefaultSizeSpec,
+    shrinkTowards: Alignment = Alignment.BottomEnd,
+    clip: Boolean = true,
+    targetSize: (fullSize: IntSize) -> IntSize = { IntSize(0, 0) },
+): ExitTransition = ExitTransition(TransitionData(changeSize = ChangeSize(shrinkTowards, targetSize, clip, animationSpec)))
+
+/** [expandIn] along the width only, from [initialWidth]. */
+public fun expandHorizontally(
+    animationSpec: AnimationSpec<IntSize> = DefaultSizeSpec,
+    expandFrom: Alignment.Horizontal = Alignment.End,
+    clip: Boolean = true,
+    initialWidth: (fullWidth: Int) -> Int = { 0 },
+): EnterTransition = expandIn(animationSpec, alignmentOf(expandFrom, Alignment.CenterVertically), clip) { IntSize(initialWidth(it.width), it.height) }
+
+/** [expandIn] along the height only, from [initialHeight]. */
+public fun expandVertically(
+    animationSpec: AnimationSpec<IntSize> = DefaultSizeSpec,
+    expandFrom: Alignment.Vertical = Alignment.Bottom,
+    clip: Boolean = true,
+    initialHeight: (fullHeight: Int) -> Int = { 0 },
+): EnterTransition = expandIn(animationSpec, alignmentOf(Alignment.CenterHorizontally, expandFrom), clip) { IntSize(it.width, initialHeight(it.height)) }
+
+/** [shrinkOut] along the width only, to [targetWidth]. */
+public fun shrinkHorizontally(
+    animationSpec: AnimationSpec<IntSize> = DefaultSizeSpec,
+    shrinkTowards: Alignment.Horizontal = Alignment.End,
+    clip: Boolean = true,
+    targetWidth: (fullWidth: Int) -> Int = { 0 },
+): ExitTransition = shrinkOut(animationSpec, alignmentOf(shrinkTowards, Alignment.CenterVertically), clip) { IntSize(targetWidth(it.width), it.height) }
+
+/** [shrinkOut] along the height only, to [targetHeight]. */
+public fun shrinkVertically(
+    animationSpec: AnimationSpec<IntSize> = DefaultSizeSpec,
+    shrinkTowards: Alignment.Vertical = Alignment.Bottom,
+    clip: Boolean = true,
+    targetHeight: (fullHeight: Int) -> Int = { 0 },
+): ExitTransition = shrinkOut(animationSpec, alignmentOf(Alignment.CenterHorizontally, shrinkTowards), clip) { IntSize(it.width, targetHeight(it.height)) }
+
+private fun alignmentOf(horizontal: Alignment.Horizontal, vertical: Alignment.Vertical): Alignment = listOf(
+    Alignment.TopStart, Alignment.TopCenter, Alignment.TopEnd,
+    Alignment.CenterStart, Alignment.Center, Alignment.CenterEnd,
+    Alignment.BottomStart, Alignment.BottomCenter, Alignment.BottomEnd,
+).first { it.horizontal.toString() == horizontal.toString() && it.vertical.toString() == vertical.toString() }
+
+/** A spec of another type, for animating one float of it: a spring stays a spring, a tween a tween. */
+@Suppress("UNCHECKED_CAST")
+internal fun AnimationSpec<*>.forFloat(): AnimationSpec<Float> = when (this) {
+    is SpringSpec<*> -> SpringSpec(dampingRatio, stiffness, null)
+    is TweenSpec<*> -> this as AnimationSpec<Float>
+    else -> spring()
+}

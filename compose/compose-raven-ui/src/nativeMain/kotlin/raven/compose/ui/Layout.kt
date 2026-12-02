@@ -112,6 +112,8 @@ internal data class FoldedModifier(
     val clipToBounds: Boolean = false,
     /** The input elements, in chain order: the order they see each event in. */
     val inputs: List<InputElement> = emptyList(),
+    /** What moves and scales the widget's drawing; null for none. */
+    val renderTransform: RenderTransformElement? = null,
     /** The pointer handlers, in chain order; called innermost (last) first. */
     val pointerHandlers: List<PointerHandlerElement> = emptyList(),
     /** The nested scroll connections, in chain order: outermost first. */
@@ -202,6 +204,7 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
         is MaterialElement -> folded.copy(material = element.material)
         is AppearTransitionElement -> folded.copy(appearTransition = element)
         is AlphaElement -> folded.copy(alpha = element.alpha)
+        is RenderTransformElement -> folded.copy(renderTransform = element.takeUnless { it.isIdentity })
         is ClipToBoundsElement -> folded.copy(clipToBounds = true)
         is InputElement -> folded.copy(inputs = folded.inputs + element)
         is PointerHandlerElement -> folded.copy(pointerHandlers = folded.pointerHandlers + element)

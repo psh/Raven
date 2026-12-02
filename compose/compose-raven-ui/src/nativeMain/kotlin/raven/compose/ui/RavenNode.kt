@@ -143,6 +143,14 @@ public class RavenNode internal constructor(
     /** The tag of `Modifier.testTag`, for test finders. */
     public val testTag: String? get() = modifier.testTag
 
+    /** The opacity its chain last gave the widget (1 without one): Raven has no getter, for tests. */
+    @InternalComposeRavenApi
+    public val appliedAlpha: Float get() = modifier.alpha
+
+    /** The render transform its chain last gave the widget, null for none: Raven has no getter, for tests. */
+    @InternalComposeRavenApi
+    public val appliedRenderTransform: RenderTransformElement? get() = modifier.renderTransform
+
     internal fun setModifier(value: Modifier) {
         val previous = modifier
         modifier = fold(value)
@@ -151,6 +159,10 @@ public class RavenNode internal constructor(
         if (modifier.material != previous.material) Rwidget_set_material(widget, (modifier.material ?: Material.Default).toRaven())
         if (modifier.appearTransition != previous.appearTransition) setAppearTransition(modifier.appearTransition)
         if (modifier.alpha != previous.alpha) drawCalls.setAlpha(widget, modifier.alpha)
+        if (modifier.renderTransform != previous.renderTransform) {
+            val t = modifier.renderTransform ?: RenderTransformElement()
+            drawCalls.setRenderTransform(widget, t)
+        }
         if (modifier.clipToBounds != previous.clipToBounds) drawCalls.setClipping(widget, modifier.clipToBounds)
         applyInput(previous)
         applySemantics(previous)
