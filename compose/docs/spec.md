@@ -2283,6 +2283,11 @@ not how, so the program is Raven's saved form rather than lists the app keys.
   and its lambda form `graphicsLayer { }`, read in the frame so animated values don't recompose,
   over the same render transform: drawing only, not layout or hit-testing. No rotation, shadow,
   clip shape or render effect.
+  As built ([Motion: graphicsLayer](issues/archive/0341-motion-graphicslayer.md)): in `raven.compose.ui.graphics` with
+  `GraphicsLayerScope`; the value form is the lambda form with constants. The host runs each
+  layer's block once a frame, after the frame's animations have stepped, so what it reads moves
+  the drawing without recomposing. Its alpha multiplies the chain's `alpha`; its transform
+  replaces an internal one on the same widget.
 - **Tests**: headless, with `mainClock.autoAdvance` off for values partway through and for
   interruptions.
 

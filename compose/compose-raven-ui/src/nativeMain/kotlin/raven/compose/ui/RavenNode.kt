@@ -143,13 +143,42 @@ public class RavenNode internal constructor(
     /** The tag of `Modifier.testTag`, for test finders. */
     public val testTag: String? get() = modifier.testTag
 
-    /** The opacity its chain last gave the widget (1 without one): Raven has no getter, for tests. */
+    /** The opacity last given the widget (1 without one): Raven has no getter, for tests. */
     @InternalComposeRavenApi
-    public val appliedAlpha: Float get() = modifier.alpha
+    public var appliedAlpha: Float = 1f
+        private set
 
-    /** The render transform its chain last gave the widget, null for none: Raven has no getter, for tests. */
+    /** The render transform last given the widget, null for none: Raven has no getter, for tests. */
     @InternalComposeRavenApi
-    public val appliedRenderTransform: RenderTransformElement? get() = modifier.renderTransform
+    public var appliedRenderTransform: RenderTransformElement? = null
+        private set
+
+    /**
+     * Gives Raven the opacity and render transform the chain makes now: its alpha times its graphics
+     * layer's, and the layer's transform (run now, its origin a fraction of the widget's size) or else
+     * the chain's own. Run as the chain changes, and once a frame for a node with a layer.
+     */
+    internal fun applyDrawing() {
+        var alpha = modifier.alpha
+        var transform = modifier.renderTransform
+        modifier.layer?.let { layer ->
+            val values = raven.compose.ui.graphics.GraphicsLayerValues().apply(layer.block)
+            alpha *= values.alpha.coerceIn(0f, 1f)
+            val (w, h) = widgetSize().let { it.width.toFloat() to it.height.toFloat() }
+            transform = RenderTransformElement(
+                values.translationX, values.translationY, values.scaleX, values.scaleY,
+                values.transformOrigin.pivotFractionX * w, values.transformOrigin.pivotFractionY * h,
+            ).takeUnless { it.isIdentity }
+        }
+        if (alpha != appliedAlpha) {
+            drawCalls.setAlpha(widget, alpha)
+            appliedAlpha = alpha
+        }
+        if (transform != appliedRenderTransform) {
+            drawCalls.setRenderTransform(widget, transform ?: RenderTransformElement())
+            appliedRenderTransform = transform
+        }
+    }
 
     internal fun setModifier(value: Modifier) {
         val previous = modifier
@@ -158,11 +187,8 @@ public class RavenNode internal constructor(
         // A material left out of the chain is the theme's again.
         if (modifier.material != previous.material) Rwidget_set_material(widget, (modifier.material ?: Material.Default).toRaven())
         if (modifier.appearTransition != previous.appearTransition) setAppearTransition(modifier.appearTransition)
-        if (modifier.alpha != previous.alpha) drawCalls.setAlpha(widget, modifier.alpha)
-        if (modifier.renderTransform != previous.renderTransform) {
-            val t = modifier.renderTransform ?: RenderTransformElement()
-            drawCalls.setRenderTransform(widget, t)
-        }
+        if (modifier.layer != null) host?.layerNodes?.add(this) else host?.layerNodes?.remove(this)
+        applyDrawing()
         if (modifier.clipToBounds != previous.clipToBounds) drawCalls.setClipping(widget, modifier.clipToBounds)
         applyInput(previous)
         applySemantics(previous)
@@ -515,6 +541,7 @@ public class RavenNode internal constructor(
         Rwidget_is_valid(widget) == R_TRUE && Rwidget_get_parent(widget) == parent.widget
 
     override fun onRelease() {
+        host?.layerNodes?.remove(this)
         pointerSessions.forEach { end(it) }
         pointerSessions = emptyList()
         follower = null

@@ -154,6 +154,9 @@ public class RavenHost(
     /** The nodes whose widgets a [WidgetFollower] follows once a frame. */
     internal val followedNodes: MutableSet<RavenNode> = LinkedHashSet()
 
+    /** The nodes with a `graphicsLayer`, whose block is run once a frame. */
+    internal val layerNodes: MutableSet<RavenNode> = LinkedHashSet()
+
     /** The accessibility settings, which it follows from Raven and, unless told not to, from the system. */
     internal val accessibility: AccessibilityFollower = AccessibilityFollower(
         followSystemAccessibility && (!headless || systemAccessibilityCalls.followsWhenHeadless),
@@ -350,6 +353,7 @@ public class RavenHost(
         writeObserver?.dispose()
         markedInputs.clear()
         followedNodes.clear()
+        layerNodes.clear()
         caches.clear()
         HostEpoch.advance()
         dispatcher.close()
@@ -418,6 +422,8 @@ public class RavenHost(
             // The frame awaiters it resumed (animations, withFrameNanos loops) take their step now,
             // instead of leaving work queued after every frame.
             dispatcher.drain()
+            // The graphics layers read the values of this frame, without recomposing.
+            layerNodes.toList().forEach { it.applyDrawing() }
             checkMarkedInputs()
         } catch (t: Throwable) {
             reportError(t)
