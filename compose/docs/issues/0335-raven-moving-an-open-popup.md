@@ -6,7 +6,7 @@ status: open
 
 Let the application move an open popup, so a `Popup` follows its parent and its content's size. Spec: [11: change 24](../spec.md#11-required-raven-changes). Planned in [Popups and motion: Popup](archive/0291-popups-and-motion-popup.md).
 
-**Depends on:** [Raven: popup dismiss callback](0333-raven-popup-dismiss-callback.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: popup dismiss callback](archive/0333-raven-popup-dismiss-callback.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

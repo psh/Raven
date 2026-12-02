@@ -3206,7 +3206,8 @@ for change 6, which only a real macOS window reaches.
     user_data)` with `R_POPUP_DISMISS_CLICK_OUTSIDE` and `R_POPUP_DISMISS_ESCAPE` (required for a
     controlled `Popup`): asked before a light dismissal, false keeping the popup open. Raven closed
     popups without asking, and `Rdialog_set_dismiss_callback` is for dialogs only and gives no
-    reason. With a C test. Planned in [Popups and motion: Popup](issues/archive/0291-popups-and-motion-popup.md).
+    reason. With a C test. Made in `c0c4126`. Planned in [Popups and motion: Popup](issues/archive/0291-popups-and-motion-popup.md);
+    built in [Raven: popup dismiss callback](issues/archive/0333-raven-popup-dismiss-callback.md).
 
 24. **`Rpopup_set_position(Rid content, float x, float y)`** (required for a `Popup` that follows its
     parent): moves an open popup, kept inside the window. Raven placed a popup once, at
