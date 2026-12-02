@@ -1158,7 +1158,20 @@ Added for the `overlay` and `glass` ports:
   - `application(vulkan = VulkanSetup.External(...))`, the module's overload of `application`,
     shares the app's own device, made with `VulkanSetup.requiredInstanceExtensions` and
     `requiredDeviceExtensions`.
-  - The app brings its own Vulkan bindings.
+  - **The queue lock** (phase 5): Raven's render thread and the app can't use one `VkQueue` at
+    once. `application(vulkan = VulkanSetup.Raven)` installs a mutex of the module's own
+    (`Rvulkan_set_queue_lock_callbacks`, before Raven starts), and `RavenVulkan.withQueueLock { }`
+    holds it around the app's submits and `vkDeviceWaitIdle`. With `VulkanSetup.External` it calls
+    the app's `lockQueue`/`unlockQueue` (or nothing, when it gave none). After foundation's plain
+    `application`, where no lock was installed before Raven started, it throws, naming the module's
+    overload.
+  - **`ImageBitmap.invalidate()`** (phase 5) redraws every widget showing a bitmap whose Vulkan
+    image the app changed on the GPU, called after each submit, usually from a `withFrameNanos`
+    loop; the size is read again. `Viewport` keeps no `realtime` flag.
+  - The app brings its own Vulkan bindings; `samples/viewport-vulkan` shows how (a cinterop with
+    `VK_NO_PROTOTYPES`, functions resolved on Raven's device). A `MetalViewport` convenience, zero-copy
+    OpenGL textures (`GL_EXT_memory_object`, `Rvulkan_texture_create_shared`) and Vulkan bindings
+    shipped with the module are left out ([Opt-in modules: graphics extras](issues/archive/0309-opt-in-modules-graphics-extras.md)).
 - **`compose-raven-opengl`**:
   - `OpenGLViewport(modifier, realtime = false, onInit, onDraw: (width, height) -> Unit, onDispose)`
     runs on the UI thread in a context the module creates on a native child window
@@ -2734,8 +2747,10 @@ drawn in Raven's frame by `VulkanViewport(onDraw)`, on Raven's device with the q
 calls come from a cinterop local to the sample (`VK_NO_PROTOTYPES`), against the Vulkan headers
 Raven's own build found or fetched, which `-PravenVulkanInclude` overrides; Homebrew's MoltenVK
 ships no `vulkan/vulkan.h`. As Raven links no Vulkan library, the sample links none either: it opens
-the library Raven opened and resolves each function on Raven's device. Shipping Vulkan bindings with
-the module stays in graphics extras. The headless test checks
+the library Raven opened and resolves each function on Raven's device; the module ships none
+([Opt-in modules: graphics extras](issues/archive/0309-opt-in-modules-graphics-extras.md)). It takes
+the queue lock with `RavenVulkan.withQueueLock` and redraws its image with `ImageBitmap.invalidate()`
+(from batch 18). The headless test checks
 the controls and that neither view draws; with `RAVEN_GPU_TESTS=1`, both views draw a frame.
 
 ### `samples/carousel` (phase 5)

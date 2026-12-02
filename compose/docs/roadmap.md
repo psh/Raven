@@ -257,7 +257,7 @@ on 2026-11-27; batch six, charts, batch seven, documents and the web, batch eigh
 [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md)
 to [samples/blocks](issues/archive/0286-samples-blocks.md). `browser` is out of scope there, since
 SystemWebView covers its web pages. The fog both maps left is charted on
-[compose-raven phase 5 remaining fog](issues/0287-compose-raven-phase-5-remaining-fog.md)
+[compose-raven phase 5 remaining fog](issues/maps/0287-compose-raven-phase-5-remaining-fog.md)
 (2026-11-27) as batches eleven to eighteen. Batch eleven, gestures and drag, was designed on
 2026-11-30 (spec sections 7 and 8, changes 18 to 22), and its implementation tickets run from
 [Raven: pointer capture](issues/0317-raven-pointer-capture.md) to
@@ -280,7 +280,7 @@ Batch sixteen, touch and pen, follows (spec section 7, changes 29 and 30), its t
 Batch seventeen, widget extras, follows (spec section 8, changes 31 to 38), its tickets running from
 [Raven: plot series toggled callback](issues/0382-raven-plot-series-toggled-callback.md) to
 [Printing: PrintResult](issues/0403-printing-printresult.md), proved by `samples/plot`, `samples/pdf`,
-`samples/web-view` and `samples/studio` rather than a new sample. Batch eighteen, opt-in modules, begins with `compose-raven-lottie` (spec sections 2, 8 and 10, no Raven change), its tickets running from [compose-raven-lottie: ThorVG and the composition](issues/0404-compose-raven-lottie-thorvg-and-the-composition.md) to [samples/lottie](issues/0406-samples-lottie.md), after Printing: PrintResult. The list below is the fog as it stood when the first
+`samples/web-view` and `samples/studio` rather than a new sample. Batch eighteen, opt-in modules, begins with `compose-raven-lottie` (spec sections 2, 8 and 10, no Raven change), its tickets running from [compose-raven-lottie: ThorVG and the composition](issues/0404-compose-raven-lottie-thorvg-and-the-composition.md) to [samples/lottie](issues/0406-samples-lottie.md), after Printing: PrintResult, and ends with graphics extras: [Vulkan: the queue lock and invalidate](issues/0407-vulkan-the-queue-lock-and-invalidate.md), proved by `samples/viewport-vulkan`. With it, phase 5 is wholly designed (2026-12-01) and the map is closed. The list below is the fog as it stood when the first
 map was charted.
 
 **Phase 5 fog** (not yet designed): specialist widgets (for `studio` and `browser`), custom
@@ -305,7 +305,16 @@ opt-in `compose-raven-lottie` module over ThorVG ([A compose-raven-lottie module
   implementation sequence. `viewport_opengl`'s Linux port waits for GLX on Linux. `viewport_vulkan`
   found two gaps in `compose-raven-vulkan`, for graphics extras: no queue lock for Raven's own device
   (only `VulkanSetup.External` takes one), and no public way to redraw a bitmap whose Vulkan image
-  changed on the GPU (`textureChanged` is internal, and foundation's `Viewport` has no `realtime`).
+  changed on the GPU (`textureChanged` is internal, and foundation's `Viewport` has no `realtime`);
+  both filed as [Vulkan: the queue lock and invalidate](issues/0407-vulkan-the-queue-lock-and-invalidate.md).
 - `studio`, `browser`: after the specialist widgets (Timeline, NodeGraph, WebView, BlockEditor),
   which are still fog on the phase 3 map. `ColorPicker` left that list for phase 3
   ([Music's accent picker](issues/archive/0100-musics-accent-picker.md)).
+
+**Beyond phase 5**: what phase 5's last map left in its fog, each waiting for an app or sample
+that needs it ([compose-raven phase 5 remaining fog](issues/maps/0287-compose-raven-phase-5-remaining-fog.md#not-yet-specified)):
+a picture during a transfer inside the app; dragging text out to other apps; searching a large PDF
+incrementally; PDF page thumbnails and a rotated view; writing links, outlines and page labels into
+a PDF; Raven's drawing over a native viewport; Lottie clip specs and markers; and rendering a
+Lottie off the UI thread. GL contexts on Linux, and with them zero-copy OpenGL textures, go with
+phase 4's Linux build.
