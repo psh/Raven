@@ -6,7 +6,7 @@ status: open
 
 Pagers compose only the pages near the one shown. Spec: [8: Pagers](../spec.md#pagers-phase-5) and section 12. Planned in [Lists at scale, continued: lazy pages](archive/0294-lists-at-scale-continued-lazy-pages.md).
 
-**Depends on:** [Lazy lists: animateItem](0344-lazy-lists-animateitem.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Lazy lists: animateItem](archive/0344-lazy-lists-animateitem.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

@@ -1429,6 +1429,14 @@ of rows is cheap, with no Raven change ([Lists at scale: lazy virtualisation](is
   ([change 25](#11-required-raven-changes)) and opacity: a moved item glides from its old place, an
   inserted one fades in, a removed one stays composed while it fades out and takes no input. Only
   items composed near the view animate; a null spec turns its part off.
+  As built ([Lazy lists: animateItem](issues/archive/0344-lazy-lists-animateitem.md)): `animateItem` is a member of
+  `LazyItemScope`, the item's offset and alpha read once a frame through `graphicsLayer`. Once an
+  item of a list asks for it, the list's items are movable content, each reading its place from a
+  holder the list updates; a removal is found while composing (an item composed last time, gone
+  from the list where it was) and the item kept as a ghost in a slot of no size where it was, its
+  composition moved there, fading out. `items(list)` reads a `SnapshotStateList` through its
+  immutable snapshot (`toList()`), so a ghost, or any item made from it, keeps its data. Moves are
+  found after layout from the items' places; inserts are keys new where the list knew its keys.
 - **No prefetching**: compose-raven composes within the frame and keeps one item past each edge,
   so composing ahead would only move the cost. There is no `LazyListPrefetchStrategy`.
 

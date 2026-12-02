@@ -1,5 +1,7 @@
 package raven.compose.foundation.lazy
 
+import raven.compose.ui.unit.IntOffset
+import raven.compose.animation.core.AnimationSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -7,7 +9,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import kotlinx.coroutines.awaitCancellation
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -24,6 +31,7 @@ import raven.compose.foundation.layout.Box
 import raven.compose.foundation.layout.fillMaxHeight
 import raven.compose.foundation.layout.fillMaxSize
 import raven.compose.foundation.layout.offset
+import raven.compose.foundation.layout.size
 import raven.compose.ui.splitAroundWidget
 import raven.compose.foundation.layout.fillMaxWidth
 import raven.compose.ui.ChildKind
@@ -35,9 +43,30 @@ import raven.compose.ui.bind
 import raven.compose.ui.unit.dp
 
 /** What an item of a [LazyColumn] or [LazyRow] is composed in. */
-public interface LazyItemScope
+public interface LazyItemScope {
+    /**
+     * Animates the item as Compose's `animateItem`: it glides from its old place when it moves
+     * (with [placementSpec]), fades in when inserted ([fadeInSpec]) and out when removed
+     * ([fadeOutSpec]), kept composed meanwhile and taking no input; a null spec turns its part off.
+     * Over Raven's render transform and opacity; only items composed near the view animate.
+     */
+    public fun Modifier.animateItem(
+        fadeInSpec: AnimationSpec<Float>? = DefaultItemFadeSpec,
+        placementSpec: AnimationSpec<IntOffset>? = DefaultItemPlacementSpec,
+        fadeOutSpec: AnimationSpec<Float>? = DefaultItemFadeSpec,
+    ): Modifier = this
+}
 
 private object LazyItemScopeInstance : LazyItemScope
+
+/** The scope of an item of a list whose items can animate. */
+private class AnimatedItemScope(val animator: LazyItemAnimator, val key: Any, val vertical: Boolean) : LazyItemScope {
+    override fun Modifier.animateItem(
+        fadeInSpec: AnimationSpec<Float>?,
+        placementSpec: AnimationSpec<IntOffset>?,
+        fadeOutSpec: AnimationSpec<Float>?,
+    ): Modifier = this.then(animator.modifier(key, ItemSpecs(fadeInSpec, placementSpec, fadeOutSpec), vertical))
+}
 
 /**
  * The DSL of [LazyColumn] and [LazyRow]: the items, in order. A `contentType` is accepted, for
@@ -68,7 +97,12 @@ public inline fun <T> LazyListScope.items(
     noinline key: ((item: T) -> Any)? = null,
     crossinline contentType: (item: T) -> Any? = { null },
     crossinline itemContent: @Composable LazyItemScope.(item: T) -> Unit,
-): Unit = items(items.size, key?.let { { index: Int -> it(items[index]) } }, { contentType(items[it]) }) { itemContent(items[it]) }
+): Unit {
+    // A state list is read as it is now (its immutable snapshot, without copying): the items made
+    // from it keep their data, as a removed item's ghost does while it fades.
+    val list = if (items is SnapshotStateList<T>) items.toList() else items
+    items(list.size, key?.let { { index: Int -> it(list[index]) } }, { contentType(list[it]) }) { itemContent(list[it]) }
+}
 
 /** An item for each of [items], with its index. */
 public inline fun <T> LazyListScope.itemsIndexed(
@@ -76,7 +110,10 @@ public inline fun <T> LazyListScope.itemsIndexed(
     noinline key: ((index: Int, item: T) -> Any)? = null,
     crossinline contentType: (index: Int, item: T) -> Any? = { _, _ -> null },
     crossinline itemContent: @Composable LazyItemScope.(index: Int, item: T) -> Unit,
-): Unit = items(items.size, key?.let { { index: Int -> it(index, items[index]) } }, { contentType(it, items[it]) }) { itemContent(it, items[it]) }
+): Unit {
+    val list = if (items is SnapshotStateList<T>) items.toList() else items
+    items(list.size, key?.let { { index: Int -> it(index, list[index]) } }, { contentType(it, list[it]) }) { itemContent(it, list[it]) }
+}
 
 /** [count] items from [start], as one call of the DSL gave them. */
 private class LazyInterval(
@@ -173,9 +210,9 @@ internal class LazyListItems(content: LazyListScope.() -> Unit, near: Int = 0) :
     fun indexOf(key: Any): Int? = indexOfKey[key]
 
     @Composable
-    fun Content(index: Int) {
+    fun Content(index: Int, scope: LazyItemScope = LazyItemScopeInstance) {
         val interval = intervalOf(index)
-        interval.content(LazyItemScopeInstance, index - interval.start)
+        interval.content(scope, index - interval.start)
     }
 }
 
@@ -188,6 +225,15 @@ internal fun nearRange(near: Int, count: Int): IntRange {
     val block = (near.coerceIn(0, count - 1) / LazyKeyBlock) * LazyKeyBlock
     return (block - LazyKeyBlock).coerceAtLeast(0)..(block + 2 * LazyKeyBlock - 1).coerceAtMost(count - 1)
 }
+
+/** The key of a removed item's ghost slot. */
+private data class GhostKey(val key: Any)
+
+/** Each ghost, with the position among the window's slots it goes before: the slot of the item now at its index, else the end. */
+private fun ghostPositions(window: LazyWindow, ghosts: List<LazyGhost>): List<Pair<Int, LazyGhost>> = ghosts.map { ghost ->
+    val position = window.slots.indexOfFirst { it is LazySlot.Item && it.index >= ghost.index }.let { if (it < 0) window.slots.size else it }
+    position to ghost
+}.sortedBy { it.first }
 
 /** The key of the [n]th Spacer of a list's scroll box. */
 private data class SpaceKey(val n: Int)
@@ -206,9 +252,38 @@ private fun LazySlots(
     holder: SaveableStateHolder,
     stuck: StuckHeader?,
     headerContent: ((Int) -> @Composable () -> Unit)?,
+    animator: LazyItemAnimator,
+    ghostsBefore: List<Pair<Int, LazyGhost>>,
 ) {
+    // An animating list's items are movable content, so a removed one keeps its composition as a
+    // ghost. Each reads where its item is now from a holder the list updates while the item is in it;
+    // a ghost's keeps the last.
+    val moving = remember { HashMap<Any, @Composable () -> Unit>() }
+    val places = remember { HashMap<Any, MutableState<Pair<LazyListItems, Int>>>() }
+    val itemContent: (Int, Any) -> @Composable () -> Unit = { index, key ->
+        val place = places.getOrPut(key) { mutableStateOf(items to index) }
+        if (place.value.first !== items || place.value.second != index) place.value = items to index
+        moving.getOrPut(key) {
+            movableContentOf {
+                val (where, at) = place.value
+                holder.SaveableStateProvider(key) { where.Content(at, AnimatedItemScope(animator, key, vertical)) }
+            }
+        }
+    }
+    if (animator.active) {
+        val inUse = window.slots.mapNotNullTo(HashSet<Any>()) { (it as? LazySlot.Item)?.index?.let(items::keyOf) }
+        ghostsBefore.forEach { inUse += it.second.key }
+        moving.keys.retainAll { it in inUse }
+        places.keys.retainAll { it in inUse }
+    }
+    var ghost = 0
     var spaces = 0
-    for (slot in window.slots) {
+    for ((position, slot) in window.slots.withIndex()) {
+        while (ghost < ghostsBefore.size && ghostsBefore[ghost].first == position) {
+            val removed = ghostsBefore[ghost++].second
+            // A slot of no size where it was: it is drawn from there as it fades, and takes no input.
+            key(GhostKey(removed.key)) { LazyItemBox(vertical, Modifier.size(0.dp)) { moving[removed.key]?.invoke() } }
+        }
         // One keyed group a child, so the composition can move them among each other.
         val slotKey = when (slot) {
             is LazySlot.Space -> SpaceKey(spaces++)
@@ -222,11 +297,17 @@ private fun LazySlots(
                     LazyItemBox(vertical) { Spacer(if (vertical) Modifier.height(stuck.size.dp) else Modifier.width(stuck.size.dp)) }
                 } else if (headerContent != null && items.isHeader(slot.index)) {
                     LazyItemBox(vertical) { headerContent(slot.index)() }
+                } else if (animator.active) {
+                    LazyItemBox(vertical) { itemContent(slot.index, slotKey)() }
                 } else {
-                    holder.SaveableStateProvider(slotKey) { LazyItemBox(vertical) { items.Content(slot.index) } }
+                    holder.SaveableStateProvider(slotKey) { LazyItemBox(vertical) { items.Content(slot.index, AnimatedItemScope(animator, slotKey, vertical)) } }
                 }
             }
         }
+    }
+    while (ghost < ghostsBefore.size) {
+        val removed = ghostsBefore[ghost++].second
+        key(GhostKey(removed.key)) { LazyItemBox(vertical, Modifier.size(0.dp)) { moving[removed.key]?.invoke() } }
     }
 }
 
@@ -247,10 +328,23 @@ private fun LazyList(
     val holder = rememberSaveableStateHolder()
     val owner = remember { Any() }
     val window = state.windowFor(items, spacing)
-    SideEffect { state.composed(owner, items, window, spacing) }
+    val animator = remember { LazyItemAnimator() }
+    // The animations run in this effect's scope, which lives as long as the list.
+    LaunchedEffect(animator) {
+        animator.scope = this
+        awaitCancellation()
+    }
+    state.onPlaced = animator::placed
+    // The ghosts of removed items go before the slot of the item now at their index (or last).
+    val windowKeys = window.slots.mapNotNull { (it as? LazySlot.Item)?.let { slot -> items.keyOf(slot.index) to slot.index } }.toMap()
+    val ghostsBefore = ghostPositions(window, animator.ghostsFor(items, windowKeys))
+    SideEffect {
+        state.composed(owner, items, window, spacing, ghostsBefore.map { it.first })
+        animator.composed(items, windowKeys)
+    }
     DisposableEffect(state) { onDispose { state.released(owner) } }
     if (items.headers.isEmpty()) {
-        scroll(modifier) { LazySlots(vertical, items, window, holder, stuck = null, headerContent = null) }
+        scroll(modifier) { LazySlots(vertical, items, window, holder, stuck = null, headerContent = null, animator, ghostsBefore) }
         return
     }
     // A layer over the scroll box holds the header of the section in view: layout to the Box around
@@ -275,7 +369,7 @@ private fun LazyList(
     moving.keys.retainAll { it in inUse }
     val (outer, inner) = modifier.splitAroundWidget()
     Box(outer) {
-        scroll(inner.fillMaxSize()) { LazySlots(vertical, items, window, holder, stuck, headerContent) }
+        scroll(inner.fillMaxSize()) { LazySlots(vertical, items, window, holder, stuck, headerContent, animator, ghostsBefore) }
         if (stuck != null) {
             val push = if (vertical) Modifier.fillMaxWidth().offset(y = stuck.push.dp) else Modifier.fillMaxHeight().offset(x = stuck.push.dp)
             Box(push) { headerContent(stuck.index)() }
@@ -310,8 +404,8 @@ private fun stuckHeader(items: LazyListItems, state: LazyListState): StuckHeader
 private val LazyItemWidget = WidgetDescriptor("LazyItem", R_WIDGET_OVERLAY, ChildKind.Many, role = R_ROLE_NONE)
 
 @Composable
-private fun LazyItemBox(vertical: Boolean, content: @Composable () -> Unit) {
-    RavenWidget(LazyItemWidget, if (vertical) Modifier.fillMaxWidth() else Modifier.fillMaxHeight(), {
+private fun LazyItemBox(vertical: Boolean, modifier: Modifier? = null, content: @Composable () -> Unit) {
+    RavenWidget(LazyItemWidget, modifier ?: if (vertical) Modifier.fillMaxWidth() else Modifier.fillMaxHeight(), {
         bind(PanelLayout.Box)
     }) { content() }
 }

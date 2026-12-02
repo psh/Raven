@@ -75,7 +75,16 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
     private var generation by mutableIntStateOf(0)
 
     /** What the list last applied: its items, its window and its gap, which its scroll box's children are. */
-    private class Composed(val items: LazyListItems, val window: LazyWindow, val gap: Float)
+    private class Composed(val items: LazyListItems, val window: LazyWindow, val gap: Float, val ghostsBefore: List<Int> = emptyList()) {
+        /** The scroll box's children: the window's slots, and a ghost before each slot position in [ghostsBefore]. */
+        val childCount: Int get() = window.slots.size + ghostsBefore.size
+
+        /** The child that is the slot at [slot], past the ghosts before it. */
+        fun childOf(slot: Int): Int = slot + ghostsBefore.count { it <= slot }
+    }
+
+    /** Told where the composed items were placed, once a frame: the list's item animations. */
+    internal var onPlaced: ((LazyListItems, Map<Any, Float>, Map<Any, Int>) -> Unit)? = null
 
     private var composed: Composed? = null
     private var owner: Any? = null
@@ -141,10 +150,10 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
     }
 
     /** The list [owner] applied [window] over [items]: its box's children are the window's slots now. */
-    internal fun composed(owner: Any, items: LazyListItems, window: LazyWindow, gap: Float) {
+    internal fun composed(owner: Any, items: LazyListItems, window: LazyWindow, gap: Float, ghostsBefore: List<Int> = emptyList()) {
         if (this.owner != null && this.owner !== owner) return
         this.owner = owner
-        composed = Composed(items, window, gap)
+        composed = Composed(items, window, gap, ghostsBefore)
         sizes.trimTo(LazySizeLimit)
         // With no items yet, the position waits for them.
         if (items.count > 0) {
@@ -200,6 +209,20 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
         val drawn = drawnScrollOffset(widget, vertical)
         readFirstVisible(drawn, composed, spans)
         readLayout(drawn, span(widget).let { it.second - it.first }, composed, spans)
+        onPlaced?.let { placed ->
+            if (spans != null) {
+                val items = composed.items
+                val places = HashMap<Any, Float>()
+                val indices = HashMap<Any, Int>()
+                for (span in spans) {
+                    val slot = span.slot as? LazySlot.Item ?: continue
+                    val key = items.keyOf(slot.index)
+                    places[key] = span.start
+                    indices[key] = slot.index
+                }
+                placed(items, places, indices)
+            }
+        }
         // What this frame composed is measured, for the next frame.
         observe(widget)
     }
@@ -242,10 +265,10 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
     /** The box's children as their slots, null when they aren't the slots last composed. */
     private fun spans(widget: Rid, composed: Composed): List<Span>? {
         val slots = composed.window.slots
-        if (Rwidget_get_child_count(widget) != slots.size) return null
+        if (Rwidget_get_child_count(widget) != composed.childCount) return null
         val origin = span(widget).first - scrollOffset(widget, vertical)
         return slots.mapIndexed { i, slot ->
-            val (start, end) = span(Rwidget_get_child(widget, i))
+            val (start, end) = span(Rwidget_get_child(widget, composed.childOf(i)))
             Span(slot, start - origin, end - origin)
         }
     }
@@ -313,8 +336,8 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
         }
         if (focused == R_INVALID_ID) return null
         val slots = composed.window.slots
-        if (Rwidget_get_child_count(widget) != slots.size) return null
-        val slot = (0 until slots.size).firstOrNull { Rwidget_get_child(widget, it) == focused }?.let(slots::get)
+        if (Rwidget_get_child_count(widget) != composed.childCount) return null
+        val slot = (0 until slots.size).firstOrNull { Rwidget_get_child(widget, composed.childOf(it)) == focused }?.let(slots::get)
         return (slot as? LazySlot.Item)?.let { composed.items.keyOf(it.index) }
     }
 
