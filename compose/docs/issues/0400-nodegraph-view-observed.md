@@ -6,7 +6,7 @@ status: open
 
 Make `NodeGraphState`'s view observable state over change 37. Spec: [8: NodeGraph](../spec.md#nodegraph-phase-5), section 10's [samples/studio](../spec.md#samplesstudio-phase-5) and section 12. Planned in [Widget extras: NodeGraph's view observed](archive/0306-widget-extras-nodegraphs-view-observed.md).
 
-**Depends on:** [Raven: NodeGraph view changed callback](0398-raven-nodegraph-view-changed-callback.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: NodeGraph view changed callback](archive/0398-raven-nodegraph-view-changed-callback.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

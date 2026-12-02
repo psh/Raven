@@ -3487,8 +3487,9 @@ for change 6, which only a real macOS window reaches.
 
 37. **`Rnode_graph_set_view_changed_callback(Rid graph, RNodeGraphViewChangedCallback callback,
     void* user_data)`** (required for an observable `NodeGraphState.view`): the user's pans and
-    zooms, the target view, not for `Rnode_graph_set_view` or `_frame_all`. With a C test. Planned in
+    zooms, the target view, not for `Rnode_graph_set_view` or `_frame_all`. With a C test. Made in `fc8be3d`. Planned in
     [Widget extras: NodeGraph's view observed](issues/archive/0306-widget-extras-nodegraphs-view-observed.md).
+    Built in [Raven: NodeGraph view changed callback](issues/archive/0398-raven-nodegraph-view-changed-callback.md).
 
 38. **`Rpdf_print_get_last_result(void)`** (`R_PDF_PRINT_SENT`, `_CANCELLED`, `_FAILED`) (required
     for `PrintResult`): the last print's result, the functions' returns unchanged; macOS's print panel
