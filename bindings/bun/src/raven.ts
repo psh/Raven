@@ -543,6 +543,7 @@ const _symbols = {
 	Rscroll_box_set_offset: { args: ["u32", "f32", "f32"], returns: "void" },
 	Rscroll_box_get_offset: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rscroll_box_scroll_to_end: { args: ["u32"], returns: "void" },
+	Rscroll_box_set_scroll_hook: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rwidget_scroll_into_view: { args: ["u32"], returns: "void" },
 	Rsplitter_set_orientation: { args: ["u32", "i32"], returns: "void" },
 	Rsplitter_set_min_pane_size: { args: ["u32", "f32"], returns: "void" },
@@ -3199,6 +3200,31 @@ export const R_BLUR_PLAIN = RBlurStyle.R_BLUR_PLAIN;
 export const R_BLUR_FROSTED = RBlurStyle.R_BLUR_FROSTED;
 export const R_BLUR_GLASS = RBlurStyle.R_BLUR_GLASS;
 export const R_BLUR_NATIVE = RBlurStyle.R_BLUR_NATIVE;
+
+/** When an RScrollHook is called: before the box applies a scroll, or after. */
+export enum RScrollHookPhase {
+	/** Before: what the hook consumes is taken off what the box applies. */
+	R_SCROLL_HOOK_PRE = 0x0C60,
+	/** After: `available` is what the box could not apply, at the end of its range. */
+	R_SCROLL_HOOK_POST = 0x0C61,
+}
+
+export const R_SCROLL_HOOK_PRE = RScrollHookPhase.R_SCROLL_HOOK_PRE;
+export const R_SCROLL_HOOK_POST = RScrollHookPhase.R_SCROLL_HOOK_POST;
+
+/** What scrolled the box. */
+export enum RScrollSource {
+	/** The mouse wheel, or two fingers on a trackpad. */
+	R_SCROLL_SOURCE_WHEEL = 0x0C70,
+	/** A finger dragging the content. */
+	R_SCROLL_SOURCE_TOUCH = 0x0C71,
+	/** The content gliding on after the finger left. */
+	R_SCROLL_SOURCE_GLIDE = 0x0C72,
+}
+
+export const R_SCROLL_SOURCE_WHEEL = RScrollSource.R_SCROLL_SOURCE_WHEEL;
+export const R_SCROLL_SOURCE_TOUCH = RScrollSource.R_SCROLL_SOURCE_TOUCH;
+export const R_SCROLL_SOURCE_GLIDE = RScrollSource.R_SCROLL_SOURCE_GLIDE;
 
 export enum RDirection {
 	/** A widget: the direction of its parent (the default). */
@@ -7911,6 +7937,28 @@ function _adapt_RWidgetEventCallback(function_: RWidgetEventCallback | Pointer |
 	}, { args: ["u32", "ptr", "ptr"], returns: "i32", threadsafe }));
 }
 
+/**
+ * Takes part in the user's scrolling of a ScrollBox, as a nested
+ * scroll does (a header that collapses before the content scrolls).
+ * `available_x`, `available_y` are a change of the box's offset (positive
+ * towards the end); the hook writes how much of it it took into
+ * `consumed_x`, `consumed_y` (0 on entry; kept within what is available).
+ */
+export type RScrollHook = (box: Rid, phase: RScrollHookPhase, source: RScrollSource, available_x: number, available_y: number, consumed_x: Float32Array | null, consumed_y: Float32Array | null, user_data: Pointer | null) => void;
+
+function _adapt_RScrollHook(function_: RScrollHook | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((box: number, phase: number, source: number, available_x: number, available_y: number, consumed_x: Pointer | null, consumed_y: Pointer | null, user_data: Pointer | null): void => {
+		try {
+			function_(box, phase as RScrollHookPhase, source as RScrollSource, available_x, available_y, consumed_x ? new Float32Array(_toArrayBuffer(consumed_x, 0, Float32Array.BYTES_PER_ELEMENT)) : null, consumed_y ? new Float32Array(_toArrayBuffer(consumed_y, 0, Float32Array.BYTES_PER_ELEMENT)) : null, user_data);
+		} catch (error) {
+			_report(error as Error);
+		}
+	}, { args: ["u32", "i32", "i32", "f32", "f32", "ptr", "ptr", "ptr"], returns: "void", threadsafe }));
+}
+
 export type RTabChangedCallback = (tab_view: Rid, index: number, user_data: Pointer | null) => void;
 
 function _adapt_RTabChangedCallback(function_: RTabChangedCallback | Pointer | null, threadsafe = false): Pointer | null {
@@ -12281,6 +12329,17 @@ export function Rscroll_box_get_offset(scroll_box: Rid): [x: number, y: number] 
 
 export function Rscroll_box_scroll_to_end(scroll_box: Rid): void {
 	_lib.Rscroll_box_scroll_to_end(scroll_box);
+}
+
+/**
+ * Offers each scroll of the user (the wheel, a finger, a glide's
+ * steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+ * after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+ * keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+ * moved for nor the hook took still goes on to the box above. NULL removes it.
+ */
+export function Rscroll_box_set_scroll_hook(scroll_box: Rid, hook: RScrollHook | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rscroll_box_set_scroll_hook(scroll_box, _adapt_RScrollHook(hook), user_data);
 }
 
 /**

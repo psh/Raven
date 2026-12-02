@@ -1037,6 +1037,26 @@ constset BlurStyle : CInt
 	NATIVE = 0x0443,
 }
 
+<* When an RScrollHook is called: before the box applies a scroll, or after. *>
+constset ScrollHookPhase : CInt
+{
+	<* Before: what the hook consumes is taken off what the box applies. *>
+	PRE = 0x0C60,
+	<* After: `available` is what the box could not apply, at the end of its range. *>
+	POST = 0x0C61,
+}
+
+<* What scrolled the box. *>
+constset ScrollSource : CInt
+{
+	<* The mouse wheel, or two fingers on a trackpad. *>
+	WHEEL = 0x0C70,
+	<* A finger dragging the content. *>
+	TOUCH = 0x0C71,
+	<* The content gliding on after the finger left. *>
+	GLIDE = 0x0C72,
+}
+
 constset Direction : CInt
 {
 	<* A widget: the direction of its parent (the default). *>
@@ -2070,6 +2090,14 @@ alias WidgetDestroyCallback = fn void(Id widget, void* user_data);
  not see it), R_FALSE to let it continue.
 *>
 alias WidgetEventCallback = fn CInt(Id widget, Event* event, void* user_data);
+<*
+ Takes part in the user's scrolling of a ScrollBox, as a nested
+ scroll does (a header that collapses before the content scrolls).
+ `available_x`, `available_y` are a change of the box's offset (positive
+ towards the end); the hook writes how much of it it took into
+ `consumed_x`, `consumed_y` (0 on entry; kept within what is available).
+*>
+alias ScrollHook = fn void(Id box, ScrollHookPhase phase, ScrollSource source, float available_x, float available_y, float* consumed_x, float* consumed_y, void* user_data);
 alias TabChangedCallback = fn void(Id tab_view, CInt index, void* user_data);
 <*
  The user closes a tab (its button, a middle click). Return R_TRUE
@@ -4658,6 +4686,15 @@ fn void ScrollBox.set_offset(self, float x, float y) @inline => c::r_scroll_box_
 fn void ScrollBox.get_offset(self, float* x, float* y) @inline => c::r_scroll_box_get_offset((c::Rid)self, x, y);
 
 fn void ScrollBox.scroll_to_end(self) @inline => c::r_scroll_box_scroll_to_end((c::Rid)self);
+
+<*
+ Offers each scroll of the user (the wheel, a finger, a glide's
+ steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+ after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+ keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+ moved for nor the hook took still goes on to the box above. NULL removes it.
+*>
+fn void ScrollBox.set_scroll_hook(self, ScrollHook hook, void* user_data) @inline => c::r_scroll_box_set_scroll_hook((c::Rid)self, (c::RScrollHook)hook, user_data);
 
 // ---- Splitter
 

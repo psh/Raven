@@ -19,6 +19,9 @@ typedef struct rvn_scroll_box_t {
 	/** Along the stacking direction / across it. */
 	rvn_scrollbar_t main_bar;
 	rvn_scrollbar_t cross_bar;
+	/** Takes part in the user's scrolling (Rscroll_box_set_scroll_hook). */
+	RScrollHook hook;
+	void* hook_user;
 } rvn_scroll_box_t;
 
 static void rvn_scroll_box_init(rvn_widget_t* widget) {
@@ -151,6 +154,52 @@ static void rvn_scroll_box_paint_overlay(rvn_widget_t* widget, RPainter* painter
 	rvn_scrollbar_paint(&box->cross_bar, widget, painter, cross_track, !vertical, mouse_x, mouse_y);
 }
 
+/* What the hook consumed of `available`: kept on its side of 0 and within it. */
+static float rvn_scroll_consumed(float available, float consumed) {
+	return available >= 0.0f ? rvn_clampf(consumed, 0.0f, available) : rvn_clampf(consumed, available, 0.0f);
+}
+
+/* What a bar could not apply of `delta`: all that is past the end of its range once it got there, else nothing. */
+static float rvn_scroll_left(const rvn_scrollbar_t* bar, float delta, float applied) {
+	int at_end = (delta < 0.0f && bar->offset <= 0.0f) || (delta > 0.0f && bar->offset >= rvn_scrollbar_max(bar));
+	return at_end ? delta - applied : 0.0f;
+}
+
+/*
+ * The user scrolls the box by `main`, `cross` (changes of the offsets, positive towards the end),
+ * offered to the hook before and after. Returns R_TRUE when the box moved or the hook took some.
+ */
+static int rvn_scroll_box_scroll(rvn_widget_t* widget, RScrollSource source, float main, float cross, int wheel, int coasting) {
+	rvn_scroll_box_t* box = (rvn_scroll_box_t*)widget;
+	int vertical = rvn_scroll_box_vertical(widget);
+	int moved = R_FALSE, taken = R_FALSE;
+	float before_main = box->main_bar.offset, before_cross = box->cross_bar.offset;
+	float left_main, left_cross;
+	Rid id = widget->id;
+	if (box->hook) {
+		float cx = 0.0f, cy = 0.0f, consumed_main, consumed_cross;
+		box->hook(id, R_SCROLL_HOOK_PRE, source, vertical ? cross : main, vertical ? main : cross, &cx, &cy, box->hook_user);
+		if (!rvn_widget_alive(widget)) return R_TRUE;
+		consumed_main = rvn_scroll_consumed(main, vertical ? cy : cx);
+		consumed_cross = rvn_scroll_consumed(cross, vertical ? cx : cy);
+		taken = consumed_main != 0.0f || consumed_cross != 0.0f;
+		main -= consumed_main;
+		cross -= consumed_cross;
+	}
+	if (main != 0.0f) moved |= wheel ? rvn_scrollbar_wheel(&box->main_bar, main) : rvn_scrollbar_pan(&box->main_bar, main, coasting);
+	if (cross != 0.0f) moved |= wheel ? rvn_scrollbar_wheel(&box->cross_bar, cross) : rvn_scrollbar_pan(&box->cross_bar, cross, coasting);
+	if (moved) rvn_scroll_box_apply(widget);
+	left_main = rvn_scroll_left(&box->main_bar, main, box->main_bar.offset - before_main);
+	left_cross = rvn_scroll_left(&box->cross_bar, cross, box->cross_bar.offset - before_cross);
+	if (box->hook) {
+		float cx = 0.0f, cy = 0.0f;
+		box->hook(id, R_SCROLL_HOOK_POST, source, vertical ? left_cross : left_main, vertical ? left_main : left_cross, &cx, &cy, box->hook_user);
+		if (!rvn_widget_alive(widget)) return R_TRUE;
+		if (rvn_scroll_consumed(left_main, vertical ? cy : cx) != 0.0f || rvn_scroll_consumed(left_cross, vertical ? cx : cy) != 0.0f) taken = R_TRUE;
+	}
+	return moved || taken;
+}
+
 static int rvn_scroll_box_event(rvn_widget_t* widget, const REvent* event) {
 	rvn_scroll_box_t* box = (rvn_scroll_box_t*)widget;
 	rvn_rect_t main_track, cross_track;
@@ -166,10 +215,9 @@ static int rvn_scroll_box_event(rvn_widget_t* widget, const REvent* event) {
 				across = along;
 				along = 0.0f;
 			}
-			if (along != 0.0f) changed |= rvn_scrollbar_wheel(&box->main_bar, -along * RVN_SCROLL_WHEEL_STEP);
-			if (across != 0.0f) changed |= rvn_scrollbar_wheel(&box->cross_bar, -across * RVN_SCROLL_WHEEL_STEP);
-			if (changed) rvn_scroll_box_apply(widget);
-			else rvn_widget_invalidate_paint(widget);
+			if (along == 0.0f && across == 0.0f) return R_FALSE;
+			changed = rvn_scroll_box_scroll(widget, R_SCROLL_SOURCE_WHEEL, -along * RVN_SCROLL_WHEEL_STEP, -across * RVN_SCROLL_WHEEL_STEP, R_TRUE, R_FALSE);
+			if (!changed && rvn_widget_alive(widget)) rvn_widget_invalidate_paint(widget);
 			/* at the end of its range, the wheel goes to the scroll box above */
 			return changed;
 		}
@@ -204,12 +252,9 @@ static int rvn_scroll_box_set_attribute(rvn_widget_t* widget, const char* name, 
 
 /* A finger drags the content; on the scrollbars, it drags the thumb. */
 static int rvn_scroll_box_pan(rvn_widget_t* widget, float dx, float dy, int coasting) {
-	rvn_scroll_box_t* box = (rvn_scroll_box_t*)widget;
 	int vertical = rvn_scroll_box_vertical(widget);
-	int moved = rvn_scrollbar_pan(&box->main_bar, -(vertical ? dy : dx), coasting);
-	moved |= rvn_scrollbar_pan(&box->cross_bar, -(vertical ? dx : dy), coasting);
-	if (moved) rvn_scroll_box_apply(widget);
-	return moved;
+	return rvn_scroll_box_scroll(widget, coasting ? R_SCROLL_SOURCE_GLIDE : R_SCROLL_SOURCE_TOUCH,
+		-(vertical ? dy : dx), -(vertical ? dx : dy), R_FALSE, coasting);
 }
 
 static int rvn_scroll_box_touch_drags(rvn_widget_t* widget, float x, float y) {
@@ -283,6 +328,14 @@ void Rscroll_box_get_offset(Rid id, float* x, float* y) {
 	vertical = rvn_scroll_box_vertical(widget);
 	if (x) *x = vertical ? box->cross_bar.offset : box->main_bar.offset;
 	if (y) *y = vertical ? box->main_bar.offset : box->cross_bar.offset;
+}
+
+void Rscroll_box_set_scroll_hook(Rid id, RScrollHook hook, void* user_data) {
+	rvn_scroll_box_t* box;
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_SCROLL_BOX);
+	box = (rvn_scroll_box_t*)widget;
+	box->hook = hook;
+	box->hook_user = hook ? user_data : NULL;
 }
 
 void Rscroll_box_scroll_to_end(Rid id) {

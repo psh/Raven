@@ -823,6 +823,22 @@ R_BLUR_GLASS :: 0x0442
 // else it is drawn as R_BLUR_FROSTED. The radius is the one of the OS.
 R_BLUR_NATIVE :: 0x0443
 
+// When an RScrollHook is called: before the box applies a scroll, or after.
+RScrollHookPhase :: i32
+// Before: what the hook consumes is taken off what the box applies.
+R_SCROLL_HOOK_PRE :: 0x0C60
+// After: `available` is what the box could not apply, at the end of its range.
+R_SCROLL_HOOK_POST :: 0x0C61
+
+// What scrolled the box.
+RScrollSource :: i32
+// The mouse wheel, or two fingers on a trackpad.
+R_SCROLL_SOURCE_WHEEL :: 0x0C70
+// A finger dragging the content.
+R_SCROLL_SOURCE_TOUCH :: 0x0C71
+// The content gliding on after the finger left.
+R_SCROLL_SOURCE_GLIDE :: 0x0C72
+
 RDirection :: i32
 // A widget: the direction of its parent (the default).
 R_DIRECTION_INHERIT :: 0
@@ -1607,6 +1623,12 @@ RWidgetDestroyCallback :: #type proc "c" (widget: Rid, user_data: rawptr)
 // Return R_TRUE to consume the event (the widget and its parents will
 // not see it), R_FALSE to let it continue.
 RWidgetEventCallback :: #type proc "c" (widget: Rid, event: ^REvent, user_data: rawptr) -> i32
+// Takes part in the user's scrolling of a ScrollBox, as a nested
+// scroll does (a header that collapses before the content scrolls).
+// `available_x`, `available_y` are a change of the box's offset (positive
+// towards the end); the hook writes how much of it it took into
+// `consumed_x`, `consumed_y` (0 on entry; kept within what is available).
+RScrollHook :: #type proc "c" (box: Rid, phase: RScrollHookPhase, source: RScrollSource, available_x: f32, available_y: f32, consumed_x: ^f32, consumed_y: ^f32, user_data: rawptr)
 RTabChangedCallback :: #type proc "c" (tab_view: Rid, index: i32, user_data: rawptr)
 // The user closes a tab (its button, a middle click). Return R_TRUE
 // to delete its page now, R_FALSE to keep it (the application may ask to
@@ -3827,6 +3849,12 @@ foreign lib {
 	Rscroll_box_set_offset :: proc(scroll_box: Rid, x: f32, y: f32) ---
 	Rscroll_box_get_offset :: proc(scroll_box: Rid, x: ^f32, y: ^f32) ---
 	Rscroll_box_scroll_to_end :: proc(scroll_box: Rid) ---
+	// Offers each scroll of the user (the wheel, a finger, a glide's
+	// steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+	// after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+	// keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+	// moved for nor the hook took still goes on to the box above. NULL removes it.
+	Rscroll_box_set_scroll_hook :: proc(scroll_box: Rid, hook: RScrollHook, user_data: rawptr) ---
 	// Scrolls every ScrollBox above the widget so that the widget is
 	// visible. The library does it by itself for the focused widget when the
 	// focus comes from Tab or Rwidget_focus, and for a text field above the

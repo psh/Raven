@@ -728,6 +728,19 @@ export const RBlurStyle = _enum({
 });
 export const { R_BLUR_PLAIN, R_BLUR_FROSTED, R_BLUR_GLASS, R_BLUR_NATIVE } = RBlurStyle;
 
+export const RScrollHookPhase = _enum({
+	R_SCROLL_HOOK_PRE: 3168,
+	R_SCROLL_HOOK_POST: 3169,
+});
+export const { R_SCROLL_HOOK_PRE, R_SCROLL_HOOK_POST } = RScrollHookPhase;
+
+export const RScrollSource = _enum({
+	R_SCROLL_SOURCE_WHEEL: 3184,
+	R_SCROLL_SOURCE_TOUCH: 3185,
+	R_SCROLL_SOURCE_GLIDE: 3186,
+});
+export const { R_SCROLL_SOURCE_WHEEL, R_SCROLL_SOURCE_TOUCH, R_SCROLL_SOURCE_GLIDE } = RScrollSource;
+
 export const RDirection = _enum({
 	R_DIRECTION_INHERIT: 0,
 	R_DIRECTION_LTR: 1824,
@@ -4137,6 +4150,20 @@ function _adapt_RWidgetEventCallback(function_) {
 	};
 }
 
+function _adapt_RScrollHook(function_) {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return (box, phase, source, available_x, available_y, consumed_x, consumed_y, user_data) => {
+		const consumed_x_ = consumed_x ? new Float32Array(_view_of(consumed_x, Float32Array.BYTES_PER_ELEMENT)) : null;
+		const consumed_y_ = consumed_y ? new Float32Array(_view_of(consumed_y, Float32Array.BYTES_PER_ELEMENT)) : null;
+		const result_ = function_(box, phase, source, available_x, available_y, consumed_x_, consumed_y_, user_data);
+		_back(consumed_x_, consumed_x);
+		_back(consumed_y_, consumed_y);
+		return result_;
+	};
+}
+
 function _adapt_RListItemColorCallback(function_) {
 	if (typeof function_ !== "function") {
 		return function_;
@@ -4664,6 +4691,9 @@ export const Rscroll_box_set_scroll_both = _lib.Rscroll_box_set_scroll_both;
 export const Rscroll_box_set_offset = _lib.Rscroll_box_set_offset;
 export const Rscroll_box_get_offset = _lib.Rscroll_box_get_offset;
 export const Rscroll_box_scroll_to_end = _lib.Rscroll_box_scroll_to_end;
+export function Rscroll_box_set_scroll_hook(scroll_box, hook, user_data = null) {
+	return _lib.Rscroll_box_set_scroll_hook(scroll_box, _adapt_RScrollHook(hook), user_data);
+}
 export const Rwidget_scroll_into_view = _lib.Rwidget_scroll_into_view;
 export const Rsplitter_set_orientation = _lib.Rsplitter_set_orientation;
 export const Rsplitter_set_min_pane_size = _lib.Rsplitter_set_min_pane_size;

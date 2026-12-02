@@ -1327,6 +1327,31 @@ pattern R_BLUR_GLASS = RBlurStyle 1090
 pattern R_BLUR_NATIVE :: RBlurStyle
 pattern R_BLUR_NATIVE = RBlurStyle 1091
 
+-- | When an RScrollHook is called: before the box applies a scroll, or after.
+newtype RScrollHookPhase = RScrollHookPhase CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+-- | Before: what the hook consumes is taken off what the box applies.
+pattern R_SCROLL_HOOK_PRE :: RScrollHookPhase
+pattern R_SCROLL_HOOK_PRE = RScrollHookPhase 3168
+-- | After: `available` is what the box could not apply, at the end of its range.
+pattern R_SCROLL_HOOK_POST :: RScrollHookPhase
+pattern R_SCROLL_HOOK_POST = RScrollHookPhase 3169
+
+-- | What scrolled the box.
+newtype RScrollSource = RScrollSource CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+-- | The mouse wheel, or two fingers on a trackpad.
+pattern R_SCROLL_SOURCE_WHEEL :: RScrollSource
+pattern R_SCROLL_SOURCE_WHEEL = RScrollSource 3184
+-- | A finger dragging the content.
+pattern R_SCROLL_SOURCE_TOUCH :: RScrollSource
+pattern R_SCROLL_SOURCE_TOUCH = RScrollSource 3185
+-- | The content gliding on after the finger left.
+pattern R_SCROLL_SOURCE_GLIDE :: RScrollSource
+pattern R_SCROLL_SOURCE_GLIDE = RScrollSource 3186
+
 newtype RDirection = RDirection CInt
     deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
 
@@ -2677,6 +2702,17 @@ type RWidgetEventCallback = FunPtr (Rid -> Ptr REvent -> Ptr () -> IO CInt)
 -- | Makes a 'RWidgetEventCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
 -- no longer calls it.
 foreign import ccall "wrapper" mkRWidgetEventCallback :: (Rid -> Ptr REvent -> Ptr () -> IO CInt) -> IO RWidgetEventCallback
+
+-- | Takes part in the user's scrolling of a ScrollBox, as a nested
+-- scroll does (a header that collapses before the content scrolls).
+-- `available_x`, `available_y` are a change of the box's offset (positive
+-- towards the end); the hook writes how much of it it took into
+-- `consumed_x`, `consumed_y` (0 on entry; kept within what is available).
+type RScrollHook = FunPtr (Rid -> RScrollHookPhase -> RScrollSource -> CFloat -> CFloat -> Ptr CFloat -> Ptr CFloat -> Ptr () -> IO ())
+
+-- | Makes a 'RScrollHook' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRScrollHook :: (Rid -> RScrollHookPhase -> RScrollSource -> CFloat -> CFloat -> Ptr CFloat -> Ptr CFloat -> Ptr () -> IO ()) -> IO RScrollHook
 
 type RTabChangedCallback = FunPtr (Rid -> CInt -> Ptr () -> IO ())
 
@@ -6761,6 +6797,13 @@ foreign import ccall safe "Rscroll_box_set_offset" rscroll_box_set_offset :: Rid
 foreign import ccall safe "Rscroll_box_get_offset" rscroll_box_get_offset :: Rid -> Ptr CFloat -> Ptr CFloat -> IO ()
 
 foreign import ccall safe "Rscroll_box_scroll_to_end" rscroll_box_scroll_to_end :: Rid -> IO ()
+
+-- | Offers each scroll of the user (the wheel, a finger, a glide's
+-- steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+-- after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+-- keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+-- moved for nor the hook took still goes on to the box above. NULL removes it.
+foreign import ccall safe "Rscroll_box_set_scroll_hook" rscroll_box_set_scroll_hook :: Rid -> RScrollHook -> Ptr () -> IO ()
 
 -- | Scrolls every ScrollBox above the widget so that the widget is
 -- visible. The library does it by itself for the focused widget when the

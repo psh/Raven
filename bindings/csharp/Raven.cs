@@ -1249,6 +1249,40 @@ namespace Raven
         R_BLUR_NATIVE = 0x0443,
     }
 
+    /// <summary>
+    /// When an RScrollHook is called: before the box applies a scroll, or after.
+    /// </summary>
+    public enum RScrollHookPhase : int
+    {
+        /// <summary>
+        /// Before: what the hook consumes is taken off what the box applies.
+        /// </summary>
+        R_SCROLL_HOOK_PRE = 0x0C60,
+        /// <summary>
+        /// After: `available` is what the box could not apply, at the end of its range.
+        /// </summary>
+        R_SCROLL_HOOK_POST = 0x0C61,
+    }
+
+    /// <summary>
+    /// What scrolled the box.
+    /// </summary>
+    public enum RScrollSource : int
+    {
+        /// <summary>
+        /// The mouse wheel, or two fingers on a trackpad.
+        /// </summary>
+        R_SCROLL_SOURCE_WHEEL = 0x0C70,
+        /// <summary>
+        /// A finger dragging the content.
+        /// </summary>
+        R_SCROLL_SOURCE_TOUCH = 0x0C71,
+        /// <summary>
+        /// The content gliding on after the finger left.
+        /// </summary>
+        R_SCROLL_SOURCE_GLIDE = 0x0C72,
+    }
+
     public enum RDirection : int
     {
         /// <summary>
@@ -4038,6 +4072,16 @@ namespace Raven
     /// </summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate int RWidgetEventCallback(uint widget, ref REvent @event, IntPtr user_data);
+
+    /// <summary>
+    /// Takes part in the user's scrolling of a ScrollBox, as a nested
+    /// scroll does (a header that collapses before the content scrolls).
+    /// `available_x`, `available_y` are a change of the box's offset (positive
+    /// towards the end); the hook writes how much of it it took into
+    /// `consumed_x`, `consumed_y` (0 on entry; kept within what is available).
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void RScrollHook(uint box, RScrollHookPhase phase, RScrollSource source, float available_x, float available_y, ref float consumed_x, ref float consumed_y, IntPtr user_data);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void RTabChangedCallback(uint tab_view, int index, IntPtr user_data);
@@ -7338,6 +7382,16 @@ namespace Raven
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rscroll_box_scroll_to_end(uint scroll_box);
+
+        /// <summary>
+        /// Offers each scroll of the user (the wheel, a finger, a glide's
+        /// steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+        /// after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+        /// keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+        /// moved for nor the hook took still goes on to the box above. NULL removes it.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rscroll_box_set_scroll_hook(uint scroll_box, RScrollHook hook, IntPtr user_data);
 
         /// <summary>
         /// Scrolls every ScrollBox above the widget so that the widget is

@@ -1226,6 +1226,30 @@ public final class R {
      */
     public static final int R_BLUR_NATIVE = 0x0443;
 
+    // RScrollHookPhase: When an RScrollHook is called: before the box applies a scroll, or after.
+    /**
+     * Before: what the hook consumes is taken off what the box applies.
+     */
+    public static final int R_SCROLL_HOOK_PRE = 0x0C60;
+    /**
+     * After: `available` is what the box could not apply, at the end of its range.
+     */
+    public static final int R_SCROLL_HOOK_POST = 0x0C61;
+
+    // RScrollSource: What scrolled the box.
+    /**
+     * The mouse wheel, or two fingers on a trackpad.
+     */
+    public static final int R_SCROLL_SOURCE_WHEEL = 0x0C70;
+    /**
+     * A finger dragging the content.
+     */
+    public static final int R_SCROLL_SOURCE_TOUCH = 0x0C71;
+    /**
+     * The content gliding on after the finger left.
+     */
+    public static final int R_SCROLL_SOURCE_GLIDE = 0x0C72;
+
     // RDirection
     /**
      * A widget: the direction of its parent (the default).
@@ -6029,6 +6053,31 @@ public final class R {
 
     private static MemorySegment upcall(RWidgetEventCallback f) {
         return stub(f, RWidgetEventCallback.class, "RWidgetEventCallback$raw", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, ADDRESS));
+    }
+
+    /**
+     * Takes part in the user's scrolling of a ScrollBox, as a nested
+     * scroll does (a header that collapses before the content scrolls).
+     * `available_x`, `available_y` are a change of the box's offset (positive
+     * towards the end); the hook writes how much of it it took into
+     * `consumed_x`, `consumed_y` (0 on entry; kept within what is available).
+     */
+    @FunctionalInterface
+    public interface RScrollHook {
+        void invoke(int box, int phase, int source, float available_x, float available_y, MemorySegment consumed_x, MemorySegment consumed_y, MemorySegment user_data);
+    }
+
+    private static void RScrollHook$raw(RScrollHook f, int box, int phase, int source, float available_x, float available_y, MemorySegment consumed_x, MemorySegment consumed_y, MemorySegment user_data) {
+        try {
+            f.invoke(box, phase, source, available_x, available_y, consumed_x.reinterpret(4), consumed_y.reinterpret(4), user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RScrollHook f) {
+        return stub(f, RScrollHook.class, "RScrollHook$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_FLOAT, JAVA_FLOAT, ADDRESS, ADDRESS, ADDRESS));
     }
 
     @FunctionalInterface
@@ -14603,6 +14652,36 @@ public final class R {
         } catch (Throwable $t) {
             throw fail($t);
         }
+    }
+
+    private static MethodHandle Rscroll_box_set_scroll_hook$;
+
+    /**
+     * Offers each scroll of the user (the wheel, a finger, a glide's
+     * steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+     * after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+     * keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+     * moved for nor the hook took still goes on to the box above. NULL removes it.
+     */
+    public static void Rscroll_box_set_scroll_hook(int scroll_box, RScrollHook hook, MemorySegment user_data) {
+        MethodHandle $h = Rscroll_box_set_scroll_hook$;
+        if ($h == null) Rscroll_box_set_scroll_hook$ = $h = find("Rscroll_box_set_scroll_hook", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(scroll_box, upcall(hook), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * Offers each scroll of the user (the wheel, a finger, a glide's
+     * steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+     * after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+     * keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+     * moved for nor the hook took still goes on to the box above. NULL removes it.
+     */
+    public static void Rscroll_box_set_scroll_hook(int scroll_box, RScrollHook hook) {
+        Rscroll_box_set_scroll_hook(scroll_box, hook, (MemorySegment) null);
     }
 
     private static MethodHandle Rwidget_scroll_into_view$;

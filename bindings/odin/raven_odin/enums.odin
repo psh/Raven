@@ -823,6 +823,24 @@ Blur_Style :: enum i32 {
 	Native = 0x0443,
 }
 
+// When an RScrollHook is called: before the box applies a scroll, or after.
+Scroll_Hook_Phase :: enum i32 {
+	// Before: what the hook consumes is taken off what the box applies.
+	Pre = 0x0C60,
+	// After: `available` is what the box could not apply, at the end of its range.
+	Post = 0x0C61,
+}
+
+// What scrolled the box.
+Scroll_Source :: enum i32 {
+	// The mouse wheel, or two fingers on a trackpad.
+	Wheel = 0x0C70,
+	// A finger dragging the content.
+	Touch = 0x0C71,
+	// The content gliding on after the finger left.
+	Glide = 0x0C72,
+}
+
 Direction :: enum i32 {
 	// A widget: the direction of its parent (the default).
 	Inherit = 0,

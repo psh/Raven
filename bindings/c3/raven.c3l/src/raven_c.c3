@@ -869,6 +869,22 @@ const RBlurStyle R_BLUR_GLASS = 0x0442;
 *>
 const RBlurStyle R_BLUR_NATIVE = 0x0443;
 
+<* When an RScrollHook is called: before the box applies a scroll, or after. *>
+alias RScrollHookPhase = CInt;
+<* Before: what the hook consumes is taken off what the box applies. *>
+const RScrollHookPhase R_SCROLL_HOOK_PRE = 0x0C60;
+<* After: `available` is what the box could not apply, at the end of its range. *>
+const RScrollHookPhase R_SCROLL_HOOK_POST = 0x0C61;
+
+<* What scrolled the box. *>
+alias RScrollSource = CInt;
+<* The mouse wheel, or two fingers on a trackpad. *>
+const RScrollSource R_SCROLL_SOURCE_WHEEL = 0x0C70;
+<* A finger dragging the content. *>
+const RScrollSource R_SCROLL_SOURCE_TOUCH = 0x0C71;
+<* The content gliding on after the finger left. *>
+const RScrollSource R_SCROLL_SOURCE_GLIDE = 0x0C72;
+
 alias RDirection = CInt;
 <* A widget: the direction of its parent (the default). *>
 const RDirection R_DIRECTION_INHERIT = 0;
@@ -1742,6 +1758,14 @@ alias RWidgetDestroyCallback = fn void(Rid widget, void* user_data);
  not see it), R_FALSE to let it continue.
 *>
 alias RWidgetEventCallback = fn CInt(Rid widget, REvent* event, void* user_data);
+<*
+ Takes part in the user's scrolling of a ScrollBox, as a nested
+ scroll does (a header that collapses before the content scrolls).
+ `available_x`, `available_y` are a change of the box's offset (positive
+ towards the end); the hook writes how much of it it took into
+ `consumed_x`, `consumed_y` (0 on entry; kept within what is available).
+*>
+alias RScrollHook = fn void(Rid box, RScrollHookPhase phase, RScrollSource source, float available_x, float available_y, float* consumed_x, float* consumed_y, void* user_data);
 alias RTabChangedCallback = fn void(Rid tab_view, CInt index, void* user_data);
 <*
  The user closes a tab (its button, a middle click). Return R_TRUE
@@ -4962,6 +4986,15 @@ extern fn void r_scroll_box_set_offset(Rid scroll_box, float x, float y) @cname(
 extern fn void r_scroll_box_get_offset(Rid scroll_box, float* x, float* y) @cname("Rscroll_box_get_offset");
 
 extern fn void r_scroll_box_scroll_to_end(Rid scroll_box) @cname("Rscroll_box_scroll_to_end");
+
+<*
+ Offers each scroll of the user (the wheel, a finger, a glide's
+ steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+ after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+ keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+ moved for nor the hook took still goes on to the box above. NULL removes it.
+*>
+extern fn void r_scroll_box_set_scroll_hook(Rid scroll_box, RScrollHook hook, void* user_data) @cname("Rscroll_box_set_scroll_hook");
 
 <*
  Scrolls every ScrollBox above the widget so that the widget is

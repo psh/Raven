@@ -535,6 +535,15 @@ typedef enum RBlurStyle {
 	R_BLUR_GLASS = 1090,
 	R_BLUR_NATIVE = 1091,
 } RBlurStyle;
+typedef enum RScrollHookPhase {
+	R_SCROLL_HOOK_PRE = 3168,
+	R_SCROLL_HOOK_POST = 3169,
+} RScrollHookPhase;
+typedef enum RScrollSource {
+	R_SCROLL_SOURCE_WHEEL = 3184,
+	R_SCROLL_SOURCE_TOUCH = 3185,
+	R_SCROLL_SOURCE_GLIDE = 3186,
+} RScrollSource;
 typedef enum RDirection {
 	R_DIRECTION_INHERIT = 0,
 	R_DIRECTION_LTR = 1824,
@@ -1051,6 +1060,7 @@ typedef int (*RPenCallback)(Rid widget, const RPenEvent* event, void* user_data)
 typedef int (*RGestureCallback)(Rid widget, const RGestureEvent* event, void* user_data);
 typedef void (*RWidgetDestroyCallback)(Rid widget, void* user_data);
 typedef int (*RWidgetEventCallback)(Rid widget, const REvent* event, void* user_data);
+typedef void (*RScrollHook)(Rid box, RScrollHookPhase phase, RScrollSource source, float available_x, float available_y, float* consumed_x, float* consumed_y, void* user_data);
 typedef void (*RTabChangedCallback)(Rid tab_view, int index, void* user_data);
 typedef int (*RTabCloseCallback)(Rid tab_view, int index, Rid content, void* user_data);
 typedef void (*RExpanderChangedCallback)(Rid expander, int expanded, void* user_data);
@@ -1930,6 +1940,7 @@ void Rscroll_box_set_scroll_both(Rid scroll_box, int enabled);
 void Rscroll_box_set_offset(Rid scroll_box, float x, float y);
 void Rscroll_box_get_offset(Rid scroll_box, float* x, float* y);
 void Rscroll_box_scroll_to_end(Rid scroll_box);
+void Rscroll_box_set_scroll_hook(Rid scroll_box, RScrollHook hook, void* user_data);
 void Rwidget_scroll_into_view(Rid widget);
 void Rsplitter_set_orientation(Rid splitter, ROrientation orientation);
 void Rsplitter_set_min_pane_size(Rid splitter, float size);

@@ -1139,6 +1139,24 @@ R_BLUR_FROSTED = RBlurStyle.R_BLUR_FROSTED
 R_BLUR_GLASS = RBlurStyle.R_BLUR_GLASS
 R_BLUR_NATIVE = RBlurStyle.R_BLUR_NATIVE
 
+class RScrollHookPhase(enum.IntEnum):
+    """When an RScrollHook is called: before the box applies a scroll, or after."""
+    R_SCROLL_HOOK_PRE = 0x0C60
+    R_SCROLL_HOOK_POST = 0x0C61
+
+R_SCROLL_HOOK_PRE = RScrollHookPhase.R_SCROLL_HOOK_PRE
+R_SCROLL_HOOK_POST = RScrollHookPhase.R_SCROLL_HOOK_POST
+
+class RScrollSource(enum.IntEnum):
+    """What scrolled the box."""
+    R_SCROLL_SOURCE_WHEEL = 0x0C70
+    R_SCROLL_SOURCE_TOUCH = 0x0C71
+    R_SCROLL_SOURCE_GLIDE = 0x0C72
+
+R_SCROLL_SOURCE_WHEEL = RScrollSource.R_SCROLL_SOURCE_WHEEL
+R_SCROLL_SOURCE_TOUCH = RScrollSource.R_SCROLL_SOURCE_TOUCH
+R_SCROLL_SOURCE_GLIDE = RScrollSource.R_SCROLL_SOURCE_GLIDE
+
 class RDirection(enum.IntEnum):
     R_DIRECTION_INHERIT = 0
     R_DIRECTION_LTR = 0x0720
@@ -2785,6 +2803,14 @@ RWidgetEventCallback = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_uint32, ctypes.PO
 def _adapt_RWidgetEventCallback(function):
     def call(widget, event, user_data):
         return function(widget, event.contents if event else None, user_data) or 0
+    return call
+
+RScrollHook = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_float, ctypes.c_float, ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_float), ctypes.c_void_p)
+
+
+def _adapt_RScrollHook(function):
+    def call(box, phase, source, available_x, available_y, consumed_x, consumed_y, user_data):
+        function(box, _e(RScrollHookPhase, phase), _e(RScrollSource, source), available_x, available_y, consumed_x, consumed_y, user_data)
     return call
 
 RTabChangedCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_void_p)
@@ -7544,6 +7570,19 @@ _lib.Rscroll_box_scroll_to_end.restype = None
 
 def Rscroll_box_scroll_to_end(scroll_box):
     _lib.Rscroll_box_scroll_to_end(scroll_box)
+
+
+_lib.Rscroll_box_set_scroll_hook.argtypes = [ctypes.c_uint32, RScrollHook, ctypes.c_void_p]
+_lib.Rscroll_box_set_scroll_hook.restype = None
+
+
+def Rscroll_box_set_scroll_hook(scroll_box, hook, user_data=None):
+    """Offers each scroll of the user (the wheel, a finger, a glide's
+    steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+    after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+    keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+    moved for nor the hook took still goes on to the box above. NULL removes it."""
+    _lib.Rscroll_box_set_scroll_hook(scroll_box, _callback(RScrollHook, _adapt_RScrollHook, hook), user_data)
 
 
 _lib.Rwidget_scroll_into_view.argtypes = [ctypes.c_uint32]

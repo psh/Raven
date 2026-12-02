@@ -1337,6 +1337,29 @@ export const R_BLUR_FROSTED: RBlurStyle.R_BLUR_FROSTED;
 export const R_BLUR_GLASS: RBlurStyle.R_BLUR_GLASS;
 export const R_BLUR_NATIVE: RBlurStyle.R_BLUR_NATIVE;
 
+/** When an RScrollHook is called: before the box applies a scroll, or after. */
+export enum RScrollHookPhase {
+	/** Before: what the hook consumes is taken off what the box applies. */
+	R_SCROLL_HOOK_PRE = 0x0C60,
+	/** After: `available` is what the box could not apply, at the end of its range. */
+	R_SCROLL_HOOK_POST = 0x0C61,
+}
+export const R_SCROLL_HOOK_PRE: RScrollHookPhase.R_SCROLL_HOOK_PRE;
+export const R_SCROLL_HOOK_POST: RScrollHookPhase.R_SCROLL_HOOK_POST;
+
+/** What scrolled the box. */
+export enum RScrollSource {
+	/** The mouse wheel, or two fingers on a trackpad. */
+	R_SCROLL_SOURCE_WHEEL = 0x0C70,
+	/** A finger dragging the content. */
+	R_SCROLL_SOURCE_TOUCH = 0x0C71,
+	/** The content gliding on after the finger left. */
+	R_SCROLL_SOURCE_GLIDE = 0x0C72,
+}
+export const R_SCROLL_SOURCE_WHEEL: RScrollSource.R_SCROLL_SOURCE_WHEEL;
+export const R_SCROLL_SOURCE_TOUCH: RScrollSource.R_SCROLL_SOURCE_TOUCH;
+export const R_SCROLL_SOURCE_GLIDE: RScrollSource.R_SCROLL_SOURCE_GLIDE;
+
 export enum RDirection {
 	/** A widget: the direction of its parent (the default). */
 	R_DIRECTION_INHERIT = 0,
@@ -3843,6 +3866,15 @@ export type RWidgetDestroyCallback = (widget: Rid, user_data: Pointer | null) =>
  */
 export type RWidgetEventCallback = (widget: Rid, event: REvent | null, user_data: Pointer | null) => number | boolean;
 
+/**
+ * Takes part in the user's scrolling of a ScrollBox, as a nested
+ * scroll does (a header that collapses before the content scrolls).
+ * `available_x`, `available_y` are a change of the box's offset (positive
+ * towards the end); the hook writes how much of it it took into
+ * `consumed_x`, `consumed_y` (0 on entry; kept within what is available).
+ */
+export type RScrollHook = (box: Rid, phase: RScrollHookPhase, source: RScrollSource, available_x: number, available_y: number, consumed_x: Float32Array | null, consumed_y: Float32Array | null, user_data: Pointer | null) => void;
+
 export type RTabChangedCallback = (tab_view: Rid, index: number, user_data: Pointer | null) => void;
 
 /**
@@ -6128,6 +6160,15 @@ export function Rscroll_box_set_offset(scroll_box: Rid, x: number, y: number): v
 export function Rscroll_box_get_offset(scroll_box: Rid): [x: number, y: number];
 
 export function Rscroll_box_scroll_to_end(scroll_box: Rid): void;
+
+/**
+ * Offers each scroll of the user (the wheel, a finger, a glide's
+ * steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+ * after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+ * keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+ * moved for nor the hook took still goes on to the box above. NULL removes it.
+ */
+export function Rscroll_box_set_scroll_hook(scroll_box: Rid, hook: RScrollHook | Pointer | null, user_data?: RPointer): void;
 
 /**
  * Scrolls every ScrollBox above the widget so that the widget is

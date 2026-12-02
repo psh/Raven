@@ -797,6 +797,22 @@ pub const R_BLUR_GLASS: RBlurStyle = 0x0442;
 /// else it is drawn as R_BLUR_FROSTED. The radius is the one of the OS.
 pub const R_BLUR_NATIVE: RBlurStyle = 0x0443;
 
+/// When an RScrollHook is called: before the box applies a scroll, or after.
+pub type RScrollHookPhase = c_int;
+/// Before: what the hook consumes is taken off what the box applies.
+pub const R_SCROLL_HOOK_PRE: RScrollHookPhase = 0x0C60;
+/// After: `available` is what the box could not apply, at the end of its range.
+pub const R_SCROLL_HOOK_POST: RScrollHookPhase = 0x0C61;
+
+/// What scrolled the box.
+pub type RScrollSource = c_int;
+/// The mouse wheel, or two fingers on a trackpad.
+pub const R_SCROLL_SOURCE_WHEEL: RScrollSource = 0x0C70;
+/// A finger dragging the content.
+pub const R_SCROLL_SOURCE_TOUCH: RScrollSource = 0x0C71;
+/// The content gliding on after the finger left.
+pub const R_SCROLL_SOURCE_GLIDE: RScrollSource = 0x0C72;
+
 pub type RDirection = c_int;
 /// A widget: the direction of its parent (the default).
 pub const R_DIRECTION_INHERIT: RDirection = 0;
@@ -1581,6 +1597,12 @@ pub type RWidgetDestroyCallback = Option<unsafe extern "C" fn(widget: Rid, user_
 /// Return R_TRUE to consume the event (the widget and its parents will
 /// not see it), R_FALSE to let it continue.
 pub type RWidgetEventCallback = Option<unsafe extern "C" fn(widget: Rid, event: *const REvent, user_data: *mut c_void) -> c_int>;
+/// Takes part in the user's scrolling of a ScrollBox, as a nested
+/// scroll does (a header that collapses before the content scrolls).
+/// `available_x`, `available_y` are a change of the box's offset (positive
+/// towards the end); the hook writes how much of it it took into
+/// `consumed_x`, `consumed_y` (0 on entry; kept within what is available).
+pub type RScrollHook = Option<unsafe extern "C" fn(box_: Rid, phase: RScrollHookPhase, source: RScrollSource, available_x: f32, available_y: f32, consumed_x: *mut f32, consumed_y: *mut f32, user_data: *mut c_void)>;
 pub type RTabChangedCallback = Option<unsafe extern "C" fn(tab_view: Rid, index: c_int, user_data: *mut c_void)>;
 /// The user closes a tab (its button, a middle click). Return R_TRUE
 /// to delete its page now, R_FALSE to keep it (the application may ask to
@@ -3874,6 +3896,12 @@ extern "C" {
     pub fn Rscroll_box_set_offset(scroll_box: Rid, x: f32, y: f32);
     pub fn Rscroll_box_get_offset(scroll_box: Rid, x: *mut f32, y: *mut f32);
     pub fn Rscroll_box_scroll_to_end(scroll_box: Rid);
+    /// Offers each scroll of the user (the wheel, a finger, a glide's
+    /// steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+    /// after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+    /// keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+    /// moved for nor the hook took still goes on to the box above. NULL removes it.
+    pub fn Rscroll_box_set_scroll_hook(scroll_box: Rid, hook: RScrollHook, user_data: *mut c_void);
     /// Scrolls every ScrollBox above the widget so that the widget is
     /// visible. The library does it by itself for the focused widget when the
     /// focus comes from Tab or Rwidget_focus, and for a text field above the

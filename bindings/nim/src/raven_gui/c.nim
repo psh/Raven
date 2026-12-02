@@ -131,6 +131,10 @@ type
     ## The looks of a R_WIDGET_BACKGROUND_BLUR. The first three are drawn by
     ## Raven from what the window shows behind the widget; the last one is the
     ## blur of the OS, which sees what is behind the window itself.
+  RScrollHookPhase* = cint
+    ## When an RScrollHook is called: before the box applies a scroll, or after.
+  RScrollSource* = cint
+    ## What scrolled the box.
   RDirection* = cint
   RTextAlign* = cint
   RToastKind* = cint
@@ -326,6 +330,12 @@ type
     ## Receives the input events of a widget before the widget itself.
     ## Return R_TRUE to consume the event (the widget and its parents will
     ## not see it), R_FALSE to let it continue.
+  RScrollHook* = proc (box: Rid, phase: RScrollHookPhase, source: RScrollSource, available_x: cfloat, available_y: cfloat, consumed_x: ptr cfloat, consumed_y: ptr cfloat, user_data: pointer) {.cdecl.}
+    ## Takes part in the user's scrolling of a ScrollBox, as a nested
+    ## scroll does (a header that collapses before the content scrolls).
+    ## `available_x`, `available_y` are a change of the box's offset (positive
+    ## towards the end); the hook writes how much of it it took into
+    ## `consumed_x`, `consumed_y` (0 on entry; kept within what is available).
   RTabChangedCallback* = proc (tab_view: Rid, index: cint, user_data: pointer) {.cdecl.}
   RTabCloseCallback* = proc (tab_view: Rid, index: cint, content: Rid, user_data: pointer): cint {.cdecl.}
     ## The user closes a tab (its button, a middle click). Return R_TRUE
@@ -2004,6 +2014,20 @@ const
     ## acrylic, mica), under a light veil. It needs a window created with
     ## R_WINDOW_TRANSPARENT that the OS could make see-through; anywhere
     ## else it is drawn as R_BLUR_FROSTED. The radius is the one of the OS.
+
+  # RScrollHookPhase
+  R_SCROLL_HOOK_PRE*: RScrollHookPhase = 0x0C60
+    ## Before: what the hook consumes is taken off what the box applies.
+  R_SCROLL_HOOK_POST*: RScrollHookPhase = 0x0C61
+    ## After: `available` is what the box could not apply, at the end of its range.
+
+  # RScrollSource
+  R_SCROLL_SOURCE_WHEEL*: RScrollSource = 0x0C70
+    ## The mouse wheel, or two fingers on a trackpad.
+  R_SCROLL_SOURCE_TOUCH*: RScrollSource = 0x0C71
+    ## A finger dragging the content.
+  R_SCROLL_SOURCE_GLIDE*: RScrollSource = 0x0C72
+    ## The content gliding on after the finger left.
 
   # RDirection
   R_DIRECTION_INHERIT*: RDirection = 0
@@ -3845,6 +3869,12 @@ proc Rscroll_box_set_scroll_both*(scroll_box: Rid, enabled: cint) {.rapi.}
 proc Rscroll_box_set_offset*(scroll_box: Rid, x: cfloat, y: cfloat) {.rapi.}
 proc Rscroll_box_get_offset*(scroll_box: Rid, x: ptr cfloat, y: ptr cfloat) {.rapi.}
 proc Rscroll_box_scroll_to_end*(scroll_box: Rid) {.rapi.}
+proc Rscroll_box_set_scroll_hook*(scroll_box: Rid, hook: RScrollHook, user_data: pointer) {.rapi.}
+  ## Offers each scroll of the user (the wheel, a finger, a glide's
+  ## steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
+  ## after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,
+  ## keys and Rscroll_box_set_offset are not offered. A wheel the box neither
+  ## moved for nor the hook took still goes on to the box above. NULL removes it.
 proc Rwidget_scroll_into_view*(widget: Rid) {.rapi.}
   ## Scrolls every ScrollBox above the widget so that the widget is
   ## visible. The library does it by itself for the focused widget when the

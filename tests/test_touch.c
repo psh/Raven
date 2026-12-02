@@ -790,12 +790,100 @@ static void test_touch_callback_on_panel(void) {
 	Rdraw_frame();
 }
 
+/* Rscroll_box_set_scroll_hook: the hook takes part in the user's scrolling, before and after the box. */
+static int g_hook_calls[2][3];
+static float g_hook_pre_take;
+static float g_hook_last_post;
+static void on_scroll_hook(Rid box, RScrollHookPhase phase, RScrollSource source, float ax, float ay,
+	float* cx, float* cy, void* user_data) {
+	(void)box;
+	(void)user_data;
+	(void)ax;
+	g_hook_calls[phase - R_SCROLL_HOOK_PRE][source - R_SCROLL_SOURCE_WHEEL]++;
+	if (phase == R_SCROLL_HOOK_PRE) {
+		/* takes up to g_hook_pre_take of each step down */
+		*cy = ay > 0.0f ? (ay < g_hook_pre_take ? ay : g_hook_pre_take) : 0.0f;
+		*cx = 1000.0f; /* more than there is: kept within what is available */
+	} else {
+		g_hook_last_post = ay;
+		*cy = ay;
+	}
+}
+
+static void test_scroll_hook(void) {
+	Rid scroll, first;
+	Rid window = make_list(&scroll, &first);
+	float x, y, w, h, before;
+	memset(g_hook_calls, 0, sizeof(g_hook_calls));
+	Rscroll_box_set_scroll_hook(scroll, on_scroll_hook, NULL);
+	Rwidget_get_rect(scroll, &x, &y, &w, &h);
+	Rwindow_inject_mouse_move(window, x + 50, y + 50);
+
+	/* a wheel step down (48 units): the hook takes 20 first, the box the rest */
+	g_hook_pre_take = 20.0f;
+	Rwindow_inject_mouse_wheel(window, 0.0f, -1.0f);
+	CHECK(g_hook_calls[0][0] == 1 && g_hook_calls[1][0] == 1);
+	CHECK_NEAR(scroll_y(scroll), 28.0f);
+	CHECK_NEAR(g_hook_last_post, 0.0f);
+
+	/* all of it taken: the box stays, and the wheel goes no further */
+	g_hook_pre_take = 1000.0f;
+	before = scroll_y(scroll);
+	Rwindow_inject_mouse_wheel(window, 0.0f, -1.0f);
+	CHECK_NEAR(scroll_y(scroll), before);
+	g_hook_pre_take = 0.0f;
+
+	/* at the end of the range: what is left goes to the hook after */
+	Rscroll_box_scroll_to_end(scroll);
+	Rdraw_frame();
+	Rwindow_inject_mouse_wheel(window, 0.0f, -1.0f);
+	CHECK_NEAR(g_hook_last_post, 48.0f);
+
+	/* a finger's drag and the glide after it */
+	Rscroll_box_set_offset(scroll, 0.0f, 0.0f);
+	Rdraw_frame();
+	Rwindow_inject_touch(window, 7, R_TOUCH_DOWN, 100, 180);
+	Rwindow_advance_touch(window, 0.016);
+	Rwindow_inject_touch(window, 7, R_TOUCH_MOVE, 100, 160);
+	Rwindow_advance_touch(window, 0.016);
+	Rwindow_inject_touch(window, 7, R_TOUCH_MOVE, 100, 140);
+	Rwindow_advance_touch(window, 0.016);
+	Rwindow_inject_touch(window, 7, R_TOUCH_MOVE, 100, 120);
+	Rwindow_inject_touch(window, 7, R_TOUCH_UP, 100, 120);
+	CHECK(g_hook_calls[0][1] > 0 && g_hook_calls[1][1] > 0);
+	Rwindow_advance_touch(window, 0.05);
+	CHECK(g_hook_calls[0][2] > 0);
+
+	/* a scrollbar drag isn't offered */
+	{
+		int wheel, touch, glide;
+		/* (a tap stops the glide) */
+		Rwindow_inject_touch(window, 8, R_TOUCH_DOWN, 100, 100);
+		Rwindow_inject_touch(window, 8, R_TOUCH_UP, 100, 100);
+		Rwindow_advance_touch(window, 0.1);
+		wheel = g_hook_calls[0][0];
+		touch = g_hook_calls[0][1];
+		glide = g_hook_calls[0][2];
+		Rscroll_box_set_offset(scroll, 0.0f, 0.0f);
+		Rdraw_frame();
+		Rwindow_inject_mouse_move(window, x + w - 3, y + 6);
+		Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_TRUE);
+		Rwindow_inject_mouse_move(window, x + w - 3, y + 60);
+		Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_FALSE);
+		CHECK(scroll_y(scroll) > 0.0f);
+		CHECK(g_hook_calls[0][0] == wheel && g_hook_calls[0][1] == touch && g_hook_calls[0][2] == glide);
+	}
+	Rscroll_box_set_scroll_hook(scroll, NULL, NULL);
+	Rwindow_destroy(window);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("cannot start Raven\n");
 		return 1;
 	}
 	RUN(test_tap_and_scroll);
+	RUN(test_scroll_hook);
 	RUN(test_long_press);
 	RUN(test_pinch);
 	RUN(test_pen);
