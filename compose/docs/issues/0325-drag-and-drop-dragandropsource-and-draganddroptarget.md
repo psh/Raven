@@ -6,7 +6,7 @@ status: open
 
 Compose's drag and drop over Raven's drags inside the app and its drop callbacks. Spec: [7: Drag and drop](../spec.md#drag-and-drop-phase-5) and section 12. Planned in [Gestures and drag: drag and drop inside the app](archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
 
-**Depends on:** [Raven: text widgets drag and drop text](0323-raven-text-widgets-drag-and-drop-text.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: text widgets drag and drop text](archive/0323-raven-text-widgets-drag-and-drop-text.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

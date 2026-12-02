@@ -3142,8 +3142,11 @@ for change 6, which only a real macOS window reaches.
 20. **Text widgets drag and drop text** (required for dragging text): a press inside the selection
     and a move past the slop drag it (`text/plain`); the fields take dropped text at a drop caret
     under the pointer, and a move removes the text at the source once it was taken (change 19), as
-    one undo step. No new API, in `textedit.c` and the fields over it. With a C test. Planned in
-    [Gestures and drag: drag and drop inside the app](issues/archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
+    one undo step. No new API, in `textedit.c` and the fields over it. With a C test. Made in
+    `5653a0f`, in `TextInput` and `TextEditor`, through a new class hook (`drop`) that an
+    application's drop callback replaces; the touch long press follows with change 30. Planned in
+    [Gestures and drag: drag and drop inside the app](issues/archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md);
+    built in [Raven: text widgets drag and drop text](issues/archive/0323-raven-text-widgets-drag-and-drop-text.md).
 
 21. **`Rscroll_box_set_scroll_hook(Rid box, RScrollHook hook, void* user_data)`**, `typedef void
     (*RScrollHook)(Rid box, RScrollHookPhase phase, RScrollSource source, float available_x, float
