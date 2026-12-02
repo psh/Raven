@@ -1,5 +1,19 @@
 package raven.compose.foundation
 
+import kotlin.time.Instant
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.LocalDateTime
+import raven.cinterop.Rpdf_view_get_metadata
+import raven.cinterop.Rpdf_view_show_outline_item
+import raven.cinterop.Rpdf_view_get_outline_page
+import raven.cinterop.Rpdf_view_get_outline_depth
+import raven.cinterop.Rpdf_view_get_outline_title
+import raven.cinterop.Rpdf_view_get_outline_count
+import raven.cinterop.Rpdf_view_get_page_label
+import raven.compose.ui.platform.LocalUriHandler
+import raven.compose.ui.PdfLinkClicked
+import androidx.compose.runtime.rememberUpdatedState
 import raven.cinterop.R_PDF_FIND_WHOLE_WORD
 import raven.cinterop.R_PDF_FIND_MATCH_CASE
 import raven.cinterop.Rpdf_view_set_current_match
@@ -183,6 +197,52 @@ public class PdfViewState(initialPage: Int = 0, fit: PdfFit = PdfFit.Width, zoom
         }
     }
 
+    /** The document's outline, a tree, read when it loads; empty without one. */
+    public var outline: List<PdfOutlineItem> by mutableStateOf(emptyList())
+        private set
+
+    /** The document's information, read when it loads. */
+    public var metadata: PdfMetadata by mutableStateOf(PdfMetadata())
+        private set
+
+    /** The label the document gives [page] ("iv", "A-1"), else its number from 1. */
+    public fun pageLabel(page: Int): String {
+        val view = view()?.takeIf { page in 0 until pageCount }
+        val label = view?.let { Rpdf_view_get_page_label(it, page)?.toKString() }.orEmpty()
+        return label.ifEmpty { "${page + 1}" }
+    }
+
+    /** Goes to the exact spot [item] points at. */
+    public suspend fun scrollTo(item: PdfOutlineItem) {
+        val view = view() ?: return
+        if (item.index >= Rpdf_view_get_outline_count(view)) return
+        Rpdf_view_show_outline_item(view, item.index)
+        scrolled(Rpdf_view_get_page(view))
+    }
+
+    /** Reads the outline into a tree, by the items' depths, and the information. */
+    private fun readDocument(view: Rid) {
+        val count = Rpdf_view_get_outline_count(view)
+        class Node(val title: String, val page: Int, val index: Int, val depth: Int) {
+            val children = ArrayList<Node>()
+            fun item(): PdfOutlineItem = PdfOutlineItem(title, page, children.map { it.item() }, index)
+        }
+        val roots = ArrayList<Node>()
+        val path = ArrayList<Node>()
+        for (i in 0 until count) {
+            val node = Node(Rpdf_view_get_outline_title(view, i)?.toKString().orEmpty(), Rpdf_view_get_outline_page(view, i), i, Rpdf_view_get_outline_depth(view, i))
+            while (path.isNotEmpty() && path.last().depth >= node.depth) path.removeAt(path.size - 1)
+            if (path.isEmpty()) roots += node else path.last().children += node
+            path += node
+        }
+        outline = roots.map { it.item() }
+        fun meta(key: String) = if (status == PdfStatus.Loaded) Rpdf_view_get_metadata(view, key)?.toKString().orEmpty() else ""
+        metadata = PdfMetadata(
+            meta("Author"), meta("Subject"), meta("Keywords"), meta("Creator"), meta("Producer"),
+            parsePdfDate(meta("CreationDate")), parsePdfDate(meta("ModDate")),
+        )
+    }
+
     /** How many matches the last [find] has; 0 without one. */
     public var matchCount: Int by mutableIntStateOf(0)
         private set
@@ -300,6 +360,7 @@ public class PdfViewState(initialPage: Int = 0, fit: PdfFit = PdfFit.Width, zoom
         status = pdfStatus(Rpdf_view_get_status(view))
         pageCount = Rpdf_view_get_page_count(view)
         title = Rpdf_view_get_title(view)?.toKString().orEmpty()
+        readDocument(view)
         val page = if (same) currentPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0)) else 0
         if (pageCount > 0) Rpdf_view_set_page(view, page)
         currentPage = if (pageCount > 0) page else if (same) currentPage else 0
@@ -372,7 +433,46 @@ private class PdfFollower : WidgetFollower {
     }
 }
 
-private val PdfWidget = WidgetDescriptor("PdfView", R_WIDGET_PDF_VIEW, events = listOf(PdfPageChanged, PdfZoomChanged))
+private val PdfWidget = WidgetDescriptor("PdfView", R_WIDGET_PDF_VIEW, events = listOf(PdfPageChanged, PdfZoomChanged, PdfLinkClicked))
+
+/** An item of a document's outline (its bookmarks): its title, the page it goes to (-1: nowhere in it), and the items under it. */
+@Immutable
+public class PdfOutlineItem internal constructor(
+    public val title: String,
+    public val page: Int,
+    public val children: List<PdfOutlineItem>,
+    /** Its place in Raven's flattened outline. */
+    internal val index: Int,
+) {
+    override fun toString(): String = "PdfOutlineItem($title, page $page${if (children.isEmpty()) "" else ", ${children.size} under it"})"
+}
+
+/** A document's information. The dates are the document's own, null when absent or unreadable. */
+@Immutable
+public data class PdfMetadata(
+    val author: String = "",
+    val subject: String = "",
+    val keywords: String = "",
+    val creator: String = "",
+    val producer: String = "",
+    val created: Instant? = null,
+    val modified: Instant? = null,
+)
+
+/** A PDF date ("D:20261115093000+01'00'", its tail optional) as an instant; null when it isn't one. */
+internal fun parsePdfDate(text: String): Instant? {
+    val match = Regex("""^(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?([Zz+\-])?(\d{2})?'?(\d{2})?'?$""").matchEntire(text.trim()) ?: return null
+    val g = match.groupValues
+    fun part(i: Int, default: Int) = g[i].takeIf { it.isNotEmpty() }?.toInt() ?: default
+    return try {
+        val local = LocalDateTime(part(1, 0), part(2, 1), part(3, 1), part(4, 0), part(5, 0), part(6, 0))
+        val sign = when (g[7]) { "-" -> -1; "+" -> 1; else -> 0 }
+        val offset = if (sign == 0) UtcOffset.ZERO else UtcOffset(hours = sign * part(8, 0), minutes = sign * part(9, 0))
+        local.toInstant(offset)
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
 
 /**
  * The pages of a PDF document over Raven's PdfView, drawn by PDFium when it is installed (see
@@ -380,6 +480,8 @@ private val PdfWidget = WidgetDescriptor("PdfView", R_WIDGET_PDF_VIEW, events = 
  * changes (a file compared by its path, bytes by the array) or when [password] does, which is how a
  * document that [PdfStatus.NeedsPassword] is opened. Raven scrolls the pages, zooms them (Ctrl +
  * wheel, Ctrl + = and -, Ctrl + 0 to fit the width, a pinch) and drags them; [state] follows it.
+ * A click on a link inside the document goes to its place; one to a web page or a mail goes to
+ * [onLinkClick], or with none, web and mail links open through `LocalUriHandler`.
  */
 @Composable
 public fun PdfView(
@@ -387,8 +489,10 @@ public fun PdfView(
     modifier: Modifier = Modifier,
     state: PdfViewState = rememberPdfViewState(),
     password: String? = null,
+    onLinkClick: ((String) -> Unit)? = null,
 ) {
     val follower = remember { PdfFollower() }
+    val uriHandler by rememberUpdatedState(LocalUriHandler.current)
     RavenWidget(PdfWidget, modifier, {
         bind(follower)
         set(state) { follower.state = it }
@@ -396,5 +500,13 @@ public fun PdfView(
         set(Triple(state, source, password)) { (state, source, password) -> if (follower.holds(state)) state.load(widget, source, password) }
         bind({ page: Int -> state.scrolled(page) }, PdfPageChanged)
         bind({ zoom: Float, fit: RPdfFit -> state.zoomed(zoom, fit) }, PdfZoomChanged)
+        // Raven's callback is always set, so the app decides; null opens web and mail links.
+        bind({ uri: String ->
+            if (onLinkClick != null) {
+                onLinkClick(uri)
+            } else if (uri.startsWith("http://") || uri.startsWith("https://") || uri.startsWith("mailto:")) {
+                uriHandler.openUri(uri)
+            }
+        }, PdfLinkClicked)
     })
 }

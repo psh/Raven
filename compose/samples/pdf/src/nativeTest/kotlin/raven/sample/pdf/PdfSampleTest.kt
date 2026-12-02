@@ -154,8 +154,9 @@ class PdfSampleTest {
 
     @Test
     fun theLabelsAreWrittenAsTheCExampleWritesThem() {
-        assertEquals("Page 2 of 3", pageText(1, 3))
-        assertEquals("", pageText(0, 0))
+        assertEquals("Page 2 of 3", pageText("2", 3))
+        assertEquals("Page iv of 9", pageText("iv", 9))
+        assertEquals("", pageText("1", 0))
         assertEquals("125 %", zoomText(1.25f, 3))
         assertEquals("", zoomText(1f, 0))
         assertEquals("1234.50", 1234.5f.fixed(2))
@@ -185,5 +186,25 @@ class PdfSampleTest {
         onNodeWithTag("find").performTextReplacement("zebra")
         waitForIdle()
         assertEquals("No match", label("matches"))
+    }
+
+    @Test
+    fun theManualHasItsOutlineAndLabels() = runRavenTest {
+        setApplicationContent { PdfApp({}) }
+        onNodeWithTag("outline").assertDoesNotExist()
+        onNodeWithTag("document").performSelection(1)
+        waitForIdle()
+        if (!pdfium()) return@runRavenTest
+        assertEquals("Page i of 5", label("page"))
+        onNodeWithTag("outline").assertExists()
+        // Down chooses the outline's first item: the first chapter, labelled 1.
+        Rwidget_focus(onNodeWithTag("outline").fetchWidget())
+        pressKey(Key.DirectionDown)
+        waitForIdle()
+        assertEquals("Page 1 of 5", label("page"))
+        onNodeWithTag("document").performSelection(0)
+        waitForIdle()
+        onNodeWithTag("outline").assertDoesNotExist()
+        assertEquals("Page 1 of 3", label("page"))
     }
 }

@@ -1885,7 +1885,12 @@ are decided with batch ten.
   `LocalUriHandler`, as `MarkdownText` does. `outline: List<PdfOutlineItem>` (`title`, `page`,
   `children`) with `suspend scrollTo(item)`; `pageLabel(page)`, falling back to the page number;
   observable `metadata: PdfMetadata(author, subject, keywords, creator, producer, created: Instant?,
-  modified: Instant?)`. Filed as [PdfView: links, outline, page labels and metadata](issues/0390-pdfview-links-outline-page-labels-and-metadata.md).
+  modified: Instant?)`. *As built* ([PdfView: links, outline, page labels and metadata](issues/archive/0390-pdfview-links-outline-page-labels-and-metadata.md)):
+  Raven's link callback is always set, so `onLinkClick` or, without it, `LocalUriHandler` (http,
+  https and mailto only) decides; the dates are `kotlin.time.Instant`s (what kotlinx-datetime 0.8
+  uses), parsed from the PDF form with its optional tail and offset. The manual is written by
+  `tools/pdf-manual.py` (the repository's own fixture writer, not a word processor) into
+  `samples/pdf` and the tests; verified with PDFium.
 - Tests are headless: the `NoPdfium` status always; the tests of a loaded document return early,
   saying so, when `Rpdf_is_available()` is false, as Raven's `test_pdf` skips.
 - The XML translator turns `<PdfView Source Fit Zoom Page Password>` into
@@ -3055,7 +3060,9 @@ A port of Raven's `examples/pdf`: the three-page invoice written with `buildPdf`
 start, Open... and Save... through the file dialogs, Print..., Previous and Next with "Page N of
 M", zoom out and in with its percentage (over `PdfViewState`'s observable zoom), the fit, and the
 document's title. No port gaps; the headless test checks each control, those needing PDFium
-returning early without it ([Printing and PDF documents: what Kotlin exposes](issues/archive/0252-printing-and-pdf-documents-what-kotlin-exposes.md)).
+returning early without it ([Printing and PDF documents: what Kotlin exposes](issues/archive/0252-printing-and-pdf-documents-what-kotlin-exposes.md)). Batch 17 adds a find row, an Invoice / Manual picker
+(the manual bundled), an outline sidebar (`TreeView`) and "Page *label* of *count*"
+([PdfView: find](issues/archive/0387-pdfview-find.md), [PdfView: links, outline, page labels and metadata](issues/archive/0390-pdfview-links-outline-page-labels-and-metadata.md)).
 Built: Open reads the file's bytes, as the C example does, so Save writes whatever is shown; the
 file dialogs are compose-raven's own (`openFileDialog`, `saveFileDialog`), which on macOS is the
 file browser Raven's native one shows too. A document that needs a password is told in a

@@ -1,5 +1,8 @@
 package raven.sample.pdf
 
+import raven.compose.foundation.layout.fillMaxHeight
+import raven.compose.foundation.TreeView
+import raven.compose.foundation.PdfOutlineItem
 import raven.compose.foundation.layout.width
 import raven.compose.foundation.TextField
 import androidx.compose.runtime.Composable
@@ -272,7 +275,7 @@ internal fun invoice(): ByteArray = buildPdf(title = "Invoice 2026-0117", author
 private val Fits = listOf("Fit width", "Fit page", "Zoom")
 
 /** The status beside Previous and Next: "Page 2 of 3", nothing without pages. */
-internal fun pageText(page: Int, count: Int): String = if (count > 0) "Page ${page + 1} of $count" else ""
+internal fun pageText(label: String, count: Int): String = if (count > 0) "Page $label of $count" else ""
 
 /** The zoom between - and +: "125 %", nothing without pages. */
 internal fun zoomText(zoom: Float, count: Int): String = if (count > 0) "${(zoom * 100f).fixed(0)} %" else ""
@@ -294,6 +297,11 @@ fun PdfSample(initial: ByteArray) {
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
+            // The invoice the sample writes, or the bundled manual (an outline, links, labels).
+            ComboBox(
+                Documents, when { document === ManualPdf -> 1; document === initial -> 0; else -> -1 },
+                { document = if (it == 1) ManualPdf else initial }, Modifier.testTag("document"),
+            )
             Button({
                 scope.launch {
                     val path = openFileDialog(listOf(pdfFilter, FileFilter("All files", "*")), title = "Open a PDF").firstOrNull()
@@ -314,7 +322,7 @@ fun PdfSample(initial: ByteArray) {
             }, Modifier.testTag("print")) { Text("Print...") }
             Text(state.title, Modifier.weight(1f).alpha(0.7f).testTag("title"))
             OutlinedButton({ scope.launch { state.scrollToPage(state.currentPage - 1) } }, Modifier.testTag("previous")) { Text("Previous") }
-            Text(pageText(state.currentPage, state.pageCount), Modifier.testTag("page"))
+            Text(pageText(state.pageLabel(state.currentPage), state.pageCount), Modifier.testTag("page"))
             OutlinedButton({ scope.launch { state.scrollToPage(state.currentPage + 1) } }, Modifier.testTag("next")) { Text("Next") }
             VerticalDivider(Modifier.height(24.dp))
             OutlinedButton({ state.zoom = state.zoom / 1.25f }, Modifier.testTag("out")) { Text("-") }
@@ -340,9 +348,32 @@ fun PdfSample(initial: ByteArray) {
             OutlinedButton({ scope.launch { state.previousMatch() } }, Modifier.testTag("match.previous"), enabled = state.matchCount > 0) { Text("Previous match") }
             OutlinedButton({ scope.launch { state.nextMatch() } }, Modifier.testTag("match.next"), enabled = state.matchCount > 0) { Text("Next match") }
         }
-        PdfView(source, Modifier.weight(1f).fillMaxWidth().testTag("pdf"), state)
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+            // The outline, when the document has one: an item chosen goes to its place.
+            if (state.outline.isNotEmpty()) {
+                val outline = state.outline
+                var expanded by remember(outline) { mutableStateOf(everyKey(outline)) }
+                var selected by remember(outline) { mutableStateOf(emptySet<Any>()) }
+                TreeView(
+                    outline, PdfOutlineItem::children, PdfOutlineItem::title, { it },
+                    selected, { chosen ->
+                        selected = chosen
+                        (chosen.firstOrNull() as? PdfOutlineItem)?.let { scope.launch { state.scrollTo(it) } }
+                    },
+                    expanded, { expanded = it },
+                    modifier = Modifier.width(220.dp).fillMaxHeight().testTag("outline"),
+                )
+            }
+            // A web link opens in the browser (LocalUriHandler); one inside goes to its place.
+            PdfView(source, Modifier.weight(1f).fillMaxHeight().testTag("pdf"), state)
+        }
     }
 }
+
+private val Documents = listOf("Invoice", "Manual")
+
+/** Every item of [outline], for a tree shown open. */
+private fun everyKey(outline: List<PdfOutlineItem>): Set<Any> = outline.flatMap { listOf(it) + everyKey(it.children) }.toSet()
 
 /** "2 of 5 matches", "No match", or nothing before a query. */
 internal fun matchText(current: Int, count: Int, query: String): String = when {

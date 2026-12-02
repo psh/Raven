@@ -6,7 +6,7 @@ status: open
 
 Let a page call the application and await its reply. A SystemWebView's page can only post one-way messages today. Spec: [11: change 34](../spec.md#11-required-raven-changes). Planned in [Widget extras: web view extras](archive/0305-widget-extras-web-view-extras.md).
 
-**Depends on:** [PdfView: links, outline, page labels and metadata](0390-pdfview-links-outline-page-labels-and-metadata.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [PdfView: links, outline, page labels and metadata](archive/0390-pdfview-links-outline-page-labels-and-metadata.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

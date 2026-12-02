@@ -2,6 +2,10 @@
 
 package raven.compose.ui
 
+import kotlinx.cinterop.toKString
+import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.CPointer
+import raven.cinterop.Rpdf_view_set_link_callback
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.staticCFunction
 import raven.cinterop.RPdfFit
@@ -21,6 +25,16 @@ public val PdfPageChanged: Event<(page: Int) -> Unit> = Event { widget, userData
 @InternalComposeRavenApi
 public val PdfZoomChanged: Event<(zoom: Float, fit: RPdfFit) -> Unit> = Event { widget, userData ->
     Rpdf_view_set_zoom_changed_callback(widget, onPdfZoomChanged, userData)
+}
+
+/** The user clicked a link out of the document: its URI. (Raven goes to a place in the document itself.) */
+@InternalComposeRavenApi
+public val PdfLinkClicked: Event<(uri: String) -> Unit> = Event { widget, userData ->
+    Rpdf_view_set_link_callback(widget, onPdfLinkClicked, userData)
+}
+
+private val onPdfLinkClicked = staticCFunction { _: Rid, uri: CPointer<ByteVar>?, userData: COpaquePointer? ->
+    dispatchEvent(userData, PdfLinkClicked) { it(uri?.toKString().orEmpty()) }
 }
 
 private val onPdfPageChanged = staticCFunction { _: Rid, page: Int, userData: COpaquePointer? ->
