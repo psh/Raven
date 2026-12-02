@@ -929,6 +929,13 @@ static void test_drawn_offset(void) {
 	settle();
 	CHECK_NEAR(drawn_y(scroll), 10.0f);
 
+	/* a jump doesn't glide */
+	Rscroll_box_jump_to_offset(scroll, 0.0f, 150.0f);
+	CHECK_NEAR(scroll_y(scroll), 150.0f);
+	CHECK_NEAR(drawn_y(scroll), 150.0f);
+	Rdraw_frame();
+	CHECK_NEAR(drawn_y(scroll), 150.0f);
+
 	Rset_animation_time_step(0.0);
 	Rset_animations_enabled(R_FALSE);
 	Rwindow_destroy(window);

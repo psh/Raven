@@ -465,6 +465,7 @@ typedef struct rl_table {
 	void (*Rscroll_box_set_offset)(Rid, float, float);
 	void (*Rscroll_box_get_offset)(Rid, float*, float*);
 	void (*Rscroll_box_get_drawn_offset)(Rid, float*, float*);
+	void (*Rscroll_box_jump_to_offset)(Rid, float, float);
 	void (*Rscroll_box_animate_offset)(Rid, float, float);
 	void (*Rscroll_box_scroll_to_end)(Rid);
 	void (*Rscroll_box_set_scroll_hook)(Rid, RScrollHook, void*);
@@ -2168,6 +2169,7 @@ static const struct {
 	{"Rscroll_box_set_offset", offsetof(rl_table, Rscroll_box_set_offset)},
 	{"Rscroll_box_get_offset", offsetof(rl_table, Rscroll_box_get_offset)},
 	{"Rscroll_box_get_drawn_offset", offsetof(rl_table, Rscroll_box_get_drawn_offset)},
+	{"Rscroll_box_jump_to_offset", offsetof(rl_table, Rscroll_box_jump_to_offset)},
 	{"Rscroll_box_animate_offset", offsetof(rl_table, Rscroll_box_animate_offset)},
 	{"Rscroll_box_scroll_to_end", offsetof(rl_table, Rscroll_box_scroll_to_end)},
 	{"Rscroll_box_set_scroll_hook", offsetof(rl_table, Rscroll_box_set_scroll_hook)},
@@ -15432,6 +15434,20 @@ static int rl_w_Rscroll_box_get_drawn_offset(lua_State* L) {
 	results_++;
 	lua_pushnumber(L, (lua_Number)a2);
 	results_++;
+	return results_;
+}
+
+static int rl_w_Rscroll_box_jump_to_offset(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	a2 = (float)rl_number(L, 3, NULL);
+	RL(Rscroll_box_jump_to_offset)((Rid)a0, (float)a1, (float)a2);
 	return results_;
 }
 
@@ -35971,6 +35987,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rscroll_box_set_offset", rl_w_Rscroll_box_set_offset},
 	{"Rscroll_box_get_offset", rl_w_Rscroll_box_get_offset},
 	{"Rscroll_box_get_drawn_offset", rl_w_Rscroll_box_get_drawn_offset},
+	{"Rscroll_box_jump_to_offset", rl_w_Rscroll_box_jump_to_offset},
 	{"Rscroll_box_animate_offset", rl_w_Rscroll_box_animate_offset},
 	{"Rscroll_box_scroll_to_end", rl_w_Rscroll_box_scroll_to_end},
 	{"Rscroll_box_set_scroll_hook", rl_w_Rscroll_box_set_scroll_hook},

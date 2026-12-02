@@ -3854,6 +3854,8 @@ foreign lib {
 	// Rscroll_box_animate_offset) it lies between where it was and
 	// Rscroll_box_get_offset, which it reaches when the glide settles.
 	Rscroll_box_get_drawn_offset :: proc(scroll_box: Rid, x: ^f32, y: ^f32) ---
+	// Scrolls to an offset at once: what is drawn jumps there, with no glide.
+	Rscroll_box_jump_to_offset :: proc(scroll_box: Rid, x: f32, y: f32) ---
 	// Scrolls to an offset with the box's glide, as the wheel does: the
 	// same as Rscroll_box_set_offset, named for what a binding's animated
 	// scroll asks for.

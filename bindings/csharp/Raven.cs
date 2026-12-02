@@ -7395,6 +7395,12 @@ namespace Raven
         public static extern void Rscroll_box_get_drawn_offset(uint scroll_box, out float x, out float y);
 
         /// <summary>
+        /// Scrolls to an offset at once: what is drawn jumps there, with no glide.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rscroll_box_jump_to_offset(uint scroll_box, float x, float y);
+
+        /// <summary>
         /// Scrolls to an offset with the box's glide, as the wheel does: the
         /// same as Rscroll_box_set_offset, named for what a binding's animated
         /// scroll asks for.

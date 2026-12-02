@@ -543,6 +543,7 @@ const _symbols = {
 	Rscroll_box_set_offset: { args: ["u32", "f32", "f32"], returns: "void" },
 	Rscroll_box_get_offset: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rscroll_box_get_drawn_offset: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rscroll_box_jump_to_offset: { args: ["u32", "f32", "f32"], returns: "void" },
 	Rscroll_box_animate_offset: { args: ["u32", "f32", "f32"], returns: "void" },
 	Rscroll_box_scroll_to_end: { args: ["u32"], returns: "void" },
 	Rscroll_box_set_scroll_hook: { args: ["u32", "ptr", "ptr"], returns: "void" },
@@ -12341,6 +12342,11 @@ export function Rscroll_box_get_drawn_offset(scroll_box: Rid): [x: number, y: nu
 	const y_ = new Float32Array(1);
 	_lib.Rscroll_box_get_drawn_offset(scroll_box, x_, y_);
 	return [x_[0]!, y_[0]!];
+}
+
+/** Scrolls to an offset at once: what is drawn jumps there, with no glide. */
+export function Rscroll_box_jump_to_offset(scroll_box: Rid, x: number, y: number): void {
+	_lib.Rscroll_box_jump_to_offset(scroll_box, x, y);
 }
 
 /**

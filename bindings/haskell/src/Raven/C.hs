@@ -6803,6 +6803,9 @@ foreign import ccall safe "Rscroll_box_get_offset" rscroll_box_get_offset :: Rid
 -- Rscroll_box_get_offset, which it reaches when the glide settles.
 foreign import ccall safe "Rscroll_box_get_drawn_offset" rscroll_box_get_drawn_offset :: Rid -> Ptr CFloat -> Ptr CFloat -> IO ()
 
+-- | Scrolls to an offset at once: what is drawn jumps there, with no glide.
+foreign import ccall safe "Rscroll_box_jump_to_offset" rscroll_box_jump_to_offset :: Rid -> CFloat -> CFloat -> IO ()
+
 -- | Scrolls to an offset with the box's glide, as the wheel does: the
 -- same as Rscroll_box_set_offset, named for what a binding's animated
 -- scroll asks for.

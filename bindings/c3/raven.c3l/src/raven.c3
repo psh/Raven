@@ -4694,6 +4694,9 @@ fn void ScrollBox.get_offset(self, float* x, float* y) @inline => c::r_scroll_bo
 *>
 fn void ScrollBox.get_drawn_offset(self, float* x, float* y) @inline => c::r_scroll_box_get_drawn_offset((c::Rid)self, x, y);
 
+<* Scrolls to an offset at once: what is drawn jumps there, with no glide. *>
+fn void ScrollBox.jump_to_offset(self, float x, float y) @inline => c::r_scroll_box_jump_to_offset((c::Rid)self, x, y);
+
 <*
  Scrolls to an offset with the box's glide, as the wheel does: the
  same as Rscroll_box_set_offset, named for what a binding's animated

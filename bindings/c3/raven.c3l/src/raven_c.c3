@@ -4994,6 +4994,9 @@ extern fn void r_scroll_box_get_offset(Rid scroll_box, float* x, float* y) @cnam
 *>
 extern fn void r_scroll_box_get_drawn_offset(Rid scroll_box, float* x, float* y) @cname("Rscroll_box_get_drawn_offset");
 
+<* Scrolls to an offset at once: what is drawn jumps there, with no glide. *>
+extern fn void r_scroll_box_jump_to_offset(Rid scroll_box, float x, float y) @cname("Rscroll_box_jump_to_offset");
+
 <*
  Scrolls to an offset with the box's glide, as the wheel does: the
  same as Rscroll_box_set_offset, named for what a binding's animated

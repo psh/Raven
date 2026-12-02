@@ -3503,6 +3503,11 @@ func ScrollBoxGetDrawnOffset(scroll_box ID) (x float32, y float32) {
 	return
 }
 
+// ScrollBoxJumpToOffset: Scrolls to an offset at once: what is drawn jumps there, with no glide.
+func ScrollBoxJumpToOffset(scroll_box ID, x float32, y float32) {
+	C.Rscroll_box_jump_to_offset(C.Rid(scroll_box), C.float(x), C.float(y))
+}
+
 // ScrollBoxAnimateOffset: Scrolls to an offset with the box's glide, as the wheel does: the same as
 // Rscroll_box_set_offset, named for what a binding's animated scroll asks for.
 func ScrollBoxAnimateOffset(scroll_box ID, x float32, y float32) {

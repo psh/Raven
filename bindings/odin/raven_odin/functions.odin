@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1218 of the 1695 functions of the C API are here, 32 are written by hand (the other files of this
+// 1219 of the 1696 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 445 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -2124,6 +2124,11 @@ scroll_box_get_offset :: proc(scroll_box: Widget) -> (x: f32, y: f32) {
 scroll_box_get_drawn_offset :: proc(scroll_box: Widget) -> (x: f32, y: f32) {
 	raw.Rscroll_box_get_drawn_offset(raw.Rid(scroll_box), &x, &y)
 	return
+}
+
+// Scrolls to an offset at once: what is drawn jumps there, with no glide.
+scroll_box_jump_to_offset :: proc(scroll_box: Widget, x: f32, y: f32) {
+	raw.Rscroll_box_jump_to_offset(raw.Rid(scroll_box), x, y)
 }
 
 // Scrolls to an offset with the box's glide, as the wheel does: the

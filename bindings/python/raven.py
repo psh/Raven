@@ -7580,6 +7580,15 @@ def Rscroll_box_get_drawn_offset(scroll_box):
     return (x_.value, y_.value)
 
 
+_lib.Rscroll_box_jump_to_offset.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.Rscroll_box_jump_to_offset.restype = None
+
+
+def Rscroll_box_jump_to_offset(scroll_box, x, y):
+    """Scrolls to an offset at once: what is drawn jumps there, with no glide."""
+    _lib.Rscroll_box_jump_to_offset(scroll_box, x, y)
+
+
 _lib.Rscroll_box_animate_offset.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
 _lib.Rscroll_box_animate_offset.restype = None
 

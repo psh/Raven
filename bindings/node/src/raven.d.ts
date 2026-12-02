@@ -6168,6 +6168,9 @@ export function Rscroll_box_get_offset(scroll_box: Rid): [x: number, y: number];
  */
 export function Rscroll_box_get_drawn_offset(scroll_box: Rid): [x: number, y: number];
 
+/** Scrolls to an offset at once: what is drawn jumps there, with no glide. */
+export function Rscroll_box_jump_to_offset(scroll_box: Rid, x: number, y: number): void;
+
 /**
  * Scrolls to an offset with the box's glide, as the wheel does: the
  * same as Rscroll_box_set_offset, named for what a binding's animated

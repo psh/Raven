@@ -316,6 +316,19 @@ void Rscroll_box_set_offset(Rid id, float x, float y) {
 	rvn_scroll_box_apply(widget);
 }
 
+void Rscroll_box_jump_to_offset(Rid id, float x, float y) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_SCROLL_BOX);
+	rvn_scroll_box_t* box = (rvn_scroll_box_t*)widget;
+	int vertical = rvn_scroll_box_vertical(widget);
+	rvn_scroll_box_sync(widget);
+	rvn_scrollbar_set(&box->main_bar, vertical ? y : x);
+	rvn_scrollbar_set(&box->cross_bar, vertical ? x : y);
+	/* what is drawn is there at once */
+	rvn_spring_set(&box->main_bar.shown, box->main_bar.offset);
+	rvn_spring_set(&box->cross_bar.shown, box->cross_bar.offset);
+	rvn_scroll_box_apply(widget);
+}
+
 void Rscroll_box_animate_offset(Rid id, float x, float y) {
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_SCROLL_BOX);
 	rvn_scroll_box_t* box = (rvn_scroll_box_t*)widget;

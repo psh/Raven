@@ -14669,6 +14669,21 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rscroll_box_jump_to_offset$;
+
+    /**
+     * Scrolls to an offset at once: what is drawn jumps there, with no glide.
+     */
+    public static void Rscroll_box_jump_to_offset(int scroll_box, float x, float y) {
+        MethodHandle $h = Rscroll_box_jump_to_offset$;
+        if ($h == null) Rscroll_box_jump_to_offset$ = $h = find("Rscroll_box_jump_to_offset", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(scroll_box, x, y);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rscroll_box_animate_offset$;
 
     /**
