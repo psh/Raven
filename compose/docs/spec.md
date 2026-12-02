@@ -1461,6 +1461,13 @@ Decided in: [Lists at scale, continued: lazy list extras](issues/archive/0293-li
   `canScrollForward`/`canScrollBackward`, saveable. `animateItem` works in grids; there are no
   sticky headers.
 - A grid that scrolls both ways is out of scope: `Table` and TileView cover that ground.
+- **As built** ([Lazy grids: lines, cells, arrangements and spans](issues/archive/0346-lazy-grids-lines-cells-and-spans.md)): the grid
+  is a `LazyColumn` of lines (keyed by each line's first item), each a Row of cells, inside a Box
+  that follows its width once a frame (the columns are worked out from it, one column before it is
+  known). A cell stretches its item to its width (`PanelLayout.Fill`). With spans, the lines are
+  worked out item by item once per set of items and column count. `LazyGridState` wraps the lines'
+  `LazyListState`; `layoutInfo` gives each item its line's height. `samples/glass` moved to the
+  arrangements.
 
 Decided in: [Lists at scale, continued: lazy grids](issues/archive/0295-lists-at-scale-continued-lazy-grids.md).
 

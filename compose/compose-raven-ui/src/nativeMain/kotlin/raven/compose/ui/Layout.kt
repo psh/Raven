@@ -78,6 +78,10 @@ public data class PanelLayout(
     public companion object {
         /** A Box with its content at the top start: the window root, and any other parent. */
         public val Box: PanelLayout = PanelLayout(LayoutAxis.None)
+
+        /** A Box whose content fills it both ways: a lazy grid's cell, whose item takes its width. */
+        @InternalComposeRavenApi
+        public val Fill: PanelLayout = PanelLayout(LayoutAxis.None, Alignment.Horizontal(HAlign.Fill), Alignment.Vertical(VAlign.Fill))
     }
 }
 

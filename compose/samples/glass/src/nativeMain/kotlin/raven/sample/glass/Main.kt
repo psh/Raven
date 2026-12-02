@@ -187,7 +187,10 @@ private fun Page(player: Player) {
 @Composable
 private fun Cards() {
     val images = remember { CardTitles.indices.map { ImageBitmap(CARD_SIZE, CARD_SIZE, cardPixels(it)) } }
-    LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxWidth().testTag("cards"), minCellSize = DpSize(200.dp, 150.dp), spacing = 16.dp) {
+    LazyVerticalGrid(
+        GridCells.Fixed(3), Modifier.fillMaxWidth().testTag("cards"), minCellSize = DpSize(200.dp, 150.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         itemsIndexed(CardTitles) { index, title ->
             // The cards pop in one after the other: a picture with rounded corners and its title on a chip of glass.
             Box(Modifier.appearTransition(AppearTransition.Pop, (300 + 60 * index).milliseconds)) {
