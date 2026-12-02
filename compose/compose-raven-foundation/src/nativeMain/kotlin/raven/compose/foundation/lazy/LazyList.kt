@@ -104,10 +104,14 @@ internal class LazyListItems(content: LazyListScope.() -> Unit) : LazyListScope 
 
     private val indexOfKey = HashMap<Any, Int>()
 
+    // The keys as they were when these items were made: an app's list can change under them (an item
+    // removed) before the frame that composes the new ones, and the state still asks about these.
+    private val keyAt: Array<Any>
+
     init {
         content()
-        for (index in 0 until count) {
-            val key = keyOf(index)
+        keyAt = Array(count) { index -> liveKeyOf(index) }
+        keyAt.forEachIndexed { index, key ->
             require(indexOfKey.put(key, index) == null) { "the key $key is used by two items: keys must be unique" }
         }
     }
@@ -122,8 +126,10 @@ internal class LazyListItems(content: LazyListScope.() -> Unit) : LazyListScope 
         return intervals[low]
     }
 
-    /** The item's key, or its place when the DSL gave none. */
-    fun keyOf(index: Int): Any {
+    /** The item's key, or its place when the DSL gave none, as it was when these items were made. */
+    fun keyOf(index: Int): Any = keyAt[index]
+
+    private fun liveKeyOf(index: Int): Any {
         val interval = intervalOf(index)
         return interval.key?.invoke(index - interval.start) ?: PlaceKey(index)
     }

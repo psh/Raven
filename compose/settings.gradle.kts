@@ -41,6 +41,7 @@ include(
     ":samples:git-history",
     ":samples:studio",
     ":samples:blocks",
+    ":samples:board",
     ":samples:music",
     ":samples:components",
     ":samples:editor",

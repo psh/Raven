@@ -261,7 +261,9 @@ SystemWebView covers its web pages. The fog both maps left is charted on
 (2026-11-27) as batches eleven to eighteen. Batch eleven, gestures and drag, was designed on
 2026-11-30 (spec sections 7 and 8, changes 18 to 22), and its implementation tickets run from
 [Raven: pointer capture](issues/archive/0317-raven-pointer-capture.md) to
-[samples/board](issues/0332-samples-board.md), straight after samples/blocks. Batch twelve, popups and motion,
+[samples/board](issues/archive/0332-samples-board.md), straight after samples/blocks, and were built on
+2026-12-01 (`Rwidget_has_pointer_capture` and `Rscroll_box_jump_to_offset` added on the way, and
+`Rscroll_box_set_offset` found to glide already). Batch twelve, popups and motion,
 was designed the same day (spec sections 4 and 8, changes 23 to 25), and its tickets run from
 [Raven: popup dismiss callback](issues/0333-raven-popup-dismiss-callback.md) to
 [Motion: graphicsLayer](issues/0341-motion-graphicslayer.md), after samples/board. Batch thirteen, lists at scale

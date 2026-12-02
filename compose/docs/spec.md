@@ -2936,6 +2936,12 @@ it for editing and a long press opens its menu; text drags between cards' text f
 header sits over the board (`nestedScroll`, animating its own height); and a dragged handle
 resizes a column (`draggable`). The headless test drives it with `performMouseInput`
 ([Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md)).
+Built in [samples/board](issues/archive/0332-samples-board.md): three columns, a card dropped on
+another going before it and on a column's empty space to its end; the menu has Rename and Delete,
+and the double tap renames. It found two bugs, fixed with it: a `LazyColumn` whose app list lost an
+item before the next frame looked up a key past its end (`LazyListItems` now keeps the keys it was
+made with), and a drag that started on Raven's Exit counted its first move twice (the drag
+detector now measures each step from the last position it saw).
 
 ### `samples/lottie` (phase 5)
 

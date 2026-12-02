@@ -6,7 +6,7 @@ status: open
 
 Let the application refuse a popup's light dismissal, and know why it was asked, so `Popup` can be controlled. Spec: [11: change 23](../spec.md#11-required-raven-changes). Planned in [Popups and motion: Popup](archive/0291-popups-and-motion-popup.md).
 
-**Depends on:** [samples/board](0332-samples-board.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [samples/board](archive/0332-samples-board.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

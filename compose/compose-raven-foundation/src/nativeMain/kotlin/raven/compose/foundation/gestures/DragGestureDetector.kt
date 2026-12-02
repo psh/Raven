@@ -10,7 +10,6 @@ import raven.compose.ui.input.pointer.PointerEventType
 import raven.compose.ui.input.pointer.PointerInputChange
 import raven.compose.ui.input.pointer.PointerInputScope
 import raven.compose.ui.input.pointer.claimPointer
-import raven.compose.ui.input.pointer.positionChange
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -66,7 +65,7 @@ internal suspend fun PointerInputScope.dragGestures(
         claimPointer()
         onDragStart(down.position)
         onDrag(start, overSlop)
-        if (dragUntilUp(orientation, onDrag)) onDragEnd() else onDragCancel()
+        if (dragUntilUp(start.position, orientation, onDrag)) onDragEnd() else onDragCancel()
     }
 }
 
@@ -107,9 +106,13 @@ internal suspend fun AwaitPointerEventScope.awaitTouchSlop(
  * (true) or another gesture takes the pointer (false).
  */
 private suspend fun AwaitPointerEventScope.dragUntilUp(
+    from: Offset,
     orientation: Orientation?,
     onDrag: (change: PointerInputChange, dragAmount: Offset) -> Unit,
 ): Boolean {
+    // Each step from the last position seen: a drag that started on Raven's Exit then gets the same
+    // move again as the claimed widget's, which must not count twice.
+    var last = from
     while (true) {
         val event = awaitPointerEvent()
         val change = event.changes[0]
@@ -119,7 +122,8 @@ private suspend fun AwaitPointerEventScope.dragUntilUp(
         }
         if (change.isConsumed) return false
         if (event.type != PointerEventType.Move) continue
-        val amount = change.positionChange().along(orientation)
+        val amount = (change.position - last).along(orientation)
+        last = change.position
         if (amount != Offset.Zero) {
             onDrag(change, amount)
             change.consume()

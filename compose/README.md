@@ -79,7 +79,7 @@ samples/notepad/launch-notepad README.md
 
 The scripts are `launch-hello`, `launch-components`, `launch-notepad`, `launch-notes`, `launch-overlay`,
 `launch-themes`, `launch-animations`, `launch-glass`, `launch-editor`, `launch-workspace`,
-`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-map`, `launch-pdf`, `launch-git-history`, `launch-studio`, `launch-blocks`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
+`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-map`, `launch-pdf`, `launch-git-history`, `launch-studio`, `launch-blocks`, `launch-board`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
 an Apple silicon Mac, `linuxX64` on Linux), links the release executable with Gradle and starts it.
 
 `samples/notes` is the list of notes every language's samples have. Started with `RAVEN_MCP=1`, it
@@ -168,6 +168,11 @@ selection coloured from a `ColorPicker`, over a timeline of clips, keys and mark
 `samples/blocks`, a sample of compose-raven's own (a turtle: a `BlockEditor` of move, turn, pen,
 repeat and if blocks; Run steps through the script clicked last, each block glowing as it runs, and
 a `Canvas` draws the path), runs the same way: `launch-blocks`.
+
+`samples/board`, a sample of compose-raven's own for gestures and drag (cards in columns, dragged
+within and between them; a tap selects, a double tap renames, a long press opens a card's menu;
+notes' text dragged between cards; a header that collapses as a column scrolls; handles that
+resize the columns), runs the same way: `launch-board`.
 
 `samples/effects`, the port of Raven's `examples/effects` (Raven's eight built-in effects as cards,
 and two shaders of the application, one reading what is behind it), runs the same way:
