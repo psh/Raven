@@ -2368,6 +2368,13 @@ Decided in: [Popups and motion: exit transitions](issues/archive/0292-popups-and
     nothing in a floating window consumes reaches its home window's `onKeyEvent`. A torn-off panel
     is never a compose `Window`: its content can't move to another composition
     ([Windows: torn-off panels as Windows](issues/archive/0298-windows-torn-off-panels-as-windows.md)).
+    *As built* ([Docking: floating panels](issues/archive/0356-docking-floating-panels.md)): `floatPanel`'s null position
+    is where the panel is now (on the screen, or in the window for a card); `isFloating` is
+    refreshed with `layout`, and by `floatPanel` and `dockPanel`. The keys reach home through the
+    area's float window callback (`Rdock_area_set_float_window`, the window's flags left at the
+    default and its content the floating area), which hooks the home `Window`'s key handling onto
+    the new window. In tests, `onWindow(title)` finds a floating window by the panel's title, and a
+    window's finders take only the nodes whose widgets are in it.
 - **`FileBrowser(modifier, mode, initialDirectory, filters, multiple, showHidden, controls, places,
   fileName, defaultExtension, onAccept, onCancel, onSelectionChange)`**: the directory is
   Raven's, and `FileFilter` is shared with the file dialogs.

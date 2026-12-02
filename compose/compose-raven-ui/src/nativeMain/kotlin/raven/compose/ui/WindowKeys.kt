@@ -2,6 +2,7 @@
 
 package raven.compose.ui
 
+import raven.cinterop.Rwidget_get_window
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.asStableRef
@@ -31,6 +32,19 @@ import raven.compose.ui.input.key.toKeyEvent
 internal fun RavenWindow.listenForKeys(userData: COpaquePointer) {
     Rwidget_set_event_callback(root.widget, onRootInput, userData)
     Rwindow_set_event_hook(window, onWindowEvent, userData)
+}
+
+/**
+ * Has another Raven window ([floating], a dock panel's, whose content is [content]) hand the keys
+ * nothing in it consumed to the `Window` holding [home] (a widget of it): its `onKeyEvent`.
+ */
+@InternalComposeRavenApi
+public fun RavenHost.forwardLeftOverKeys(home: Rid, floating: Rid, content: Rid) {
+    val homeWindow = Rwidget_get_window(home)
+    val window = windows.firstOrNull { it.window == homeWindow } ?: return
+    val userData = window.keyUserData
+    Rwidget_set_event_callback(content, onRootInput, userData)
+    Rwindow_set_event_hook(floating, onWindowEvent, userData)
 }
 
 /**

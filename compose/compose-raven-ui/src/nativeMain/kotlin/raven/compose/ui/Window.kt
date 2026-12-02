@@ -326,6 +326,9 @@ internal class RavenWindow(
     val root = RavenNode(Rwidget_create(R_WIDGET_OVERLAY), ChildKind.Many)
     private val composition = Composition(RavenApplier(root, host::onChangesApplied), parent)
     private val selfRef = StableRef.create(this)
+
+    /** What the window's key callbacks are given: it, for [forwardLeftOverKeys]. */
+    internal val keyUserData get() = selfRef.asCPointer()
     private val owners = WindowOwners()
 
     /** What `Window(onKeyEvent)` is given: the keys nothing in the window consumed (WindowKeys.kt). */

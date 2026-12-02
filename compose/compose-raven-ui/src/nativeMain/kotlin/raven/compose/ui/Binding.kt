@@ -2,6 +2,9 @@
 
 package raven.compose.ui
 
+import raven.cinterop.R_INVALID_ID
+import raven.cinterop.R_WINDOW_DEFAULT
+import raven.cinterop.Rdock_area_set_float_window
 import kotlinx.cinterop.toKString
 import raven.cinterop.Rtable_set_cell_edited_callback
 import raven.cinterop.Rtable_set_column_resized_callback
@@ -1168,6 +1171,15 @@ public val DockAreaClose: Event<(panel: Rid) -> Unit> = Event { widget, userData
     Rdock_area_set_close_callback(widget, onDockAreaClose, userData)
 }
 
+/**
+ * A panel left for a window of its own (torn off, or floated by the app), before anything is
+ * drawn: the panel, the new window and its floating dock area, which is the window's content.
+ */
+@InternalComposeRavenApi
+public val DockAreaFloatWindow: Event<(panel: Rid, window: Rid, floatingArea: Rid) -> Unit> = Event { widget, userData ->
+    Rdock_area_set_float_window(widget, R_WINDOW_DEFAULT, onDockAreaFloatWindow, userData)
+}
+
 /** The user moved, resized, showed or closed a panel. */
 @InternalComposeRavenApi
 public val DockAreaChanged: Event<() -> Unit> = Event { widget, userData ->
@@ -1197,6 +1209,11 @@ private fun fileBrowserSelection(browser: Rid): List<String> =
 private val onDockAreaClose = staticCFunction { _: Rid, panel: Rid, userData: COpaquePointer? ->
     dispatchEvent(userData, DockAreaClose) { it(panel) }
     R_FALSE
+}
+
+private val onDockAreaFloatWindow = staticCFunction { _: Rid, panel: Rid, window: Rid, floatingArea: Rid, userData: COpaquePointer? ->
+    dispatchEvent(userData, DockAreaFloatWindow) { it(panel, window, floatingArea) }
+    R_INVALID_ID
 }
 
 private val onDockAreaChanged = staticCFunction { _: Rid, userData: COpaquePointer? ->

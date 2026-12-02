@@ -1,5 +1,24 @@
 package raven.compose.foundation
 
+import raven.compose.ui.unit.IntOffset
+import raven.compose.ui.forwardLeftOverKeys
+import raven.compose.ui.LocalRavenHost
+import raven.compose.ui.DockAreaFloatWindow
+import raven.cinterop.Rwindow_get_position
+import raven.cinterop.Rwidget_get_window
+import raven.cinterop.Rwidget_get_rect
+import raven.cinterop.R_DOCK_FLOAT_IN_WINDOW
+import raven.cinterop.R_DOCK_FLOAT_WINDOW
+import raven.cinterop.Rdock_area_set_float_mode
+import raven.cinterop.Rdock_area_get_panel_window
+import raven.cinterop.Rdock_area_dock_panel
+import raven.cinterop.Rdock_area_float_panel
+import kotlinx.cinterop.value
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.IntVar
+import kotlinx.cinterop.FloatVar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -121,6 +140,54 @@ public class DockAreaState internal constructor() {
         return loaded
     }
 
+    // The names of the panels floating, as of the last change.
+    private var floating by mutableStateOf(emptySet<String>())
+
+    /** Whether the panel named [name] is floating (in a window of its own, or a card), as of the last change. */
+    public fun isFloating(name: String): Boolean = name in floating
+
+    /**
+     * Floats the panel named [name] at [position]: in a window of its own at that place on the
+     * screen, or a card at that place in the window ([DockFloatMode.InWindow]); null is where the
+     * panel is now. Returns whether it floats.
+     */
+    public fun floatPanel(name: String, position: IntOffset? = null): Boolean {
+        val area = attachedArea()
+        val panel = scope?.panelNamed(name)
+        if (area == null || panel == null) {
+            layoutWarningSink("DockArea: no panel is named $name")
+            return false
+        }
+        val (x, y) = position?.let { it.x to it.y } ?: placeOf(area, panel)
+        val window = Rdock_area_float_panel(area, panel, x, y)
+        refresh()
+        return window != R_INVALID_ID
+    }
+
+    /** Puts the floating panel named [name] back where it was in the area. */
+    public fun dockPanel(name: String) {
+        val area = attachedArea()
+        val panel = scope?.panelNamed(name)
+        if (area == null || panel == null) {
+            layoutWarningSink("DockArea: no panel is named $name")
+            return
+        }
+        Rdock_area_dock_panel(area, panel)
+        refresh()
+    }
+
+    /** Where [panel] is now, as [floatPanel] takes it: on the screen, or in the window for a card. */
+    private fun placeOf(area: Rid, panel: Rid): Pair<Int, Int> = memScoped {
+        val x = alloc<FloatVar>()
+        val y = alloc<FloatVar>()
+        Rwidget_get_rect(panel, x.ptr, y.ptr, null, null)
+        if (scope?.floatMode == DockFloatMode.InWindow) return x.value.toInt() to y.value.toInt()
+        val wx = alloc<IntVar>()
+        val wy = alloc<IntVar>()
+        Rwindow_get_position(Rwidget_get_window(area), wx.ptr, wy.ptr)
+        (wx.value + x.value.toInt()) to (wy.value + y.value.toInt())
+    }
+
     /** Brings the tab of the panel named [name] to the front; a panel hidden or unknown logs a warning. */
     public fun showPanel(name: String) {
         val area = attachedArea()
@@ -142,6 +209,9 @@ public class DockAreaState internal constructor() {
 
     internal fun refresh() {
         layout = saveLayout()
+        val area = attachedArea()
+        val now = if (area == null) emptySet() else scope!!.panels.values.filter { Rdock_area_get_panel_window(area, it.widget) != R_INVALID_ID }.map { it.name }.toSet()
+        if (now != floating) floating = now
     }
 
     private fun attachedArea(): Rid? = scope?.area?.takeIf { Rwidget_is_valid(it) == R_TRUE }
@@ -151,7 +221,16 @@ public class DockAreaState internal constructor() {
 @Composable
 public fun rememberDockAreaState(): DockAreaState = remember { DockAreaState() }
 
-private val DockAreaWidget = WidgetDescriptor("DockArea", R_WIDGET_DOCK_AREA, ChildKind.Docked, events = listOf(DockAreaClose, DockAreaChanged))
+private val DockAreaWidget = WidgetDescriptor(
+    "DockArea", R_WIDGET_DOCK_AREA, ChildKind.Docked, events = listOf(DockAreaClose, DockAreaChanged, DockAreaFloatWindow),
+)
+
+/** Where a [DockArea]'s panels float: in windows of their own, or as cards inside the window. */
+public enum class DockFloatMode { Window, InWindow }
+
+private val FloatMode = Property<DockFloatMode> { widget, mode ->
+    Rdock_area_set_float_mode(widget, if (mode == DockFloatMode.Window) R_DOCK_FLOAT_WINDOW else R_DOCK_FLOAT_IN_WINDOW)
+}
 
 /** The internal Box a [DockAreaScope.Panel]'s content is in: no role, so the screen reader sees the content. */
 private val PanelWidget = WidgetDescriptor("Panel", R_WIDGET_OVERLAY, ChildKind.Many, role = R_ROLE_NONE)
@@ -174,6 +253,7 @@ private val InitialDock = Property<Dock> { widget, dock ->
 /** What the panels of a [DockArea] are declared in. */
 public class DockAreaScope internal constructor(internal val state: DockAreaState) {
     internal var area: Rid = R_INVALID_ID
+    internal var floatMode: DockFloatMode = DockFloatMode.Window
 
     // Each panel by its Box, for the close callback, and by its name, for showPanel.
     internal val panels = HashMap<Rid, DockPanel>()
@@ -270,8 +350,10 @@ internal var dockCalls: DockCalls = DockCalls()
  * Raven's docked panels, one for each [DockAreaScope.Panel] in [content]: side by side, one above
  * the other, or behind the same tabs, as the user arranges them. With [movable] false the user can't
  * move them, only resize them; with [tearable] a tab dragged out takes its panel to a window of its
- * own. A torn-off panel stays in this window's composition, so window-level settings still refer to
- * this window. [state] holds the arrangement.
+ * own, or a card in the window with [floatMode] [DockFloatMode.InWindow]. A floating panel stays in
+ * this window's composition, so window-level settings still refer to this window, and a key nothing
+ * in its window consumes reaches this window's `onKeyEvent`. [state] holds the arrangement and
+ * floats and docks panels.
  */
 @Composable
 public fun DockArea(
@@ -279,9 +361,13 @@ public fun DockArea(
     modifier: Modifier = Modifier,
     movable: Boolean = true,
     tearable: Boolean = true,
+    floatMode: DockFloatMode = DockFloatMode.Window,
     content: @Composable DockAreaScope.() -> Unit,
 ) {
     val scope = remember(state) { DockAreaScope(state).also { state.scope = it } }
+    scope.floatMode = floatMode
+    val host = LocalRavenHost.current
+    val onFloatWindow: (Rid, Rid, Rid) -> Unit = { _, window, floatingArea -> host.forwardLeftOverKeys(scope.area, window, floatingArea) }
     val onClose: (Rid) -> Unit = { panel -> scope.panels[panel]?.onClose?.invoke() }
     val onChanged: () -> Unit = { state.refresh() }
     RavenWidget(DockAreaWidget, modifier, {
@@ -289,6 +375,8 @@ public fun DockArea(
         bind(PanelLayout(LayoutAxis.None, mainAxis = MainAxis.Cells))
         bind(movable, Movable)
         bind(tearable, Tearable)
+        bind(floatMode, FloatMode)
+        bind(onFloatWindow, DockAreaFloatWindow)
         bind(onClose, DockAreaClose)
         bind(onChanged, DockAreaChanged)
     }) { scope.content() }

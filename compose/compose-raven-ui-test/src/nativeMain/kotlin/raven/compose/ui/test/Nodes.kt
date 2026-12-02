@@ -49,10 +49,14 @@ public val RavenHost.allRoots: List<RavenNode> get() = windowRoots + islandRoots
 
 /** The nodes under [roots] (every window's, by default) that [matches] accepts, content nodes left out. */
 @InternalComposeRavenApi
-public fun RavenHost.findNodes(matches: (RavenNode) -> Boolean, roots: List<RavenNode> = allRoots): List<RavenNode> {
+public fun RavenHost.findNodes(
+    matches: (RavenNode) -> Boolean,
+    roots: List<RavenNode> = allRoots,
+    accepts: (RavenNode) -> Boolean = { true },
+): List<RavenNode> {
     val found = mutableListOf<RavenNode>()
     fun visit(node: RavenNode) {
-        if (!node.isContentNode && matches(node)) found += node
+        if (!node.isContentNode && matches(node) && accepts(node)) found += node
         node.children.forEach(::visit)
     }
     roots.forEach(::visit)
@@ -64,9 +68,14 @@ public fun RavenHost.findNodes(matches: (RavenNode) -> Boolean, roots: List<Rave
  * [NodeException] when there is none, or more than one.
  */
 @InternalComposeRavenApi
-public fun RavenHost.findNode(matcher: NodeMatcher, index: Int? = null, roots: List<RavenNode> = allRoots): FoundNode {
+public fun RavenHost.findNode(
+    matcher: NodeMatcher,
+    index: Int? = null,
+    roots: List<RavenNode> = allRoots,
+    accepts: (RavenNode) -> Boolean = { true },
+): FoundNode {
     val selector = if (index == null) matcher.description else "${matcher.description} [$index]"
-    val found = findNodes(matcher.matches, roots)
+    val found = findNodes(matcher.matches, roots, accepts)
     val node = when {
         index != null -> found.getOrNull(index) ?: throw NodeException("${found.size} nodes with $selector, so none at $index")
         found.isEmpty() -> throw NodeException("no node with $selector")

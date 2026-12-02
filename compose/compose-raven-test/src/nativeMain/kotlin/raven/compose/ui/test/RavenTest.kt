@@ -165,13 +165,13 @@ public class RavenTestScope internal constructor(
         if (count != expected) fail("$count windows are open, expected $expected")
     }
 
-    /** The open window titled [title]: its finders and actions, limited to it. */
+    /** The open window titled [title] (an app's `Window`, or a dock panel's floating window): its finders and actions, limited to it. */
     public fun onWindow(title: String): WindowInteraction =
-        WindowInteraction(this, "titled \"$title\"") { host.windowRoots.filter { windowTitle(Rwidget_get_window(it.widget)) == title } }
+        WindowInteraction(this, "titled \"$title\"") { ravenWindows().filter { windowTitle(it) == title } }
 
     /** The window at [index] of those open, in the order they opened: its finders and actions, limited to it. */
     public fun onWindow(index: Int): WindowInteraction =
-        WindowInteraction(this, "at $index") { listOfNotNull(host.windowRoots.getOrNull(index)) }
+        WindowInteraction(this, "at $index") { listOfNotNull(host.windowRoots.getOrNull(index)?.let { Rwidget_get_window(it.widget) }) }
 
     /** Fails unless the application exited (its content called `exitApplication()`), its windows closed. */
     public fun assertApplicationExited() {

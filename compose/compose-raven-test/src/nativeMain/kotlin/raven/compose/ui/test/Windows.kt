@@ -1,5 +1,8 @@
 package raven.compose.ui.test
 
+import raven.cinterop.R_INVALID_ID
+import raven.cinterop.Rwindow_get
+import raven.cinterop.Rwindow_get_count
 import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
@@ -32,11 +35,14 @@ public abstract class NodeFinders internal constructor() {
     /** The roots searched, found again at each use; a [kotlin.test] failure when there are none to search. */
     internal abstract fun searchRoots(): List<RavenNode>
 
+    /** Which nodes under the roots count, found again at each use: a window's only those in it. */
+    internal open fun nodeFilter(): (RavenNode) -> Boolean = { true }
+
     /** The one node [matcher] accepts. */
-    public fun onNode(matcher: NodeMatcher): NodeInteraction = NodeInteraction(test, matcher, roots = ::searchRoots)
+    public fun onNode(matcher: NodeMatcher): NodeInteraction = NodeInteraction(test, matcher, roots = ::searchRoots, accepts = ::nodeFilter)
 
     /** Every node [matcher] accepts, in the order of the windows' trees. */
-    public fun onAllNodes(matcher: NodeMatcher): NodeInteractionCollection = NodeInteractionCollection(test, matcher, ::searchRoots)
+    public fun onAllNodes(matcher: NodeMatcher): NodeInteractionCollection = NodeInteractionCollection(test, matcher, ::searchRoots, ::nodeFilter)
 
     /** The Text or the menu item showing [text], or a part of it with [substring]. */
     public fun onNodeWithText(text: String, substring: Boolean = false): NodeInteraction = onNode(hasText(text, substring))
@@ -130,21 +136,25 @@ public abstract class WindowActions internal constructor() : NodeFinders() {
         test.host.popupRoots.lastOrNull { owns(it) } ?: fail("no popup is open")
     }
 
+    /** The window's root, or for a window that is no `Window`, the first node in it. */
     private fun windowRoot(window: Rid): RavenNode =
-        test.host.windowRoots.firstOrNull { Rwidget_get_window(it.widget) == window } ?: fail("the window is closed")
+        test.host.windowRoots.firstOrNull { Rwidget_get_window(it.widget) == window }
+            ?: searchRoots().firstOrNull { Rwidget_get_window(it.widget) == window }
+            ?: fail("the window is closed")
 }
 
 /**
  * One window of several, found again at each use by its title or by its place among those open
  * (`onWindow`): its finders, limited to it (its island, dialogs and popups included), and its
- * actions.
+ * actions. Found by title, it may be a window that is no `Window` of the app: a dock panel's
+ * floating window, whose nodes are the panel's.
  */
 public class WindowInteraction internal constructor(
     override val test: RavenTestScope,
     private val description: String,
-    private val find: () -> List<RavenNode>,
+    private val find: () -> List<Rid>,
 ) : WindowActions() {
-    private fun root(): RavenNode {
+    private fun window(): Rid {
         test.waitForIdle()
         val found = find()
         return when (found.size) {
@@ -154,16 +164,28 @@ public class WindowInteraction internal constructor(
         }
     }
 
-    override fun targetWindow(): Rid = Rwidget_get_window(root().widget)
+    override fun targetWindow(): Rid = window()
 
     override fun owns(root: RavenNode): Boolean = Rwidget_get_window(root.widget) == targetWindow()
 
+    /** The highest nodes in the window: its roots, or the nodes of a panel floating in it, whose parents are in another. */
     override fun searchRoots(): List<RavenNode> {
         val window = targetWindow()
-        return test.host.allRoots.filter { Rwidget_get_window(it.widget) == window }
+        val found = mutableListOf<RavenNode>()
+        fun visit(node: RavenNode) {
+            if (Rwidget_get_window(node.widget) == window) found += node else node.children.forEach(::visit)
+        }
+        test.host.allRoots.forEach(::visit)
+        return found
     }
 
-    public fun assertExists(): WindowInteraction = apply { root() }
+    /** A panel floated out stays in its home window's tree: only the nodes whose widgets are in this window count. */
+    override fun nodeFilter(): (RavenNode) -> Boolean {
+        val window = targetWindow()
+        return { Rwidget_get_window(it.widget) == window }
+    }
+
+    public fun assertExists(): WindowInteraction = apply { window() }
 
     public fun assertDoesNotExist(): WindowInteraction = apply {
         test.waitForIdle()
@@ -178,8 +200,8 @@ public class WindowInteraction internal constructor(
     }
 
     /**
-     * Asks to close the window, as its close button does (`Rwindow_close`): its `onCloseRequest` is
-     * called, and the window closes when the app stops composing it.
+     * Asks to close the window, as its close button does (`Rwindow_close`): a `Window`'s
+     * `onCloseRequest` is called, and the window closes when the app stops composing it.
      */
     public fun performClose(): WindowInteraction = apply {
         Rwindow_close(targetWindow())
@@ -246,6 +268,9 @@ public class PopupInteraction internal constructor(
         test.waitForIdle()
     }
 }
+
+/** Every Raven window open, in Raven's order: the app's `Window`s and any other (a floating panel's). */
+internal fun ravenWindows(): List<Rid> = List(Rwindow_get_count()) { Rwindow_get(it) }.filter { it != R_INVALID_ID }
 
 /** A window's title, as Raven has it. */
 @InternalComposeRavenApi

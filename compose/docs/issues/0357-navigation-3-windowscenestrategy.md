@@ -6,7 +6,7 @@ status: open
 
 Navigation 3 entries in windows of their own. Spec: [8: Navigation 3](../spec.md#navigation-3-phase-3-compose-raven-navigation3). Planned in [Windows: Navigation 3 scenes](archive/0299-windows-navigation-3-scenes.md).
 
-**Depends on:** [Docking: floating panels](0356-docking-floating-panels.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Docking: floating panels](archive/0356-docking-floating-panels.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 
