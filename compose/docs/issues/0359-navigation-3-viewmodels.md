@@ -6,7 +6,7 @@ status: open
 
 ViewModels in Navigation 3 entries, through AndroidX's decorator. Spec: [8: Navigation 3](../spec.md#navigation-3-phase-3-compose-raven-navigation3). Planned in [Windows: Navigation 3 scenes](archive/0299-windows-navigation-3-scenes.md).
 
-**Depends on:** [Navigation 3: ListDetailSceneStrategy](0358-navigation-3-listdetailscenestrategy.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Navigation 3: ListDetailSceneStrategy](archive/0358-navigation-3-listdetailscenestrategy.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

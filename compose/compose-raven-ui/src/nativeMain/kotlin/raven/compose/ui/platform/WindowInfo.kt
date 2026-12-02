@@ -2,6 +2,7 @@ package raven.compose.ui.platform
 
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
+import raven.compose.ui.unit.IntSize
 
 /** What a window's content can know about its window. */
 public interface WindowInfo {
@@ -10,6 +11,12 @@ public interface WindowInfo {
      * asks for one, but doesn't guarantee it.
      */
     public val isTransparent: Boolean
+
+    /**
+     * The size of the window's content, in dp (Raven's logical units; Compose's is in pixels), as
+     * snapshot state: what reads it follows the window's resizes.
+     */
+    public val containerSize: IntSize get() = IntSize(0, 0)
 
     /**
      * The window's last frame, as Raven measured it. A plain call, not snapshot state, since the

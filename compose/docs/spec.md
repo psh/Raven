@@ -2455,7 +2455,12 @@ NavDisplay(
     strategy scope reads the back stack's live size for it). `size` null is Raven's.
   - `ListDetailSceneStrategy(minWidthForTwoPanes = 600.dp, listPaneWidth = 300.dp)`, compose-raven's
     own (Compose's needs Compose UI), with `listPane()` and `detailPane()`: two panes side by side
-    when the window is wide enough.
+    when the window is wide enough. *As built* ([Navigation 3: ListDetailSceneStrategy](issues/archive/0358-navigation-3-listdetailscenestrategy.md)):
+    the width is the window's, `LocalWindowInfo.current.containerSize` (added, in dp, read from
+    the `WindowState` that resizes write), which `NavDisplay` reads and hands the strategies as
+    `SceneStrategyScope.windowWidth`, so a resize decides again. A list alone on a wide window has an
+    empty detail pane beside it; the scene is keyed by the list, so a detail replaced is the same
+    scene, the detail pane keyed by its entry.
   - `DockSceneStrategy(…, onPanelShown, onPanelClosed)` with `dockPanel(initialDock)`: docked entries
     are `DockArea` panels, the topmost shown; a tab picked moves its key to the top, a panel closed
     removes it, by default.

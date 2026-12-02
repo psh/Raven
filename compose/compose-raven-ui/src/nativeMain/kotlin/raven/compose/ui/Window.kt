@@ -2,6 +2,7 @@
 
 package raven.compose.ui
 
+import raven.compose.ui.unit.IntSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionContext
@@ -342,6 +343,10 @@ internal class RavenWindow(
         }
 
         override fun frameStats(): FrameStats = readFrameStats()
+
+        // The state's size, which resizes write: read in composition, it recomposes on them.
+        override val containerSize: IntSize
+            get() = state.size.let { IntSize(it.width.value.roundToInt(), it.height.value.roundToInt()) }
     }
     private val density = WindowDensity(window)
 

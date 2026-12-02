@@ -1,5 +1,7 @@
 package raven.compose.navigation3
 
+import raven.compose.ui.unit.dp
+import raven.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -65,7 +67,9 @@ public fun <T : Any> NavDisplay(
     val goBack: () -> Unit = { currentOnBack() }
     val entries = rememberDecoratedNavEntries(backStack.map(entryProvider), entryDecorators)
     val currentBackStack by rememberUpdatedState(backStack)
-    val state = calculateSceneState(entries, sceneStrategy, sceneDecoratorStrategies, goBack) { currentBackStack.size }
+    // Read here, a resize recomposes the display, and an adaptive strategy decides again.
+    val windowWidth = LocalWindowInfo.current.containerSize.width.dp
+    val state = calculateSceneState(entries, sceneStrategy, sceneDecoratorStrategies, goBack, windowWidth) { currentBackStack.size }
 
     // Push or pop: the back stack grew or shrank since it was last shown; nothing the first time.
     val shown = remember { ShownStack() }
