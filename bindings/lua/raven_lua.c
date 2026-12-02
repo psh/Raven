@@ -413,6 +413,9 @@ typedef struct rl_table {
 	void* (*Rwidget_get_user_handle)(Rid);
 	void (*Rwidget_set_destroy_callback)(Rid, RWidgetDestroyCallback, void*);
 	void (*Rwidget_set_event_callback)(Rid, RWidgetEventCallback, void*);
+	void (*Rwidget_capture_pointer)(Rid);
+	void (*Rwidget_release_pointer)(Rid);
+	int (*Rwidget_has_pointer_capture)(Rid);
 	void (*Rwidget_set_action)(Rid, const char*);
 	const char* (*Rwidget_get_action)(Rid);
 	void (*Rwidget_set_drop_callback)(Rid, RDropCallback, void*);
@@ -2108,6 +2111,9 @@ static const struct {
 	{"Rwidget_get_user_handle", offsetof(rl_table, Rwidget_get_user_handle)},
 	{"Rwidget_set_destroy_callback", offsetof(rl_table, Rwidget_set_destroy_callback)},
 	{"Rwidget_set_event_callback", offsetof(rl_table, Rwidget_set_event_callback)},
+	{"Rwidget_capture_pointer", offsetof(rl_table, Rwidget_capture_pointer)},
+	{"Rwidget_release_pointer", offsetof(rl_table, Rwidget_release_pointer)},
+	{"Rwidget_has_pointer_capture", offsetof(rl_table, Rwidget_has_pointer_capture)},
 	{"Rwidget_set_action", offsetof(rl_table, Rwidget_set_action)},
 	{"Rwidget_get_action", offsetof(rl_table, Rwidget_get_action)},
 	{"Rwidget_set_drop_callback", offsetof(rl_table, Rwidget_set_drop_callback)},
@@ -14575,6 +14581,40 @@ static int rl_w_Rwidget_set_event_callback(lua_State* L) {
 	}
 	RL(Rwidget_set_event_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RWidgetEventCallback)rl_t_RWidgetEventCallback : (RWidgetEventCallback)n0_, cb_ ? (void*)cb_ : a2);
 	rl_bind(a0, RL_OWNER_WIDGET, 23, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rwidget_capture_pointer(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rwidget_capture_pointer)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rwidget_release_pointer(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rwidget_release_pointer)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rwidget_has_pointer_capture(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rwidget_has_pointer_capture)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
 	return results_;
 }
 
@@ -35741,6 +35781,9 @@ static const luaL_Reg rl_functions[] = {
 	{"Rwidget_get_user_handle", rl_w_Rwidget_get_user_handle},
 	{"Rwidget_set_destroy_callback", rl_w_Rwidget_set_destroy_callback},
 	{"Rwidget_set_event_callback", rl_w_Rwidget_set_event_callback},
+	{"Rwidget_capture_pointer", rl_w_Rwidget_capture_pointer},
+	{"Rwidget_release_pointer", rl_w_Rwidget_release_pointer},
+	{"Rwidget_has_pointer_capture", rl_w_Rwidget_has_pointer_capture},
 	{"Rwidget_set_action", rl_w_Rwidget_set_action},
 	{"Rwidget_get_action", rl_w_Rwidget_get_action},
 	{"Rwidget_set_drop_callback", rl_w_Rwidget_set_drop_callback},

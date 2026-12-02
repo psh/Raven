@@ -266,6 +266,24 @@ public:
 		Rwidget_set_event_callback(id_, [](Rid widget, const REvent* event, void* kept_) -> int { return (*static_cast<std::function<int(Rid, const REvent*)>*>(kept_))(widget, event); }, detail::keep(id_, 5, std::move(callback)));
 	}
 
+	/// Captures the pointer for the widget, as Raven's own widgets do
+	/// while they are dragged: the moves and releases of the mouse go to it
+	/// alone, wherever the pointer is, and don't bubble to its parents.
+	/// Usually called from its event callback on R_EVENT_MOUSE_DOWN. The
+	/// capture ends by itself when the last button is released (that release
+	/// is still the widget's), when the window loses the keyboard, when a
+	/// drag and drop starts, and when the widget is destroyed or leaves its
+	/// window. Does nothing for a widget outside a window.
+	void capture_pointer() const { Rwidget_capture_pointer(id_); }
+
+	/// Ends the widget's capture of the pointer before the buttons are
+	/// released: the moves go again to the widget under the pointer. Does
+	/// nothing when another widget, or none, has the capture.
+	void release_pointer() const { Rwidget_release_pointer(id_); }
+
+	/// Whether the widget has captured the pointer.
+	int has_pointer_capture() const { return Rwidget_has_pointer_capture(id_); }
+
 	/// Name of the action fired by the main event of the widget: button
 	/// click, value change, text commit, item activation (see Raction_bind).
 	void set_action(const char* action) const { Rwidget_set_action(id_, action); }

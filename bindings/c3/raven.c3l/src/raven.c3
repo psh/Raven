@@ -3647,6 +3647,28 @@ fn void Widget.set_destroy_callback(self, WidgetDestroyCallback callback, void* 
 fn void Widget.set_event_callback(self, WidgetEventCallback callback, void* user_data) @inline => c::r_widget_set_event_callback((c::Rid)self, (c::RWidgetEventCallback)callback, user_data);
 
 <*
+ Captures the pointer for the widget, as Raven's own widgets do
+ while they are dragged: the moves and releases of the mouse go to it
+ alone, wherever the pointer is, and don't bubble to its parents.
+ Usually called from its event callback on R_EVENT_MOUSE_DOWN. The
+ capture ends by itself when the last button is released (that release
+ is still the widget's), when the window loses the keyboard, when a
+ drag and drop starts, and when the widget is destroyed or leaves its
+ window. Does nothing for a widget outside a window.
+*>
+fn void Widget.capture_pointer(self) @inline => c::r_widget_capture_pointer((c::Rid)self);
+
+<*
+ Ends the widget's capture of the pointer before the buttons are
+ released: the moves go again to the widget under the pointer. Does
+ nothing when another widget, or none, has the capture.
+*>
+fn void Widget.release_pointer(self) @inline => c::r_widget_release_pointer((c::Rid)self);
+
+<* Whether the widget has captured the pointer. *>
+fn bool Widget.has_pointer_capture(self) @inline => c::r_widget_has_pointer_capture((c::Rid)self) != 0;
+
+<*
  Name of the action fired by the main event of the widget: button
  click, value change, text commit, item activation (see Raction_bind).
 *>

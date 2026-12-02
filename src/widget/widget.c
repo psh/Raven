@@ -930,6 +930,24 @@ Rid Rwidget_pick(Rid id, float x, float y) {
 	return hit ? hit->id : R_INVALID_ID;
 }
 
+void Rwidget_capture_pointer(Rid id) {
+	RVN_WIDGET_VOID(widget, id, 0);
+	rvn_widget_capture_mouse(widget);
+}
+
+void Rwidget_release_pointer(Rid id) {
+	RVN_WIDGET_VOID(widget, id, 0);
+	if (!widget->window || widget->window->capture != widget) return;
+	rvn_widget_release_mouse(widget);
+	/* the hover was frozen during the capture: bring it up to date */
+	rvn_window_refresh_hover(widget->window);
+}
+
+int Rwidget_has_pointer_capture(Rid id) {
+	RVN_WIDGET(widget, id, 0, R_FALSE);
+	return widget->window && widget->window->capture == widget;
+}
+
 void Rwidget_invalidate(Rid id) {
 	RVN_WIDGET_VOID(widget, id, 0);
 	rvn_widget_invalidate_layout(widget);

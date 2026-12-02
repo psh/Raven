@@ -384,7 +384,7 @@ static void rvn_window_update_cursor(rvn_window_t* window) {
 }
 
 /* Recomputes the hovered widget for a cursor that did not move (after a layout). */
-static void rvn_window_refresh_hover(rvn_window_t* window) {
+void rvn_window_refresh_hover(rvn_window_t* window) {
 	if (window->capture || !window->mouse_inside) return;
 	rvn_window_set_hover(window, rvn_window_hit(window, window->mouse_x, window->mouse_y, NULL));
 	if (!window->dead) rvn_window_update_cursor(window);

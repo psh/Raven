@@ -4603,6 +4603,9 @@ export const Rwidget_set_destroy_callback = _lib.Rwidget_set_destroy_callback;
 export function Rwidget_set_event_callback(widget, callback, user_data = null) {
 	return _lib.Rwidget_set_event_callback(widget, _adapt_RWidgetEventCallback(callback), user_data);
 }
+export const Rwidget_capture_pointer = _lib.Rwidget_capture_pointer;
+export const Rwidget_release_pointer = _lib.Rwidget_release_pointer;
+export const Rwidget_has_pointer_capture = _lib.Rwidget_has_pointer_capture;
 export const Rwidget_set_action = _lib.Rwidget_set_action;
 export const Rwidget_get_action = _lib.Rwidget_get_action;
 export function Rwidget_set_drop_callback(widget, callback, user_data = null) {

@@ -13716,6 +13716,61 @@ public final class R {
         Rwidget_set_event_callback(widget, callback, (MemorySegment) null);
     }
 
+    private static MethodHandle Rwidget_capture_pointer$;
+
+    /**
+     * Captures the pointer for the widget, as Raven's own widgets do
+     * while they are dragged: the moves and releases of the mouse go to it
+     * alone, wherever the pointer is, and don't bubble to its parents.
+     * Usually called from its event callback on R_EVENT_MOUSE_DOWN. The
+     * capture ends by itself when the last button is released (that release
+     * is still the widget's), when the window loses the keyboard, when a
+     * drag and drop starts, and when the widget is destroyed or leaves its
+     * window. Does nothing for a widget outside a window.
+     */
+    public static void Rwidget_capture_pointer(int widget) {
+        MethodHandle $h = Rwidget_capture_pointer$;
+        if ($h == null) Rwidget_capture_pointer$ = $h = find("Rwidget_capture_pointer", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(widget);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwidget_release_pointer$;
+
+    /**
+     * Ends the widget's capture of the pointer before the buttons are
+     * released: the moves go again to the widget under the pointer. Does
+     * nothing when another widget, or none, has the capture.
+     */
+    public static void Rwidget_release_pointer(int widget) {
+        MethodHandle $h = Rwidget_release_pointer$;
+        if ($h == null) Rwidget_release_pointer$ = $h = find("Rwidget_release_pointer", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(widget);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwidget_has_pointer_capture$;
+
+    /**
+     * Whether the widget has captured the pointer.
+     */
+    public static int Rwidget_has_pointer_capture(int widget) {
+        MethodHandle $h = Rwidget_has_pointer_capture$;
+        if ($h == null) Rwidget_has_pointer_capture$ = $h = find("Rwidget_has_pointer_capture", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(widget);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rwidget_set_action$;
 
     /**

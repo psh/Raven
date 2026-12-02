@@ -491,6 +491,9 @@ const _symbols = {
 	Rwidget_get_user_handle: { args: ["u32"], returns: "ptr" },
 	Rwidget_set_destroy_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rwidget_set_event_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rwidget_capture_pointer: { args: ["u32"], returns: "void" },
+	Rwidget_release_pointer: { args: ["u32"], returns: "void" },
+	Rwidget_has_pointer_capture: { args: ["u32"], returns: "i32" },
 	Rwidget_set_action: { args: ["u32", "ptr"], returns: "void" },
 	Rwidget_get_action: { args: ["u32"], returns: "cstring" },
 	Rwidget_set_drop_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
@@ -11888,6 +11891,34 @@ export function Rwidget_set_destroy_callback(widget: Rid, callback: RWidgetDestr
 
 export function Rwidget_set_event_callback(widget: Rid, callback: RWidgetEventCallback | Pointer | null, user_data: RPointer = null): void {
 	_lib.Rwidget_set_event_callback(widget, _adapt_RWidgetEventCallback(callback), user_data);
+}
+
+/**
+ * Captures the pointer for the widget, as Raven's own widgets do
+ * while they are dragged: the moves and releases of the mouse go to it
+ * alone, wherever the pointer is, and don't bubble to its parents.
+ * Usually called from its event callback on R_EVENT_MOUSE_DOWN. The
+ * capture ends by itself when the last button is released (that release
+ * is still the widget's), when the window loses the keyboard, when a
+ * drag and drop starts, and when the widget is destroyed or leaves its
+ * window. Does nothing for a widget outside a window.
+ */
+export function Rwidget_capture_pointer(widget: Rid): void {
+	_lib.Rwidget_capture_pointer(widget);
+}
+
+/**
+ * Ends the widget's capture of the pointer before the buttons are
+ * released: the moves go again to the widget under the pointer. Does
+ * nothing when another widget, or none, has the capture.
+ */
+export function Rwidget_release_pointer(widget: Rid): void {
+	_lib.Rwidget_release_pointer(widget);
+}
+
+/** Whether the widget has captured the pointer. */
+export function Rwidget_has_pointer_capture(widget: Rid): number {
+	return _lib.Rwidget_has_pointer_capture(widget);
 }
 
 /**

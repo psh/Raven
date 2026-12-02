@@ -7003,6 +7003,42 @@ def Rwidget_set_event_callback(widget, callback, user_data=None):
     _lib.Rwidget_set_event_callback(widget, _callback(RWidgetEventCallback, _adapt_RWidgetEventCallback, callback), user_data)
 
 
+_lib.Rwidget_capture_pointer.argtypes = [ctypes.c_uint32]
+_lib.Rwidget_capture_pointer.restype = None
+
+
+def Rwidget_capture_pointer(widget):
+    """Captures the pointer for the widget, as Raven's own widgets do
+    while they are dragged: the moves and releases of the mouse go to it
+    alone, wherever the pointer is, and don't bubble to its parents.
+    Usually called from its event callback on R_EVENT_MOUSE_DOWN. The
+    capture ends by itself when the last button is released (that release
+    is still the widget's), when the window loses the keyboard, when a
+    drag and drop starts, and when the widget is destroyed or leaves its
+    window. Does nothing for a widget outside a window."""
+    _lib.Rwidget_capture_pointer(widget)
+
+
+_lib.Rwidget_release_pointer.argtypes = [ctypes.c_uint32]
+_lib.Rwidget_release_pointer.restype = None
+
+
+def Rwidget_release_pointer(widget):
+    """Ends the widget's capture of the pointer before the buttons are
+    released: the moves go again to the widget under the pointer. Does
+    nothing when another widget, or none, has the capture."""
+    _lib.Rwidget_release_pointer(widget)
+
+
+_lib.Rwidget_has_pointer_capture.argtypes = [ctypes.c_uint32]
+_lib.Rwidget_has_pointer_capture.restype = ctypes.c_int
+
+
+def Rwidget_has_pointer_capture(widget):
+    """Whether the widget has captured the pointer."""
+    return _lib.Rwidget_has_pointer_capture(widget)
+
+
 _lib.Rwidget_set_action.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
 _lib.Rwidget_set_action.restype = None
 

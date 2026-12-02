@@ -367,6 +367,9 @@ static struct {
 	void* (*Rwidget_get_user_handle)(Rid);
 	void (*Rwidget_set_destroy_callback)(Rid, RWidgetDestroyCallback, void*);
 	void (*Rwidget_set_event_callback)(Rid, RWidgetEventCallback, void*);
+	void (*Rwidget_capture_pointer)(Rid);
+	void (*Rwidget_release_pointer)(Rid);
+	int (*Rwidget_has_pointer_capture)(Rid);
 	void (*Rwidget_set_action)(Rid, const char*);
 	const char* (*Rwidget_get_action)(Rid);
 	void (*Rwidget_set_drop_callback)(Rid, RDropCallback, void*);
@@ -2060,6 +2063,9 @@ static const struct {
 	{"Rwidget_get_user_handle", offsetof(__typeof__(rn), Rwidget_get_user_handle)},
 	{"Rwidget_set_destroy_callback", offsetof(__typeof__(rn), Rwidget_set_destroy_callback)},
 	{"Rwidget_set_event_callback", offsetof(__typeof__(rn), Rwidget_set_event_callback)},
+	{"Rwidget_capture_pointer", offsetof(__typeof__(rn), Rwidget_capture_pointer)},
+	{"Rwidget_release_pointer", offsetof(__typeof__(rn), Rwidget_release_pointer)},
+	{"Rwidget_has_pointer_capture", offsetof(__typeof__(rn), Rwidget_has_pointer_capture)},
 	{"Rwidget_set_action", offsetof(__typeof__(rn), Rwidget_set_action)},
 	{"Rwidget_get_action", offsetof(__typeof__(rn), Rwidget_get_action)},
 	{"Rwidget_set_drop_callback", offsetof(__typeof__(rn), Rwidget_set_drop_callback)},
@@ -11407,6 +11413,43 @@ static napi_value rn_w_Rwidget_set_event_callback(napi_env env, napi_callback_in
 	}
 	rn.Rwidget_set_event_callback((Rid)a0, cb_ ? (RWidgetEventCallback)rn_t_RWidgetEventCallback : (RWidgetEventCallback)n0_, cb_ ? (void*)cb_ : a2);
 	rn_bind(a0, RN_OWNER_WIDGET, 23, NULL, cb_);
+	return result_;
+}
+
+static napi_value rn_w_Rwidget_capture_pointer(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	rn.Rwidget_capture_pointer((Rid)a0);
+	return result_;
+}
+
+static napi_value rn_w_Rwidget_release_pointer(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	rn.Rwidget_release_pointer((Rid)a0);
+	return result_;
+}
+
+static napi_value rn_w_Rwidget_has_pointer_capture(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	int value_ = rn.Rwidget_has_pointer_capture((Rid)a0);
+	napi_create_int32(env, (int32_t)value_, &result_);
 	return result_;
 }
 
@@ -34508,6 +34551,9 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rwidget_get_user_handle", NULL, rn_w_Rwidget_get_user_handle, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_destroy_callback", NULL, rn_w_Rwidget_set_destroy_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_event_callback", NULL, rn_w_Rwidget_set_event_callback, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwidget_capture_pointer", NULL, rn_w_Rwidget_capture_pointer, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwidget_release_pointer", NULL, rn_w_Rwidget_release_pointer, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwidget_has_pointer_capture", NULL, rn_w_Rwidget_has_pointer_capture, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_action", NULL, rn_w_Rwidget_set_action, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_get_action", NULL, rn_w_Rwidget_get_action, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_drop_callback", NULL, rn_w_Rwidget_set_drop_callback, NULL, NULL, NULL, napi_enumerable, NULL},

@@ -1826,6 +1826,108 @@ static void test_system_menu_bar(void) {
 #endif
 }
 
+/* Rwidget_capture_pointer: an application's widget keeps a drag's moves and release outside it. */
+static int g_capture_moves, g_capture_ups, g_other_moves;
+static int g_capture_on_down;
+static int capturing_event(Rid widget, const REvent* event, void* user_data) {
+	(void)user_data;
+	switch (event->type) {
+	case R_EVENT_MOUSE_DOWN:
+		if (g_capture_on_down) Rwidget_capture_pointer(widget);
+		return R_TRUE;
+	case R_EVENT_MOUSE_MOVE: g_capture_moves++; return R_TRUE;
+	case R_EVENT_MOUSE_UP: g_capture_ups++; return R_TRUE;
+	default: return R_FALSE;
+	}
+}
+static int other_event(Rid widget, const REvent* event, void* user_data) {
+	(void)widget;
+	(void)user_data;
+	if (event->type == R_EVENT_MOUSE_MOVE) g_other_moves++;
+	return R_FALSE;
+}
+static int g_box_moves;
+static int box_event(Rid widget, const REvent* event, void* user_data) {
+	(void)widget;
+	(void)user_data;
+	if (event->type == R_EVENT_MOUSE_MOVE) g_box_moves++;
+	return R_FALSE;
+}
+
+static void test_pointer_capture(void) {
+	Rid box = column();
+	Rid a = Rwidget_add_child(box, Rbutton_create("drag me"));
+	Rid b = Rwidget_add_child(box, Rbutton_create("other"));
+	float ax, ay, aw, ah, bx, by, bw, bh;
+	Rwidget_set_event_callback(a, capturing_event, NULL);
+	Rwidget_set_event_callback(b, other_event, NULL);
+	Rwidget_set_event_callback(box, box_event, NULL);
+	Rdraw_frame();
+	Rwidget_get_rect(a, &ax, &ay, &aw, &ah);
+	Rwidget_get_rect(b, &bx, &by, &bw, &bh);
+
+	/* captured on the press: the move over the other widget and the release are the first one's */
+	g_capture_on_down = R_TRUE;
+	g_capture_moves = g_capture_ups = g_other_moves = g_box_moves = 0;
+	Rwindow_inject_mouse_move(g_window, ax + aw * 0.5f, ay + ah * 0.5f);
+	g_capture_moves = 0;
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	CHECK(Rwidget_has_pointer_capture(a));
+	CHECK(!Rwidget_has_pointer_capture(b));
+	Rwindow_inject_mouse_move(g_window, bx + bw * 0.5f, by + bh * 0.5f);
+	Rwindow_inject_mouse_move(g_window, 390, 290);
+	CHECK(g_capture_moves == 2);
+	CHECK(g_other_moves == 0);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK(g_capture_ups == 1);
+	/* the capture ends with the last button */
+	CHECK(!Rwidget_has_pointer_capture(a));
+	Rwindow_inject_mouse_move(g_window, bx + bw * 0.5f, by + bh * 0.5f);
+	CHECK(g_capture_moves == 2);
+	CHECK(g_other_moves == 1);
+	CHECK(Rwidget_is_hovered(b));
+
+	/* not captured: the moves go to the widget under the pointer, and bubble */
+	g_capture_on_down = R_FALSE;
+	g_capture_moves = g_other_moves = g_box_moves = 0;
+	Rwindow_inject_mouse_move(g_window, ax + aw * 0.5f, ay + ah * 0.5f);
+	g_capture_moves = 0;
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	CHECK(!Rwidget_has_pointer_capture(a));
+	Rwindow_inject_mouse_move(g_window, bx + bw * 0.5f, by + bh * 0.5f);
+	CHECK(g_capture_moves == 0 && g_other_moves == 1 && g_box_moves == 1);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+
+	/* released early: the moves go back to the widget under the pointer, the button still down */
+	g_capture_on_down = R_TRUE;
+	Rwindow_inject_mouse_move(g_window, ax + aw * 0.5f, ay + ah * 0.5f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	CHECK(Rwidget_has_pointer_capture(a));
+	g_capture_moves = g_other_moves = g_box_moves = 0;
+	Rwindow_inject_mouse_move(g_window, bx + bw * 0.5f, by + bh * 0.5f);
+	CHECK(g_capture_moves == 1 && g_other_moves == 0 && g_box_moves == 0);
+	Rwidget_release_pointer(b); /* not b's: nothing changes */
+	CHECK(Rwidget_has_pointer_capture(a));
+	Rwidget_release_pointer(a);
+	CHECK(!Rwidget_has_pointer_capture(a));
+	CHECK(Rwidget_is_hovered(b));
+	Rwindow_inject_mouse_move(g_window, bx + bw * 0.5f + 1, by + bh * 0.5f);
+	CHECK(g_capture_moves == 1 && g_other_moves == 1);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+
+	/* destroying the widget ends its capture */
+	Rwindow_inject_mouse_move(g_window, ax + aw * 0.5f, ay + ah * 0.5f);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_TRUE);
+	CHECK(Rwidget_has_pointer_capture(a));
+	Rwidget_destroy(a);
+	Rdraw_frame(); /* b moves up into a's place */
+	Rwidget_get_rect(b, &bx, &by, &bw, &bh);
+	g_other_moves = 0;
+	Rwindow_inject_mouse_move(g_window, bx + bw * 0.5f, by + bh * 0.5f);
+	CHECK(g_other_moves == 1);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("cannot initialize Raven\n");
@@ -1834,6 +1936,7 @@ int main(void) {
 	g_window = Rwindow_create("widgets", 400, 300, R_WINDOW_DEFAULT);
 
 	RUN(test_button);
+	RUN(test_pointer_capture);
 	RUN(test_checkbox_and_radio);
 	RUN(test_radio_rebuild_in_callback);
 	RUN(test_slider_and_spin_box);

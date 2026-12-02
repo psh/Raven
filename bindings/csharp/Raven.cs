@@ -6994,6 +6994,33 @@ namespace Raven
         public static extern void Rwidget_set_event_callback(uint widget, RWidgetEventCallback callback, IntPtr user_data);
 
         /// <summary>
+        /// Captures the pointer for the widget, as Raven's own widgets do
+        /// while they are dragged: the moves and releases of the mouse go to it
+        /// alone, wherever the pointer is, and don't bubble to its parents.
+        /// Usually called from its event callback on R_EVENT_MOUSE_DOWN. The
+        /// capture ends by itself when the last button is released (that release
+        /// is still the widget's), when the window loses the keyboard, when a
+        /// drag and drop starts, and when the widget is destroyed or leaves its
+        /// window. Does nothing for a widget outside a window.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rwidget_capture_pointer(uint widget);
+
+        /// <summary>
+        /// Ends the widget's capture of the pointer before the buttons are
+        /// released: the moves go again to the widget under the pointer. Does
+        /// nothing when another widget, or none, has the capture.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rwidget_release_pointer(uint widget);
+
+        /// <summary>
+        /// Whether the widget has captured the pointer.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rwidget_has_pointer_capture(uint widget);
+
+        /// <summary>
         /// Name of the action fired by the main event of the widget: button
         /// click, value change, text commit, item activation (see Raction_bind).
         /// </summary>

@@ -690,6 +690,8 @@ void rvn_widget_fire_action(rvn_widget_t* widget);
 /** Sends all further mouse events to the widget until the capture is released. */
 void rvn_widget_capture_mouse(rvn_widget_t* widget);
 void rvn_widget_release_mouse(rvn_widget_t* widget);
+/** Recomputes the hovered widget for a cursor that did not move (after a layout, or a capture released). */
+void rvn_window_refresh_hover(rvn_window_t* window);
 void rvn_widget_focus(rvn_widget_t* widget);
 
 /* ---------------------------------------------------------------------------
