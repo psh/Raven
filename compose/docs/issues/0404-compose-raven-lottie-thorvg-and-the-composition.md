@@ -6,7 +6,7 @@ status: open
 
 Start the opt-in `compose-raven-lottie` module: ThorVG built from source and linked statically, and Lottie JSON parsed into a `LottieComposition`. Spec: [2: Modules and build](../spec.md#2-modules-and-build) and [8: Lottie animations](../spec.md#lottie-animations-phase-5-compose-raven-lottie). Planned in [Opt-in modules: compose-raven-lottie](archive/0308-opt-in-modules-compose-raven-lottie.md), from the spike in [A compose-raven-lottie module](archive/0111-compose-raven-lottie-module.md).
 
-**Depends on:** [Printing: PrintResult](0403-printing-printresult.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Printing: PrintResult](archive/0403-printing-printresult.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

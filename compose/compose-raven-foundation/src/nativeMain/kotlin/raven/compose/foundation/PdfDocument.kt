@@ -2,6 +2,13 @@
 
 package raven.compose.foundation
 
+import raven.native.toRavenString
+import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.CPointerVar
+import raven.cinterop.Rerror_get_last
+import raven.cinterop.R_PDF_PRINT_CANCELLED
+import raven.cinterop.R_PDF_PRINT_SENT
+import raven.cinterop.Rpdf_print_get_last_result
 import kotlinx.cinterop.CValuesRef
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.MemScope
@@ -232,12 +239,37 @@ private fun MemScope.printDesc(window: Rid, title: String?, printer: String?, co
     }
 }
 
+/** How a print ended: [printPdf]'s and [PdfViewState.print]'s answer. */
+public sealed interface PrintResult {
+    /** Handed to the print system (or written to the output file). */
+    public data object Sent : PrintResult
+
+    /** The user cancelled the print dialog. */
+    public data object Cancelled : PrintResult
+
+    /** It could not print: [message] says why, as Raven does. */
+    public data class Failed(val message: String) : PrintResult
+}
+
+/** The result of the print that just ran, from Raven (`Rpdf_print_get_last_result`, its error's detail). */
+internal fun lastPrintResult(): PrintResult = when (Rpdf_print_get_last_result()) {
+    R_PDF_PRINT_SENT -> PrintResult.Sent
+    R_PDF_PRINT_CANCELLED -> PrintResult.Cancelled
+    else -> PrintResult.Failed(
+        memScoped {
+            val text = alloc<CPointerVar<ByteVar>>()
+            Rerror_get_last(text.ptr, null)
+            text.value.toRavenString()
+        }.ifEmpty { "the document could not be printed" },
+    )
+}
+
 /**
  * Prints the PDF document [source] with the system's print dialog (macOS's panel, Windows' dialog,
- * Raven's own over CUPS elsewhere), Compose drawing on behind it; false when nothing was printed,
- * cancelled or failed, as Raven can't tell them apart. [title] names the job, [printer] chooses one,
- * [copies] how many; [dialog] false prints at once; [output] writes the job to a file instead (on
- * macOS a PDF the print system makes; elsewhere the document itself). [password] opens a protected one.
+ * Raven's own over CUPS elsewhere), Compose drawing on behind it, and tells how it ended: sent,
+ * cancelled, or failed with Raven's reason. [title] names the job, [printer] chooses one, [copies]
+ * how many; [dialog] false prints at once; [output] writes the job to a file instead (on macOS a PDF
+ * the print system makes; elsewhere the document itself). [password] opens a protected one.
  */
 public suspend fun printPdf(
     source: PdfSource,
@@ -247,20 +279,25 @@ public suspend fun printPdf(
     dialog: Boolean = true,
     output: String? = null,
     password: String? = null,
-): Boolean = awaitNativeDialog { window ->
+): PrintResult = awaitNativeDialog { window ->
     memScoped {
         val desc = printDesc(window, title, printer, copies, dialog, output, password)
         when (source) {
             is PdfSource.File -> Rpdf_print_file(desc.ptr, source.path)
             is PdfSource.Bytes -> source.bytes.usePinned {
-                if (source.bytes.isEmpty()) 0 else Rpdf_print(desc.ptr, it.addressOf(0), source.bytes.size.convert())
+                // (no bytes: Raven says it isn't a PDF)
+                Rpdf_print(desc.ptr, if (source.bytes.isEmpty()) null else it.addressOf(0), source.bytes.size.convert())
             }
-        } == R_TRUE
+        }
+        lastPrintResult()
     }
 }
 
-/** Prints what [view] shows, its password included, as [printPdf] does; false without a document. */
-internal suspend fun printView(view: Rid, title: String?, printer: String?, copies: Int, dialog: Boolean, output: String?): Boolean =
+/** Prints what [view] shows, its password included, as [printPdf] does. */
+internal suspend fun printView(view: Rid, title: String?, printer: String?, copies: Int, dialog: Boolean, output: String?): PrintResult =
     awaitNativeDialog { window ->
-        memScoped { Rpdf_view_print(view, printDesc(window, title, printer, copies, dialog, output, null).ptr) == R_TRUE }
+        memScoped {
+            Rpdf_view_print(view, printDesc(window, title, printer, copies, dialog, output, null).ptr)
+            lastPrintResult()
+        }
     }

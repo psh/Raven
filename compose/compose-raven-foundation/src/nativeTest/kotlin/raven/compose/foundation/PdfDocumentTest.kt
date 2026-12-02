@@ -2,6 +2,7 @@
 
 package raven.compose.foundation
 
+import kotlin.test.assertIs
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -133,14 +134,26 @@ class PdfDocumentTest {
 
     @Test
     fun printPdfWritesTheJobToAFileWithoutADialog() = runRavenTest {
-        var done: Boolean? = null
+        var done: PrintResult? = null
         setContent {
             LaunchedEffect(Unit) { done = printPdf(PdfSource.Bytes(invoice()), title = "Invoice", dialog = false, output = printed) }
         }
         waitForIdle()
-        assertEquals(true, done, "printed")
+        assertEquals(PrintResult.Sent, done, "printed")
         val file = read(printed)
         assertTrue(file != null && file.copyOf(5).decodeToString() == "%PDF-", "a PDF in the file")
+    }
+
+    @Test
+    fun bytesThatArentAPdfFailWithRavensReason() = runRavenTest {
+        var done: PrintResult? = null
+        setContent {
+            LaunchedEffect(Unit) { done = printPdf(PdfSource.Bytes("plain text, not a PDF".encodeToByteArray()), dialog = false, output = printed) }
+        }
+        waitForIdle()
+        val failed = assertIs<PrintResult.Failed>(done)
+        assertTrue("not a PDF" in failed.message, failed.message)
+        assertEquals(listOf("Rpdf_print: the data is not a PDF document"), takeRavenErrors(), "the reason, as Raven reported it")
     }
 
     @Test
@@ -148,13 +161,13 @@ class PdfDocumentTest {
         val state = PdfViewState()
         var source by mutableStateOf<PdfSource?>(null)
         var asked by mutableStateOf(0)
-        val answers = mutableListOf<Boolean>()
+        val answers = mutableListOf<PrintResult>()
         setContent {
             PdfView(source, Modifier.size(400.dp, 300.dp), state)
             LaunchedEffect(asked) { answers += state.print(title = "Shown", dialog = false, output = viewPrinted) }
         }
         waitForIdle()
-        assertEquals(listOf(false), answers, "nothing shown, nothing printed")
+        assertEquals(listOf<PrintResult>(PrintResult.Failed("no document")), answers, "nothing shown, nothing printed")
         if (Rpdf_is_available() != R_TRUE) {
             println("PdfDocumentTest: PDFium was not found (set RAVEN_PDFIUM): no document to print")
             return@runRavenTest
@@ -163,7 +176,7 @@ class PdfDocumentTest {
         waitForIdle()
         asked++
         waitForIdle()
-        assertEquals(listOf(false, true), answers)
+        assertEquals(listOf(PrintResult.Failed("no document"), PrintResult.Sent), answers)
         assertTrue(read(viewPrinted)?.copyOf(5)?.decodeToString() == "%PDF-")
     }
 

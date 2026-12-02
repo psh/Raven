@@ -2,6 +2,7 @@
 
 package raven.sample.pdf
 
+import raven.compose.foundation.PrintResult
 import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.toKString
@@ -206,5 +207,12 @@ class PdfSampleTest {
         waitForIdle()
         onNodeWithTag("outline").assertDoesNotExist()
         assertEquals("Page 1 of 3", label("page"))
+    }
+
+    @Test
+    fun thePrintsResultIsSaidUnderTheToolbar() {
+        assertEquals("Sent to the printer", printText(PrintResult.Sent))
+        assertEquals("Printing cancelled", printText(PrintResult.Cancelled))
+        assertEquals("Couldn't print: no document", printText(PrintResult.Failed("no document")))
     }
 }

@@ -313,11 +313,11 @@ public class PdfViewState(initialPage: Int = 0, fit: PdfFit = PdfFit.Width, zoom
 
     /**
      * Prints the document shown, its password included, as [printPdf] does: the system's print
-     * dialog unless [dialog] is false, [output] a file to write the job to; false without a document,
-     * cancelled or failed.
+     * dialog unless [dialog] is false, [output] a file to write the job to. `Failed("no document")`
+     * with nothing loaded.
      */
-    public suspend fun print(title: String? = null, printer: String? = null, copies: Int = 1, dialog: Boolean = true, output: String? = null): Boolean {
-        val view = view()?.takeIf { status == PdfStatus.Loaded } ?: return false
+    public suspend fun print(title: String? = null, printer: String? = null, copies: Int = 1, dialog: Boolean = true, output: String? = null): PrintResult {
+        val view = view()?.takeIf { status == PdfStatus.Loaded } ?: return PrintResult.Failed("no document")
         return printView(view, title, printer, copies, dialog, output)
     }
 

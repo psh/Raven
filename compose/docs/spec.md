@@ -2062,17 +2062,21 @@ Raven prints PDFs only, so compose-raven prints PDFs and writes them with a buil
   `window(x, y, width, height)`, the current window from Raven's capture. **`PdfFont.Sans`** and
   **`.Mono`** are Raven's; `addFont(bytes): PdfFont` embeds one in the document.
 - **`suspend fun printPdf(source: PdfSource, title: String? = null, printer: String? = null, copies
-  = 1, dialog = true, output: String? = null, password: String? = null): Boolean`** over
+  = 1, dialog = true, output: String? = null, password: String? = null): PrintResult`** over
   `Rpdf_print` and `Rpdf_print_file`, through `awaitNativeDialog`: the system's print dialog (macOS's
   panel, Windows' dialog, Raven's own over CUPS on Linux). Batch 17 makes it return a `PrintResult`
   (below). `dialog = false` prints at once; `output`
   writes the job to a file instead.
-- **`PdfViewState.print(title, printer, copies, dialog, output): Boolean`** prints what a `PdfView`
+- **`PdfViewState.print(title, printer, copies, dialog, output): PrintResult`** prints what a `PdfView`
   shows (`Rpdf_view_print`).
 - **`PrintResult`** ([change 38](#11-required-raven-changes), [Widget extras: printing's result](issues/archive/0307-widget-extras-printings-result.md)): `printPdf` and
   `PdfViewState.print` return `Sent` (handed to the print system), `Cancelled` or `Failed(message)`
-  (Raven's error detail; `Failed("no document")` with nothing loaded) instead of a `Boolean`. Filed as
-  [Printing: PrintResult](issues/0403-printing-printresult.md).
+  (Raven's error detail; `Failed("no document")` with nothing loaded) instead of a `Boolean`.
+  *As built* ([Printing: PrintResult](issues/archive/0403-printing-printresult.md)): a sealed interface with `Sent` and
+  `Cancelled` data objects, read after each print from `Rpdf_print_get_last_result` and
+  `Rerror_get_last` (a failure without a detail says "the document could not be printed").
+  `samples/pdf` says how the last print ended beside its find bar: "Sent to the printer", "Printing
+  cancelled" or "Couldn't print: …".
 - Tests are headless: `buildPdf`'s bytes (`%PDF-`, the pages drawn, their text read back through a
   `PdfView` where PDFium is, returning early without it) and `printPdf` with `dialog = false` to an
   `output` file; no new harness API. Whether Compose keeps drawing behind macOS's print panel is

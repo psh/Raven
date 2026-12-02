@@ -1,5 +1,6 @@
 package raven.sample.pdf
 
+import raven.compose.foundation.PrintResult
 import raven.compose.foundation.layout.fillMaxHeight
 import raven.compose.foundation.TreeView
 import raven.compose.foundation.PdfOutlineItem
@@ -277,6 +278,13 @@ private val Fits = listOf("Fit width", "Fit page", "Zoom")
 /** The status beside Previous and Next: "Page 2 of 3", nothing without pages. */
 internal fun pageText(label: String, count: Int): String = if (count > 0) "Page $label of $count" else ""
 
+/** What the sample says of a print. */
+internal fun printText(result: PrintResult): String = when (result) {
+    PrintResult.Sent -> "Sent to the printer"
+    PrintResult.Cancelled -> "Printing cancelled"
+    is PrintResult.Failed -> "Couldn't print: ${result.message}"
+}
+
 /** The zoom between - and +: "125 %", nothing without pages. */
 internal fun zoomText(zoom: Float, count: Int): String = if (count > 0) "${(zoom * 100f).fixed(0)} %" else ""
 
@@ -288,6 +296,8 @@ fun PdfSample(initial: ByteArray) {
     var document by remember { mutableStateOf(initial) }
     val source = remember(document) { PdfSource.Bytes(document) }
     val pdfFilter = FileFilter("PDF documents", "*.pdf")
+    // How the last print ended, shown under the toolbar.
+    var printed by remember { mutableStateOf<PrintResult?>(null) }
     LaunchedEffect(state.status) {
         if (state.status == PdfStatus.NeedsPassword) messageBox("PDF", "This document is protected by a password.")
     }
@@ -317,7 +327,7 @@ fun PdfSample(initial: ByteArray) {
             OutlinedButton({
                 scope.launch {
                     // Without PDFium, the print system of macOS and CUPS still print the document.
-                    if (state.status == PdfStatus.Loaded) state.print() else printPdf(source, title = "Document")
+                    printed = if (state.status == PdfStatus.Loaded) state.print() else printPdf(source, title = "Document")
                 }
             }, Modifier.testTag("print")) { Text("Print...") }
             Text(state.title, Modifier.weight(1f).alpha(0.7f).testTag("title"))
@@ -347,6 +357,7 @@ fun PdfSample(initial: ByteArray) {
             Text(matchText(state.currentMatch, state.matchCount, query), Modifier.alpha(0.7f).testTag("matches"))
             OutlinedButton({ scope.launch { state.previousMatch() } }, Modifier.testTag("match.previous"), enabled = state.matchCount > 0) { Text("Previous match") }
             OutlinedButton({ scope.launch { state.nextMatch() } }, Modifier.testTag("match.next"), enabled = state.matchCount > 0) { Text("Next match") }
+            printed?.let { Text(printText(it), Modifier.alpha(0.7f).testTag("printed")) }
         }
         Row(Modifier.weight(1f).fillMaxWidth()) {
             // The outline, when the document has one: an item chosen goes to its place.
