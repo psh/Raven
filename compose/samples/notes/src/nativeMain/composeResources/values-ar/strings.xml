@@ -1,0 +1,14 @@
+<resources>
+    <string name="new_note">ملاحظة جديدة</string>
+    <string name="add">إضافة</string>
+    <string name="delete">حذف</string>
+    <string name="language">اللغة</string>
+    <plurals name="notes">
+        <item quantity="zero">لا ملاحظات</item>
+        <item quantity="one">ملاحظة واحدة</item>
+        <item quantity="two">ملاحظتان</item>
+        <item quantity="few">%1$d ملاحظات</item>
+        <item quantity="many">%1$d ملاحظة</item>
+        <item quantity="other">%1$d ملاحظة</item>
+    </plurals>
+</resources>

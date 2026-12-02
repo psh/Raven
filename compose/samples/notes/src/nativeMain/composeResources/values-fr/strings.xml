@@ -1,0 +1,10 @@
+<resources>
+    <string name="new_note">Nouvelle note</string>
+    <string name="add">Ajouter</string>
+    <string name="delete">Supprimer</string>
+    <string name="language">Langue</string>
+    <plurals name="notes">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+</resources>

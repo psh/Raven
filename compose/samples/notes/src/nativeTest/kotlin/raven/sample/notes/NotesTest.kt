@@ -1,5 +1,6 @@
 package raven.sample.notes
 
+import raven.compose.ui.RavenLocale
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
@@ -25,10 +26,15 @@ private const val TOKEN = "notes-test"
 
 /** The notepad as an agent drives it: its own notes.* tools, and the UI tools. */
 class NotesTest {
-    private fun RavenTestScope.start(uiTools: Boolean = false) = setApplicationContent {
-        McpServer(McpConfig(name = "notes", port = PORT, token = TOKEN, uiTools = uiTools)) {
-            Window(onCloseRequest = {}, title = "Notes") { NotesApp() }
+    private fun RavenTestScope.start(uiTools: Boolean = false) {
+        setApplicationContent {
+            McpServer(McpConfig(name = "notes", port = PORT, token = TOKEN, uiTools = uiTools)) {
+                Window(onCloseRequest = {}, title = "Notes") { NotesApp() }
+            }
         }
+        // English whatever the machine's language.
+        RavenLocale.language = "en"
+        waitForIdle()
     }
 
     private fun RavenTestScope.call(tool: String, arguments: JsonObject = JsonObject(emptyMap())): JsonObject =
@@ -87,6 +93,8 @@ class NotesTest {
                 "      - text \"buy milk\"",
                 "      - button \"Delete\" tag=\"delete-0\"",
                 "  - text \"1 note\" tag=\"count\"",
+                "  - text \"Language\"",
+                "  - combo-box \"Language\" text=\"English\" tag=\"language\"",
             ),
             // (the last line is the agent marker, with this client's name)
             text("ui.tree").lines().dropLast(1),

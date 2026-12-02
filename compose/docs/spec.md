@@ -579,7 +579,10 @@ Decided in: [Layout and direction: custom Layout](issues/archive/0300-layout-and
   `DrawScope.layoutDirection` is the widget's. Raven keeps the windows' direction past `Rshutdown`,
   so a test that sets it sets it back.
 - **Strings**: see [Generated resources](#generated-resources-phase-5). Proved by `samples/notes` in
-  English, French and Arabic.
+  English, French and Arabic. *As built* ([samples/notes: localised, right to left, and staggered](issues/archive/0367-samples-notes-localised-right-to-left-and-staggered.md)):
+  its texts through `stringResource` and the count through `pluralStringResource` (Arabic's six
+  forms), a language picker setting `RavenLocale.language`, the window right to left in Arabic by
+  Raven's own rule, and its notes in a two-column staggered `Layout` placed with `placeRelative`.
 
 Decided in: [Layout and direction: right-to-left and localisation](issues/archive/0301-layout-and-direction-right-to-left-and-localisation.md).
 

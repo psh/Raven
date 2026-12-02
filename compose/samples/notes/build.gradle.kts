@@ -1,5 +1,7 @@
 plugins {
     id("raven.native-target")
+    // Its texts in English, French and Arabic: composeResources/values*/strings.xml.
+    id("raven.compose-resources")
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }

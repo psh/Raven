@@ -6,7 +6,7 @@ status: open
 
 Say which pointer made a mouse event, and carry a pen's or finger's pressure, tilt and rotation, so Compose's pointer types and pressure are real. Spec: [11: change 29](../spec.md#11-required-raven-changes). Planned in [Touch and pen: pointers from Raven's fingers](archive/0368-touch-and-pen-pointers-from-ravens-fingers.md) and [Touch and pen: the pen](archive/0371-touch-and-pen-the-pen.md).
 
-**Depends on:** [samples/notes: localised, right to left, and staggered](0367-samples-notes-localised-right-to-left-and-staggered.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [samples/notes: localised, right to left, and staggered](archive/0367-samples-notes-localised-right-to-left-and-staggered.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 
