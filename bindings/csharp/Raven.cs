@@ -548,6 +548,25 @@ namespace Raven
         R_TOUCH_CANCEL = 0x0493,
     }
 
+    /// <summary>
+    /// What a finger resting on a widget does (Rwidget_set_touch_long_press).
+    /// </summary>
+    public enum RTouchLongPress : int
+    {
+        /// <summary>
+        /// A right click where it rests: the context menu (the default, but for text fields and editors).
+        /// </summary>
+        R_TOUCH_LONG_PRESS_CLICK = 0x0CA0,
+        /// <summary>
+        /// The left button goes down where it rests (REvent::long_press) and stays
+        /// down while the finger moves, as the mouse, with no further slop: a drag
+        /// (Rdrag_begin, a tree's or a tile view's items, the selection of a text
+        /// field or editor, their default). A swipe still scrolls and a tap still
+        /// clicks.
+        /// </summary>
+        R_TOUCH_LONG_PRESS_DRAG = 0x0CA1,
+    }
+
     public enum RPenPhase : int
     {
         /// <summary>
@@ -2872,6 +2891,10 @@ namespace Raven
         /// Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else.
         /// </summary>
         public float rotation;
+        /// <summary>
+        /// R_EVENT_MOUSE_DOWN: R_TRUE when the press is a finger's long press (Rwidget_set_touch_long_press, R_TOUCH_LONG_PRESS_DRAG).
+        /// </summary>
+        public int long_press;
     }
 
     /// <summary>
@@ -6285,6 +6308,21 @@ namespace Raven
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Rwidget_get_touch_gestures(uint widget);
+
+        /// <summary>
+        /// What a finger resting on the widget and what it contains does:
+        /// R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the
+        /// left button held, to drag). By default, as its parent says; text fields
+        /// and editors drag, the rest clicks. XML: Touch.LongPressMode="Click|Drag".
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rwidget_set_touch_long_press(uint widget, RTouchLongPress mode);
+
+        /// <summary>
+        /// What a long press does on the widget now, as set on it or a parent, or its default.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern RTouchLongPress Rwidget_get_touch_long_press(uint widget);
 
         /// <summary>
         /// R_FALSE: the pen is not a mouse on the widget and what it contains; only its pen callback sees it (default R_TRUE).

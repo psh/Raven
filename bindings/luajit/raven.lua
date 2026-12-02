@@ -306,6 +306,10 @@ typedef enum RTouchPhase {
 	R_TOUCH_UP = 1170,
 	R_TOUCH_CANCEL = 1171,
 } RTouchPhase;
+typedef enum RTouchLongPress {
+	R_TOUCH_LONG_PRESS_CLICK = 3232,
+	R_TOUCH_LONG_PRESS_DRAG = 3233,
+} RTouchLongPress;
 typedef enum RPenPhase {
 	R_PEN_DOWN = 1184,
 	R_PEN_MOVE = 1185,
@@ -1250,6 +1254,7 @@ struct REvent {
 	float tilt_x;
 	float tilt_y;
 	float rotation;
+	int long_press;
 };
 struct RDropEvent {
 	RDropPhase phase;
@@ -1774,6 +1779,8 @@ void Rwidget_set_touch_mode(Rid widget, RTouchMode mode);
 RTouchMode Rwidget_get_touch_mode(Rid widget);
 void Rwidget_set_touch_gestures(Rid widget, int enabled);
 int Rwidget_get_touch_gestures(Rid widget);
+void Rwidget_set_touch_long_press(Rid widget, RTouchLongPress mode);
+RTouchLongPress Rwidget_get_touch_long_press(Rid widget);
 void Rwidget_set_pen_mouse(Rid widget, int enabled);
 int Rwidget_get_pen_mouse(Rid widget);
 void Rwidget_set_touch_callback(Rid widget, RTouchCallback callback, void* user_data);

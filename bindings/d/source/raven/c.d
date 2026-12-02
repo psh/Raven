@@ -456,6 +456,20 @@ enum : RTouchPhase
     R_TOUCH_CANCEL = 0x0493,
 }
 
+/// What a finger resting on a widget does (Rwidget_set_touch_long_press).
+alias RTouchLongPress = int;
+enum : RTouchLongPress
+{
+    /// A right click where it rests: the context menu (the default, but for text fields and editors).
+    R_TOUCH_LONG_PRESS_CLICK = 0x0CA0,
+    /// The left button goes down where it rests (REvent::long_press) and stays
+    /// down while the finger moves, as the mouse, with no further slop: a drag
+    /// (Rdrag_begin, a tree's or a tile view's items, the selection of a text
+    /// field or editor, their default). A swipe still scrolls and a tap still
+    /// clicks.
+    R_TOUCH_LONG_PRESS_DRAG = 0x0CA1,
+}
+
 alias RPenPhase = int;
 enum : RPenPhase
 {
@@ -2413,6 +2427,8 @@ struct REvent
     float tilt_y = 0;
     /// Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else.
     float rotation = 0;
+    /// R_EVENT_MOUSE_DOWN: R_TRUE when the press is a finger's long press (Rwidget_set_touch_long_press, R_TOUCH_LONG_PRESS_DRAG).
+    int long_press = 0;
 }
 
 /// What a drop target receives. The files and the text are only known when
@@ -3677,6 +3693,13 @@ RTouchMode Rwidget_get_touch_mode(Rid widget);
 /// R_FALSE: two fingers (on the screen or a trackpad) neither zoom nor pan the widget (default R_TRUE).
 void Rwidget_set_touch_gestures(Rid widget, int enabled);
 int Rwidget_get_touch_gestures(Rid widget);
+/// What a finger resting on the widget and what it contains does:
+/// R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the
+/// left button held, to drag). By default, as its parent says; text fields
+/// and editors drag, the rest clicks. XML: Touch.LongPressMode="Click|Drag".
+void Rwidget_set_touch_long_press(Rid widget, RTouchLongPress mode);
+/// What a long press does on the widget now, as set on it or a parent, or its default.
+RTouchLongPress Rwidget_get_touch_long_press(Rid widget);
 /// R_FALSE: the pen is not a mouse on the widget and what it contains; only its pen callback sees it (default R_TRUE).
 void Rwidget_set_pen_mouse(Rid widget, int enabled);
 int Rwidget_get_pen_mouse(Rid widget);

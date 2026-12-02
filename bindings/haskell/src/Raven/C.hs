@@ -684,6 +684,21 @@ pattern R_TOUCH_UP = RTouchPhase 1170
 pattern R_TOUCH_CANCEL :: RTouchPhase
 pattern R_TOUCH_CANCEL = RTouchPhase 1171
 
+-- | What a finger resting on a widget does (Rwidget_set_touch_long_press).
+newtype RTouchLongPress = RTouchLongPress CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+-- | A right click where it rests: the context menu (the default, but for text fields and editors).
+pattern R_TOUCH_LONG_PRESS_CLICK :: RTouchLongPress
+pattern R_TOUCH_LONG_PRESS_CLICK = RTouchLongPress 3232
+-- | The left button goes down where it rests (REvent::long_press) and stays
+-- down while the finger moves, as the mouse, with no further slop: a drag
+-- (Rdrag_begin, a tree's or a tile view's items, the selection of a text
+-- field or editor, their default). A swipe still scrolls and a tap still
+-- clicks.
+pattern R_TOUCH_LONG_PRESS_DRAG :: RTouchLongPress
+pattern R_TOUCH_LONG_PRESS_DRAG = RTouchLongPress 3233
+
 newtype RPenPhase = RPenPhase CInt
     deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
 
@@ -3842,14 +3857,16 @@ data REvent = REvent
       -- ^ Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
     , rEvent_rotation :: CFloat
       -- ^ Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else.
+    , rEvent_long_press :: CInt
+      -- ^ R_EVENT_MOUSE_DOWN: R_TRUE when the press is a finger's long press (Rwidget_set_touch_long_press, R_TOUCH_LONG_PRESS_DRAG).
     } deriving (Eq, Show)
 
 -- | The zeroed structure (what @REvent x = {0};@ is in C).
 rEvent :: REvent
-rEvent = REvent (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0)
+rEvent = REvent (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0) (0)
 
 instance Storable REvent where
-    sizeOf _ = 92
+    sizeOf _ = 96
     alignment _ = 4
     peek p = REvent
         <$> peekByteOff p 0
@@ -3875,6 +3892,7 @@ instance Storable REvent where
         <*> peekByteOff p 80
         <*> peekByteOff p 84
         <*> peekByteOff p 88
+        <*> peekByteOff p 92
     poke p v = do
         pokeByteOff p 0 (rEvent_type v)
         pokeByteOff p 4 (rEvent_window v)
@@ -3899,6 +3917,7 @@ instance Storable REvent where
         pokeByteOff p 80 (rEvent_tilt_x v)
         pokeByteOff p 84 (rEvent_tilt_y v)
         pokeByteOff p 88 (rEvent_rotation v)
+        pokeByteOff p 92 (rEvent_long_press v)
 
 -- | What a drop target receives. The files and the text are only known when
 -- the drop happens (R_DROP_DROPPED), and are valid during the callback.
@@ -6143,6 +6162,15 @@ foreign import ccall safe "Rwidget_get_touch_mode" rwidget_get_touch_mode :: Rid
 foreign import ccall safe "Rwidget_set_touch_gestures" rwidget_set_touch_gestures :: Rid -> CInt -> IO ()
 
 foreign import ccall safe "Rwidget_get_touch_gestures" rwidget_get_touch_gestures :: Rid -> IO CInt
+
+-- | What a finger resting on the widget and what it contains does:
+-- R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the
+-- left button held, to drag). By default, as its parent says; text fields
+-- and editors drag, the rest clicks. XML: Touch.LongPressMode="Click|Drag".
+foreign import ccall safe "Rwidget_set_touch_long_press" rwidget_set_touch_long_press :: Rid -> RTouchLongPress -> IO ()
+
+-- | What a long press does on the widget now, as set on it or a parent, or its default.
+foreign import ccall safe "Rwidget_get_touch_long_press" rwidget_get_touch_long_press :: Rid -> IO RTouchLongPress
 
 -- | R_FALSE: the pen is not a mouse on the widget and what it contains; only its pen callback sees it (default R_TRUE).
 foreign import ccall safe "Rwidget_set_pen_mouse" rwidget_set_pen_mouse :: Rid -> CInt -> IO ()

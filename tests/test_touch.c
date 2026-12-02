@@ -1008,6 +1008,144 @@ static void test_pointer_data(void) {
 	Rwindow_destroy(window);
 }
 
+/* Rwidget_set_touch_long_press: a long press that drags, the default right click, a swipe and a tap. */
+static int g_lp_downs, g_lp_right, g_lp_long, g_lp_moves, g_lp_ups, g_lp_drops, g_lp_start_drag;
+static Rid g_lp_source;
+
+static int on_long_press_event(Rid widget, const REvent* event, void* user_data) {
+	(void)user_data;
+	if (event->type == R_EVENT_MOUSE_DOWN) {
+		g_lp_downs++;
+		if (event->button == R_MOUSE_RIGHT) g_lp_right++;
+		if (event->long_press) g_lp_long++;
+		if (event->long_press && g_lp_start_drag) Rdrag_begin(widget, "note", "held", "Note");
+	}
+	if (event->type == R_EVENT_MOUSE_MOVE) g_lp_moves++;
+	if (event->type == R_EVENT_MOUSE_UP) g_lp_ups++;
+	return R_FALSE;
+}
+
+static int on_long_press_drop(Rid widget, const RDropEvent* event, void* user_data) {
+	(void)widget;
+	(void)user_data;
+	if (event->phase == R_DROP_DROPPED && event->drag_type && strcmp(event->drag_type, "note") == 0) g_lp_drops++;
+	return R_TRUE;
+}
+
+static void test_long_press_drag(void) {
+	Rid window = Rwindow_create("t", 300, 200, R_WINDOW_DEFAULT);
+	Rid row = Rwidget_create(R_WIDGET_HBOX);
+	Rid source = Rwidget_add_child(row, Rwidget_create(R_WIDGET_CUSTOM));
+	Rid target = Rwidget_add_child(row, Rwidget_create(R_WIDGET_CUSTOM));
+	Rid input = Rwidget_create(R_WIDGET_TEXT_INPUT);
+	Rslot_set_fill(source, 1.0f);
+	Rslot_set_fill(target, 1.0f);
+	Rwindow_set_content(window, row);
+	Rwidget_set_event_callback(source, on_long_press_event, NULL);
+	Rwidget_set_drop_callback(target, on_long_press_drop, NULL);
+	g_lp_source = source;
+	Rdraw_frame();
+
+	/* the defaults: a click, but a text field's long press drags */
+	CHECK(Rwidget_get_touch_long_press(source) == R_TOUCH_LONG_PRESS_CLICK);
+	CHECK(Rwidget_get_touch_long_press(input) == R_TOUCH_LONG_PRESS_DRAG);
+	Rwidget_destroy(input);
+
+	/* the default: a right click */
+	Rwindow_inject_touch(window, 1, R_TOUCH_DOWN, 60, 100);
+	Rwindow_advance_touch(window, 0.6);
+	CHECK(g_lp_right == 1 && g_lp_long == 0);
+	Rwindow_inject_touch(window, 1, R_TOUCH_UP, 60, 100);
+	Rwindow_close_popups(window);
+
+	/* DRAG: the left button held where the finger rests, then the finger is the mouse with no slop */
+	Rwidget_set_touch_long_press(row, R_TOUCH_LONG_PRESS_DRAG);
+	CHECK(Rwidget_get_touch_long_press(source) == R_TOUCH_LONG_PRESS_DRAG);
+	g_lp_downs = g_lp_moves = g_lp_ups = 0;
+	Rwindow_inject_touch(window, 2, R_TOUCH_DOWN, 60, 100);
+	CHECK(g_lp_downs == 0);
+	Rwindow_advance_touch(window, 0.6);
+	CHECK(g_lp_downs == 1 && g_lp_long == 1);
+	g_lp_moves = 0;
+	Rwindow_inject_touch(window, 2, R_TOUCH_MOVE, 62, 100);
+	CHECK(g_lp_moves >= 1);
+	Rwindow_inject_touch(window, 2, R_TOUCH_UP, 62, 100);
+	CHECK(g_lp_ups == 1);
+
+	/* a tap still clicks: down and up, no long press */
+	g_lp_downs = g_lp_ups = 0;
+	Rwindow_inject_touch(window, 3, R_TOUCH_DOWN, 60, 100);
+	Rwindow_inject_touch(window, 3, R_TOUCH_UP, 60, 100);
+	CHECK(g_lp_downs == 1 && g_lp_ups == 1 && g_lp_long == 1);
+
+	/* Rdrag_begin from the held button: the finger carries the note to the target */
+	g_lp_start_drag = R_TRUE;
+	Rwindow_inject_touch(window, 4, R_TOUCH_DOWN, 60, 100);
+	Rwindow_advance_touch(window, 0.6);
+	CHECK(g_lp_long == 2);
+	Rwindow_inject_touch(window, 4, R_TOUCH_MOVE, 120, 100);
+	Rwindow_inject_touch(window, 4, R_TOUCH_MOVE, 220, 100);
+	Rwindow_inject_touch(window, 4, R_TOUCH_UP, 220, 100);
+	CHECK(g_lp_drops == 1);
+	g_lp_start_drag = R_FALSE;
+	Rwindow_destroy(window);
+}
+
+/* A swipe still scrolls in DRAG mode: the content follows a finger that moves before the long press. */
+static void test_long_press_drag_swipe(void) {
+	Rid window = Rwindow_create("t", 300, 200, R_WINDOW_DEFAULT);
+	Rid scroll = Rwidget_create(R_WIDGET_SCROLL_BOX);
+	Rid column = Rwidget_create(R_WIDGET_VBOX);
+	float x, y;
+	int i;
+	Rwidget_add_child(scroll, column);
+	for (i = 0; i < 30; i++) Rlabel_set_text(Rwidget_add_child(column, Rwidget_create(R_WIDGET_LABEL)), "line");
+	Rwindow_set_content(window, scroll);
+	Rwidget_set_touch_long_press(scroll, R_TOUCH_LONG_PRESS_DRAG);
+	Rdraw_frame();
+	Rwindow_inject_touch(window, 1, R_TOUCH_DOWN, 100, 150);
+	Rwindow_inject_touch(window, 1, R_TOUCH_MOVE, 100, 120);
+	Rwindow_inject_touch(window, 1, R_TOUCH_MOVE, 100, 80);
+	Rwindow_inject_touch(window, 1, R_TOUCH_UP, 100, 80);
+	Rscroll_box_get_offset(scroll, &x, &y);
+	CHECK(y > 20.0f);
+	Rwindow_destroy(window);
+}
+
+/* A tree's own drag, started by a finger's long press in DRAG mode. */
+static int g_tree_drops;
+static int on_tree_drop(Rid widget, const RDropEvent* event, void* user_data) {
+	(void)widget;
+	(void)user_data;
+	if (event->phase == R_DROP_DROPPED && event->drag_type && strcmp(event->drag_type, "rows") == 0) g_tree_drops++;
+	return R_TRUE;
+}
+
+static void test_long_press_drags_tree_items(void) {
+	Rid window = Rwindow_create("t", 300, 200, R_WINDOW_DEFAULT);
+	Rid row = Rwidget_create(R_WIDGET_HBOX);
+	Rid tree = Rwidget_add_child(row, Rwidget_create(R_WIDGET_TREE_VIEW));
+	Rid target = Rwidget_add_child(row, Rwidget_create(R_WIDGET_CUSTOM));
+	float row_h = Rtheme_get_metric(R_METRIC_ROW_HEIGHT);
+	Rslot_set_fill(tree, 1.0f);
+	Rslot_set_fill(target, 1.0f);
+	Rtree_view_add_item(tree, R_INVALID_ID, "first");
+	Rtree_view_add_item(tree, R_INVALID_ID, "second");
+	Rtree_view_set_drag_type(tree, "rows");
+	Rwidget_set_touch_long_press(tree, R_TOUCH_LONG_PRESS_DRAG);
+	Rwidget_set_drop_callback(target, on_tree_drop, NULL);
+	Rwindow_set_content(window, row);
+	Rdraw_frame();
+	Rwindow_inject_touch(window, 1, R_TOUCH_DOWN, 30, row_h * 0.5f + 2);
+	Rwindow_advance_touch(window, 0.6);
+	Rwindow_inject_touch(window, 1, R_TOUCH_MOVE, 60, row_h * 0.5f + 2);
+	Rwindow_inject_touch(window, 1, R_TOUCH_MOVE, 200, 100);
+	Rwindow_inject_touch(window, 1, R_TOUCH_MOVE, 220, 100);
+	Rwindow_inject_touch(window, 1, R_TOUCH_UP, 220, 100);
+	CHECK(g_tree_drops == 1);
+	Rwindow_destroy(window);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("cannot start Raven\n");
@@ -1026,6 +1164,9 @@ int main(void) {
 	RUN(test_min_touch_size);
 	RUN(test_touch_callback_on_panel);
 	RUN(test_pointer_data);
+	RUN(test_long_press_drag);
+	RUN(test_long_press_drag_swipe);
+	RUN(test_long_press_drags_tree_items);
 	Rshutdown();
 	return test_report("test_touch");
 }

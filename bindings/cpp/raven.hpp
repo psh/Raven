@@ -106,6 +106,15 @@ public:
 
 	int get_touch_gestures() const { return Rwidget_get_touch_gestures(id_); }
 
+	/// What a finger resting on the widget and what it contains does:
+	/// R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the
+	/// left button held, to drag). By default, as its parent says; text fields
+	/// and editors drag, the rest clicks. XML: Touch.LongPressMode="Click|Drag".
+	void set_touch_long_press(RTouchLongPress mode) const { Rwidget_set_touch_long_press(id_, mode); }
+
+	/// What a long press does on the widget now, as set on it or a parent, or its default.
+	RTouchLongPress get_touch_long_press() const { return Rwidget_get_touch_long_press(id_); }
+
 	/// R_FALSE: the pen is not a mouse on the widget and what it contains; only its pen callback sees it (default R_TRUE).
 	void set_pen_mouse(int enabled) const { Rwidget_set_pen_mouse(id_, enabled); }
 

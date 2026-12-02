@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1224 of the 1704 functions of the C API are here, 32 are written by hand (the other files of this
+// 1226 of the 1706 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 448 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -1070,6 +1070,19 @@ widget_set_touch_gestures :: proc(widget: Widget, enabled: bool) {
 
 widget_get_touch_gestures :: proc(widget: Widget) -> i32 {
 	return raw.Rwidget_get_touch_gestures(raw.Rid(widget))
+}
+
+// What a finger resting on the widget and what it contains does:
+// R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the
+// left button held, to drag). By default, as its parent says; text fields
+// and editors drag, the rest clicks. XML: Touch.LongPressMode="Click|Drag".
+widget_set_touch_long_press :: proc(widget: Widget, mode: Touch_Long_Press) {
+	raw.Rwidget_set_touch_long_press(raw.Rid(widget), raw.RTouchLongPress(mode))
+}
+
+// What a long press does on the widget now, as set on it or a parent, or its default.
+widget_get_touch_long_press :: proc(widget: Widget) -> Touch_Long_Press {
+	return Touch_Long_Press(raw.Rwidget_get_touch_long_press(raw.Rid(widget)))
 }
 
 // R_FALSE: the pen is not a mouse on the widget and what it contains; only its pen callback sees it (default R_TRUE).

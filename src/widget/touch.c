@@ -381,6 +381,15 @@ static void rvn_touch_abandon_mouse(rvn_window_t* window, RMouseButton button) {
 	rvn_window_emulate_leave(window);
 }
 
+/* What a long press does on the widget: as it or the nearest parent says, else a text field's or editor's drag, else a click. */
+static RTouchLongPress rvn_touch_long_press_at(const rvn_widget_t* widget) {
+	for (; widget; widget = widget->parent) {
+		if (widget->touch && widget->touch->long_press) return (RTouchLongPress)widget->touch->long_press;
+		if (widget->cls->type == R_WIDGET_TEXT_INPUT || widget->cls->type == R_WIDGET_TEXT_EDITOR) return R_TOUCH_LONG_PRESS_DRAG;
+	}
+	return R_TOUCH_LONG_PRESS_CLICK;
+}
+
 static void rvn_touch_long_press(rvn_window_t* window) {
 	rvn_touch_state_t* state = window->touch;
 	rvn_finger_t* finger;
@@ -388,6 +397,17 @@ static void rvn_touch_long_press(rvn_window_t* window) {
 	rvn_touch_stop_long_press(state);
 	finger = rvn_touch_primary(state);
 	if (state->state != RVN_TS_PENDING || !finger) return;
+	if (finger->target && rvn_touch_long_press_at(finger->target) == R_TOUCH_LONG_PRESS_DRAG) {
+		/* the left button held where the finger rests: the finger is the mouse from now on, with no slop */
+		state->state = RVN_TS_MOUSE;
+		rvn_window_emulate_move(window, finger->x, finger->y);
+		window->pointer_long_press = R_TRUE;
+		state->finger_pressing = R_TRUE;
+		rvn_window_emulate_button(window, R_MOUSE_LEFT, R_TRUE);
+		if (window->touch == state) state->finger_pressing = R_FALSE;
+		window->pointer_long_press = R_FALSE;
+		return;
+	}
 	state->state = RVN_TS_DONE;
 	/* a right click where the finger rests: the context menu */
 	rvn_window_emulate_move(window, finger->x, finger->y);
@@ -1256,6 +1276,12 @@ int rvn_touch_attribute(rvn_widget_t* widget, const char* name, const char* valu
 		rvn_widget_touch(widget)->mode = mode;
 		return R_TRUE;
 	}
+	if (rvn_stricmp(name, "Touch.LongPressMode") == 0) {
+		if (rvn_stricmp(value, "Click") == 0) rvn_widget_touch(widget)->long_press = R_TOUCH_LONG_PRESS_CLICK;
+		else if (rvn_stricmp(value, "Drag") == 0) rvn_widget_touch(widget)->long_press = R_TOUCH_LONG_PRESS_DRAG;
+		else return R_FALSE;
+		return R_TRUE;
+	}
 	if (rvn_stricmp(name, "Touch.Gestures") == 0) {
 		if (!rvn_parse_bool(value, &flag)) return R_FALSE;
 		rvn_widget_touch(widget)->no_gestures = !flag;
@@ -1371,6 +1397,21 @@ RTouchMode Rwidget_get_touch_mode(Rid id) {
 	rvn_widget_t* widget = rvn_widget_check(id, (RWidgetType)0, __func__);
 	if (!widget || !widget->touch || !widget->touch->mode) return R_TOUCH_MODE_AUTO;
 	return (RTouchMode)widget->touch->mode;
+}
+
+void Rwidget_set_touch_long_press(Rid id, RTouchLongPress mode) {
+	rvn_widget_t* widget = rvn_widget_check(id, (RWidgetType)0, __func__);
+	if (!widget) return;
+	if (mode != R_TOUCH_LONG_PRESS_CLICK && mode != R_TOUCH_LONG_PRESS_DRAG) {
+		rvn_error(R_ERROR_INVALID_ENUM, R_SEVERITY_ERROR, "%s: %d is not a RTouchLongPress", __func__, (int)mode);
+		return;
+	}
+	rvn_widget_touch(widget)->long_press = (int)mode;
+}
+
+RTouchLongPress Rwidget_get_touch_long_press(Rid id) {
+	rvn_widget_t* widget = rvn_widget_check(id, (RWidgetType)0, __func__);
+	return widget ? rvn_touch_long_press_at(widget) : R_TOUCH_LONG_PRESS_CLICK;
 }
 
 void Rwidget_set_touch_gestures(Rid id, int enabled) {

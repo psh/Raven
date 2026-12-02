@@ -216,6 +216,8 @@ typedef struct rvn_widget_touch_t {
 	int mode;
 	int no_gestures;
 	int no_pen_mouse;
+	/** RTouchLongPress, 0 = as the parent says. */
+	int long_press;
 	RTouchCallback touch_callback;
 	void* touch_user;
 	RPenCallback pen_callback;
@@ -887,6 +889,8 @@ struct rvn_window_t {
 	/** What drives the mouse now (REvent::pointer_type, pressure, tilt, rotation): a finger or a pen sets it, the mouse sets it back. */
 	RPointerType pointer_type;
 	float pointer_pressure, pointer_tilt_x, pointer_tilt_y, pointer_rotation;
+	/** The next mouse press is a finger's long press (REvent::long_press). */
+	int pointer_long_press;
 	int mouse_inside;
 	uint32_t modifiers;
 	uint32_t buttons;

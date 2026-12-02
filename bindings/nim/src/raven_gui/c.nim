@@ -82,6 +82,8 @@ type
   RTouchMode* = cint
     ## What a finger does on a widget (Rwidget_set_touch_mode).
   RTouchPhase* = cint
+  RTouchLongPress* = cint
+    ## What a finger resting on a widget does (Rwidget_set_touch_long_press).
   RPenPhase* = cint
   RPenButton* = cint
     ## Buttons on the side of a pen (RPenEvent::buttons).
@@ -780,6 +782,8 @@ type
       ## Mouse events from a pen: its tilt in degrees, -90 to 90, 0 when upright or for anything else.
     rotation*: cfloat
       ## Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else.
+    long_press*: cint
+      ## R_EVENT_MOUSE_DOWN: R_TRUE when the press is a finger's long press (Rwidget_set_touch_long_press, R_TOUCH_LONG_PRESS_DRAG).
   RDropEvent* {.bycopy.} = object
     ## What a drop target receives. The files and the text are only known when
     ## the drop happens (R_DROP_DROPPED), and are valid during the callback.
@@ -1655,6 +1659,16 @@ const
     ## The finger was lifted.
   R_TOUCH_CANCEL*: RTouchPhase = 0x0493
     ## The system took the finger away (a gesture of its own, the window lost it): nothing must happen as for a lift.
+
+  # RTouchLongPress
+  R_TOUCH_LONG_PRESS_CLICK*: RTouchLongPress = 0x0CA0
+    ## A right click where it rests: the context menu (the default, but for text fields and editors).
+  R_TOUCH_LONG_PRESS_DRAG*: RTouchLongPress = 0x0CA1
+    ## The left button goes down where it rests (REvent::long_press) and stays
+    ## down while the finger moves, as the mouse, with no further slop: a drag
+    ## (Rdrag_begin, a tree's or a tile view's items, the selection of a text
+    ## field or editor, their default). A swipe still scrolls and a tap still
+    ## clicks.
 
   # RPenPhase
   R_PEN_DOWN*: RPenPhase = 0x04A0
@@ -3362,6 +3376,13 @@ proc Rwidget_get_touch_mode*(widget: Rid): RTouchMode {.rapi.}
 proc Rwidget_set_touch_gestures*(widget: Rid, enabled: cint) {.rapi.}
   ## R_FALSE: two fingers (on the screen or a trackpad) neither zoom nor pan the widget (default R_TRUE).
 proc Rwidget_get_touch_gestures*(widget: Rid): cint {.rapi.}
+proc Rwidget_set_touch_long_press*(widget: Rid, mode: RTouchLongPress) {.rapi.}
+  ## What a finger resting on the widget and what it contains does:
+  ## R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the
+  ## left button held, to drag). By default, as its parent says; text fields
+  ## and editors drag, the rest clicks. XML: Touch.LongPressMode="Click\|Drag".
+proc Rwidget_get_touch_long_press*(widget: Rid): RTouchLongPress {.rapi.}
+  ## What a long press does on the widget now, as set on it or a parent, or its default.
 proc Rwidget_set_pen_mouse*(widget: Rid, enabled: cint) {.rapi.}
   ## R_FALSE: the pen is not a mouse on the widget and what it contains; only its pen callback sees it (default R_TRUE).
 proc Rwidget_get_pen_mouse*(widget: Rid): cint {.rapi.}

@@ -613,6 +613,20 @@ public final class R {
      */
     public static final int R_TOUCH_CANCEL = 0x0493;
 
+    // RTouchLongPress: What a finger resting on a widget does (Rwidget_set_touch_long_press).
+    /**
+     * A right click where it rests: the context menu (the default, but for text fields and editors).
+     */
+    public static final int R_TOUCH_LONG_PRESS_CLICK = 0x0CA0;
+    /**
+     * The left button goes down where it rests (REvent::long_press) and stays
+     * down while the finger moves, as the mouse, with no further slop: a drag
+     * (Rdrag_begin, a tree's or a tile view's items, the selection of a text
+     * field or editor, their default). A swipe still scrolls and a tap still
+     * clicks.
+     */
+    public static final int R_TOUCH_LONG_PRESS_DRAG = 0x0CA1;
+
     // RPenPhase
     /**
      * The tip touched the screen.
@@ -2854,7 +2868,7 @@ public final class R {
 
     public static final class REvent {
         /** The size of the structure in C, in bytes. */
-        public static final long SIZE = 92;
+        public static final long SIZE = 96;
         private final MemorySegment s;
         private Arena arena;
 
@@ -3017,6 +3031,12 @@ public final class R {
          */
         public float rotation() { return s.get(JAVA_FLOAT, 88); }
         public REvent rotation(float value) { s.set(JAVA_FLOAT, 88, value); return this; }
+
+        /**
+         * R_EVENT_MOUSE_DOWN: R_TRUE when the press is a finger's long press (Rwidget_set_touch_long_press, R_TOUCH_LONG_PRESS_DRAG).
+         */
+        public int long_press() { return s.get(JAVA_INT, 92); }
+        public REvent long_press(int value) { s.set(JAVA_INT, 92, value); return this; }
     }
 
     /**
@@ -11728,6 +11748,40 @@ public final class R {
     public static int Rwidget_get_touch_gestures(int widget) {
         MethodHandle $h = Rwidget_get_touch_gestures$;
         if ($h == null) Rwidget_get_touch_gestures$ = $h = find("Rwidget_get_touch_gestures", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(widget);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwidget_set_touch_long_press$;
+
+    /**
+     * What a finger resting on the widget and what it contains does:
+     * R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the
+     * left button held, to drag). By default, as its parent says; text fields
+     * and editors drag, the rest clicks. XML: Touch.LongPressMode="Click|Drag".
+     */
+    public static void Rwidget_set_touch_long_press(int widget, int mode) {
+        MethodHandle $h = Rwidget_set_touch_long_press$;
+        if ($h == null) Rwidget_set_touch_long_press$ = $h = find("Rwidget_set_touch_long_press", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(widget, mode);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwidget_get_touch_long_press$;
+
+    /**
+     * What a long press does on the widget now, as set on it or a parent, or its default.
+     */
+    public static int Rwidget_get_touch_long_press(int widget) {
+        MethodHandle $h = Rwidget_get_touch_long_press$;
+        if ($h == null) Rwidget_get_touch_long_press$ = $h = find("Rwidget_get_touch_long_press", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
         try {
             int $r = (int) $h.invokeExact(widget);
             return $r;

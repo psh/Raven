@@ -72,6 +72,20 @@ typedef enum RTouchPhase{
 	R_TOUCH_CANCEL
 }RTouchPhase;
 
+/** What a finger resting on a widget does (Rwidget_set_touch_long_press). */
+typedef enum RTouchLongPress{
+	/** A right click where it rests: the context menu (the default, but for text fields and editors). */
+	R_TOUCH_LONG_PRESS_CLICK = 0x0CA0,
+	/**
+	 * The left button goes down where it rests (REvent::long_press) and stays
+	 * down while the finger moves, as the mouse, with no further slop: a drag
+	 * (Rdrag_begin, a tree's or a tile view's items, the selection of a text
+	 * field or editor, their default). A swipe still scrolls and a tap still
+	 * clicks.
+	 */
+	R_TOUCH_LONG_PRESS_DRAG
+}RTouchLongPress;
+
 typedef enum RPenPhase{
 	/** The tip touched the screen. */
 	R_PEN_DOWN = 0x04A0,
@@ -263,6 +277,15 @@ extern "C" {
 	/** @brief R_FALSE: two fingers (on the screen or a trackpad) neither zoom nor pan the widget (default R_TRUE). */
 	RAVEN_API void Rwidget_set_touch_gestures(Rid widget, int enabled);
 	RAVEN_API int Rwidget_get_touch_gestures(Rid widget);
+	/**
+	 * @brief What a finger resting on the widget and what it contains does:
+	 * R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the
+	 * left button held, to drag). By default, as its parent says; text fields
+	 * and editors drag, the rest clicks. XML: Touch.LongPressMode="Click|Drag".
+	 */
+	RAVEN_API void Rwidget_set_touch_long_press(Rid widget, RTouchLongPress mode);
+	/** @brief What a long press does on the widget now, as set on it or a parent, or its default. */
+	RAVEN_API RTouchLongPress Rwidget_get_touch_long_press(Rid widget);
 	/** @brief R_FALSE: the pen is not a mouse on the widget and what it contains; only its pen callback sees it (default R_TRUE). */
 	RAVEN_API void Rwidget_set_pen_mouse(Rid widget, int enabled);
 	RAVEN_API int Rwidget_get_pen_mouse(Rid widget);

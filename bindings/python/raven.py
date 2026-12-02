@@ -668,6 +668,14 @@ R_TOUCH_MOVE = RTouchPhase.R_TOUCH_MOVE
 R_TOUCH_UP = RTouchPhase.R_TOUCH_UP
 R_TOUCH_CANCEL = RTouchPhase.R_TOUCH_CANCEL
 
+class RTouchLongPress(enum.IntEnum):
+    """What a finger resting on a widget does (Rwidget_set_touch_long_press)."""
+    R_TOUCH_LONG_PRESS_CLICK = 0x0CA0
+    R_TOUCH_LONG_PRESS_DRAG = 0x0CA1
+
+R_TOUCH_LONG_PRESS_CLICK = RTouchLongPress.R_TOUCH_LONG_PRESS_CLICK
+R_TOUCH_LONG_PRESS_DRAG = RTouchLongPress.R_TOUCH_LONG_PRESS_DRAG
+
 class RPenPhase(enum.IntEnum):
     R_PEN_DOWN = 0x04A0
     R_PEN_MOVE = 0x04A1
@@ -2217,6 +2225,7 @@ class REvent(ctypes.Structure):
         ("tilt_x", ctypes.c_float),
         ("tilt_y", ctypes.c_float),
         ("rotation", ctypes.c_float),
+        ("long_press", ctypes.c_int),
     ]
 
 
@@ -5722,6 +5731,27 @@ _lib.Rwidget_get_touch_gestures.restype = ctypes.c_int
 
 def Rwidget_get_touch_gestures(widget):
     return _lib.Rwidget_get_touch_gestures(widget)
+
+
+_lib.Rwidget_set_touch_long_press.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rwidget_set_touch_long_press.restype = None
+
+
+def Rwidget_set_touch_long_press(widget, mode):
+    """What a finger resting on the widget and what it contains does:
+    R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the
+    left button held, to drag). By default, as its parent says; text fields
+    and editors drag, the rest clicks. XML: Touch.LongPressMode="Click|Drag"."""
+    _lib.Rwidget_set_touch_long_press(widget, int(mode))
+
+
+_lib.Rwidget_get_touch_long_press.argtypes = [ctypes.c_uint32]
+_lib.Rwidget_get_touch_long_press.restype = ctypes.c_int
+
+
+def Rwidget_get_touch_long_press(widget):
+    """What a long press does on the widget now, as set on it or a parent, or its default."""
+    return _e(RTouchLongPress, _lib.Rwidget_get_touch_long_press(widget))
 
 
 _lib.Rwidget_set_pen_mouse.argtypes = [ctypes.c_uint32, ctypes.c_int]

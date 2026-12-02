@@ -390,6 +390,18 @@ Touch_Phase :: enum i32 {
 	Cancel = 0x0493,
 }
 
+// What a finger resting on a widget does (Rwidget_set_touch_long_press).
+Touch_Long_Press :: enum i32 {
+	// A right click where it rests: the context menu (the default, but for text fields and editors).
+	Click = 0x0CA0,
+	// The left button goes down where it rests (REvent::long_press) and stays
+	// down while the finger moves, as the mouse, with no further slop: a drag
+	// (Rdrag_begin, a tree's or a tile view's items, the selection of a text
+	// field or editor, their default). A swipe still scrolls and a tap still
+	// clicks.
+	Drag = 0x0CA1,
+}
+
 Pen_Phase :: enum i32 {
 	// The tip touched the screen.
 	Down = 0x04A0,

@@ -415,6 +415,19 @@ const RTouchPhase R_TOUCH_UP = 0x0492;
 <* The system took the finger away (a gesture of its own, the window lost it): nothing must happen as for a lift. *>
 const RTouchPhase R_TOUCH_CANCEL = 0x0493;
 
+<* What a finger resting on a widget does (Rwidget_set_touch_long_press). *>
+alias RTouchLongPress = CInt;
+<* A right click where it rests: the context menu (the default, but for text fields and editors). *>
+const RTouchLongPress R_TOUCH_LONG_PRESS_CLICK = 0x0CA0;
+<*
+ The left button goes down where it rests (REvent::long_press) and stays
+ down while the finger moves, as the mouse, with no further slop: a drag
+ (Rdrag_begin, a tree's or a tile view's items, the selection of a text
+ field or editor, their default). A swipe still scrolls and a tap still
+ clicks.
+*>
+const RTouchLongPress R_TOUCH_LONG_PRESS_DRAG = 0x0CA1;
+
 alias RPenPhase = CInt;
 <* The tip touched the screen. *>
 const RPenPhase R_PEN_DOWN = 0x04A0;
@@ -2346,6 +2359,8 @@ struct REvent
 	float tilt_y;
 	<* Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else. *>
 	float rotation;
+	<* R_EVENT_MOUSE_DOWN: R_TRUE when the press is a finger's long press (Rwidget_set_touch_long_press, R_TOUCH_LONG_PRESS_DRAG). *>
+	CInt long_press;
 }
 
 <*
@@ -4189,6 +4204,17 @@ extern fn RTouchMode r_widget_get_touch_mode(Rid widget) @cname("Rwidget_get_tou
 extern fn void r_widget_set_touch_gestures(Rid widget, CInt enabled) @cname("Rwidget_set_touch_gestures");
 
 extern fn CInt r_widget_get_touch_gestures(Rid widget) @cname("Rwidget_get_touch_gestures");
+
+<*
+ What a finger resting on the widget and what it contains does:
+ R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the
+ left button held, to drag). By default, as its parent says; text fields
+ and editors drag, the rest clicks. XML: Touch.LongPressMode="Click|Drag".
+*>
+extern fn void r_widget_set_touch_long_press(Rid widget, RTouchLongPress mode) @cname("Rwidget_set_touch_long_press");
+
+<* What a long press does on the widget now, as set on it or a parent, or its default. *>
+extern fn RTouchLongPress r_widget_get_touch_long_press(Rid widget) @cname("Rwidget_get_touch_long_press");
 
 <* R_FALSE: the pen is not a mouse on the widget and what it contains; only its pen callback sees it (default R_TRUE). *>
 extern fn void r_widget_set_pen_mouse(Rid widget, CInt enabled) @cname("Rwidget_set_pen_mouse");

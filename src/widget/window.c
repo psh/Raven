@@ -68,6 +68,7 @@ static REvent rvn_window_event(rvn_window_t* window, REventType type) {
 	event.tilt_x = window->pointer_tilt_x;
 	event.tilt_y = window->pointer_tilt_y;
 	event.rotation = window->pointer_rotation;
+	event.long_press = type == R_EVENT_MOUSE_DOWN && window->pointer_long_press;
 	return event;
 }
 

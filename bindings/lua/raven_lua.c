@@ -280,6 +280,8 @@ typedef struct rl_table {
 	RTouchMode (*Rwidget_get_touch_mode)(Rid);
 	void (*Rwidget_set_touch_gestures)(Rid, int);
 	int (*Rwidget_get_touch_gestures)(Rid);
+	void (*Rwidget_set_touch_long_press)(Rid, RTouchLongPress);
+	RTouchLongPress (*Rwidget_get_touch_long_press)(Rid);
 	void (*Rwidget_set_pen_mouse)(Rid, int);
 	int (*Rwidget_get_pen_mouse)(Rid);
 	void (*Rwidget_set_touch_callback)(Rid, RTouchCallback, void*);
@@ -1992,6 +1994,8 @@ static const struct {
 	{"Rwidget_get_touch_mode", offsetof(rl_table, Rwidget_get_touch_mode)},
 	{"Rwidget_set_touch_gestures", offsetof(rl_table, Rwidget_set_touch_gestures)},
 	{"Rwidget_get_touch_gestures", offsetof(rl_table, Rwidget_get_touch_gestures)},
+	{"Rwidget_set_touch_long_press", offsetof(rl_table, Rwidget_set_touch_long_press)},
+	{"Rwidget_get_touch_long_press", offsetof(rl_table, Rwidget_get_touch_long_press)},
 	{"Rwidget_set_pen_mouse", offsetof(rl_table, Rwidget_set_pen_mouse)},
 	{"Rwidget_get_pen_mouse", offsetof(rl_table, Rwidget_get_pen_mouse)},
 	{"Rwidget_set_touch_callback", offsetof(rl_table, Rwidget_set_touch_callback)},
@@ -4822,6 +4826,8 @@ static void rl_set_REvent(lua_State* L, int t, const REvent* s) {
 	lua_setfield(L, t, "tilt_y");
 	lua_pushnumber(L, (lua_Number)s->rotation);
 	lua_setfield(L, t, "rotation");
+	lua_pushinteger(L, (lua_Integer)s->long_press);
+	lua_setfield(L, t, "long_press");
 }
 
 static void rl_push_REvent(lua_State* L, const REvent* s) {
@@ -4829,7 +4835,7 @@ static void rl_push_REvent(lua_State* L, const REvent* s) {
 		lua_pushnil(L);
 		return;
 	}
-	lua_createtable(L, 0, 23);
+	lua_createtable(L, 0, 24);
 	rl_set_REvent(L, lua_gettop(L), s);
 }
 
@@ -12815,6 +12821,32 @@ static int rl_w_Rwidget_get_touch_gestures(lua_State* L) {
 	a0 = rl_u32(L, 1, NULL);
 	{
 		int value_ = RL(Rwidget_get_touch_gestures)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rwidget_set_touch_long_press(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_enum(L, 2, NULL);
+	RL(Rwidget_set_touch_long_press)((Rid)a0, (RTouchLongPress)a1);
+	return results_;
+}
+
+static int rl_w_Rwidget_get_touch_long_press(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		RTouchLongPress value_ = RL(Rwidget_get_touch_long_press)((Rid)a0);
 		lua_pushinteger(L, (lua_Integer)value_);
 		results_++;
 	}
@@ -36112,6 +36144,8 @@ static const luaL_Reg rl_functions[] = {
 	{"Rwidget_get_touch_mode", rl_w_Rwidget_get_touch_mode},
 	{"Rwidget_set_touch_gestures", rl_w_Rwidget_set_touch_gestures},
 	{"Rwidget_get_touch_gestures", rl_w_Rwidget_get_touch_gestures},
+	{"Rwidget_set_touch_long_press", rl_w_Rwidget_set_touch_long_press},
+	{"Rwidget_get_touch_long_press", rl_w_Rwidget_get_touch_long_press},
 	{"Rwidget_set_pen_mouse", rl_w_Rwidget_set_pen_mouse},
 	{"Rwidget_get_pen_mouse", rl_w_Rwidget_get_pen_mouse},
 	{"Rwidget_set_touch_callback", rl_w_Rwidget_set_touch_callback},
@@ -37977,6 +38011,8 @@ static const rl_constant rl_constants[] = {
 	{"R_TOUCH_MOVE", 1169.0},
 	{"R_TOUCH_UP", 1170.0},
 	{"R_TOUCH_CANCEL", 1171.0},
+	{"R_TOUCH_LONG_PRESS_CLICK", 3232.0},
+	{"R_TOUCH_LONG_PRESS_DRAG", 3233.0},
 	{"R_PEN_DOWN", 1184.0},
 	{"R_PEN_MOVE", 1185.0},
 	{"R_PEN_UP", 1186.0},

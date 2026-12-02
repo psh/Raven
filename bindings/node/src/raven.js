@@ -463,6 +463,12 @@ export const RTouchPhase = _enum({
 });
 export const { R_TOUCH_DOWN, R_TOUCH_MOVE, R_TOUCH_UP, R_TOUCH_CANCEL } = RTouchPhase;
 
+export const RTouchLongPress = _enum({
+	R_TOUCH_LONG_PRESS_CLICK: 3232,
+	R_TOUCH_LONG_PRESS_DRAG: 3233,
+});
+export const { R_TOUCH_LONG_PRESS_CLICK, R_TOUCH_LONG_PRESS_DRAG } = RTouchLongPress;
+
 export const RPenPhase = _enum({
 	R_PEN_DOWN: 1184,
 	R_PEN_MOVE: 1185,
@@ -1747,7 +1753,7 @@ export class RNativeWindow extends RStruct {
 }
 
 export class REvent extends RStruct {
-	static SIZE = 92;
+	static SIZE = 96;
 
 	constructor(pointer) {
 		super(REvent.SIZE, pointer);
@@ -1917,6 +1923,13 @@ export class REvent extends RStruct {
 	}
 	set rotation(value) {
 		this._view.setFloat32(88, value, true);
+	}
+
+	get long_press() {
+		return this._view.getInt32(92, true);
+	}
+	set long_press(value) {
+		this._view.setInt32(92, value, true);
 	}
 }
 
@@ -4559,6 +4572,8 @@ export const Rwidget_set_touch_mode = _lib.Rwidget_set_touch_mode;
 export const Rwidget_get_touch_mode = _lib.Rwidget_get_touch_mode;
 export const Rwidget_set_touch_gestures = _lib.Rwidget_set_touch_gestures;
 export const Rwidget_get_touch_gestures = _lib.Rwidget_get_touch_gestures;
+export const Rwidget_set_touch_long_press = _lib.Rwidget_set_touch_long_press;
+export const Rwidget_get_touch_long_press = _lib.Rwidget_get_touch_long_press;
 export const Rwidget_set_pen_mouse = _lib.Rwidget_set_pen_mouse;
 export const Rwidget_get_pen_mouse = _lib.Rwidget_get_pen_mouse;
 export function Rwidget_set_touch_callback(widget, callback, user_data = null) {

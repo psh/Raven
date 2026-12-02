@@ -358,6 +358,8 @@ const _symbols = {
 	Rwidget_get_touch_mode: { args: ["u32"], returns: "i32" },
 	Rwidget_set_touch_gestures: { args: ["u32", "i32"], returns: "void" },
 	Rwidget_get_touch_gestures: { args: ["u32"], returns: "i32" },
+	Rwidget_set_touch_long_press: { args: ["u32", "i32"], returns: "void" },
+	Rwidget_get_touch_long_press: { args: ["u32"], returns: "i32" },
 	Rwidget_set_pen_mouse: { args: ["u32", "i32"], returns: "void" },
 	Rwidget_get_pen_mouse: { args: ["u32"], returns: "i32" },
 	Rwidget_set_touch_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
@@ -2528,6 +2530,23 @@ export const R_TOUCH_DOWN = RTouchPhase.R_TOUCH_DOWN;
 export const R_TOUCH_MOVE = RTouchPhase.R_TOUCH_MOVE;
 export const R_TOUCH_UP = RTouchPhase.R_TOUCH_UP;
 export const R_TOUCH_CANCEL = RTouchPhase.R_TOUCH_CANCEL;
+
+/** What a finger resting on a widget does (Rwidget_set_touch_long_press). */
+export enum RTouchLongPress {
+	/** A right click where it rests: the context menu (the default, but for text fields and editors). */
+	R_TOUCH_LONG_PRESS_CLICK = 0x0CA0,
+	/**
+	 * The left button goes down where it rests (REvent::long_press) and stays
+	 * down while the finger moves, as the mouse, with no further slop: a drag
+	 * (Rdrag_begin, a tree's or a tile view's items, the selection of a text
+	 * field or editor, their default). A swipe still scrolls and a tap still
+	 * clicks.
+	 */
+	R_TOUCH_LONG_PRESS_DRAG = 0x0CA1,
+}
+
+export const R_TOUCH_LONG_PRESS_CLICK = RTouchLongPress.R_TOUCH_LONG_PRESS_CLICK;
+export const R_TOUCH_LONG_PRESS_DRAG = RTouchLongPress.R_TOUCH_LONG_PRESS_DRAG;
 
 export enum RPenPhase {
 	/** The tip touched the screen. */
@@ -4909,7 +4928,7 @@ export class RNativeWindow extends RStruct {
 }
 
 export class REvent extends RStruct {
-	static readonly SIZE = 92;
+	static readonly SIZE = 96;
 
 	constructor(pointer?: Pointer) {
 		super(REvent.SIZE, pointer);
@@ -5105,6 +5124,14 @@ export class REvent extends RStruct {
 	}
 	set rotation(value: number) {
 		this._view.setFloat32(88, value, true);
+	}
+
+	/** R_EVENT_MOUSE_DOWN: R_TRUE when the press is a finger's long press (Rwidget_set_touch_long_press, R_TOUCH_LONG_PRESS_DRAG). */
+	get long_press(): number {
+		return this._view.getInt32(92, true);
+	}
+	set long_press(value: number) {
+		this._view.setInt32(92, value, true);
 	}
 }
 
@@ -11189,6 +11216,21 @@ export function Rwidget_set_touch_gestures(widget: Rid, enabled: number): void {
 
 export function Rwidget_get_touch_gestures(widget: Rid): number {
 	return _lib.Rwidget_get_touch_gestures(widget);
+}
+
+/**
+ * What a finger resting on the widget and what it contains does:
+ * R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the
+ * left button held, to drag). By default, as its parent says; text fields
+ * and editors drag, the rest clicks. XML: Touch.LongPressMode="Click|Drag".
+ */
+export function Rwidget_set_touch_long_press(widget: Rid, mode: RTouchLongPress): void {
+	_lib.Rwidget_set_touch_long_press(widget, mode);
+}
+
+/** What a long press does on the widget now, as set on it or a parent, or its default. */
+export function Rwidget_get_touch_long_press(widget: Rid): RTouchLongPress {
+	return _lib.Rwidget_get_touch_long_press(widget) as RTouchLongPress;
 }
 
 /** R_FALSE: the pen is not a mouse on the widget and what it contains; only its pen callback sees it (default R_TRUE). */

@@ -472,6 +472,14 @@ const (
 	R_TOUCH_CANCEL RTouchPhase = 0x0493
 )
 
+// RTouchLongPress: What a finger resting on a widget does (Rwidget_set_touch_long_press).
+type RTouchLongPress int32
+
+const (
+	R_TOUCH_LONG_PRESS_CLICK RTouchLongPress = 0x0CA0
+	R_TOUCH_LONG_PRESS_DRAG  RTouchLongPress = 0x0CA1
+)
+
 type RPenPhase int32
 
 const (
@@ -2416,6 +2424,20 @@ func WidgetSetTouchGestures(widget ID, enabled int) {
 
 func WidgetGetTouchGestures(widget ID) int {
 	return int(C.Rwidget_get_touch_gestures(C.Rid(widget)))
+}
+
+// WidgetSetTouchLongPress: What a finger resting on the widget and what it contains does:
+// R_TOUCH_LONG_PRESS_CLICK (a right click) or R_TOUCH_LONG_PRESS_DRAG (the left button held, to drag). By
+// default, as its parent says; text fields and editors drag, the rest clicks. XML:
+// Touch.LongPressMode="Click|Drag".
+func WidgetSetTouchLongPress(widget ID, mode RTouchLongPress) {
+	C.Rwidget_set_touch_long_press(C.Rid(widget), C.RTouchLongPress(mode))
+}
+
+// WidgetGetTouchLongPress: What a long press does on the widget now, as set on it or a parent, or its
+// default.
+func WidgetGetTouchLongPress(widget ID) RTouchLongPress {
+	return RTouchLongPress(C.Rwidget_get_touch_long_press(C.Rid(widget)))
 }
 
 // WidgetSetPenMouse: R_FALSE: the pen is not a mouse on the widget and what it contains; only its pen

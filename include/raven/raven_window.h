@@ -333,6 +333,8 @@ typedef struct REvent {
 	float tilt_x, tilt_y;
 	/** Mouse events from a pen: its rotation about its axis in degrees, 0 for anything else. */
 	float rotation;
+	/** R_EVENT_MOUSE_DOWN: R_TRUE when the press is a finger's long press (Rwidget_set_touch_long_press, R_TOUCH_LONG_PRESS_DRAG). */
+	int long_press;
 } REvent;
 
 /** Moments of a drag coming from another application (files from the file manager, text...). */

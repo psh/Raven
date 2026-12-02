@@ -234,6 +234,8 @@ static struct {
 	RTouchMode (*Rwidget_get_touch_mode)(Rid);
 	void (*Rwidget_set_touch_gestures)(Rid, int);
 	int (*Rwidget_get_touch_gestures)(Rid);
+	void (*Rwidget_set_touch_long_press)(Rid, RTouchLongPress);
+	RTouchLongPress (*Rwidget_get_touch_long_press)(Rid);
 	void (*Rwidget_set_pen_mouse)(Rid, int);
 	int (*Rwidget_get_pen_mouse)(Rid);
 	void (*Rwidget_set_touch_callback)(Rid, RTouchCallback, void*);
@@ -1944,6 +1946,8 @@ static const struct {
 	{"Rwidget_get_touch_mode", offsetof(__typeof__(rn), Rwidget_get_touch_mode)},
 	{"Rwidget_set_touch_gestures", offsetof(__typeof__(rn), Rwidget_set_touch_gestures)},
 	{"Rwidget_get_touch_gestures", offsetof(__typeof__(rn), Rwidget_get_touch_gestures)},
+	{"Rwidget_set_touch_long_press", offsetof(__typeof__(rn), Rwidget_set_touch_long_press)},
+	{"Rwidget_get_touch_long_press", offsetof(__typeof__(rn), Rwidget_get_touch_long_press)},
 	{"Rwidget_set_pen_mouse", offsetof(__typeof__(rn), Rwidget_set_pen_mouse)},
 	{"Rwidget_get_pen_mouse", offsetof(__typeof__(rn), Rwidget_get_pen_mouse)},
 	{"Rwidget_set_touch_callback", offsetof(__typeof__(rn), Rwidget_set_touch_callback)},
@@ -9415,6 +9419,35 @@ static napi_value rn_w_Rwidget_get_touch_gestures(napi_env env, napi_callback_in
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	int value_ = rn.Rwidget_get_touch_gestures((Rid)a0);
 	napi_create_int32(env, (int32_t)value_, &result_);
+	return result_;
+}
+
+static napi_value rn_w_Rwidget_set_touch_long_press(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a1)) return NULL;
+	rn.Rwidget_set_touch_long_press((Rid)a0, (RTouchLongPress)a1);
+	return result_;
+}
+
+static napi_value rn_w_Rwidget_get_touch_long_press(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	{
+		int value_ = (int)rn.Rwidget_get_touch_long_press((Rid)a0);
+		napi_create_int32(env, value_, &result_);
+	}
 	return result_;
 }
 
@@ -34842,6 +34875,8 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rwidget_get_touch_mode", NULL, rn_w_Rwidget_get_touch_mode, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_touch_gestures", NULL, rn_w_Rwidget_set_touch_gestures, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_get_touch_gestures", NULL, rn_w_Rwidget_get_touch_gestures, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwidget_set_touch_long_press", NULL, rn_w_Rwidget_set_touch_long_press, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwidget_get_touch_long_press", NULL, rn_w_Rwidget_get_touch_long_press, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_pen_mouse", NULL, rn_w_Rwidget_set_pen_mouse, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_get_pen_mouse", NULL, rn_w_Rwidget_get_pen_mouse, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_touch_callback", NULL, rn_w_Rwidget_set_touch_callback, NULL, NULL, NULL, napi_enumerable, NULL},
