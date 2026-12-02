@@ -5737,6 +5737,7 @@ export const Rdialog_run = _lib.Rdialog_run;
 export const Rpopup_open = _lib.Rpopup_open;
 export const Rpopup_close = _lib.Rpopup_close;
 export const Rpopup_is_open = _lib.Rpopup_is_open;
+export const Rpopup_set_position = _lib.Rpopup_set_position;
 export const Rpopup_set_dismiss_callback = _lib.Rpopup_set_dismiss_callback;
 export const Rwindow_has_dialog = _lib.Rwindow_has_dialog;
 export const Rmessage_box = _lib.Rmessage_box;

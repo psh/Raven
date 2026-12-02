@@ -30554,16 +30554,25 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rpopup_set_dismiss_callback$;
+    private static MethodHandle Rpopup_set_position$;
 
     /**
-     * Asks the application before the user dismisses the popup of
-     * `content` (given to Rpopup_open, while it is open): a click outside it
-     * or Escape. A refused click outside is still not passed on to what is
-     * under it. NULL goes back to closing at once (the default). Closing for
-     * other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
-     * error when `content` is not an open popup.
+     * Moves the open popup of `content`: its top-left corner at x, y
+     * (window coordinates), kept inside the window as Rpopup_open keeps it.
+     * It is an error when `content` is not an open popup.
      */
+    public static void Rpopup_set_position(int content, float x, float y) {
+        MethodHandle $h = Rpopup_set_position$;
+        if ($h == null) Rpopup_set_position$ = $h = find("Rpopup_set_position", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(content, x, y);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpopup_set_dismiss_callback$;
+
     public static void Rpopup_set_dismiss_callback(int content, RPopupDismissCallback callback, MemorySegment user_data) {
         MethodHandle $h = Rpopup_set_dismiss_callback$;
         if ($h == null) Rpopup_set_dismiss_callback$ = $h = find("Rpopup_set_dismiss_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
@@ -30574,14 +30583,6 @@ public final class R {
         }
     }
 
-    /**
-     * Asks the application before the user dismisses the popup of
-     * `content` (given to Rpopup_open, while it is open): a click outside it
-     * or Escape. A refused click outside is still not passed on to what is
-     * under it. NULL goes back to closing at once (the default). Closing for
-     * other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
-     * error when `content` is not an open popup.
-     */
     public static void Rpopup_set_dismiss_callback(int content, RPopupDismissCallback callback) {
         Rpopup_set_dismiss_callback(content, callback, (MemorySegment) null);
     }

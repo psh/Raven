@@ -246,6 +246,12 @@ extern "C" {
 	 * other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
 	 * error when `content` is not an open popup.
 	 */
+	/**
+	 * @brief Moves the open popup of `content`: its top-left corner at x, y
+	 * (window coordinates), kept inside the window as Rpopup_open keeps it.
+	 * It is an error when `content` is not an open popup.
+	 */
+	RAVEN_API void Rpopup_set_position(Rid content, float x, float y);
 	RAVEN_API void Rpopup_set_dismiss_callback(Rid content, RPopupDismissCallback callback, void* user_data);
 
 	/** @return R_TRUE while a dialog is shown in the window. */

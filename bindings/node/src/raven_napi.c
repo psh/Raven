@@ -1433,6 +1433,7 @@ static struct {
 	void (*Rpopup_open)(Rid, Rid, float, float, RDialogClosedCallback, void*);
 	void (*Rpopup_close)(Rid, int);
 	int (*Rpopup_is_open)(Rid);
+	void (*Rpopup_set_position)(Rid, float, float);
 	void (*Rpopup_set_dismiss_callback)(Rid, RPopupDismissCallback, void*);
 	int (*Rwindow_has_dialog)(Rid);
 	RMessageResult (*Rmessage_box)(Rid, const char*, const char*, RMessageButtons);
@@ -3136,6 +3137,7 @@ static const struct {
 	{"Rpopup_open", offsetof(__typeof__(rn), Rpopup_open)},
 	{"Rpopup_close", offsetof(__typeof__(rn), Rpopup_close)},
 	{"Rpopup_is_open", offsetof(__typeof__(rn), Rpopup_is_open)},
+	{"Rpopup_set_position", offsetof(__typeof__(rn), Rpopup_set_position)},
 	{"Rpopup_set_dismiss_callback", offsetof(__typeof__(rn), Rpopup_set_dismiss_callback)},
 	{"Rwindow_has_dialog", offsetof(__typeof__(rn), Rwindow_has_dialog)},
 	{"Rmessage_box", offsetof(__typeof__(rn), Rmessage_box)},
@@ -29385,6 +29387,22 @@ static napi_value rn_w_Rpopup_is_open(napi_env env, napi_callback_info info) {
 	return result_;
 }
 
+static napi_value rn_w_Rpopup_set_position(napi_env env, napi_callback_info info) {
+	size_t argc = 3;
+	napi_value argv[3];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	float a2;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	if (!rn_get_float(env, argv[2], &a2)) return NULL;
+	rn.Rpopup_set_position((Rid)a0, (float)a1, (float)a2);
+	return result_;
+}
+
 static napi_value rn_w_Rpopup_set_dismiss_callback(napi_env env, napi_callback_info info) {
 	size_t argc = 3;
 	napi_value argv[3];
@@ -35813,6 +35831,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rpopup_open", NULL, rn_w_Rpopup_open, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rpopup_close", NULL, rn_w_Rpopup_close, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rpopup_is_open", NULL, rn_w_Rpopup_is_open, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rpopup_set_position", NULL, rn_w_Rpopup_set_position, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rpopup_set_dismiss_callback", NULL, rn_w_Rpopup_set_dismiss_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwindow_has_dialog", NULL, rn_w_Rwindow_has_dialog, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rmessage_box", NULL, rn_w_Rmessage_box, NULL, NULL, NULL, napi_enumerable, NULL},

@@ -6304,12 +6304,10 @@ void Rpopup_open(Rid window, Rid content, float x, float y, RDialogClosedCallbac
 void Rpopup_close(Rid widget, int result);
 /// Returns: R_TRUE while the widget is shown as a popup.
 int Rpopup_is_open(Rid content);
-/// Asks the application before the user dismisses the popup of
-/// `content` (given to Rpopup_open, while it is open): a click outside it
-/// or Escape. A refused click outside is still not passed on to what is
-/// under it. NULL goes back to closing at once (the default). Closing for
-/// other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
-/// error when `content` is not an open popup.
+/// Moves the open popup of `content`: its top-left corner at x, y
+/// (window coordinates), kept inside the window as Rpopup_open keeps it.
+/// It is an error when `content` is not an open popup.
+void Rpopup_set_position(Rid content, float x, float y);
 void Rpopup_set_dismiss_callback(Rid content, RPopupDismissCallback callback, void* user_data);
 /// Returns: R_TRUE while a dialog is shown in the window.
 int Rwindow_has_dialog(Rid window);

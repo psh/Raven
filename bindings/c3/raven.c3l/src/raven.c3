@@ -9664,13 +9664,12 @@ fn void popup_close(Id widget, CInt result) @inline => c::r_popup_close((c::Rid)
 fn bool popup_is_open(Id content) @inline => c::r_popup_is_open((c::Rid)content) != 0;
 
 <*
- Asks the application before the user dismisses the popup of
- `content` (given to Rpopup_open, while it is open): a click outside it
- or Escape. A refused click outside is still not passed on to what is
- under it. NULL goes back to closing at once (the default). Closing for
- other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
- error when `content` is not an open popup.
+ Moves the open popup of `content`: its top-left corner at x, y
+ (window coordinates), kept inside the window as Rpopup_open keeps it.
+ It is an error when `content` is not an open popup.
 *>
+fn void popup_set_position(Id content, float x, float y) @inline => c::r_popup_set_position((c::Rid)content, x, y);
+
 fn void popup_set_dismiss_callback(Id content, PopupDismissCallback callback, void* user_data) @inline => c::r_popup_set_dismiss_callback((c::Rid)content, (c::RPopupDismissCallback)callback, user_data);
 
 <* Shows a message with buttons and waits for the answer. *>

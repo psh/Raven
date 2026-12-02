@@ -1479,6 +1479,7 @@ typedef struct rl_table {
 	void (*Rpopup_open)(Rid, Rid, float, float, RDialogClosedCallback, void*);
 	void (*Rpopup_close)(Rid, int);
 	int (*Rpopup_is_open)(Rid);
+	void (*Rpopup_set_position)(Rid, float, float);
 	void (*Rpopup_set_dismiss_callback)(Rid, RPopupDismissCallback, void*);
 	int (*Rwindow_has_dialog)(Rid);
 	RMessageResult (*Rmessage_box)(Rid, const char*, const char*, RMessageButtons);
@@ -3184,6 +3185,7 @@ static const struct {
 	{"Rpopup_open", offsetof(rl_table, Rpopup_open)},
 	{"Rpopup_close", offsetof(rl_table, Rpopup_close)},
 	{"Rpopup_is_open", offsetof(rl_table, Rpopup_is_open)},
+	{"Rpopup_set_position", offsetof(rl_table, Rpopup_set_position)},
 	{"Rpopup_set_dismiss_callback", offsetof(rl_table, Rpopup_set_dismiss_callback)},
 	{"Rwindow_has_dialog", offsetof(rl_table, Rwindow_has_dialog)},
 	{"Rmessage_box", offsetof(rl_table, Rmessage_box)},
@@ -30870,6 +30872,20 @@ static int rl_w_Rpopup_is_open(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rpopup_set_position(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	a2 = (float)rl_number(L, 3, NULL);
+	RL(Rpopup_set_position)((Rid)a0, (float)a1, (float)a2);
+	return results_;
+}
+
 static int rl_w_Rpopup_set_dismiss_callback(lua_State* L) {
 	uint32_t a0;
 	void* a2;
@@ -37055,6 +37071,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rpopup_open", rl_w_Rpopup_open},
 	{"Rpopup_close", rl_w_Rpopup_close},
 	{"Rpopup_is_open", rl_w_Rpopup_is_open},
+	{"Rpopup_set_position", rl_w_Rpopup_set_position},
 	{"Rpopup_set_dismiss_callback", rl_w_Rpopup_set_dismiss_callback},
 	{"Rwindow_has_dialog", rl_w_Rwindow_has_dialog},
 	{"Rmessage_box", rl_w_Rmessage_box},

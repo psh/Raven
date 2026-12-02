@@ -12875,13 +12875,13 @@ namespace Raven
         public static extern int Rpopup_is_open(uint content);
 
         /// <summary>
-        /// Asks the application before the user dismisses the popup of
-        /// `content` (given to Rpopup_open, while it is open): a click outside it
-        /// or Escape. A refused click outside is still not passed on to what is
-        /// under it. NULL goes back to closing at once (the default). Closing for
-        /// other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
-        /// error when `content` is not an open popup.
+        /// Moves the open popup of `content`: its top-left corner at x, y
+        /// (window coordinates), kept inside the window as Rpopup_open keeps it.
+        /// It is an error when `content` is not an open popup.
         /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rpopup_set_position(uint content, float x, float y);
+
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rpopup_set_dismiss_callback(uint content, RPopupDismissCallback callback, IntPtr user_data);
 

@@ -2959,6 +2959,7 @@ int Rdialog_run(Rid window, Rid content);
 void Rpopup_open(Rid window, Rid content, float x, float y, RDialogClosedCallback closed, void* user_data);
 void Rpopup_close(Rid widget, int result);
 int Rpopup_is_open(Rid content);
+void Rpopup_set_position(Rid content, float x, float y);
 void Rpopup_set_dismiss_callback(Rid content, RPopupDismissCallback callback, void* user_data);
 int Rwindow_has_dialog(Rid window);
 RMessageResult Rmessage_box(Rid window, const char* title, const char* text, RMessageButtons buttons);

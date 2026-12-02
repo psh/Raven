@@ -5958,12 +5958,10 @@ pub extern fn Rpopup_open(window: Rid, content: Rid, x: f32, y: f32, closed: RDi
 pub extern fn Rpopup_close(widget: Rid, result: c_int) void;
 /// Returns: R_TRUE while the widget is shown as a popup.
 pub extern fn Rpopup_is_open(content: Rid) c_int;
-/// Asks the application before the user dismisses the popup of
-/// `content` (given to Rpopup_open, while it is open): a click outside it
-/// or Escape. A refused click outside is still not passed on to what is
-/// under it. NULL goes back to closing at once (the default). Closing for
-/// other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
-/// error when `content` is not an open popup.
+/// Moves the open popup of `content`: its top-left corner at x, y
+/// (window coordinates), kept inside the window as Rpopup_open keeps it.
+/// It is an error when `content` is not an open popup.
+pub extern fn Rpopup_set_position(content: Rid, x: f32, y: f32) void;
 pub extern fn Rpopup_set_dismiss_callback(content: Rid, callback: RPopupDismissCallback, user_data: ?*anyopaque) void;
 /// Returns: R_TRUE while a dialog is shown in the window.
 pub extern fn Rwindow_has_dialog(window: Rid) c_int;

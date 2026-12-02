@@ -1003,6 +1003,45 @@ static void test_popup_dismiss(void) {
 	Rwindow_destroy(window);
 }
 
+/* Rpopup_set_position: an open popup moves, kept inside the window. */
+static void test_popup_position(void) {
+	const char* xml = "<Window Width=\"900\" Height=\"600\"><Label Text=\"under\"/></Window>";
+	Rid window = Rwindow_create_from_xml(xml, strlen(xml));
+	Rid popup = Rwidget_create(R_WIDGET_BORDER);
+	float x, y, w, h;
+	Rwidget_set_size(popup, 100, 50);
+	Rdraw_frame();
+	Rpopup_open(window, popup, 300.0f, 200.0f, NULL, NULL);
+	Rdraw_frame();
+	Rwidget_get_rect(popup, &x, &y, &w, &h);
+	CHECK_NEAR(x, 300.0f);
+	CHECK_NEAR(y, 200.0f);
+	Rpopup_set_position(popup, 400.0f, 120.0f);
+	Rdraw_frame();
+	Rwidget_get_rect(popup, &x, &y, &w, &h);
+	CHECK_NEAR(x, 400.0f);
+	CHECK_NEAR(y, 120.0f);
+	/* past the window's edge: kept inside */
+	Rpopup_set_position(popup, 880.0f, 590.0f);
+	Rdraw_frame();
+	Rwidget_get_rect(popup, &x, &y, &w, &h);
+	CHECK(x + w <= 900.0f + 0.5f && y + h <= 600.0f + 0.5f);
+	/* its content resized at its new place */
+	Rpopup_set_position(popup, 100.0f, 100.0f);
+	Rwidget_set_size(popup, 200, 80);
+	Rdraw_frame();
+	Rwidget_get_rect(popup, &x, &y, &w, &h);
+	CHECK_NEAR(x, 100.0f);
+	CHECK_NEAR(w, 200.0f);
+	CHECK_NEAR(h, 80.0f);
+	Rpopup_close(popup, 0);
+	EXPECT_ERRORS_BEGIN();
+	Rpopup_set_position(popup, 0.0f, 0.0f);
+	EXPECT_ERRORS_END(1);
+	Rwidget_destroy(popup);
+	Rwindow_destroy(window);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("test_dialogs: cannot initialize Raven\n");
@@ -1022,6 +1061,7 @@ int main(void) {
 	RUN(test_file_dialogs);
 	RUN(test_popup);
 	RUN(test_popup_dismiss);
+	RUN(test_popup_position);
 	remove_tree();
 	Rshutdown();
 	return test_report("test_dialogs");

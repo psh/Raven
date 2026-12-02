@@ -1557,6 +1557,7 @@ const _symbols = {
 	Rpopup_open: { args: ["u32", "u32", "f32", "f32", "ptr", "ptr"], returns: "void" },
 	Rpopup_close: { args: ["u32", "i32"], returns: "void" },
 	Rpopup_is_open: { args: ["u32"], returns: "i32" },
+	Rpopup_set_position: { args: ["u32", "f32", "f32"], returns: "void" },
 	Rpopup_set_dismiss_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rwindow_has_dialog: { args: ["u32"], returns: "i32" },
 	Rmessage_box: { args: ["u32", "ptr", "ptr", "i32"], returns: "i32" },
@@ -18055,13 +18056,14 @@ export function Rpopup_is_open(content: Rid): number {
 }
 
 /**
- * Asks the application before the user dismisses the popup of
- * `content` (given to Rpopup_open, while it is open): a click outside it
- * or Escape. A refused click outside is still not passed on to what is
- * under it. NULL goes back to closing at once (the default). Closing for
- * other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
- * error when `content` is not an open popup.
+ * Moves the open popup of `content`: its top-left corner at x, y
+ * (window coordinates), kept inside the window as Rpopup_open keeps it.
+ * It is an error when `content` is not an open popup.
  */
+export function Rpopup_set_position(content: Rid, x: number, y: number): void {
+	_lib.Rpopup_set_position(content, x, y);
+}
+
 export function Rpopup_set_dismiss_callback(content: Rid, callback: RPopupDismissCallback | Pointer | null, user_data: RPointer = null): void {
 	_lib.Rpopup_set_dismiss_callback(content, _adapt_RPopupDismissCallback(callback), user_data);
 }

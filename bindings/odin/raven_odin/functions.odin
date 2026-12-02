@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1219 of the 1697 functions of the C API are here, 32 are written by hand (the other files of this
+// 1220 of the 1698 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 446 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -5992,6 +5992,13 @@ popup_close :: proc(widget: Widget, result: i32) {
 // Returns: R_TRUE while the widget is shown as a popup.
 popup_is_open :: proc(content: Widget) -> bool {
 	return raw.Rpopup_is_open(raw.Rid(content)) != 0
+}
+
+// Moves the open popup of `content`: its top-left corner at x, y
+// (window coordinates), kept inside the window as Rpopup_open keeps it.
+// It is an error when `content` is not an open popup.
+popup_set_position :: proc(content: Widget, x: f32, y: f32) {
+	raw.Rpopup_set_position(raw.Rid(content), x, y)
 }
 
 // Returns: R_TRUE while a dialog is shown in the window.

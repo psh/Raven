@@ -5991,13 +5991,11 @@ proc Rpopup_close*(widget: Rid, result_value: cint) {.rapi.}
   ## Closes the popup that contains a widget (the content or anything inside it).
 proc Rpopup_is_open*(content: Rid): cint {.rapi.}
   ## Returns: R_TRUE while the widget is shown as a popup.
+proc Rpopup_set_position*(content: Rid, x: cfloat, y: cfloat) {.rapi.}
+  ## Moves the open popup of `content`: its top-left corner at x, y
+  ## (window coordinates), kept inside the window as Rpopup_open keeps it.
+  ## It is an error when `content` is not an open popup.
 proc Rpopup_set_dismiss_callback*(content: Rid, callback: RPopupDismissCallback, user_data: pointer) {.rapi.}
-  ## Asks the application before the user dismisses the popup of
-  ## `content` (given to Rpopup_open, while it is open): a click outside it
-  ## or Escape. A refused click outside is still not passed on to what is
-  ## under it. NULL goes back to closing at once (the default). Closing for
-  ## other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
-  ## error when `content` is not an open popup.
 proc Rwindow_has_dialog*(window: Rid): cint {.rapi.}
   ## Returns: R_TRUE while a dialog is shown in the window.
 proc Rmessage_box*(window: Rid, title: cstring, text: cstring, buttons: RMessageButtons): RMessageResult {.rapi.}

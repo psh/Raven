@@ -8689,6 +8689,12 @@ func PopupIsOpen(content ID) int {
 	return int(C.Rpopup_is_open(C.Rid(content)))
 }
 
+// PopupSetPosition: Moves the open popup of `content`: its top-left corner at x, y (window coordinates), kept
+// inside the window as Rpopup_open keeps it. It is an error when `content` is not an open popup.
+func PopupSetPosition(content ID, x float32, y float32) {
+	C.Rpopup_set_position(C.Rid(content), C.float(x), C.float(y))
+}
+
 // WindowHasDialog: Returns: R_TRUE while a dialog is shown in the window.
 func WindowHasDialog(window ID) int {
 	return int(C.Rwindow_has_dialog(C.Rid(window)))

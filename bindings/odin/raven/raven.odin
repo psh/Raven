@@ -5970,12 +5970,10 @@ foreign lib {
 	Rpopup_close :: proc(widget: Rid, result: i32) ---
 	// Returns: R_TRUE while the widget is shown as a popup.
 	Rpopup_is_open :: proc(content: Rid) -> i32 ---
-	// Asks the application before the user dismisses the popup of
-	// `content` (given to Rpopup_open, while it is open): a click outside it
-	// or Escape. A refused click outside is still not passed on to what is
-	// under it. NULL goes back to closing at once (the default). Closing for
-	// other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
-	// error when `content` is not an open popup.
+	// Moves the open popup of `content`: its top-left corner at x, y
+	// (window coordinates), kept inside the window as Rpopup_open keeps it.
+	// It is an error when `content` is not an open popup.
+	Rpopup_set_position :: proc(content: Rid, x: f32, y: f32) ---
 	Rpopup_set_dismiss_callback :: proc(content: Rid, callback: RPopupDismissCallback, user_data: rawptr) ---
 	// Returns: R_TRUE while a dialog is shown in the window.
 	Rwindow_has_dialog :: proc(window: Rid) -> i32 ---
