@@ -1550,6 +1550,9 @@ typedef struct rl_table {
 	void (*Rviewport_set_realtime)(Rid, int);
 	void (*Rcustom_set_paint_callback)(Rid, RPaintCallback, void*);
 	void (*Rcustom_set_measure_callback)(Rid, RMeasureCallback, void*);
+	void (*Rcustom_set_layout_callbacks)(Rid, RCustomMeasureCallback, RCustomArrangeCallback, void*);
+	void (*Rwidget_measure_child)(Rid, float*, float*);
+	void (*Rwidget_arrange_child)(Rid, float, float, float, float);
 	void (*Rdraw_rect)(RPainter*, float, float, float, float, float, float, float, float, float);
 	void (*Rdraw_shadow)(RPainter*, float, float, float, float, float, float, float, float, float, float);
 	void (*Rdraw_rect_outline)(RPainter*, float, float, float, float, float, float, float, float, float, float);
@@ -3259,6 +3262,9 @@ static const struct {
 	{"Rviewport_set_realtime", offsetof(rl_table, Rviewport_set_realtime)},
 	{"Rcustom_set_paint_callback", offsetof(rl_table, Rcustom_set_paint_callback)},
 	{"Rcustom_set_measure_callback", offsetof(rl_table, Rcustom_set_measure_callback)},
+	{"Rcustom_set_layout_callbacks", offsetof(rl_table, Rcustom_set_layout_callbacks)},
+	{"Rwidget_measure_child", offsetof(rl_table, Rwidget_measure_child)},
+	{"Rwidget_arrange_child", offsetof(rl_table, Rwidget_arrange_child)},
 	{"Rdraw_rect", offsetof(rl_table, Rdraw_rect)},
 	{"Rdraw_shadow", offsetof(rl_table, Rdraw_shadow)},
 	{"Rdraw_rect_outline", offsetof(rl_table, Rdraw_rect_outline)},
@@ -9462,6 +9468,70 @@ static void rl_t_RMeasureCallback(Rid a0, float* a1, float* a2, void* a3) {
 	c.a2 = a2;
 	if (!rl_cb_enter(cb)) return;
 	rl_run(cb, rl_k_RMeasureCallback, &c);
+	rl_cb_leave(cb);
+}
+
+typedef struct rl_c_RCustomMeasureCallback {
+	rl_cb* cb;
+	Rid a0;
+	float* a1;
+	float* a2;
+} rl_c_RCustomMeasureCallback;
+
+static int rl_k_RCustomMeasureCallback(lua_State* L) {
+	rl_c_RCustomMeasureCallback* c = (rl_c_RCustomMeasureCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 12, "raven");
+	if (!rl_push_fn(L, c->cb, 0)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	if (c->a1) lua_pushnumber(L, (lua_Number)*c->a1); else lua_pushnil(L);
+	if (c->a2) lua_pushnumber(L, (lua_Number)*c->a2); else lua_pushnil(L);
+	rl_push_user(L, c->cb);
+	lua_call(L, 4, 2);
+	if (c->a1 && !lua_isnil(L, -2)) *c->a1 = (float)rl_number(L, lua_gettop(L) + -2 + 1, NULL);
+	if (c->a2 && !lua_isnil(L, -1)) *c->a2 = (float)rl_number(L, lua_gettop(L) + -1 + 1, NULL);
+	return 0;
+}
+
+static void rl_t_RCustomMeasureCallback(Rid a0, float* a1, float* a2, void* a3) {
+	rl_cb* cb = (rl_cb*)a3;
+	rl_c_RCustomMeasureCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	c.a2 = a2;
+	if (!rl_cb_enter(cb)) return;
+	rl_run(cb, rl_k_RCustomMeasureCallback, &c);
+	rl_cb_leave(cb);
+}
+
+typedef struct rl_c_RCustomArrangeCallback {
+	rl_cb* cb;
+	Rid a0;
+	float a1;
+	float a2;
+} rl_c_RCustomArrangeCallback;
+
+static int rl_k_RCustomArrangeCallback(lua_State* L) {
+	rl_c_RCustomArrangeCallback* c = (rl_c_RCustomArrangeCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 12, "raven");
+	if (!rl_push_fn(L, c->cb, 1)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	lua_pushnumber(L, (lua_Number)c->a1);
+	lua_pushnumber(L, (lua_Number)c->a2);
+	rl_push_user(L, c->cb);
+	lua_call(L, 4, 0);
+	return 0;
+}
+
+static void rl_t_RCustomArrangeCallback(Rid a0, float a1, float a2, void* a3) {
+	rl_cb* cb = (rl_cb*)a3;
+	rl_c_RCustomArrangeCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	c.a2 = a2;
+	if (!rl_cb_enter(cb)) return;
+	rl_run(cb, rl_k_RCustomArrangeCallback, &c);
 	rl_cb_leave(cb);
 }
 
@@ -32104,6 +32174,69 @@ static int rl_w_Rcustom_set_measure_callback(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rcustom_set_layout_callbacks(lua_State* L) {
+	uint32_t a0;
+	void* a3;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	void* n1_;
+	int k1_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 4);
+	a0 = rl_u32(L, 1, NULL);
+	k0_ = rl_callback_arg(L, 2, &n0_);
+	k1_ = rl_callback_arg(L, 3, &n1_);
+	a3 = lua_touserdata(L, 4);
+	if ((k0_ == RL_CALLBACK_FUNCTION && k1_ == RL_CALLBACK_NATIVE) || (k0_ == RL_CALLBACK_NATIVE && k1_ == RL_CALLBACK_FUNCTION)) {
+		return luaL_error(L, "raven: give both as Lua functions or both as native functions");
+	}
+	if ((k0_ == RL_CALLBACK_FUNCTION || k1_ == RL_CALLBACK_FUNCTION) && RL(Rwidget_is_valid)(a0)) {
+		cb_ = rl_cb_new(L, 2, 3, 4);
+	}
+	RL(Rcustom_set_layout_callbacks)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RCustomMeasureCallback)rl_t_RCustomMeasureCallback : (RCustomMeasureCallback)n0_, cb_ && k1_ == RL_CALLBACK_FUNCTION ? (RCustomArrangeCallback)rl_t_RCustomArrangeCallback : (RCustomArrangeCallback)n1_, cb_ ? (void*)cb_ : a3);
+	rl_bind(a0, RL_OWNER_WIDGET, 140, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rwidget_measure_child(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	memset(&a1, 0, sizeof(a1));
+	memset(&a2, 0, sizeof(a2));
+	RL(Rwidget_measure_child)((Rid)a0, &a1, &a2);
+	luaL_checkstack(L, 4, "raven");
+	lua_pushnumber(L, (lua_Number)a1);
+	results_++;
+	lua_pushnumber(L, (lua_Number)a2);
+	results_++;
+	return results_;
+}
+
+static int rl_w_Rwidget_arrange_child(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	float a3;
+	float a4;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 5);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	a2 = (float)rl_number(L, 3, NULL);
+	a3 = (float)rl_number(L, 4, NULL);
+	a4 = (float)rl_number(L, 5, NULL);
+	RL(Rwidget_arrange_child)((Rid)a0, (float)a1, (float)a2, (float)a3, (float)a4);
+	return results_;
+}
+
 static int rl_w_Rdraw_rect(lua_State* L) {
 	void* a0;
 	float a1;
@@ -33026,7 +33159,7 @@ static int rl_w_Rxml_set_reload_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rxml_set_reload_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RXmlReloadCallback)rl_t_RXmlReloadCallback : (RXmlReloadCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 140, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 141, NULL, cb_);
 	return results_;
 }
 
@@ -33147,7 +33280,7 @@ static int rl_w_Rxml_register_tag(lua_State* L) {
 			rl_cb_release(cb_);
 			cb_ = NULL;
 		}
-		if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 141, a0, cb_);
+		if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 142, a0, cb_);
 		lua_pushinteger(L, (lua_Integer)value_);
 		results_++;
 	}
@@ -33161,7 +33294,7 @@ static int rl_w_Rxml_unregister_tag(lua_State* L) {
 	lua_settop(L, 1);
 	a0 = rl_str(L, 1, NULL);
 	RL(Rxml_unregister_tag)(a0);
-	if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 141, a0, NULL);
+	if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 142, a0, NULL);
 	return results_;
 }
 
@@ -33992,7 +34125,7 @@ static int rl_w_Rscript_set_log_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rscript_set_log_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RScriptLogCallback)rl_t_RScriptLogCallback : (RScriptLogCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 142, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 143, NULL, cb_);
 	return results_;
 }
 
@@ -34010,7 +34143,7 @@ static int rl_w_Rscript_set_diagnostic_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rscript_set_diagnostic_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RScriptDiagnosticCallback)rl_t_RScriptDiagnosticCallback : (RScriptDiagnosticCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 143, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 144, NULL, cb_);
 	return results_;
 }
 
@@ -34161,7 +34294,7 @@ static int rl_w_Rlocale_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rlocale_set_changed_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RLocaleChangedCallback)rl_t_RLocaleChangedCallback : (RLocaleChangedCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 144, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 145, NULL, cb_);
 	return results_;
 }
 
@@ -34765,7 +34898,7 @@ static int rl_w_Rwidget_set_accessible_action(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rwidget_set_accessible_action)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RAccessiblePressCallback)rl_t_RAccessiblePressCallback : (RAccessiblePressCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 145, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 146, NULL, cb_);
 	return results_;
 }
 
@@ -37239,6 +37372,9 @@ static const luaL_Reg rl_functions[] = {
 	{"Rviewport_set_realtime", rl_w_Rviewport_set_realtime},
 	{"Rcustom_set_paint_callback", rl_w_Rcustom_set_paint_callback},
 	{"Rcustom_set_measure_callback", rl_w_Rcustom_set_measure_callback},
+	{"Rcustom_set_layout_callbacks", rl_w_Rcustom_set_layout_callbacks},
+	{"Rwidget_measure_child", rl_w_Rwidget_measure_child},
+	{"Rwidget_arrange_child", rl_w_Rwidget_arrange_child},
 	{"Rdraw_rect", rl_w_Rdraw_rect},
 	{"Rdraw_shadow", rl_w_Rdraw_shadow},
 	{"Rdraw_rect_outline", rl_w_Rdraw_rect_outline},

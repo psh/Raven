@@ -4254,6 +4254,20 @@ function _adapt_RMeasureCallback(function_) {
 	};
 }
 
+function _adapt_RCustomMeasureCallback(function_) {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return (widget, width, height, user_data) => {
+		const width_ = width ? new Float32Array(_view_of(width, Float32Array.BYTES_PER_ELEMENT)) : null;
+		const height_ = height ? new Float32Array(_view_of(height, Float32Array.BYTES_PER_ELEMENT)) : null;
+		const result_ = function_(widget, width_, height_, user_data);
+		_back(width_, width);
+		_back(height_, height);
+		return result_;
+	};
+}
+
 
 /**
  * Starts Raven, on this thread and without a render thread: Rinit_ex gives the choice.
@@ -5836,6 +5850,11 @@ export const Rcustom_set_paint_callback = _lib.Rcustom_set_paint_callback;
 export function Rcustom_set_measure_callback(widget, callback, user_data = null) {
 	return _lib.Rcustom_set_measure_callback(widget, _adapt_RMeasureCallback(callback), user_data);
 }
+export function Rcustom_set_layout_callbacks(widget, measure, arrange, user_data = null) {
+	return _lib.Rcustom_set_layout_callbacks(widget, _adapt_RCustomMeasureCallback(measure), arrange, user_data);
+}
+export const Rwidget_measure_child = _lib.Rwidget_measure_child;
+export const Rwidget_arrange_child = _lib.Rwidget_arrange_child;
 export const Rdraw_rect = _lib.Rdraw_rect;
 export const Rdraw_shadow = _lib.Rdraw_shadow;
 export const Rdraw_rect_outline = _lib.Rdraw_rect_outline;

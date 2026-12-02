@@ -2416,6 +2416,10 @@ alias ViewportDrawCallback = fn void(ViewportDrawInfo* info, void* user_data);
 alias ViewportResizeCallback = fn void(Id viewport, CInt width, CInt height, void* user_data);
 alias PaintCallback = fn void(Id widget, Painter* painter, float width, float height, void* user_data);
 alias MeasureCallback = fn void(Id widget, float* width, float* height, void* user_data);
+<* Measures a custom widget that lays out its children: their sizes with Rwidget_measure_child, its own in width and height. *>
+alias CustomMeasureCallback = fn void(Id widget, float* width, float* height, void* user_data);
+<* Places a custom widget's children in its width x height with Rwidget_arrange_child. *>
+alias CustomArrangeCallback = fn void(Id widget, float width, float height, void* user_data);
 <*
  Called each time a file was loaded again: an interface file
  or a theme file.
@@ -3869,6 +3873,20 @@ fn void Widget.set_direction(self, Direction direction) @inline => c::r_widget_s
 
 <* The direction the widget is laid out in: R_DIRECTION_LTR or _RTL. *>
 fn Direction Widget.get_direction(self) @inline => (Direction)c::r_widget_get_direction((c::Rid)self);
+
+<*
+ The desired size of a child of the custom widget measuring or
+ arranging now, its slot padding included (0 x 0 when collapsed).
+ Allowed only inside that widget's layout callbacks: an error elsewhere.
+*>
+fn void Widget.measure_child(self, float* width, float* height) @inline => c::r_widget_measure_child((c::Rid)self, width, height);
+
+<*
+ Places a child of the custom widget arranging now at x, y
+ (relative to the widget), width x height, the slot padding inside that.
+ Allowed only inside that widget's arrange callback: an error elsewhere.
+*>
+fn void Widget.arrange_child(self, float x, float y, float width, float height) @inline => c::r_widget_arrange_child((c::Rid)self, x, y, width, height);
 
 <*
  Creates a widget tree from a document whose root element is a
@@ -5491,6 +5509,17 @@ fn void Custom.set_paint_callback(self, PaintCallback callback, void* user_data)
 
 <* Reports the desired size of the widget. Without it the widget asks for 0 x 0. *>
 fn void Custom.set_measure_callback(self, MeasureCallback callback, void* user_data) @inline => c::r_custom_set_measure_callback((c::Rid)self, (c::RMeasureCallback)callback, user_data);
+
+<*
+ A custom widget whose children the application lays out, in
+ Raven's measure-then-arrange: `measure` measures them
+ (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+ places them (Rwidget_arrange_child); a child not arranged keeps its
+ place. They replace the measure callback's size and the children's
+ default layout (each filling the widget). NULL for both: the default
+ again. In a right-to-left layout the x given is mirrored, as any parent's.
+*>
+fn void Custom.set_layout_callbacks(self, CustomMeasureCallback measure, CustomArrangeCallback arrange, void* user_data) @inline => c::r_custom_set_layout_callbacks((c::Rid)self, (c::RCustomMeasureCallback)measure, (c::RCustomArrangeCallback)arrange, user_data);
 
 // ---- MenuBar
 

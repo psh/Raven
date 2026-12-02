@@ -4658,6 +4658,18 @@ namespace Raven
     public delegate void RMeasureCallback(uint widget, ref float width, ref float height, IntPtr user_data);
 
     /// <summary>
+    /// Measures a custom widget that lays out its children: their sizes with Rwidget_measure_child, its own in width and height.
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void RCustomMeasureCallback(uint widget, ref float width, ref float height, IntPtr user_data);
+
+    /// <summary>
+    /// Places a custom widget's children in its width x height with Rwidget_arrange_child.
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void RCustomArrangeCallback(uint widget, float width, float height, IntPtr user_data);
+
+    /// <summary>
     /// Called each time a file was loaded again: an interface file
     /// or a theme file.
     /// path The file given when the interface was created, or the
@@ -13409,6 +13421,34 @@ namespace Raven
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rcustom_set_measure_callback(uint widget, RMeasureCallback callback, IntPtr user_data);
+
+        /// <summary>
+        /// A custom widget whose children the application lays out, in
+        /// Raven's measure-then-arrange: `measure` measures them
+        /// (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+        /// places them (Rwidget_arrange_child); a child not arranged keeps its
+        /// place. They replace the measure callback's size and the children's
+        /// default layout (each filling the widget). NULL for both: the default
+        /// again. In a right-to-left layout the x given is mirrored, as any parent's.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rcustom_set_layout_callbacks(uint widget, RCustomMeasureCallback measure, RCustomArrangeCallback arrange, IntPtr user_data);
+
+        /// <summary>
+        /// The desired size of a child of the custom widget measuring or
+        /// arranging now, its slot padding included (0 x 0 when collapsed).
+        /// Allowed only inside that widget's layout callbacks: an error elsewhere.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rwidget_measure_child(uint child, out float width, out float height);
+
+        /// <summary>
+        /// Places a child of the custom widget arranging now at x, y
+        /// (relative to the widget), width x height, the slot padding inside that.
+        /// Allowed only inside that widget's arrange callback: an error elsewhere.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rwidget_arrange_child(uint child, float x, float y, float width, float height);
 
         /// <summary>
         /// Filled rectangle with rounded corners (radius 0 = sharp).

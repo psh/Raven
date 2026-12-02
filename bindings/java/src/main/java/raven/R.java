@@ -7984,6 +7984,48 @@ public final class R {
     }
 
     /**
+     * Measures a custom widget that lays out its children: their sizes with Rwidget_measure_child, its own in width and height.
+     */
+    @FunctionalInterface
+    public interface RCustomMeasureCallback {
+        void invoke(int widget, MemorySegment width, MemorySegment height, MemorySegment user_data);
+    }
+
+    private static void RCustomMeasureCallback$raw(RCustomMeasureCallback f, int widget, MemorySegment width, MemorySegment height, MemorySegment user_data) {
+        try {
+            f.invoke(widget, width.reinterpret(4), height.reinterpret(4), user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RCustomMeasureCallback f) {
+        return stub(f, RCustomMeasureCallback.class, "RCustomMeasureCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
+    }
+
+    /**
+     * Places a custom widget's children in its width x height with Rwidget_arrange_child.
+     */
+    @FunctionalInterface
+    public interface RCustomArrangeCallback {
+        void invoke(int widget, float width, float height, MemorySegment user_data);
+    }
+
+    private static void RCustomArrangeCallback$raw(RCustomArrangeCallback f, int widget, float width, float height, MemorySegment user_data) {
+        try {
+            f.invoke(widget, width, height, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RCustomArrangeCallback f) {
+        return stub(f, RCustomArrangeCallback.class, "RCustomArrangeCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT, ADDRESS));
+    }
+
+    /**
      * Called each time a file was loaded again: an interface file
      * or a theme file.
      * path The file given when the interface was created, or the
@@ -31849,6 +31891,78 @@ public final class R {
      */
     public static void Rcustom_set_measure_callback(int widget, RMeasureCallback callback) {
         Rcustom_set_measure_callback(widget, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rcustom_set_layout_callbacks$;
+
+    /**
+     * A custom widget whose children the application lays out, in
+     * Raven's measure-then-arrange: `measure` measures them
+     * (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+     * places them (Rwidget_arrange_child); a child not arranged keeps its
+     * place. They replace the measure callback's size and the children's
+     * default layout (each filling the widget). NULL for both: the default
+     * again. In a right-to-left layout the x given is mirrored, as any parent's.
+     */
+    public static void Rcustom_set_layout_callbacks(int widget, RCustomMeasureCallback measure, RCustomArrangeCallback arrange, MemorySegment user_data) {
+        MethodHandle $h = Rcustom_set_layout_callbacks$;
+        if ($h == null) Rcustom_set_layout_callbacks$ = $h = find("Rcustom_set_layout_callbacks", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(widget, upcall(measure), upcall(arrange), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * A custom widget whose children the application lays out, in
+     * Raven's measure-then-arrange: `measure` measures them
+     * (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+     * places them (Rwidget_arrange_child); a child not arranged keeps its
+     * place. They replace the measure callback's size and the children's
+     * default layout (each filling the widget). NULL for both: the default
+     * again. In a right-to-left layout the x given is mirrored, as any parent's.
+     */
+    public static void Rcustom_set_layout_callbacks(int widget, RCustomMeasureCallback measure, RCustomArrangeCallback arrange) {
+        Rcustom_set_layout_callbacks(widget, measure, arrange, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rwidget_measure_child$;
+
+    /**
+     * The desired size of a child of the custom widget measuring or
+     * arranging now, its slot padding included (0 x 0 when collapsed).
+     * Allowed only inside that widget's layout callbacks: an error elsewhere.
+     */
+    public static void Rwidget_measure_child(int child, float[] width, float[] height) {
+        MethodHandle $h = Rwidget_measure_child$;
+        if ($h == null) Rwidget_measure_child$ = $h = find("Rwidget_measure_child", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment width$ = width == null ? MemorySegment.NULL : $a.allocate(JAVA_FLOAT);
+            MemorySegment height$ = height == null ? MemorySegment.NULL : $a.allocate(JAVA_FLOAT);
+            $h.invokeExact(child, width$, height$);
+            if (width != null && width.length > 0) width[0] = width$.get(JAVA_FLOAT, 0);
+            if (height != null && height.length > 0) height[0] = height$.get(JAVA_FLOAT, 0);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwidget_arrange_child$;
+
+    /**
+     * Places a child of the custom widget arranging now at x, y
+     * (relative to the widget), width x height, the slot padding inside that.
+     * Allowed only inside that widget's arrange callback: an error elsewhere.
+     */
+    public static void Rwidget_arrange_child(int child, float x, float y, float width, float height) {
+        MethodHandle $h = Rwidget_arrange_child$;
+        if ($h == null) Rwidget_arrange_child$ = $h = find("Rwidget_arrange_child", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(child, x, y, width, height);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
     }
 
     private static MethodHandle Rdraw_rect$;

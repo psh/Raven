@@ -14,8 +14,8 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1222 of the 1701 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 447 are raw only: call them through the package `raven`, imported as `raw`.
+// 1224 of the 1704 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 448 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
 //   a handle that is not known (202):
@@ -73,7 +73,7 @@
 //     Rtest_click_at Rtest_hover_at Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden
 //     Rtest_dump_tree Rtest_save_tree Rtest_save_png
 //
-//   a callback (121):
+//   a callback (122):
 //     Rset_app_event_callback Rtask_post Rtask_run_async Rparallel_for Raction_set_list_callback
 //     Raction_set_default_handler Raction_bind_with_parameters Rset_device_reset_callback
 //     Rwindow_set_keyboard_callback Rwindow_set_back_callback Rwindow_set_close_callback
@@ -114,8 +114,9 @@
 //     Rfile_browser_set_selection_changed_callback Rnotification_set_fallback
 //     Rnotification_set_clicked_callback Rnotification_set_callback Rpermission_request Rcamera_take_photo
 //     Rphoto_pick Rviewport_set_draw_callback Rviewport_set_resize_callback Rcustom_set_paint_callback
-//     Rcustom_set_measure_callback Rxml_set_reload_callback Rxml_register_tag Rscript_set_log_callback
-//     Rscript_set_diagnostic_callback Rlocale_set_changed_callback Rwidget_set_accessible_action
+//     Rcustom_set_measure_callback Rcustom_set_layout_callbacks Rxml_set_reload_callback Rxml_register_tag
+//     Rscript_set_log_callback Rscript_set_diagnostic_callback Rlocale_set_changed_callback
+//     Rwidget_set_accessible_action
 //
 //   a parameter of type RPainter* (19):
 //     Rdraw_rect Rdraw_shadow Rdraw_rect_outline Rdraw_circle Rdraw_line Rdraw_polyline Rdraw_curve
@@ -6238,6 +6239,21 @@ viewport_get_pixel_size :: proc(viewport: Widget) -> (width: i32, height: i32) {
 // visible (game view). R_FALSE redraws only on Rwidget_invalidate (default).
 viewport_set_realtime :: proc(viewport: Widget, realtime: i32) {
 	raw.Rviewport_set_realtime(raw.Rid(viewport), realtime)
+}
+
+// The desired size of a child of the custom widget measuring or
+// arranging now, its slot padding included (0 x 0 when collapsed).
+// Allowed only inside that widget's layout callbacks: an error elsewhere.
+widget_measure_child :: proc(child: Widget) -> (width: f32, height: f32) {
+	raw.Rwidget_measure_child(raw.Rid(child), &width, &height)
+	return
+}
+
+// Places a child of the custom widget arranging now at x, y
+// (relative to the widget), width x height, the slot padding inside that.
+// Allowed only inside that widget's arrange callback: an error elsewhere.
+widget_arrange_child :: proc(child: Widget, x: f32, y: f32, width: f32, height: f32) {
+	raw.Rwidget_arrange_child(raw.Rid(child), x, y, width, height)
 }
 
 // The same, from a .spv file (UTF-8 path, relative to the current folder).

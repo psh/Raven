@@ -4285,6 +4285,12 @@ export type RPaintCallback = (widget: Rid, painter: Pointer | null, width: numbe
 
 export type RMeasureCallback = (widget: Rid, width: Float32Array | null, height: Float32Array | null, user_data: Pointer | null) => void;
 
+/** Measures a custom widget that lays out its children: their sizes with Rwidget_measure_child, its own in width and height. */
+export type RCustomMeasureCallback = (widget: Rid, width: Float32Array | null, height: Float32Array | null, user_data: Pointer | null) => void;
+
+/** Places a custom widget's children in its width x height with Rwidget_arrange_child. */
+export type RCustomArrangeCallback = (widget: Rid, width: number, height: number, user_data: Pointer | null) => void;
+
 /**
  * Called each time a file was loaded again: an interface file
  * or a theme file.
@@ -9966,6 +9972,31 @@ export function Rcustom_set_paint_callback(widget: Rid, callback: RPaintCallback
 
 /** Reports the desired size of the widget. Without it the widget asks for 0 x 0. */
 export function Rcustom_set_measure_callback(widget: Rid, callback: RMeasureCallback | Pointer | null, user_data?: RPointer): void;
+
+/**
+ * A custom widget whose children the application lays out, in
+ * Raven's measure-then-arrange: `measure` measures them
+ * (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+ * places them (Rwidget_arrange_child); a child not arranged keeps its
+ * place. They replace the measure callback's size and the children's
+ * default layout (each filling the widget). NULL for both: the default
+ * again. In a right-to-left layout the x given is mirrored, as any parent's.
+ */
+export function Rcustom_set_layout_callbacks(widget: Rid, measure: RCustomMeasureCallback | Pointer | null, arrange: RCustomArrangeCallback | Pointer | null, user_data?: RPointer): void;
+
+/**
+ * The desired size of a child of the custom widget measuring or
+ * arranging now, its slot padding included (0 x 0 when collapsed).
+ * Allowed only inside that widget's layout callbacks: an error elsewhere.
+ */
+export function Rwidget_measure_child(child: Rid): [width: number, height: number];
+
+/**
+ * Places a child of the custom widget arranging now at x, y
+ * (relative to the widget), width x height, the slot padding inside that.
+ * Allowed only inside that widget's arrange callback: an error elsewhere.
+ */
+export function Rwidget_arrange_child(child: Rid, x: number, y: number, width: number, height: number): void;
 
 /** Filled rectangle with rounded corners (radius 0 = sharp). */
 export function Rdraw_rect(painter: RPointer, x: number, y: number, width: number, height: number, radius: number, r: number, g: number, b: number, a: number): void;

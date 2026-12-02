@@ -1152,6 +1152,8 @@ typedef void (*RViewportDrawCallback)(const RViewportDrawInfo* info, void* user_
 typedef void (*RViewportResizeCallback)(Rid viewport, int width, int height, void* user_data);
 typedef void (*RPaintCallback)(Rid widget, RPainter* painter, float width, float height, void* user_data);
 typedef void (*RMeasureCallback)(Rid widget, float* width, float* height, void* user_data);
+typedef void (*RCustomMeasureCallback)(Rid widget, float* width, float* height, void* user_data);
+typedef void (*RCustomArrangeCallback)(Rid widget, float width, float height, void* user_data);
 typedef void (*RXmlReloadCallback)(const char* path, int ok, void* user_data);
 typedef Rid (*RXmlTagCreateCallback)(const char* tag, void* user_data);
 typedef int (*RXmlTagAttributeCallback)(Rid widget, const char* name, const char* value, void* user_data);
@@ -3031,6 +3033,9 @@ void Rviewport_set_resize_callback(Rid viewport, RViewportResizeCallback callbac
 void Rviewport_set_realtime(Rid viewport, int realtime);
 void Rcustom_set_paint_callback(Rid widget, RPaintCallback callback, void* user_data);
 void Rcustom_set_measure_callback(Rid widget, RMeasureCallback callback, void* user_data);
+void Rcustom_set_layout_callbacks(Rid widget, RCustomMeasureCallback measure, RCustomArrangeCallback arrange, void* user_data);
+void Rwidget_measure_child(Rid child, float* width, float* height);
+void Rwidget_arrange_child(Rid child, float x, float y, float width, float height);
 void Rdraw_rect(RPainter* painter, float x, float y, float width, float height, float radius, float r, float g, float b, float a);
 void Rdraw_shadow(RPainter* painter, float x, float y, float width, float height, float radius, float blur, float r, float g, float b, float a);
 void Rdraw_rect_outline(RPainter* painter, float x, float y, float width, float height, float radius, float thickness, float r, float g, float b, float a);

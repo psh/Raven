@@ -1883,6 +1883,10 @@ RViewportDrawCallback :: #type proc "c" (info: ^RViewportDrawInfo, user_data: ra
 RViewportResizeCallback :: #type proc "c" (viewport: Rid, width: i32, height: i32, user_data: rawptr)
 RPaintCallback :: #type proc "c" (widget: Rid, painter: ^RPainter, width: f32, height: f32, user_data: rawptr)
 RMeasureCallback :: #type proc "c" (widget: Rid, width: ^f32, height: ^f32, user_data: rawptr)
+// Measures a custom widget that lays out its children: their sizes with Rwidget_measure_child, its own in width and height.
+RCustomMeasureCallback :: #type proc "c" (widget: Rid, width: ^f32, height: ^f32, user_data: rawptr)
+// Places a custom widget's children in its width x height with Rwidget_arrange_child.
+RCustomArrangeCallback :: #type proc "c" (widget: Rid, width: f32, height: f32, user_data: rawptr)
 // Called each time a file was loaded again: an interface file
 // or a theme file.
 // path The file given when the interface was created, or the
@@ -6164,6 +6168,22 @@ foreign lib {
 	Rcustom_set_paint_callback :: proc(widget: Rid, callback: RPaintCallback, user_data: rawptr) ---
 	// Reports the desired size of the widget. Without it the widget asks for 0 x 0.
 	Rcustom_set_measure_callback :: proc(widget: Rid, callback: RMeasureCallback, user_data: rawptr) ---
+	// A custom widget whose children the application lays out, in
+	// Raven's measure-then-arrange: `measure` measures them
+	// (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+	// places them (Rwidget_arrange_child); a child not arranged keeps its
+	// place. They replace the measure callback's size and the children's
+	// default layout (each filling the widget). NULL for both: the default
+	// again. In a right-to-left layout the x given is mirrored, as any parent's.
+	Rcustom_set_layout_callbacks :: proc(widget: Rid, measure: RCustomMeasureCallback, arrange: RCustomArrangeCallback, user_data: rawptr) ---
+	// The desired size of a child of the custom widget measuring or
+	// arranging now, its slot padding included (0 x 0 when collapsed).
+	// Allowed only inside that widget's layout callbacks: an error elsewhere.
+	Rwidget_measure_child :: proc(child: Rid, width: ^f32, height: ^f32) ---
+	// Places a child of the custom widget arranging now at x, y
+	// (relative to the widget), width x height, the slot padding inside that.
+	// Allowed only inside that widget's arrange callback: an error elsewhere.
+	Rwidget_arrange_child :: proc(child: Rid, x: f32, y: f32, width: f32, height: f32) ---
 	// Filled rectangle with rounded corners (radius 0 = sharp).
 	Rdraw_rect :: proc(painter: ^RPainter, x: f32, y: f32, width: f32, height: f32, radius: f32, r: f32, g: f32, b: f32, a: f32) ---
 	// Soft shadow or glow: a rounded rectangle blurred by `blur` logical units.

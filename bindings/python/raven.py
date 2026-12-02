@@ -3525,6 +3525,22 @@ def _adapt_RMeasureCallback(function):
         function(widget, width, height, user_data)
     return call
 
+RCustomMeasureCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_float), ctypes.c_void_p)
+
+
+def _adapt_RCustomMeasureCallback(function):
+    def call(widget, width, height, user_data):
+        function(widget, width, height, user_data)
+    return call
+
+RCustomArrangeCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_void_p)
+
+
+def _adapt_RCustomArrangeCallback(function):
+    def call(widget, width, height, user_data):
+        function(widget, width, height, user_data)
+    return call
+
 RXmlReloadCallback = ctypes.CFUNCTYPE(None, ctypes.c_char_p, ctypes.c_int, ctypes.c_void_p)
 
 
@@ -17684,6 +17700,46 @@ _lib.Rcustom_set_measure_callback.restype = None
 def Rcustom_set_measure_callback(widget, callback, user_data=None):
     """Reports the desired size of the widget. Without it the widget asks for 0 x 0."""
     _lib.Rcustom_set_measure_callback(widget, _callback(RMeasureCallback, _adapt_RMeasureCallback, callback), user_data)
+
+
+_lib.Rcustom_set_layout_callbacks.argtypes = [ctypes.c_uint32, RCustomMeasureCallback, RCustomArrangeCallback, ctypes.c_void_p]
+_lib.Rcustom_set_layout_callbacks.restype = None
+
+
+def Rcustom_set_layout_callbacks(widget, measure, arrange, user_data=None):
+    """A custom widget whose children the application lays out, in
+    Raven's measure-then-arrange: `measure` measures them
+    (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+    places them (Rwidget_arrange_child); a child not arranged keeps its
+    place. They replace the measure callback's size and the children's
+    default layout (each filling the widget). NULL for both: the default
+    again. In a right-to-left layout the x given is mirrored, as any parent's."""
+    _lib.Rcustom_set_layout_callbacks(widget, _callback(RCustomMeasureCallback, _adapt_RCustomMeasureCallback, measure), _callback(RCustomArrangeCallback, _adapt_RCustomArrangeCallback, arrange), user_data)
+
+
+_lib.Rwidget_measure_child.argtypes = [ctypes.c_uint32, ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_float)]
+_lib.Rwidget_measure_child.restype = None
+
+
+def Rwidget_measure_child(child):
+    """The desired size of a child of the custom widget measuring or
+    arranging now, its slot padding included (0 x 0 when collapsed).
+    Allowed only inside that widget's layout callbacks: an error elsewhere."""
+    width_ = ctypes.c_float()
+    height_ = ctypes.c_float()
+    _lib.Rwidget_measure_child(child, ctypes.byref(width_), ctypes.byref(height_))
+    return (width_.value, height_.value)
+
+
+_lib.Rwidget_arrange_child.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.Rwidget_arrange_child.restype = None
+
+
+def Rwidget_arrange_child(child, x, y, width, height):
+    """Places a child of the custom widget arranging now at x, y
+    (relative to the widget), width x height, the slot padding inside that.
+    Allowed only inside that widget's arrange callback: an error elsewhere."""
+    _lib.Rwidget_arrange_child(child, x, y, width, height)
 
 
 _lib.Rdraw_rect.argtypes = [ctypes.c_void_p, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]

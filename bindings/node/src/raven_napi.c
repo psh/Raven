@@ -1504,6 +1504,9 @@ static struct {
 	void (*Rviewport_set_realtime)(Rid, int);
 	void (*Rcustom_set_paint_callback)(Rid, RPaintCallback, void*);
 	void (*Rcustom_set_measure_callback)(Rid, RMeasureCallback, void*);
+	void (*Rcustom_set_layout_callbacks)(Rid, RCustomMeasureCallback, RCustomArrangeCallback, void*);
+	void (*Rwidget_measure_child)(Rid, float*, float*);
+	void (*Rwidget_arrange_child)(Rid, float, float, float, float);
 	void (*Rdraw_rect)(RPainter*, float, float, float, float, float, float, float, float, float);
 	void (*Rdraw_shadow)(RPainter*, float, float, float, float, float, float, float, float, float, float);
 	void (*Rdraw_rect_outline)(RPainter*, float, float, float, float, float, float, float, float, float, float);
@@ -3211,6 +3214,9 @@ static const struct {
 	{"Rviewport_set_realtime", offsetof(__typeof__(rn), Rviewport_set_realtime)},
 	{"Rcustom_set_paint_callback", offsetof(__typeof__(rn), Rcustom_set_paint_callback)},
 	{"Rcustom_set_measure_callback", offsetof(__typeof__(rn), Rcustom_set_measure_callback)},
+	{"Rcustom_set_layout_callbacks", offsetof(__typeof__(rn), Rcustom_set_layout_callbacks)},
+	{"Rwidget_measure_child", offsetof(__typeof__(rn), Rwidget_measure_child)},
+	{"Rwidget_arrange_child", offsetof(__typeof__(rn), Rwidget_arrange_child)},
 	{"Rdraw_rect", offsetof(__typeof__(rn), Rdraw_rect)},
 	{"Rdraw_shadow", offsetof(__typeof__(rn), Rdraw_shadow)},
 	{"Rdraw_rect_outline", offsetof(__typeof__(rn), Rdraw_rect_outline)},
@@ -4388,6 +4394,8 @@ static void rn_t_RDeviceCallback(RDeviceResult, const RPickedFile*, int, void*);
 static void rn_t_RViewportResizeCallback(Rid, int, int, void*);
 static void rn_t_RPaintCallback(Rid, RPainter*, float, float, void*);
 static void rn_t_RMeasureCallback(Rid, float*, float*, void*);
+static void rn_t_RCustomMeasureCallback(Rid, float*, float*, void*);
+static void rn_t_RCustomArrangeCallback(Rid, float, float, void*);
 static void rn_t_RXmlReloadCallback(const char*, int, void*);
 static Rid rn_t_RXmlTagCreateCallback(const char*, void*);
 static int rn_t_RXmlTagAttributeCallback(Rid, const char*, const char*, void*);
@@ -6116,6 +6124,38 @@ static void rn_t_RMeasureCallback(Rid a0, float* a1, float* a2, void* a3) {
 	argv[2] = rn_make_ptr(env, a2);
 	argv[3] = rn_make_ptr(env, cb->user_data);
 	rn_call(cb, 0, 4, argv);
+	napi_close_handle_scope(env, scope);
+	rn_cb_leave(cb);
+}
+
+static void rn_t_RCustomMeasureCallback(Rid a0, float* a1, float* a2, void* a3) {
+	rn_cb* cb = (rn_cb*)a3;
+	napi_env env = cb->env;
+	napi_handle_scope scope;
+	napi_value argv[4];
+	napi_open_handle_scope(env, &scope);
+	cb->depth++;
+	napi_create_uint32(env, a0, &argv[0]);
+	argv[1] = rn_make_ptr(env, a1);
+	argv[2] = rn_make_ptr(env, a2);
+	argv[3] = rn_make_ptr(env, cb->user_data);
+	rn_call(cb, 0, 4, argv);
+	napi_close_handle_scope(env, scope);
+	rn_cb_leave(cb);
+}
+
+static void rn_t_RCustomArrangeCallback(Rid a0, float a1, float a2, void* a3) {
+	rn_cb* cb = (rn_cb*)a3;
+	napi_env env = cb->env;
+	napi_handle_scope scope;
+	napi_value argv[4];
+	napi_open_handle_scope(env, &scope);
+	cb->depth++;
+	napi_create_uint32(env, a0, &argv[0]);
+	napi_create_double(env, (double)a1, &argv[1]);
+	napi_create_double(env, (double)a2, &argv[2]);
+	argv[3] = rn_make_ptr(env, cb->user_data);
+	rn_call(cb, 1, 4, argv);
 	napi_close_handle_scope(env, scope);
 	rn_cb_leave(cb);
 }
@@ -30678,6 +30718,87 @@ static napi_value rn_w_Rcustom_set_measure_callback(napi_env env, napi_callback_
 	return result_;
 }
 
+static napi_value rn_w_Rcustom_set_layout_callbacks(napi_env env, napi_callback_info info) {
+	size_t argc = 4;
+	napi_value argv[4];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	void* a3;
+	rn_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	void* n1_;
+	int k1_;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_ptr(env, argv[3], &a3)) return NULL;
+	k0_ = rn_callback_arg(env, argv[1], &n0_);
+	if (k0_ == RN_CALLBACK_THROWN) return NULL;
+	if (k0_ == RN_CALLBACK_FUNCTION && !rn_check_thread(env)) return NULL;
+	k1_ = rn_callback_arg(env, argv[2], &n1_);
+	if (k1_ == RN_CALLBACK_THROWN) return NULL;
+	if (k1_ == RN_CALLBACK_FUNCTION && !rn_check_thread(env)) return NULL;
+	if ((k0_ == RN_CALLBACK_FUNCTION && k1_ == RN_CALLBACK_ADDRESS) || (k0_ == RN_CALLBACK_ADDRESS && k1_ == RN_CALLBACK_FUNCTION)) {
+		rn_type_error(env, "Raven: give both as JavaScript functions or both as addresses");
+		return NULL;
+	}
+	if (k0_ == RN_CALLBACK_FUNCTION && rn.Rwidget_is_valid(a0)) {
+		napi_value fns_[2];
+		fns_[0] = argv[1];
+		fns_[1] = argv[2];
+		cb_ = rn_cb_new(env, fns_, 2, a3);
+		if (!cb_) return NULL;
+	}
+	rn.Rcustom_set_layout_callbacks((Rid)a0, cb_ ? (RCustomMeasureCallback)rn_t_RCustomMeasureCallback : (RCustomMeasureCallback)n0_, cb_ ? (RCustomArrangeCallback)rn_t_RCustomArrangeCallback : (RCustomArrangeCallback)n1_, cb_ ? (void*)cb_ : a3);
+	rn_bind(a0, RN_OWNER_WIDGET, 140, NULL, cb_);
+	return result_;
+}
+
+static napi_value rn_w_Rwidget_measure_child(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1 = 0;
+	float a2 = 0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	rn.Rwidget_measure_child((Rid)a0, &a1, &a2);
+	{
+		napi_value o0_;
+		napi_create_double(env, (double)a1, &o0_);
+		napi_value o1_;
+		napi_create_double(env, (double)a2, &o1_);
+		{
+			const napi_value values_[2] = {o0_, o1_};
+			result_ = rn_tuple(env, 2, values_);
+		}
+	}
+	return result_;
+}
+
+static napi_value rn_w_Rwidget_arrange_child(napi_env env, napi_callback_info info) {
+	size_t argc = 5;
+	napi_value argv[5];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	float a2;
+	float a3;
+	float a4;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	if (!rn_get_float(env, argv[2], &a2)) return NULL;
+	if (!rn_get_float(env, argv[3], &a3)) return NULL;
+	if (!rn_get_float(env, argv[4], &a4)) return NULL;
+	rn.Rwidget_arrange_child((Rid)a0, (float)a1, (float)a2, (float)a3, (float)a4);
+	return result_;
+}
+
 static napi_value rn_w_Rdraw_rect(napi_env env, napi_callback_info info) {
 	size_t argc = 10;
 	napi_value argv[10];
@@ -31601,7 +31722,7 @@ static napi_value rn_w_Rxml_set_reload_callback(napi_env env, napi_callback_info
 		if (!cb_) return NULL;
 	}
 	rn.Rxml_set_reload_callback(cb_ ? (RXmlReloadCallback)rn_t_RXmlReloadCallback : (RXmlReloadCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 140, NULL, cb_);
+	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 141, NULL, cb_);
 	return result_;
 }
 
@@ -31736,7 +31857,7 @@ static napi_value rn_w_Rxml_register_tag(napi_env env, napi_callback_info info) 
 		rn_cb_release(cb_);
 		cb_ = NULL;
 	}
-	if (a0.p && a0.p[0]) rn_bind(rn_name_key(a0.p), RN_OWNER_PLAIN, 141, a0.p, cb_);
+	if (a0.p && a0.p[0]) rn_bind(rn_name_key(a0.p), RN_OWNER_PLAIN, 142, a0.p, cb_);
 	napi_create_int32(env, (int32_t)value_, &result_);
 done:
 	free(a0.heap);
@@ -31753,7 +31874,7 @@ static napi_value rn_w_Rxml_unregister_tag(napi_env env, napi_callback_info info
 	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
 	if (!rn_str_get(env, argv[0], &a0)) goto done;
 	rn.Rxml_unregister_tag(a0.p);
-	if (a0.p && a0.p[0]) rn_bind(rn_name_key(a0.p), RN_OWNER_PLAIN, 141, a0.p, NULL);
+	if (a0.p && a0.p[0]) rn_bind(rn_name_key(a0.p), RN_OWNER_PLAIN, 142, a0.p, NULL);
 done:
 	free(a0.heap);
 	return result_;
@@ -32598,7 +32719,7 @@ static napi_value rn_w_Rscript_set_log_callback(napi_env env, napi_callback_info
 		if (!cb_) return NULL;
 	}
 	rn.Rscript_set_log_callback(cb_ ? (RScriptLogCallback)rn_t_RScriptLogCallback : (RScriptLogCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 142, NULL, cb_);
+	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 143, NULL, cb_);
 	return result_;
 }
 
@@ -32621,7 +32742,7 @@ static napi_value rn_w_Rscript_set_diagnostic_callback(napi_env env, napi_callba
 		if (!cb_) return NULL;
 	}
 	rn.Rscript_set_diagnostic_callback(cb_ ? (RScriptDiagnosticCallback)rn_t_RScriptDiagnosticCallback : (RScriptDiagnosticCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 143, NULL, cb_);
+	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 144, NULL, cb_);
 	return result_;
 }
 
@@ -32784,7 +32905,7 @@ static napi_value rn_w_Rlocale_set_changed_callback(napi_env env, napi_callback_
 		if (!cb_) return NULL;
 	}
 	rn.Rlocale_set_changed_callback(cb_ ? (RLocaleChangedCallback)rn_t_RLocaleChangedCallback : (RLocaleChangedCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 144, NULL, cb_);
+	rn_bind(RN_KEY_APPLICATION, RN_OWNER_PLAIN, 145, NULL, cb_);
 	return result_;
 }
 
@@ -33424,7 +33545,7 @@ static napi_value rn_w_Rwidget_set_accessible_action(napi_env env, napi_callback
 		if (!cb_) return NULL;
 	}
 	rn.Rwidget_set_accessible_action((Rid)a0, cb_ ? (RAccessiblePressCallback)rn_t_RAccessiblePressCallback : (RAccessiblePressCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rn_bind(a0, RN_OWNER_WIDGET, 145, NULL, cb_);
+	rn_bind(a0, RN_OWNER_WIDGET, 146, NULL, cb_);
 	return result_;
 }
 
@@ -35991,6 +36112,9 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rviewport_set_realtime", NULL, rn_w_Rviewport_set_realtime, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rcustom_set_paint_callback", NULL, rn_w_Rcustom_set_paint_callback, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rcustom_set_measure_callback", NULL, rn_w_Rcustom_set_measure_callback, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rcustom_set_layout_callbacks", NULL, rn_w_Rcustom_set_layout_callbacks, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwidget_measure_child", NULL, rn_w_Rwidget_measure_child, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwidget_arrange_child", NULL, rn_w_Rwidget_arrange_child, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rdraw_rect", NULL, rn_w_Rdraw_rect, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rdraw_shadow", NULL, rn_w_Rdraw_shadow, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rdraw_rect_outline", NULL, rn_w_Rdraw_rect_outline, NULL, NULL, NULL, napi_enumerable, NULL},

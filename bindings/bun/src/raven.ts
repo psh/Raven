@@ -1628,6 +1628,9 @@ const _symbols = {
 	Rviewport_set_realtime: { args: ["u32", "i32"], returns: "void" },
 	Rcustom_set_paint_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rcustom_set_measure_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rcustom_set_layout_callbacks: { args: ["u32", "ptr", "ptr", "ptr"], returns: "void" },
+	Rwidget_measure_child: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rwidget_arrange_child: { args: ["u32", "f32", "f32", "f32", "f32"], returns: "void" },
 	Rdraw_rect: { args: ["ptr", "f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32"], returns: "void" },
 	Rdraw_shadow: { args: ["ptr", "f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32"], returns: "void" },
 	Rdraw_rect_outline: { args: ["ptr", "f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32"], returns: "void" },
@@ -9515,6 +9518,38 @@ function _adapt_RMeasureCallback(function_: RMeasureCallback | Pointer | null, t
 			_report(error as Error);
 		}
 	}, { args: ["u32", "ptr", "ptr", "ptr"], returns: "void", threadsafe }));
+}
+
+/** Measures a custom widget that lays out its children: their sizes with Rwidget_measure_child, its own in width and height. */
+export type RCustomMeasureCallback = (widget: Rid, width: Float32Array | null, height: Float32Array | null, user_data: Pointer | null) => void;
+
+function _adapt_RCustomMeasureCallback(function_: RCustomMeasureCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((widget: number, width: Pointer | null, height: Pointer | null, user_data: Pointer | null): void => {
+		try {
+			function_(widget, width ? new Float32Array(_toArrayBuffer(width, 0, Float32Array.BYTES_PER_ELEMENT)) : null, height ? new Float32Array(_toArrayBuffer(height, 0, Float32Array.BYTES_PER_ELEMENT)) : null, user_data);
+		} catch (error) {
+			_report(error as Error);
+		}
+	}, { args: ["u32", "ptr", "ptr", "ptr"], returns: "void", threadsafe }));
+}
+
+/** Places a custom widget's children in its width x height with Rwidget_arrange_child. */
+export type RCustomArrangeCallback = (widget: Rid, width: number, height: number, user_data: Pointer | null) => void;
+
+function _adapt_RCustomArrangeCallback(function_: RCustomArrangeCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((widget: number, width: number, height: number, user_data: Pointer | null): void => {
+		try {
+			function_(widget, width, height, user_data);
+		} catch (error) {
+			_report(error as Error);
+		}
+	}, { args: ["u32", "f32", "f32", "ptr"], returns: "void", threadsafe }));
 }
 
 /**
@@ -18537,6 +18572,40 @@ export function Rcustom_set_paint_callback(widget: Rid, callback: RPaintCallback
 /** Reports the desired size of the widget. Without it the widget asks for 0 x 0. */
 export function Rcustom_set_measure_callback(widget: Rid, callback: RMeasureCallback | Pointer | null, user_data: RPointer = null): void {
 	_lib.Rcustom_set_measure_callback(widget, _adapt_RMeasureCallback(callback), user_data);
+}
+
+/**
+ * A custom widget whose children the application lays out, in
+ * Raven's measure-then-arrange: `measure` measures them
+ * (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+ * places them (Rwidget_arrange_child); a child not arranged keeps its
+ * place. They replace the measure callback's size and the children's
+ * default layout (each filling the widget). NULL for both: the default
+ * again. In a right-to-left layout the x given is mirrored, as any parent's.
+ */
+export function Rcustom_set_layout_callbacks(widget: Rid, measure: RCustomMeasureCallback | Pointer | null, arrange: RCustomArrangeCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rcustom_set_layout_callbacks(widget, _adapt_RCustomMeasureCallback(measure), _adapt_RCustomArrangeCallback(arrange), user_data);
+}
+
+/**
+ * The desired size of a child of the custom widget measuring or
+ * arranging now, its slot padding included (0 x 0 when collapsed).
+ * Allowed only inside that widget's layout callbacks: an error elsewhere.
+ */
+export function Rwidget_measure_child(child: Rid): [width: number, height: number] {
+	const width_ = new Float32Array(1);
+	const height_ = new Float32Array(1);
+	_lib.Rwidget_measure_child(child, width_, height_);
+	return [width_[0]!, height_[0]!];
+}
+
+/**
+ * Places a child of the custom widget arranging now at x, y
+ * (relative to the widget), width x height, the slot padding inside that.
+ * Allowed only inside that widget's arrange callback: an error elsewhere.
+ */
+export function Rwidget_arrange_child(child: Rid, x: number, y: number, width: number, height: number): void {
+	_lib.Rwidget_arrange_child(child, x, y, width, height);
 }
 
 /** Filled rectangle with rounded corners (radius 0 = sharp). */

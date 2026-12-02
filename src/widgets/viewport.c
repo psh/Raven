@@ -315,12 +315,30 @@ typedef struct rvn_custom_t {
 	void* paint_user;
 	RMeasureCallback measure_callback;
 	void* measure_user;
+	/* the children laid out by the application (Rcustom_set_layout_callbacks) */
+	RCustomMeasureCallback layout_measure;
+	RCustomArrangeCallback layout_arrange;
+	void* layout_user;
 } rvn_custom_t;
+
+/* The custom widget whose layout callback runs now, and in which: only its children are measured or arranged. */
+static rvn_widget_t* g_custom_laying_out;
+static int g_custom_arranging;
 
 static rvn_vec2_t rvn_custom_measure(rvn_widget_t* widget) {
 	rvn_custom_t* custom = (rvn_custom_t*)widget;
 	float width = 0.0f, height = 0.0f;
 	uint32_t i;
+	if (custom->layout_measure) {
+		rvn_widget_t* outer = g_custom_laying_out;
+		int outer_arranging = g_custom_arranging;
+		g_custom_laying_out = widget;
+		g_custom_arranging = R_FALSE;
+		custom->layout_measure(widget->id, &width, &height, custom->layout_user);
+		g_custom_laying_out = outer;
+		g_custom_arranging = outer_arranging;
+		return rvn_vec2(rvn_maxf(width, 0.0f), rvn_maxf(height, 0.0f));
+	}
 	if (custom->measure_callback) custom->measure_callback(widget->id, &width, &height, custom->measure_user);
 	/* a custom widget may also hold children: it is at least as large as they need */
 	for (i = 0; i < widget->child_count; i++) {
@@ -329,6 +347,25 @@ static rvn_vec2_t rvn_custom_measure(rvn_widget_t* widget) {
 		height = rvn_maxf(height, child.y);
 	}
 	return rvn_vec2(rvn_maxf(width, 0.0f), rvn_maxf(height, 0.0f));
+}
+
+static void rvn_custom_arrange(rvn_widget_t* widget) {
+	rvn_custom_t* custom = (rvn_custom_t*)widget;
+	uint32_t i;
+	if (custom->layout_arrange) {
+		rvn_widget_t* outer = g_custom_laying_out;
+		int outer_arranging = g_custom_arranging;
+		g_custom_laying_out = widget;
+		g_custom_arranging = R_TRUE;
+		custom->layout_arrange(widget->id, widget->rect.w, widget->rect.h, custom->layout_user);
+		g_custom_laying_out = outer;
+		g_custom_arranging = outer_arranging;
+		return;
+	}
+	/* every child fills the widget, as Raven's default */
+	for (i = 0; i < widget->child_count; i++) {
+		if (!rvn_widget_collapsed(widget->children[i])) rvn_widget_arrange_slot(widget->children[i], rvn_rect(0.0f, 0.0f, widget->rect.w, widget->rect.h));
+	}
 }
 
 static void rvn_custom_paint(rvn_widget_t* widget, RPainter* painter) {
@@ -344,6 +381,7 @@ const rvn_widget_class_t rvn_class_custom = {
 	.size = sizeof(rvn_custom_t),
 	.flags = RVN_CF_UI_PAINT,
 	.measure = rvn_custom_measure,
+	.arrange = rvn_custom_arrange,
 	.paint = rvn_custom_paint
 };
 
@@ -359,4 +397,41 @@ void Rcustom_set_measure_callback(Rid id, RMeasureCallback callback, void* user_
 	((rvn_custom_t*)widget)->measure_callback = callback;
 	((rvn_custom_t*)widget)->measure_user = user_data;
 	rvn_widget_invalidate_layout(widget);
+}
+
+void Rcustom_set_layout_callbacks(Rid id, RCustomMeasureCallback measure, RCustomArrangeCallback arrange, void* user_data) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_CUSTOM);
+	((rvn_custom_t*)widget)->layout_measure = measure;
+	((rvn_custom_t*)widget)->layout_arrange = arrange;
+	((rvn_custom_t*)widget)->layout_user = (measure || arrange) ? user_data : NULL;
+	rvn_widget_invalidate_layout(widget);
+}
+
+/* The child, when the custom widget laying it out now is its parent; an error (and NULL) otherwise. */
+static rvn_widget_t* rvn_custom_child(Rid id, int arranging, const char* function) {
+	rvn_widget_t* child = rvn_widget_get(id);
+	if (!child) {
+		rvn_error(R_ERROR_INVALID_ID, R_SEVERITY_ERROR, "%s: invalid widget", function);
+		return NULL;
+	}
+	if (!g_custom_laying_out || child->parent != g_custom_laying_out || (arranging && !g_custom_arranging)) {
+		rvn_error(R_ERROR_INVALID_OPERATION, R_SEVERITY_ERROR, "%s: only inside the layout callbacks of the custom widget holding the child", function);
+		return NULL;
+	}
+	return child;
+}
+
+void Rwidget_measure_child(Rid id, float* width, float* height) {
+	rvn_widget_t* child = rvn_custom_child(id, R_FALSE, "Rwidget_measure_child");
+	rvn_vec2_t size = child ? rvn_widget_measure_slot(child) : rvn_vec2(0.0f, 0.0f);
+	if (width) *width = size.x;
+	if (height) *height = size.y;
+}
+
+void Rwidget_arrange_child(Rid id, float x, float y, float width, float height) {
+	rvn_widget_t* child = rvn_custom_child(id, R_TRUE, "Rwidget_arrange_child");
+	if (!child) return;
+	if (rvn_widget_collapsed(child)) return;
+	rvn_widget_arrange(child, x + child->slot.padding.l, y + child->slot.padding.t,
+		width - child->slot.padding.l - child->slot.padding.r, height - child->slot.padding.t - child->slot.padding.b);
 }

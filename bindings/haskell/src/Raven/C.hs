@@ -3407,6 +3407,20 @@ type RMeasureCallback = FunPtr (Rid -> Ptr CFloat -> Ptr CFloat -> Ptr () -> IO 
 -- no longer calls it.
 foreign import ccall "wrapper" mkRMeasureCallback :: (Rid -> Ptr CFloat -> Ptr CFloat -> Ptr () -> IO ()) -> IO RMeasureCallback
 
+-- | Measures a custom widget that lays out its children: their sizes with Rwidget_measure_child, its own in width and height.
+type RCustomMeasureCallback = FunPtr (Rid -> Ptr CFloat -> Ptr CFloat -> Ptr () -> IO ())
+
+-- | Makes a 'RCustomMeasureCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRCustomMeasureCallback :: (Rid -> Ptr CFloat -> Ptr CFloat -> Ptr () -> IO ()) -> IO RCustomMeasureCallback
+
+-- | Places a custom widget's children in its width x height with Rwidget_arrange_child.
+type RCustomArrangeCallback = FunPtr (Rid -> CFloat -> CFloat -> Ptr () -> IO ())
+
+-- | Makes a 'RCustomArrangeCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRCustomArrangeCallback :: (Rid -> CFloat -> CFloat -> Ptr () -> IO ()) -> IO RCustomArrangeCallback
+
 -- | Called each time a file was loaded again: an interface file
 -- or a theme file.
 -- path The file given when the interface was created, or the
@@ -10211,6 +10225,25 @@ foreign import ccall safe "Rcustom_set_paint_callback" rcustom_set_paint_callbac
 
 -- | Reports the desired size of the widget. Without it the widget asks for 0 x 0.
 foreign import ccall safe "Rcustom_set_measure_callback" rcustom_set_measure_callback :: Rid -> RMeasureCallback -> Ptr () -> IO ()
+
+-- | A custom widget whose children the application lays out, in
+-- Raven's measure-then-arrange: `measure` measures them
+-- (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+-- places them (Rwidget_arrange_child); a child not arranged keeps its
+-- place. They replace the measure callback's size and the children's
+-- default layout (each filling the widget). NULL for both: the default
+-- again. In a right-to-left layout the x given is mirrored, as any parent's.
+foreign import ccall safe "Rcustom_set_layout_callbacks" rcustom_set_layout_callbacks :: Rid -> RCustomMeasureCallback -> RCustomArrangeCallback -> Ptr () -> IO ()
+
+-- | The desired size of a child of the custom widget measuring or
+-- arranging now, its slot padding included (0 x 0 when collapsed).
+-- Allowed only inside that widget's layout callbacks: an error elsewhere.
+foreign import ccall safe "Rwidget_measure_child" rwidget_measure_child :: Rid -> Ptr CFloat -> Ptr CFloat -> IO ()
+
+-- | Places a child of the custom widget arranging now at x, y
+-- (relative to the widget), width x height, the slot padding inside that.
+-- Allowed only inside that widget's arrange callback: an error elsewhere.
+foreign import ccall safe "Rwidget_arrange_child" rwidget_arrange_child :: Rid -> CFloat -> CFloat -> CFloat -> CFloat -> IO ()
 
 -- | Filled rectangle with rounded corners (radius 0 = sharp).
 foreign import ccall safe "Rdraw_rect" rdraw_rect :: Ptr RPainter -> CFloat -> CFloat -> CFloat -> CFloat -> CFloat -> CFloat -> CFloat -> CFloat -> CFloat -> IO ()

@@ -2082,6 +2082,10 @@ alias RViewportDrawCallback = fn void(RViewportDrawInfo* info, void* user_data);
 alias RViewportResizeCallback = fn void(Rid viewport, CInt width, CInt height, void* user_data);
 alias RPaintCallback = fn void(Rid widget, RPainter* painter, float width, float height, void* user_data);
 alias RMeasureCallback = fn void(Rid widget, float* width, float* height, void* user_data);
+<* Measures a custom widget that lays out its children: their sizes with Rwidget_measure_child, its own in width and height. *>
+alias RCustomMeasureCallback = fn void(Rid widget, float* width, float* height, void* user_data);
+<* Places a custom widget's children in its width x height with Rwidget_arrange_child. *>
+alias RCustomArrangeCallback = fn void(Rid widget, float width, float height, void* user_data);
 <*
  Called each time a file was loaded again: an interface file
  or a theme file.
@@ -8712,6 +8716,31 @@ extern fn void r_custom_set_paint_callback(Rid widget, RPaintCallback callback, 
 
 <* Reports the desired size of the widget. Without it the widget asks for 0 x 0. *>
 extern fn void r_custom_set_measure_callback(Rid widget, RMeasureCallback callback, void* user_data) @cname("Rcustom_set_measure_callback");
+
+<*
+ A custom widget whose children the application lays out, in
+ Raven's measure-then-arrange: `measure` measures them
+ (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+ places them (Rwidget_arrange_child); a child not arranged keeps its
+ place. They replace the measure callback's size and the children's
+ default layout (each filling the widget). NULL for both: the default
+ again. In a right-to-left layout the x given is mirrored, as any parent's.
+*>
+extern fn void r_custom_set_layout_callbacks(Rid widget, RCustomMeasureCallback measure, RCustomArrangeCallback arrange, void* user_data) @cname("Rcustom_set_layout_callbacks");
+
+<*
+ The desired size of a child of the custom widget measuring or
+ arranging now, its slot padding included (0 x 0 when collapsed).
+ Allowed only inside that widget's layout callbacks: an error elsewhere.
+*>
+extern fn void r_widget_measure_child(Rid child, float* width, float* height) @cname("Rwidget_measure_child");
+
+<*
+ Places a child of the custom widget arranging now at x, y
+ (relative to the widget), width x height, the slot padding inside that.
+ Allowed only inside that widget's arrange callback: an error elsewhere.
+*>
+extern fn void r_widget_arrange_child(Rid child, float x, float y, float width, float height) @cname("Rwidget_arrange_child");
 
 <* Filled rectangle with rounded corners (radius 0 = sharp). *>
 extern fn void r_draw_rect(RPainter* painter, float x, float y, float width, float height, float radius, float r, float g, float b, float a) @cname("Rdraw_rect");

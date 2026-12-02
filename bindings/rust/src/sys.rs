@@ -1857,6 +1857,10 @@ pub type RViewportDrawCallback = Option<unsafe extern "C" fn(info: *const RViewp
 pub type RViewportResizeCallback = Option<unsafe extern "C" fn(viewport: Rid, width: c_int, height: c_int, user_data: *mut c_void)>;
 pub type RPaintCallback = Option<unsafe extern "C" fn(widget: Rid, painter: *mut RPainter, width: f32, height: f32, user_data: *mut c_void)>;
 pub type RMeasureCallback = Option<unsafe extern "C" fn(widget: Rid, width: *mut f32, height: *mut f32, user_data: *mut c_void)>;
+/// Measures a custom widget that lays out its children: their sizes with Rwidget_measure_child, its own in width and height.
+pub type RCustomMeasureCallback = Option<unsafe extern "C" fn(widget: Rid, width: *mut f32, height: *mut f32, user_data: *mut c_void)>;
+/// Places a custom widget's children in its width x height with Rwidget_arrange_child.
+pub type RCustomArrangeCallback = Option<unsafe extern "C" fn(widget: Rid, width: f32, height: f32, user_data: *mut c_void)>;
 /// Called each time a file was loaded again: an interface file
 /// or a theme file.
 /// path The file given when the interface was created, or the
@@ -6211,6 +6215,22 @@ extern "C" {
     pub fn Rcustom_set_paint_callback(widget: Rid, callback: RPaintCallback, user_data: *mut c_void);
     /// Reports the desired size of the widget. Without it the widget asks for 0 x 0.
     pub fn Rcustom_set_measure_callback(widget: Rid, callback: RMeasureCallback, user_data: *mut c_void);
+    /// A custom widget whose children the application lays out, in
+    /// Raven's measure-then-arrange: `measure` measures them
+    /// (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+    /// places them (Rwidget_arrange_child); a child not arranged keeps its
+    /// place. They replace the measure callback's size and the children's
+    /// default layout (each filling the widget). NULL for both: the default
+    /// again. In a right-to-left layout the x given is mirrored, as any parent's.
+    pub fn Rcustom_set_layout_callbacks(widget: Rid, measure: RCustomMeasureCallback, arrange: RCustomArrangeCallback, user_data: *mut c_void);
+    /// The desired size of a child of the custom widget measuring or
+    /// arranging now, its slot padding included (0 x 0 when collapsed).
+    /// Allowed only inside that widget's layout callbacks: an error elsewhere.
+    pub fn Rwidget_measure_child(child: Rid, width: *mut f32, height: *mut f32);
+    /// Places a child of the custom widget arranging now at x, y
+    /// (relative to the widget), width x height, the slot padding inside that.
+    /// Allowed only inside that widget's arrange callback: an error elsewhere.
+    pub fn Rwidget_arrange_child(child: Rid, x: f32, y: f32, width: f32, height: f32);
     /// Filled rectangle with rounded corners (radius 0 = sharp).
     pub fn Rdraw_rect(painter: *mut RPainter, x: f32, y: f32, width: f32, height: f32, radius: f32, r: f32, g: f32, b: f32, a: f32);
     /// Soft shadow or glow: a rounded rectangle blurred by `blur` logical units.

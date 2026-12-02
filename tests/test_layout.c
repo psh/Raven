@@ -1,3 +1,4 @@
+#include <raven/raven_draw.h>
 /**
  * Raven tests - layout: the measure / arrange passes of every panel.
  * Sizes are checked through Rwidget_get_rect, in a 400 x 300 window.
@@ -492,6 +493,68 @@ static void test_move_child(void) {
 	CHECK(Rwidget_get_child(box, 0) == input);
 }
 
+/* Rcustom_set_layout_callbacks: the application lays a custom widget's children out, in a row. */
+static void row_measure(Rid widget, float* width, float* height, void* user_data) {
+	int i;
+	(void)user_data;
+	*width = 0.0f;
+	*height = 0.0f;
+	for (i = 0; i < Rwidget_get_child_count(widget); i++) {
+		float w, h;
+		Rwidget_measure_child(Rwidget_get_child(widget, i), &w, &h);
+		*width += w;
+		if (h > *height) *height = h;
+	}
+}
+
+static void row_arrange(Rid widget, float width, float height, void* user_data) {
+	int i;
+	float x = 0.0f;
+	(void)width;
+	(void)user_data;
+	for (i = 0; i < Rwidget_get_child_count(widget); i++) {
+		float w, h;
+		Rid child = Rwidget_get_child(widget, i);
+		Rwidget_measure_child(child, &w, &h);
+		Rwidget_arrange_child(child, x, 0.0f, w, height);
+		x += w;
+	}
+}
+
+static void test_custom_layout(void) {
+	Rid custom = Rwidget_create(R_WIDGET_CUSTOM);
+	Rid a = Rwidget_add_child(custom, block(50, 20));
+	Rid b = Rwidget_add_child(custom, block(80, 30));
+	float w, h;
+	Rcustom_set_layout_callbacks(custom, row_measure, row_arrange, NULL);
+	Rwindow_set_content(g_window, custom);
+	CHECK_RECT(a, 0, 0, 50, 300);
+	CHECK_RECT(b, 50, 0, 80, 300);
+	Rwidget_get_desired_size(custom, &w, &h);
+	CHECK_NEAR(w, 130);
+	CHECK_NEAR(h, 30);
+	/* the slot's padding is measured and kept inside the place given */
+	Rslot_set_padding(a, 5, 0, 5, 0);
+	CHECK_RECT(a, 5, 0, 50, 300);
+	CHECK_RECT(b, 60, 0, 80, 300);
+	Rslot_set_padding(a, 0, 0, 0, 0);
+	/* outside the callbacks: an error, nothing done */
+	EXPECT_ERRORS_BEGIN();
+	Rwidget_measure_child(a, &w, &h);
+	Rwidget_arrange_child(a, 0, 0, 10, 10);
+	EXPECT_ERRORS_END(2);
+	CHECK_NEAR(w, 0);
+	/* right to left: the row is mirrored, as any parent's */
+	Rwidget_set_direction(custom, R_DIRECTION_RTL);
+	CHECK_RECT(a, 350, 0, 50, 300);
+	CHECK_RECT(b, 270, 0, 80, 300);
+	/* no callbacks: the children fill the widget again */
+	Rwidget_set_direction(custom, R_DIRECTION_LTR);
+	Rcustom_set_layout_callbacks(custom, NULL, NULL, NULL);
+	CHECK_RECT(a, 0, 0, 400, 300);
+	Rwindow_set_content(g_window, R_INVALID_ID);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("cannot initialize Raven\n");
@@ -513,6 +576,7 @@ int main(void) {
 	RUN(test_window_resize_and_text);
 	RUN(test_tree_api);
 	RUN(test_move_child);
+	RUN(test_custom_layout);
 
 	Rshutdown();
 	return test_report("test_layout");

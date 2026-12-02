@@ -585,6 +585,10 @@ type
     ## Called on the UI thread when the pixel size changes: resize your render target here.
   RPaintCallback* = proc (widget: Rid, painter: ptr RPainter, width: cfloat, height: cfloat, user_data: pointer) {.cdecl.}
   RMeasureCallback* = proc (widget: Rid, width: ptr cfloat, height: ptr cfloat, user_data: pointer) {.cdecl.}
+  RCustomMeasureCallback* = proc (widget: Rid, width: ptr cfloat, height: ptr cfloat, user_data: pointer) {.cdecl.}
+    ## Measures a custom widget that lays out its children: their sizes with Rwidget_measure_child, its own in width and height.
+  RCustomArrangeCallback* = proc (widget: Rid, width: cfloat, height: cfloat, user_data: pointer) {.cdecl.}
+    ## Places a custom widget's children in its width x height with Rwidget_arrange_child.
   RXmlReloadCallback* = proc (path: cstring, ok: cint, user_data: pointer) {.cdecl.}
     ## Called each time a file was loaded again: an interface file
     ## or a theme file.
@@ -6185,6 +6189,22 @@ proc Rviewport_set_realtime*(viewport: Rid, realtime: cint) {.rapi.}
 proc Rcustom_set_paint_callback*(widget: Rid, callback: RPaintCallback, user_data: pointer) {.rapi.}
 proc Rcustom_set_measure_callback*(widget: Rid, callback: RMeasureCallback, user_data: pointer) {.rapi.}
   ## Reports the desired size of the widget. Without it the widget asks for 0 x 0.
+proc Rcustom_set_layout_callbacks*(widget: Rid, measure: RCustomMeasureCallback, arrange: RCustomArrangeCallback, user_data: pointer) {.rapi.}
+  ## A custom widget whose children the application lays out, in
+  ## Raven's measure-then-arrange: `measure` measures them
+  ## (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+  ## places them (Rwidget_arrange_child); a child not arranged keeps its
+  ## place. They replace the measure callback's size and the children's
+  ## default layout (each filling the widget). NULL for both: the default
+  ## again. In a right-to-left layout the x given is mirrored, as any parent's.
+proc Rwidget_measure_child*(child: Rid, width: ptr cfloat, height: ptr cfloat) {.rapi.}
+  ## The desired size of a child of the custom widget measuring or
+  ## arranging now, its slot padding included (0 x 0 when collapsed).
+  ## Allowed only inside that widget's layout callbacks: an error elsewhere.
+proc Rwidget_arrange_child*(child: Rid, x: cfloat, y: cfloat, width: cfloat, height: cfloat) {.rapi.}
+  ## Places a child of the custom widget arranging now at x, y
+  ## (relative to the widget), width x height, the slot padding inside that.
+  ## Allowed only inside that widget's arrange callback: an error elsewhere.
 proc Rdraw_rect*(painter: ptr RPainter, x: cfloat, y: cfloat, width: cfloat, height: cfloat, radius: cfloat, r: cfloat, g: cfloat, b: cfloat, a: cfloat) {.rapi.}
   ## Filled rectangle with rounded corners (radius 0 = sharp).
 proc Rdraw_shadow*(painter: ptr RPainter, x: cfloat, y: cfloat, width: cfloat, height: cfloat, radius: cfloat, blur: cfloat, r: cfloat, g: cfloat, b: cfloat, a: cfloat) {.rapi.}

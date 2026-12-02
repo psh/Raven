@@ -8970,6 +8970,25 @@ func ViewportSetRealtime(viewport ID, realtime int) {
 	C.Rviewport_set_realtime(C.Rid(viewport), C.int(realtime))
 }
 
+// WidgetMeasureChild: The desired size of a child of the custom widget measuring or arranging now, its slot
+// padding included (0 x 0 when collapsed). Allowed only inside that widget's layout callbacks: an error
+// elsewhere.
+func WidgetMeasureChild(child ID) (width float32, height float32) {
+	var width_ C.float
+	var height_ C.float
+	C.Rwidget_measure_child(C.Rid(child), &width_, &height_)
+	width = float32(width_)
+	height = float32(height_)
+	return
+}
+
+// WidgetArrangeChild: Places a child of the custom widget arranging now at x, y (relative to the widget),
+// width x height, the slot padding inside that. Allowed only inside that widget's arrange callback: an error
+// elsewhere.
+func WidgetArrangeChild(child ID, x float32, y float32, width float32, height float32) {
+	C.Rwidget_arrange_child(C.Rid(child), C.float(x), C.float(y), C.float(width), C.float(height))
+}
+
 // ShaderCreate: A shader from SPIR-V code (a fragment shader written with raven_effect.glsl, as in a .spv
 // file): `size` bytes, copied. R_INVALID_ID when the code is not SPIR-V; a backend that refuses it reports an
 // error and the effect is drawn as a rectangle.
@@ -10214,13 +10233,13 @@ func TestGetScriptError() string {
 // Rnotification_set_clicked_callback, Rnotification_show_desc, Rnotification_set_callback
 // Rpermission_request, Rfile_open_async, Rfile_save_async, Rfile_export_async, Rfile_select_folder_async
 // Rcamera_take_photo, Rphoto_pick, Rshare_show, Rviewport_set_draw_callback, Rviewport_get_native_handle
-// Rviewport_set_resize_callback, Rcustom_set_paint_callback, Rcustom_set_measure_callback, Rdraw_rect
-// Rdraw_shadow, Rdraw_rect_outline, Rdraw_circle, Rdraw_line, Rdraw_polyline, Rdraw_curve, Rdraw_triangle
-// Rdraw_triangles, Rdraw_image, Rdraw_image_region, Rdraw_image_rotated, Rdraw_text, Rdraw_text_rotated
-// Rdraw_glass, Rdraw_spring, Rspring_kick, Rspring_set, Rdraw_push_clip_rect, Rdraw_pop_clip_rect
-// Reffect_get_defaults, Rshader_look_init, Rshader_look_defaults, Rdraw_shader, Rborder_set_effect
-// Rxml_set_reload_callback, Rxml_register_tag, Rxml_document_parse, Rxml_get_attribute_info
-// Rscript_set_log_callback, Rscript_set_diagnostic_callback, Rlocale_set_changed_callback, Rtr_format
-// Raccessibility_get_system_settings, Rwidget_set_accessible_action, Raccessible_describe
-// Rhost_platform_register, Rhost_window_set_insets, Rhost_service_complete, Rtest_expect_golden
-// Rtest_compare_pixels
+// Rviewport_set_resize_callback, Rcustom_set_paint_callback, Rcustom_set_measure_callback
+// Rcustom_set_layout_callbacks, Rdraw_rect, Rdraw_shadow, Rdraw_rect_outline, Rdraw_circle, Rdraw_line
+// Rdraw_polyline, Rdraw_curve, Rdraw_triangle, Rdraw_triangles, Rdraw_image, Rdraw_image_region
+// Rdraw_image_rotated, Rdraw_text, Rdraw_text_rotated, Rdraw_glass, Rdraw_spring, Rspring_kick, Rspring_set
+// Rdraw_push_clip_rect, Rdraw_pop_clip_rect, Reffect_get_defaults, Rshader_look_init, Rshader_look_defaults
+// Rdraw_shader, Rborder_set_effect, Rxml_set_reload_callback, Rxml_register_tag, Rxml_document_parse
+// Rxml_get_attribute_info, Rscript_set_log_callback, Rscript_set_diagnostic_callback
+// Rlocale_set_changed_callback, Rtr_format, Raccessibility_get_system_settings
+// Rwidget_set_accessible_action, Raccessible_describe, Rhost_platform_register, Rhost_window_set_insets
+// Rhost_service_complete, Rtest_expect_golden, Rtest_compare_pixels

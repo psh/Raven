@@ -51,6 +51,33 @@ extern "C" {
 	/** @brief Reports the desired size of the widget. Without it the widget asks for 0 x 0. */
 	RAVEN_API void Rcustom_set_measure_callback(Rid widget, RMeasureCallback callback, void* user_data);
 
+	/** @brief Measures a custom widget that lays out its children: their sizes with Rwidget_measure_child, its own in width and height. */
+	typedef void (*RCustomMeasureCallback)(Rid widget, float* width, float* height, void* user_data);
+	/** @brief Places a custom widget's children in its width x height with Rwidget_arrange_child. */
+	typedef void (*RCustomArrangeCallback)(Rid widget, float width, float height, void* user_data);
+	/**
+	 * @brief A custom widget whose children the application lays out, in
+	 * Raven's measure-then-arrange: `measure` measures them
+	 * (Rwidget_measure_child) and gives the widget's desired size, `arrange`
+	 * places them (Rwidget_arrange_child); a child not arranged keeps its
+	 * place. They replace the measure callback's size and the children's
+	 * default layout (each filling the widget). NULL for both: the default
+	 * again. In a right-to-left layout the x given is mirrored, as any parent's.
+	 */
+	RAVEN_API void Rcustom_set_layout_callbacks(Rid widget, RCustomMeasureCallback measure, RCustomArrangeCallback arrange, void* user_data);
+	/**
+	 * @brief The desired size of a child of the custom widget measuring or
+	 * arranging now, its slot padding included (0 x 0 when collapsed).
+	 * Allowed only inside that widget's layout callbacks: an error elsewhere.
+	 */
+	RAVEN_API void Rwidget_measure_child(Rid child, float* width, float* height);
+	/**
+	 * @brief Places a child of the custom widget arranging now at x, y
+	 * (relative to the widget), width x height, the slot padding inside that.
+	 * Allowed only inside that widget's arrange callback: an error elsewhere.
+	 */
+	RAVEN_API void Rwidget_arrange_child(Rid child, float x, float y, float width, float height);
+
 	/** @brief Filled rectangle with rounded corners (radius 0 = sharp). */
 	RAVEN_API void Rdraw_rect(RPainter* painter, float x, float y, float width, float height,
 		float radius, float r, float g, float b, float a);
