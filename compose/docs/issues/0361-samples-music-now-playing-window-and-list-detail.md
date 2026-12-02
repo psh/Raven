@@ -6,7 +6,7 @@ status: open
 
 Prove batch 14 in `samples/music`, which already navigates with `NavDisplay`. Spec: [8: Navigation 3](../spec.md#navigation-3-phase-3-compose-raven-navigation3). Planned in [Windows: Navigation 3 scenes](archive/0299-windows-navigation-3-scenes.md).
 
-**Depends on:** [Navigation 3: DockSceneStrategy](0360-navigation-3-dockscenestrategy.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Navigation 3: DockSceneStrategy](archive/0360-navigation-3-dockscenestrategy.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

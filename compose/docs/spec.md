@@ -2464,7 +2464,14 @@ NavDisplay(
     scene, the detail pane keyed by its entry.
   - `DockSceneStrategy(…, onPanelShown, onPanelClosed)` with `dockPanel(initialDock)`: docked entries
     are `DockArea` panels, the topmost shown; a tab picked moves its key to the top, a panel closed
-    removes it, by default.
+    removes it, by default. *As built* ([Navigation 3: DockSceneStrategy](issues/archive/0360-navigation-3-dockscenestrategy.md)):
+    `DockSceneStrategy(movable, tearable, floatMode, onPanelShown, onPanelClosed)`; `dockPanel(initialDock,
+    title)`, the title by default the entry's content key. The docked run at the top of the stack is
+    one scene with a fixed key, so the area keeps its arrangement as entries come and go; each
+    panel is named by its entry's content key. A tab picked is told from Raven's changed callback
+    (`DockAreaState.onUserChange`, internal): the panel newly shown that isn't the top's.
+    `DockAreaState.isPanelShown(name)` reads Raven. The strategy scope reads the live back stack
+    for the default handlers.
   - ViewModels: AndroidX's `rememberViewModelStoreNavEntryDecorator()` (`lifecycle-viewmodel-navigation3`,
     native without Compose UI from 2.11; lifecycle is 2.11.1), and every `Window` provides
     `LocalViewModelStoreOwner`, cleared when it closes. *As built* ([Navigation 3: ViewModels](issues/archive/0359-navigation-3-viewmodels.md)): the

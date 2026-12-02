@@ -31,6 +31,9 @@ public class SceneStrategyScope<T : Any>(public val onBack: () -> Unit = {}) {
     /** How many keys the back stack holds now, read when it's used: for a window going back until its entry is gone. */
     internal var backStackSize: () -> Int = { 0 }
 
+    /** The back stack now, read when it's used: the keys of the entries, by place. */
+    internal var backStack: () -> List<Any> = { emptyList() }
+
     /** The width of the window the scenes are shown in, in dp: what an adaptive strategy decides by. 0 when unknown. */
     public var windowWidth: Dp = 0.dp
         internal set
@@ -89,7 +92,7 @@ public fun <T : Any> calculateSceneState(
     sceneStrategy: SceneStrategy<T>,
     sceneDecoratorStrategies: List<SceneDecoratorStrategy<T>> = emptyList(),
     onBack: () -> Unit = {},
-): SceneState<T> = calculateSceneState(entries, sceneStrategy, sceneDecoratorStrategies, onBack, 0.dp) { entries.size }
+): SceneState<T> = calculateSceneState(entries, sceneStrategy, sceneDecoratorStrategies, onBack, 0.dp, { emptyList() }) { entries.size }
 
 internal fun <T : Any> calculateSceneState(
     entries: List<NavEntry<T>>,
@@ -97,11 +100,13 @@ internal fun <T : Any> calculateSceneState(
     sceneDecoratorStrategies: List<SceneDecoratorStrategy<T>>,
     onBack: () -> Unit,
     windowWidth: Dp,
+    backStack: () -> List<Any>,
     backStackSize: () -> Int,
 ): SceneState<T> {
     require(entries.isNotEmpty()) { "a NavDisplay shows a back stack of one entry at least" }
     val strategyScope = SceneStrategyScope<T>(onBack).also {
         it.backStackSize = backStackSize
+        it.backStack = backStack
         it.windowWidth = windowWidth
     }
     val decoratorScope = SceneDecoratorStrategyScope<T>(onBack)

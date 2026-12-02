@@ -69,7 +69,7 @@ public fun <T : Any> NavDisplay(
     val currentBackStack by rememberUpdatedState(backStack)
     // Read here, a resize recomposes the display, and an adaptive strategy decides again.
     val windowWidth = LocalWindowInfo.current.containerSize.width.dp
-    val state = calculateSceneState(entries, sceneStrategy, sceneDecoratorStrategies, goBack, windowWidth) { currentBackStack.size }
+    val state = calculateSceneState(entries, sceneStrategy, sceneDecoratorStrategies, goBack, windowWidth, { currentBackStack }) { currentBackStack.size }
 
     // Push or pop: the back stack grew or shrank since it was last shown; nothing the first time.
     val shown = remember { ShownStack() }

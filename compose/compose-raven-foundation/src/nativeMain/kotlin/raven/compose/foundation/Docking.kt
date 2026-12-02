@@ -1,5 +1,7 @@
 package raven.compose.foundation
 
+import raven.compose.ui.InternalComposeRavenApi
+import raven.cinterop.Rdock_area_is_panel_shown
 import raven.compose.ui.unit.IntOffset
 import raven.compose.ui.forwardLeftOverKeys
 import raven.compose.ui.LocalRavenHost
@@ -188,6 +190,17 @@ public class DockAreaState internal constructor() {
         (wx.value + x.value.toInt()) to (wy.value + y.value.toInt())
     }
 
+    /** Whether the panel named [name]'s tab is the one shown in its group now, as Raven has it (not snapshot state). */
+    public fun isPanelShown(name: String): Boolean {
+        val area = attachedArea() ?: return false
+        val panel = scope?.panelNamed(name) ?: return false
+        return Rdock_area_is_panel_shown(area, panel) == R_TRUE
+    }
+
+    /** Told after each change the user made (Raven's changed callback), once [layout] is refreshed: for a Navigation 3 scene. */
+    @InternalComposeRavenApi
+    public var onUserChange: (() -> Unit)? = null
+
     /** Brings the tab of the panel named [name] to the front; a panel hidden or unknown logs a warning. */
     public fun showPanel(name: String) {
         val area = attachedArea()
@@ -369,7 +382,10 @@ public fun DockArea(
     val host = LocalRavenHost.current
     val onFloatWindow: (Rid, Rid, Rid) -> Unit = { _, window, floatingArea -> host.forwardLeftOverKeys(scope.area, window, floatingArea) }
     val onClose: (Rid) -> Unit = { panel -> scope.panels[panel]?.onClose?.invoke() }
-    val onChanged: () -> Unit = { state.refresh() }
+    val onChanged: () -> Unit = {
+        state.refresh()
+        state.onUserChange?.invoke()
+    }
     RavenWidget(DockAreaWidget, modifier, {
         bind(scope, AreaOf)
         bind(PanelLayout(LayoutAxis.None, mainAxis = MainAxis.Cells))
