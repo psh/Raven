@@ -95,6 +95,9 @@ typedef struct rvn_table_t {
 	/** Column whose right edge is being dragged, or -1. */
 	int resizing;
 	float resize_from_x, resize_from_width;
+	/** Told of the user's resizing (Rtable_set_column_resized_callback). */
+	RTableColumnResizedCallback resized_callback;
+	void* resized_user;
 	int sort_column;
 	int sort_descending;
 	int show_header;
@@ -1294,9 +1297,12 @@ static int rvn_table_event(rvn_widget_t* widget, const REvent* event) {
 		case R_EVENT_MOUSE_MOVE:
 			if (table->resizing >= 0) {
 				rvn_table_column_t* column = &table->columns[table->resizing];
-				column->width = rvn_maxf(RVN_TABLE_MIN_COLUMN, roundf(table->resize_from_width + event->local_x - table->resize_from_x));
+				float width = rvn_maxf(RVN_TABLE_MIN_COLUMN, roundf(table->resize_from_width + event->local_x - table->resize_from_x));
+				int changed = width != column->width || column->fill != 0.0f;
+				column->width = width;
 				column->fill = 0.0f;
 				rvn_widget_invalidate_layout(widget);
+				if (changed && table->resized_callback) table->resized_callback(widget->id, table->resizing, width, table->resized_user);
 				return R_TRUE;
 			}
 			header = rvn_table_header_at(widget, event->local_x, event->local_y, &edge);
@@ -2230,6 +2236,12 @@ void Rtable_set_selection_changed_callback(Rid id, RTableEventCallback callback,
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_TABLE);
 	((rvn_table_t*)widget)->selection_callback = callback;
 	((rvn_table_t*)widget)->selection_user = user_data;
+}
+
+void Rtable_set_column_resized_callback(Rid id, RTableColumnResizedCallback callback, void* user_data) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_TABLE);
+	((rvn_table_t*)widget)->resized_callback = callback;
+	((rvn_table_t*)widget)->resized_user = callback ? user_data : NULL;
 }
 
 void Rtable_set_activated_callback(Rid id, RTableEventCallback callback, void* user_data) {

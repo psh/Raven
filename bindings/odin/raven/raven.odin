@@ -1704,6 +1704,9 @@ RTableCellTextCallback :: #type proc "c" (table: Rid, row: i32, column: i32, use
 // The color is kept on a selected or hovered row. NULL removes the callback.
 RTableCellColorCallback :: #type proc "c" (table: Rid, row: i32, column: i32, r: ^f32, g: ^f32, b: ^f32, a: ^f32, user_data: rawptr) -> i32
 RTableEventCallback :: #type proc "c" (table: Rid, row: i32, user_data: rawptr)
+// Called as the user drags a column's edge, with the column's new
+// width; not for Rtable_set_column_width.
+RTableColumnResizedCallback :: #type proc "c" (table: Rid, column: i32, width: f32, user_data: rawptr)
 // Called when the user clicks a header; `column` -1: not sorted.
 RTableSortCallback :: #type proc "c" (table: Rid, column: i32, descending: i32, user_data: rawptr)
 // Called when the user keeps the text typed in a cell (Enter, Tab,
@@ -4438,6 +4441,7 @@ foreign lib {
 	// Every other row a little darker.
 	Rtable_set_striped :: proc(table: Rid, striped: i32) ---
 	Rtable_set_selection_changed_callback :: proc(table: Rid, callback: RTableEventCallback, user_data: rawptr) ---
+	Rtable_set_column_resized_callback :: proc(table: Rid, callback: RTableColumnResizedCallback, user_data: rawptr) ---
 	// Called on double click or Enter. This also fires the action of the widget.
 	Rtable_set_activated_callback :: proc(table: Rid, callback: RTableEventCallback, user_data: rawptr) ---
 	Rtable_set_sort_callback :: proc(table: Rid, callback: RTableSortCallback, user_data: rawptr) ---

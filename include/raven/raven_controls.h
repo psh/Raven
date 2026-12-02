@@ -1125,6 +1125,12 @@ extern "C" {
 
 	typedef void (*RTableEventCallback)(Rid table, int row, void* user_data);
 	RAVEN_API void Rtable_set_selection_changed_callback(Rid table, RTableEventCallback callback, void* user_data);
+	/**
+	 * @brief Called as the user drags a column's edge, with the column's new
+	 * width; not for Rtable_set_column_width.
+	 */
+	typedef void (*RTableColumnResizedCallback)(Rid table, int column, float width, void* user_data);
+	RAVEN_API void Rtable_set_column_resized_callback(Rid table, RTableColumnResizedCallback callback, void* user_data);
 	/** @brief Called on double click or Enter. This also fires the action of the widget. */
 	RAVEN_API void Rtable_set_activated_callback(Rid table, RTableEventCallback callback, void* user_data);
 	/** @brief Called when the user clicks a header; `column` -1: not sorted. */

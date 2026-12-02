@@ -1678,6 +1678,9 @@ pub type RTableCellTextCallback = Option<unsafe extern "C" fn(table: Rid, row: c
 /// The color is kept on a selected or hovered row. NULL removes the callback.
 pub type RTableCellColorCallback = Option<unsafe extern "C" fn(table: Rid, row: c_int, column: c_int, r: *mut f32, g: *mut f32, b: *mut f32, a: *mut f32, user_data: *mut c_void) -> c_int>;
 pub type RTableEventCallback = Option<unsafe extern "C" fn(table: Rid, row: c_int, user_data: *mut c_void)>;
+/// Called as the user drags a column's edge, with the column's new
+/// width; not for Rtable_set_column_width.
+pub type RTableColumnResizedCallback = Option<unsafe extern "C" fn(table: Rid, column: c_int, width: f32, user_data: *mut c_void)>;
 /// Called when the user clicks a header; `column` -1: not sorted.
 pub type RTableSortCallback = Option<unsafe extern "C" fn(table: Rid, column: c_int, descending: c_int, user_data: *mut c_void)>;
 /// Called when the user keeps the text typed in a cell (Enter, Tab,
@@ -4485,6 +4488,7 @@ extern "C" {
     /// Every other row a little darker.
     pub fn Rtable_set_striped(table: Rid, striped: c_int);
     pub fn Rtable_set_selection_changed_callback(table: Rid, callback: RTableEventCallback, user_data: *mut c_void);
+    pub fn Rtable_set_column_resized_callback(table: Rid, callback: RTableColumnResizedCallback, user_data: *mut c_void);
     /// Called on double click or Enter. This also fires the action of the widget.
     pub fn Rtable_set_activated_callback(table: Rid, callback: RTableEventCallback, user_data: *mut c_void);
     pub fn Rtable_set_sort_callback(table: Rid, callback: RTableSortCallback, user_data: *mut c_void);

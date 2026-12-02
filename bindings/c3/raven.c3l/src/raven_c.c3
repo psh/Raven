@@ -1861,6 +1861,11 @@ alias RTableCellTextCallback = fn char*(Rid table, CInt row, CInt column, void* 
 *>
 alias RTableCellColorCallback = fn CInt(Rid table, CInt row, CInt column, float* r, float* g, float* b, float* a, void* user_data);
 alias RTableEventCallback = fn void(Rid table, CInt row, void* user_data);
+<*
+ Called as the user drags a column's edge, with the column's new
+ width; not for Rtable_set_column_width.
+*>
+alias RTableColumnResizedCallback = fn void(Rid table, CInt column, float width, void* user_data);
 <* Called when the user clicks a header; `column` -1: not sorted. *>
 alias RTableSortCallback = fn void(Rid table, CInt column, CInt descending, void* user_data);
 <*
@@ -5950,6 +5955,8 @@ extern fn void r_table_set_grid_lines(Rid table, CInt visible) @cname("Rtable_se
 extern fn void r_table_set_striped(Rid table, CInt striped) @cname("Rtable_set_striped");
 
 extern fn void r_table_set_selection_changed_callback(Rid table, RTableEventCallback callback, void* user_data) @cname("Rtable_set_selection_changed_callback");
+
+extern fn void r_table_set_column_resized_callback(Rid table, RTableColumnResizedCallback callback, void* user_data) @cname("Rtable_set_column_resized_callback");
 
 <* Called on double click or Enter. This also fires the action of the widget. *>
 extern fn void r_table_set_activated_callback(Rid table, RTableEventCallback callback, void* user_data) @cname("Rtable_set_activated_callback");

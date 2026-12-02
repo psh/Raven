@@ -2928,6 +2928,14 @@ type RTableEventCallback = FunPtr (Rid -> CInt -> Ptr () -> IO ())
 -- no longer calls it.
 foreign import ccall "wrapper" mkRTableEventCallback :: (Rid -> CInt -> Ptr () -> IO ()) -> IO RTableEventCallback
 
+-- | Called as the user drags a column's edge, with the column's new
+-- width; not for Rtable_set_column_width.
+type RTableColumnResizedCallback = FunPtr (Rid -> CInt -> CFloat -> Ptr () -> IO ())
+
+-- | Makes a 'RTableColumnResizedCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRTableColumnResizedCallback :: (Rid -> CInt -> CFloat -> Ptr () -> IO ()) -> IO RTableColumnResizedCallback
+
 -- | Called when the user clicks a header; `column` -1: not sorted.
 type RTableSortCallback = FunPtr (Rid -> CInt -> CInt -> Ptr () -> IO ())
 
@@ -7691,6 +7699,8 @@ foreign import ccall safe "Rtable_set_grid_lines" rtable_set_grid_lines :: Rid -
 foreign import ccall safe "Rtable_set_striped" rtable_set_striped :: Rid -> CInt -> IO ()
 
 foreign import ccall safe "Rtable_set_selection_changed_callback" rtable_set_selection_changed_callback :: Rid -> RTableEventCallback -> Ptr () -> IO ()
+
+foreign import ccall safe "Rtable_set_column_resized_callback" rtable_set_column_resized_callback :: Rid -> RTableColumnResizedCallback -> Ptr () -> IO ()
 
 -- | Called on double click or Enter. This also fires the action of the widget.
 foreign import ccall safe "Rtable_set_activated_callback" rtable_set_activated_callback :: Rid -> RTableEventCallback -> Ptr () -> IO ()

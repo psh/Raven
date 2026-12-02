@@ -839,6 +839,7 @@ const _symbols = {
 	Rtable_set_grid_lines: { args: ["u32", "i32"], returns: "void" },
 	Rtable_set_striped: { args: ["u32", "i32"], returns: "void" },
 	Rtable_set_selection_changed_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rtable_set_column_resized_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rtable_set_activated_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rtable_set_sort_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rtable_set_column_editable: { args: ["u32", "i32", "i32"], returns: "void" },
@@ -8455,6 +8456,25 @@ function _adapt_RTableEventCallback(function_: RTableEventCallback | Pointer | n
 	}, { args: ["u32", "i32", "ptr"], returns: "void", threadsafe }));
 }
 
+/**
+ * Called as the user drags a column's edge, with the column's new
+ * width; not for Rtable_set_column_width.
+ */
+export type RTableColumnResizedCallback = (table: Rid, column: number, width: number, user_data: Pointer | null) => void;
+
+function _adapt_RTableColumnResizedCallback(function_: RTableColumnResizedCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((table: number, column: number, width: number, user_data: Pointer | null): void => {
+		try {
+			function_(table, column, width, user_data);
+		} catch (error) {
+			_report(error as Error);
+		}
+	}, { args: ["u32", "i32", "f32", "ptr"], returns: "void", threadsafe }));
+}
+
 /** Called when the user clicks a header; `column` -1: not sorted. */
 export type RTableSortCallback = (table: Rid, column: number, descending: number, user_data: Pointer | null) => void;
 
@@ -13940,6 +13960,10 @@ export function Rtable_set_striped(table: Rid, striped: number): void {
 
 export function Rtable_set_selection_changed_callback(table: Rid, callback: RTableEventCallback | Pointer | null, user_data: RPointer = null): void {
 	_lib.Rtable_set_selection_changed_callback(table, _adapt_RTableEventCallback(callback), user_data);
+}
+
+export function Rtable_set_column_resized_callback(table: Rid, callback: RTableColumnResizedCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rtable_set_column_resized_callback(table, _adapt_RTableColumnResizedCallback(callback), user_data);
 }
 
 /** Called on double click or Enter. This also fires the action of the widget. */

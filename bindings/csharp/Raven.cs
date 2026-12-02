@@ -4251,6 +4251,13 @@ namespace Raven
     public delegate void RTableEventCallback(uint table, int row, IntPtr user_data);
 
     /// <summary>
+    /// Called as the user drags a column's edge, with the column's new
+    /// width; not for Rtable_set_column_width.
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void RTableColumnResizedCallback(uint table, int column, float width, IntPtr user_data);
+
+    /// <summary>
     /// Called when the user clicks a header; `column` -1: not sorted.
     /// </summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -8894,6 +8901,9 @@ namespace Raven
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rtable_set_selection_changed_callback(uint table, RTableEventCallback callback, IntPtr user_data);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rtable_set_column_resized_callback(uint table, RTableColumnResizedCallback callback, IntPtr user_data);
 
         /// <summary>
         /// Called on double click or Enter. This also fires the action of the widget.

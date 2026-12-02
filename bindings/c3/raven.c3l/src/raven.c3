@@ -2195,6 +2195,11 @@ alias TableCellTextCallback = fn ZString(Id table, CInt row, CInt column, void* 
 *>
 alias TableCellColorCallback = fn CInt(Id table, CInt row, CInt column, float* r, float* g, float* b, float* a, void* user_data);
 alias TableEventCallback = fn void(Id table, CInt row, void* user_data);
+<*
+ Called as the user drags a column's edge, with the column's new
+ width; not for Rtable_set_column_width.
+*>
+alias TableColumnResizedCallback = fn void(Id table, CInt column, float width, void* user_data);
 <* Called when the user clicks a header; `column` -1: not sorted. *>
 alias TableSortCallback = fn void(Id table, CInt column, CInt descending, void* user_data);
 <*
@@ -6447,6 +6452,8 @@ fn void Table.set_grid_lines(self, bool visible) @inline => c::r_table_set_grid_
 fn void Table.set_striped(self, bool striped) @inline => c::r_table_set_striped((c::Rid)self, (CInt)striped);
 
 fn void Table.set_selection_changed_callback(self, TableEventCallback callback, void* user_data) @inline => c::r_table_set_selection_changed_callback((c::Rid)self, (c::RTableEventCallback)callback, user_data);
+
+fn void Table.set_column_resized_callback(self, TableColumnResizedCallback callback, void* user_data) @inline => c::r_table_set_column_resized_callback((c::Rid)self, (c::RTableColumnResizedCallback)callback, user_data);
 
 <* Called on double click or Enter. This also fires the action of the widget. *>
 fn void Table.set_activated_callback(self, TableEventCallback callback, void* user_data) @inline => c::r_table_set_activated_callback((c::Rid)self, (c::RTableEventCallback)callback, user_data);

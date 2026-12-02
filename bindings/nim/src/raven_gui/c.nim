@@ -406,6 +406,9 @@ type
     ## keeps the color set with Rtable_set_cell_text_color, else the theme's.
     ## The color is kept on a selected or hovered row. NULL removes the callback.
   RTableEventCallback* = proc (table: Rid, row: cint, user_data: pointer) {.cdecl.}
+  RTableColumnResizedCallback* = proc (table: Rid, column: cint, width: cfloat, user_data: pointer) {.cdecl.}
+    ## Called as the user drags a column's edge, with the column's new
+    ## width; not for Rtable_set_column_width.
   RTableSortCallback* = proc (table: Rid, column: cint, descending: cint, user_data: pointer) {.cdecl.}
     ## Called when the user clicks a header; `column` -1: not sorted.
   RTableCellEditedCallback* = proc (table: Rid, row: cint, column: cint, text: cstring, user_data: pointer): cint {.cdecl.}
@@ -4459,6 +4462,7 @@ proc Rtable_set_grid_lines*(table: Rid, visible: cint) {.rapi.}
 proc Rtable_set_striped*(table: Rid, striped: cint) {.rapi.}
   ## Every other row a little darker.
 proc Rtable_set_selection_changed_callback*(table: Rid, callback: RTableEventCallback, user_data: pointer) {.rapi.}
+proc Rtable_set_column_resized_callback*(table: Rid, callback: RTableColumnResizedCallback, user_data: pointer) {.rapi.}
 proc Rtable_set_activated_callback*(table: Rid, callback: RTableEventCallback, user_data: pointer) {.rapi.}
   ## Called on double click or Enter. This also fires the action of the widget.
 proc Rtable_set_sort_callback*(table: Rid, callback: RTableSortCallback, user_data: pointer) {.rapi.}

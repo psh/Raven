@@ -811,6 +811,44 @@ static void test_row_at(void) {
 	Rwindow_destroy(window);
 }
 
+/* Rtable_set_column_resized_callback: the user's drag of a column's edge is reported, the application's width isn't. */
+static int g_resized, g_resized_column;
+static float g_resized_width;
+static void on_column_resized(Rid table, int column, float width, void* user_data) {
+	(void)table;
+	(void)user_data;
+	g_resized++;
+	g_resized_column = column;
+	g_resized_width = width;
+}
+
+static void test_column_resized(void) {
+	Rid window = Rwindow_create("Columns", 400, 200, 0);
+	Rid table = Rwidget_create(R_WIDGET_TABLE);
+	float edge, middle;
+	Rwindow_set_content(window, table);
+	Rtable_add_column(table, "Name", 120);
+	Rtable_add_column(table, "Size", 100);
+	Rtable_add_row(table, "a|1");
+	Rtable_set_column_resized_callback(table, on_column_resized, NULL);
+	Rdraw_frame();
+	g_resized = 0;
+	Rtable_set_column_width(table, 0, 150);
+	Rdraw_frame();
+	CHECK(g_resized == 0);
+	/* the first column's right edge, in the header */
+	edge = 1 + 150;
+	middle = Rtheme_get_metric(R_METRIC_ROW_HEIGHT) * 0.5f;
+	Rwindow_inject_mouse_move(window, edge, middle);
+	Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_TRUE);
+	Rwindow_inject_mouse_move(window, edge + 30, middle);
+	Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_FALSE);
+	CHECK(g_resized >= 1);
+	CHECK(g_resized_column == 0);
+	CHECK_NEAR(g_resized_width, 180.0f);
+	Rwindow_destroy(window);
+}
+
 int main(void) {
 	RBackendVTable backend = *rvn_backend_null();
 	RInitDesc desc;
@@ -829,6 +867,7 @@ int main(void) {
 	RUN(test_colors_and_sorting);
 	RUN(test_virtual_rows);
 	RUN(test_row_at);
+	RUN(test_column_resized);
 	RUN(test_multiple_selection);
 	RUN(test_no_selection);
 	RUN(test_finger_toggles);

@@ -4000,6 +4000,12 @@ export type RTableCellColorCallback = (table: Rid, row: number, column: number, 
 
 export type RTableEventCallback = (table: Rid, row: number, user_data: Pointer | null) => void;
 
+/**
+ * Called as the user drags a column's edge, with the column's new
+ * width; not for Rtable_set_column_width.
+ */
+export type RTableColumnResizedCallback = (table: Rid, column: number, width: number, user_data: Pointer | null) => void;
+
 /** Called when the user clicks a header; `column` -1: not sorted. */
 export type RTableSortCallback = (table: Rid, column: number, descending: number, user_data: Pointer | null) => void;
 
@@ -7137,6 +7143,8 @@ export function Rtable_set_grid_lines(table: Rid, visible: number): void;
 export function Rtable_set_striped(table: Rid, striped: number): void;
 
 export function Rtable_set_selection_changed_callback(table: Rid, callback: RTableEventCallback | Pointer | null, user_data?: RPointer): void;
+
+export function Rtable_set_column_resized_callback(table: Rid, callback: RTableColumnResizedCallback | Pointer | null, user_data?: RPointer): void;
 
 /** Called on double click or Enter. This also fires the action of the widget. */
 export function Rtable_set_activated_callback(table: Rid, callback: RTableEventCallback | Pointer | null, user_data?: RPointer): void;

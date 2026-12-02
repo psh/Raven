@@ -6666,6 +6666,28 @@ public final class R {
     }
 
     /**
+     * Called as the user drags a column's edge, with the column's new
+     * width; not for Rtable_set_column_width.
+     */
+    @FunctionalInterface
+    public interface RTableColumnResizedCallback {
+        void invoke(int table, int column, float width, MemorySegment user_data);
+    }
+
+    private static void RTableColumnResizedCallback$raw(RTableColumnResizedCallback f, int table, int column, float width, MemorySegment user_data) {
+        try {
+            f.invoke(table, column, width, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RTableColumnResizedCallback f) {
+        return stub(f, RTableColumnResizedCallback.class, "RTableColumnResizedCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_FLOAT, ADDRESS));
+    }
+
+    /**
      * Called when the user clicks a header; `column` -1: not sorted.
      */
     @FunctionalInterface
@@ -19175,6 +19197,22 @@ public final class R {
 
     public static void Rtable_set_selection_changed_callback(int table, RTableEventCallback callback) {
         Rtable_set_selection_changed_callback(table, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rtable_set_column_resized_callback$;
+
+    public static void Rtable_set_column_resized_callback(int table, RTableColumnResizedCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rtable_set_column_resized_callback$;
+        if ($h == null) Rtable_set_column_resized_callback$ = $h = find("Rtable_set_column_resized_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(table, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    public static void Rtable_set_column_resized_callback(int table, RTableColumnResizedCallback callback) {
+        Rtable_set_column_resized_callback(table, callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rtable_set_activated_callback$;

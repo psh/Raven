@@ -3043,6 +3043,14 @@ def _adapt_RTableEventCallback(function):
         function(table, row, user_data)
     return call
 
+RTableColumnResizedCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_float, ctypes.c_void_p)
+
+
+def _adapt_RTableColumnResizedCallback(function):
+    def call(table, column, width, user_data):
+        function(table, column, width, user_data)
+    return call
+
 RTableSortCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)
 
 
@@ -10256,6 +10264,14 @@ _lib.Rtable_set_selection_changed_callback.restype = None
 
 def Rtable_set_selection_changed_callback(table, callback, user_data=None):
     _lib.Rtable_set_selection_changed_callback(table, _callback(RTableEventCallback, _adapt_RTableEventCallback, callback), user_data)
+
+
+_lib.Rtable_set_column_resized_callback.argtypes = [ctypes.c_uint32, RTableColumnResizedCallback, ctypes.c_void_p]
+_lib.Rtable_set_column_resized_callback.restype = None
+
+
+def Rtable_set_column_resized_callback(table, callback, user_data=None):
+    _lib.Rtable_set_column_resized_callback(table, _callback(RTableColumnResizedCallback, _adapt_RTableColumnResizedCallback, callback), user_data)
 
 
 _lib.Rtable_set_activated_callback.argtypes = [ctypes.c_uint32, RTableEventCallback, ctypes.c_void_p]

@@ -1694,6 +1694,9 @@ pub const RTableCellTextCallback = ?*const fn (table: Rid, row: c_int, column: c
 /// The color is kept on a selected or hovered row. NULL removes the callback.
 pub const RTableCellColorCallback = ?*const fn (table: Rid, row: c_int, column: c_int, r: ?*f32, g: ?*f32, b: ?*f32, a: ?*f32, user_data: ?*anyopaque) callconv(.c) c_int;
 pub const RTableEventCallback = ?*const fn (table: Rid, row: c_int, user_data: ?*anyopaque) callconv(.c) void;
+/// Called as the user drags a column's edge, with the column's new
+/// width; not for Rtable_set_column_width.
+pub const RTableColumnResizedCallback = ?*const fn (table: Rid, column: c_int, width: f32, user_data: ?*anyopaque) callconv(.c) void;
 /// Called when the user clicks a header; `column` -1: not sorted.
 pub const RTableSortCallback = ?*const fn (table: Rid, column: c_int, descending: c_int, user_data: ?*anyopaque) callconv(.c) void;
 /// Called when the user keeps the text typed in a cell (Enter, Tab,
@@ -4426,6 +4429,7 @@ pub extern fn Rtable_set_grid_lines(table: Rid, visible: c_int) void;
 /// Every other row a little darker.
 pub extern fn Rtable_set_striped(table: Rid, striped: c_int) void;
 pub extern fn Rtable_set_selection_changed_callback(table: Rid, callback: RTableEventCallback, user_data: ?*anyopaque) void;
+pub extern fn Rtable_set_column_resized_callback(table: Rid, callback: RTableColumnResizedCallback, user_data: ?*anyopaque) void;
 /// Called on double click or Enter. This also fires the action of the widget.
 pub extern fn Rtable_set_activated_callback(table: Rid, callback: RTableEventCallback, user_data: ?*anyopaque) void;
 pub extern fn Rtable_set_sort_callback(table: Rid, callback: RTableSortCallback, user_data: ?*anyopaque) void;

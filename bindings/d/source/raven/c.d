@@ -2003,6 +2003,9 @@ alias RTableCellTextCallback = extern (C) const(char)* function(Rid table, int r
 /// The color is kept on a selected or hovered row. NULL removes the callback.
 alias RTableCellColorCallback = extern (C) int function(Rid table, int row, int column, float* r, float* g, float* b, float* a, void* user_data);
 alias RTableEventCallback = extern (C) void function(Rid table, int row, void* user_data);
+/// Called as the user drags a column's edge, with the column's new
+/// width; not for Rtable_set_column_width.
+alias RTableColumnResizedCallback = extern (C) void function(Rid table, int column, float width, void* user_data);
 /// Called when the user clicks a header; `column` -1: not sorted.
 alias RTableSortCallback = extern (C) void function(Rid table, int column, int descending, void* user_data);
 /// Called when the user keeps the text typed in a cell (Enter, Tab,
@@ -4772,6 +4775,7 @@ void Rtable_set_grid_lines(Rid table, int visible);
 /// Every other row a little darker.
 void Rtable_set_striped(Rid table, int striped);
 void Rtable_set_selection_changed_callback(Rid table, RTableEventCallback callback, void* user_data);
+void Rtable_set_column_resized_callback(Rid table, RTableColumnResizedCallback callback, void* user_data);
 /// Called on double click or Enter. This also fires the action of the widget.
 void Rtable_set_activated_callback(Rid table, RTableEventCallback callback, void* user_data);
 void Rtable_set_sort_callback(Rid table, RTableSortCallback callback, void* user_data);
