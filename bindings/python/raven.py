@@ -1722,6 +1722,14 @@ R_MESSAGE_RESULT_OK = RMessageResult.R_MESSAGE_RESULT_OK
 R_MESSAGE_RESULT_YES = RMessageResult.R_MESSAGE_RESULT_YES
 R_MESSAGE_RESULT_NO = RMessageResult.R_MESSAGE_RESULT_NO
 
+class RPopupDismissReason(enum.IntEnum):
+    """What dismisses a popup (Rpopup_set_dismiss_callback)."""
+    R_POPUP_DISMISS_CLICK_OUTSIDE = 0x0C80
+    R_POPUP_DISMISS_ESCAPE = 0x0C81
+
+R_POPUP_DISMISS_CLICK_OUTSIDE = RPopupDismissReason.R_POPUP_DISMISS_CLICK_OUTSIDE
+R_POPUP_DISMISS_ESCAPE = RPopupDismissReason.R_POPUP_DISMISS_ESCAPE
+
 class RPermission(enum.IntEnum):
     """What the application may be allowed to use (Rpermission_request)."""
     R_PERMISSION_CAMERA = 0x0C00
@@ -3419,6 +3427,14 @@ RDialogDismissCallback = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_uint32, ctypes.
 def _adapt_RDialogDismissCallback(function):
     def call(content, user_data):
         return function(content, user_data) or 0
+    return call
+
+RPopupDismissCallback = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_uint32, ctypes.c_int, ctypes.c_void_p)
+
+
+def _adapt_RPopupDismissCallback(function):
+    def call(content, reason, user_data):
+        return function(content, _e(RPopupDismissReason, reason), user_data) or 0
     return call
 
 RFileBrowserCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_char_p, ctypes.c_void_p)
@@ -16960,6 +16976,20 @@ _lib.Rpopup_is_open.restype = ctypes.c_int
 def Rpopup_is_open(content):
     """Returns: R_TRUE while the widget is shown as a popup."""
     return _lib.Rpopup_is_open(content)
+
+
+_lib.Rpopup_set_dismiss_callback.argtypes = [ctypes.c_uint32, RPopupDismissCallback, ctypes.c_void_p]
+_lib.Rpopup_set_dismiss_callback.restype = None
+
+
+def Rpopup_set_dismiss_callback(content, callback, user_data=None):
+    """Asks the application before the user dismisses the popup of
+    `content` (given to Rpopup_open, while it is open): a click outside it
+    or Escape. A refused click outside is still not passed on to what is
+    under it. NULL goes back to closing at once (the default). Closing for
+    other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+    error when `content` is not an open popup."""
+    _lib.Rpopup_set_dismiss_callback(content, _callback(RPopupDismissCallback, _adapt_RPopupDismissCallback, callback), user_data)
 
 
 _lib.Rwindow_has_dialog.argtypes = [ctypes.c_uint32]

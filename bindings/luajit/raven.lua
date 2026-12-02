@@ -836,6 +836,10 @@ typedef enum RMessageResult {
 	R_MESSAGE_RESULT_YES = 2,
 	R_MESSAGE_RESULT_NO = 3,
 } RMessageResult;
+typedef enum RPopupDismissReason {
+	R_POPUP_DISMISS_CLICK_OUTSIDE = 3200,
+	R_POPUP_DISMISS_ESCAPE = 3201,
+} RPopupDismissReason;
 typedef enum RPermission {
 	R_PERMISSION_CAMERA = 3072,
 	R_PERMISSION_NOTIFICATIONS = 3073,
@@ -1136,6 +1140,7 @@ typedef void (*RBlockEditorContextCallback)(Rid editor, int block, float x, floa
 typedef void (*RDiffViewLineCallback)(Rid diff_view, RDiffSide side, int line, int in_gutter, void* user_data);
 typedef void (*RDialogClosedCallback)(Rid content, int result, void* user_data);
 typedef int (*RDialogDismissCallback)(Rid content, void* user_data);
+typedef int (*RPopupDismissCallback)(Rid content, RPopupDismissReason reason, void* user_data);
 typedef void (*RFileBrowserCallback)(Rid browser, const char* path, void* user_data);
 typedef void (*RNotificationFallback)(const char* title, const char* body, RNotificationUrgency urgency, void* user_data);
 typedef void (*RNotificationClickedCallback)(void* user_data);
@@ -2954,6 +2959,7 @@ int Rdialog_run(Rid window, Rid content);
 void Rpopup_open(Rid window, Rid content, float x, float y, RDialogClosedCallback closed, void* user_data);
 void Rpopup_close(Rid widget, int result);
 int Rpopup_is_open(Rid content);
+void Rpopup_set_dismiss_callback(Rid content, RPopupDismissCallback callback, void* user_data);
 int Rwindow_has_dialog(Rid window);
 RMessageResult Rmessage_box(Rid window, const char* title, const char* text, RMessageButtons buttons);
 const char* Rfile_dialog_open(const RFileDialogDesc* desc);

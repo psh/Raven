@@ -920,6 +920,89 @@ static void test_popup(void) {
 	Rwindow_destroy(window);
 }
 
+/* Rpopup_set_dismiss_callback: a click outside and Escape ask before closing a popup. */
+static int g_dismiss_asked, g_dismiss_allow;
+static RPopupDismissReason g_dismiss_reason;
+static int g_under_clicks;
+static int on_popup_dismiss(Rid content, RPopupDismissReason reason, void* user_data) {
+	(void)content;
+	(void)user_data;
+	g_dismiss_asked++;
+	g_dismiss_reason = reason;
+	return g_dismiss_allow;
+}
+static void on_under_clicked(Rid button, void* user_data) {
+	(void)button;
+	(void)user_data;
+	g_under_clicks++;
+}
+
+static void test_popup_dismiss(void) {
+	const char* xml = "<Window Width=\"900\" Height=\"600\"><Button Name=\"under\" Text=\"under\"/></Window>";
+	Rid window = Rwindow_create_from_xml(xml, strlen(xml));
+	Rid under = Rwidget_find(window, "under");
+	Rid popup = Rlabel_create("popup");
+	float x, y, w, h;
+	Rbutton_set_clicked_callback(under, on_under_clicked, NULL);
+	Rdraw_frame();
+	Rwidget_get_rect(under, &x, &y, &w, &h);
+	Rpopup_open(window, popup, 300.0f, 200.0f, on_popup_closed, NULL);
+	Rpopup_set_dismiss_callback(popup, on_popup_dismiss, NULL);
+	Rdraw_frame();
+
+	/* refused: a click outside is asked, keeps the popup open, and isn't passed on */
+	g_dismiss_asked = g_under_clicks = 0;
+	g_dismiss_allow = R_FALSE;
+	test_click_at(window, x + w * 0.5f, y + h * 0.5f);
+	Rdraw_frame();
+	CHECK(g_dismiss_asked == 1 && g_dismiss_reason == R_POPUP_DISMISS_CLICK_OUTSIDE);
+	CHECK(Rpopup_is_open(popup));
+	CHECK(g_under_clicks == 0);
+	/* Escape, refused */
+	Rwindow_inject_key(window, R_KEY_ESCAPE, R_TRUE, 0);
+	Rwindow_inject_key(window, R_KEY_ESCAPE, R_FALSE, 0);
+	CHECK(g_dismiss_asked == 2 && g_dismiss_reason == R_POPUP_DISMISS_ESCAPE);
+	CHECK(Rpopup_is_open(popup));
+
+	/* accepted: Escape closes it with result 0 */
+	g_dismiss_allow = R_TRUE;
+	g_popup_closed = -1;
+	Rwindow_inject_key(window, R_KEY_ESCAPE, R_TRUE, 0);
+	Rwindow_inject_key(window, R_KEY_ESCAPE, R_FALSE, 0);
+	Rdraw_frame();
+	CHECK(g_dismiss_asked == 3 && !Rpopup_is_open(popup) && g_popup_closed == 0);
+
+	/* accepted: a click outside closes it */
+	Rpopup_open(window, popup, 300.0f, 200.0f, on_popup_closed, NULL);
+	Rpopup_set_dismiss_callback(popup, on_popup_dismiss, NULL);
+	Rdraw_frame();
+	g_popup_closed = -1;
+	test_click_at(window, 850.0f, 550.0f);
+	Rdraw_frame();
+	CHECK(g_dismiss_asked == 4 && g_dismiss_reason == R_POPUP_DISMISS_CLICK_OUTSIDE);
+	CHECK(!Rpopup_is_open(popup) && g_popup_closed == 0);
+
+	/* the application's own closing and a popup without a callback don't ask */
+	Rpopup_open(window, popup, 300.0f, 200.0f, on_popup_closed, NULL);
+	Rpopup_set_dismiss_callback(popup, on_popup_dismiss, NULL);
+	g_dismiss_allow = R_FALSE;
+	Rpopup_close(popup, 5);
+	CHECK(g_dismiss_asked == 4 && !Rpopup_is_open(popup) && g_popup_closed == 5);
+	Rpopup_open(window, popup, 300.0f, 200.0f, on_popup_closed, NULL);
+	Rdraw_frame();
+	test_click_at(window, 850.0f, 550.0f);
+	Rdraw_frame();
+	CHECK(g_dismiss_asked == 4 && !Rpopup_is_open(popup));
+
+	/* not an open popup: an error */
+	EXPECT_ERRORS_BEGIN();
+	Rpopup_set_dismiss_callback(popup, on_popup_dismiss, NULL);
+	EXPECT_ERRORS_END(1);
+
+	Rwidget_destroy(popup);
+	Rwindow_destroy(window);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("test_dialogs: cannot initialize Raven\n");
@@ -938,6 +1021,7 @@ int main(void) {
 	RUN(test_file_browser_xml);
 	RUN(test_file_dialogs);
 	RUN(test_popup);
+	RUN(test_popup_dismiss);
 	remove_tree();
 	Rshutdown();
 	return test_report("test_dialogs");

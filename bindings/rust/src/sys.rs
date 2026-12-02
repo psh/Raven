@@ -1261,6 +1261,13 @@ pub const R_MESSAGE_RESULT_OK: RMessageResult = 1;
 pub const R_MESSAGE_RESULT_YES: RMessageResult = 2;
 pub const R_MESSAGE_RESULT_NO: RMessageResult = 3;
 
+/// What dismisses a popup (Rpopup_set_dismiss_callback).
+pub type RPopupDismissReason = c_int;
+/// A click outside the popup.
+pub const R_POPUP_DISMISS_CLICK_OUTSIDE: RPopupDismissReason = 0x0C80;
+/// The Escape key.
+pub const R_POPUP_DISMISS_ESCAPE: RPopupDismissReason = 0x0C81;
+
 /// What the application may be allowed to use (Rpermission_request).
 pub type RPermission = c_int;
 pub const R_PERMISSION_CAMERA: RPermission = 0x0C00;
@@ -1817,6 +1824,10 @@ pub type RDialogClosedCallback = Option<unsafe extern "C" fn(content: Rid, resul
 /// it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep it open:
 /// the application decides, and may close it later with Rdialog_close.
 pub type RDialogDismissCallback = Option<unsafe extern "C" fn(content: Rid, user_data: *mut c_void) -> c_int>;
+/// Called when the user dismisses a popup (a click outside, Escape),
+/// before it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep
+/// it open: the application decides, and may close it later with Rpopup_close.
+pub type RPopupDismissCallback = Option<unsafe extern "C" fn(content: Rid, reason: RPopupDismissReason, user_data: *mut c_void) -> c_int>;
 /// Called when the user chooses: a double click or Enter on a file,
 /// the Open / Save button. `path` is the first chosen path; with several
 /// files, read them with Rfile_browser_get_selection. The action of the
@@ -6006,6 +6017,13 @@ extern "C" {
     pub fn Rpopup_close(widget: Rid, result: c_int);
     /// Returns: R_TRUE while the widget is shown as a popup.
     pub fn Rpopup_is_open(content: Rid) -> c_int;
+    /// Asks the application before the user dismisses the popup of
+    /// `content` (given to Rpopup_open, while it is open): a click outside it
+    /// or Escape. A refused click outside is still not passed on to what is
+    /// under it. NULL goes back to closing at once (the default). Closing for
+    /// other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+    /// error when `content` is not an open popup.
+    pub fn Rpopup_set_dismiss_callback(content: Rid, callback: RPopupDismissCallback, user_data: *mut c_void);
     /// Returns: R_TRUE while a dialog is shown in the window.
     pub fn Rwindow_has_dialog(window: Rid) -> c_int;
     /// Shows a message with buttons and waits for the answer.

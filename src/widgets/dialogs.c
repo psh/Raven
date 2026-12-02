@@ -196,6 +196,21 @@ void Rpopup_close(Rid id, int result) {
 	}
 }
 
+void Rpopup_set_dismiss_callback(Rid id, RPopupDismissCallback callback, void* user_data) {
+	rvn_window_t* window;
+	uint32_t i;
+	RVN_WIDGET_VOID(widget, id, 0);
+	window = widget->window;
+	for (i = window ? window->popup_count : 0; i > 0; i--) {
+		rvn_popup_t* popup = &window->popups[i - 1];
+		if (popup->placement == RVN_POPUP_DIALOG || popup->root != widget) continue;
+		popup->popup_dismiss = callback;
+		popup->popup_dismiss_user = callback ? user_data : NULL;
+		return;
+	}
+	rvn_error(R_ERROR_INVALID_OPERATION, R_SEVERITY_ERROR, "Rpopup_set_dismiss_callback: the widget is not an open popup");
+}
+
 int Rpopup_is_open(Rid id) {
 	RVN_WIDGET(widget, id, 0, R_FALSE);
 	return (widget->flags & RVN_WF_POPUP) != 0;

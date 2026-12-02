@@ -1479,6 +1479,7 @@ typedef struct rl_table {
 	void (*Rpopup_open)(Rid, Rid, float, float, RDialogClosedCallback, void*);
 	void (*Rpopup_close)(Rid, int);
 	int (*Rpopup_is_open)(Rid);
+	void (*Rpopup_set_dismiss_callback)(Rid, RPopupDismissCallback, void*);
 	int (*Rwindow_has_dialog)(Rid);
 	RMessageResult (*Rmessage_box)(Rid, const char*, const char*, RMessageButtons);
 	const char* (*Rfile_dialog_open)(const RFileDialogDesc*);
@@ -3183,6 +3184,7 @@ static const struct {
 	{"Rpopup_open", offsetof(rl_table, Rpopup_open)},
 	{"Rpopup_close", offsetof(rl_table, Rpopup_close)},
 	{"Rpopup_is_open", offsetof(rl_table, Rpopup_is_open)},
+	{"Rpopup_set_dismiss_callback", offsetof(rl_table, Rpopup_set_dismiss_callback)},
 	{"Rwindow_has_dialog", offsetof(rl_table, Rwindow_has_dialog)},
 	{"Rmessage_box", offsetof(rl_table, Rmessage_box)},
 	{"Rfile_dialog_open", offsetof(rl_table, Rfile_dialog_open)},
@@ -9119,6 +9121,38 @@ static int rl_t_RDialogDismissCallback(Rid a0, void* a1) {
 	c.r = 0;
 	if (!rl_cb_enter(cb)) return c.r;
 	rl_run(cb, rl_k_RDialogDismissCallback, &c);
+	rl_cb_leave(cb);
+	return c.r;
+}
+
+typedef struct rl_c_RPopupDismissCallback {
+	rl_cb* cb;
+	Rid a0;
+	RPopupDismissReason a1;
+	int r;
+} rl_c_RPopupDismissCallback;
+
+static int rl_k_RPopupDismissCallback(lua_State* L) {
+	rl_c_RPopupDismissCallback* c = (rl_c_RPopupDismissCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 11, "raven");
+	if (!rl_push_fn(L, c->cb, 0)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	lua_pushinteger(L, (lua_Integer)c->a1);
+	rl_push_user(L, c->cb);
+	lua_call(L, 3, 1);
+	c->r = rl_result_int(L, -1);
+	return 0;
+}
+
+static int rl_t_RPopupDismissCallback(Rid a0, RPopupDismissReason a1, void* a2) {
+	rl_cb* cb = (rl_cb*)a2;
+	rl_c_RPopupDismissCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	c.r = 0;
+	if (!rl_cb_enter(cb)) return c.r;
+	rl_run(cb, rl_k_RPopupDismissCallback, &c);
 	rl_cb_leave(cb);
 	return c.r;
 }
@@ -30836,6 +30870,26 @@ static int rl_w_Rpopup_is_open(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rpopup_set_dismiss_callback(lua_State* L) {
+	uint32_t a0;
+	void* a2;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	k0_ = rl_callback_arg(L, 2, &n0_);
+	a2 = lua_touserdata(L, 3);
+	if ((k0_ == RL_CALLBACK_FUNCTION) && RL(Rwidget_is_valid)(a0)) {
+		cb_ = rl_cb_new(L, 2, 0, 3);
+	}
+	RL(Rpopup_set_dismiss_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RPopupDismissCallback)rl_t_RPopupDismissCallback : (RPopupDismissCallback)n0_, cb_ ? (void*)cb_ : a2);
+	rl_bind(a0, RL_OWNER_WIDGET, 121, NULL, cb_);
+	return results_;
+}
+
 static int rl_w_Rwindow_has_dialog(lua_State* L) {
 	uint32_t a0;
 	int results_ = 0;
@@ -31256,7 +31310,7 @@ static int rl_w_Rfile_browser_set_accepted_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rfile_browser_set_accepted_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RFileBrowserCallback)rl_t_RFileBrowserCallback : (RFileBrowserCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 121, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 122, NULL, cb_);
 	return results_;
 }
 
@@ -31276,7 +31330,7 @@ static int rl_w_Rfile_browser_set_cancelled_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rfile_browser_set_cancelled_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RFileBrowserCallback)rl_t_RFileBrowserCallback : (RFileBrowserCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 122, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 123, NULL, cb_);
 	return results_;
 }
 
@@ -31296,7 +31350,7 @@ static int rl_w_Rfile_browser_set_selection_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rfile_browser_set_selection_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RFileBrowserCallback)rl_t_RFileBrowserCallback : (RFileBrowserCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 123, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 124, NULL, cb_);
 	return results_;
 }
 
@@ -31343,7 +31397,7 @@ static int rl_w_Rnotification_set_fallback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rnotification_set_fallback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNotificationFallback)rl_t_RNotificationFallback : (RNotificationFallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 124, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 125, NULL, cb_);
 	return results_;
 }
 
@@ -31361,7 +31415,7 @@ static int rl_w_Rnotification_set_clicked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rnotification_set_clicked_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNotificationClickedCallback)rl_t_RNotificationClickedCallback : (RNotificationClickedCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 125, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 126, NULL, cb_);
 	return results_;
 }
 
@@ -31409,7 +31463,7 @@ static int rl_w_Rnotification_set_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rnotification_set_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNotificationCallback)rl_t_RNotificationCallback : (RNotificationCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 126, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 127, NULL, cb_);
 	return results_;
 }
 
@@ -31881,7 +31935,7 @@ static int rl_w_Rviewport_set_resize_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rviewport_set_resize_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RViewportResizeCallback)rl_t_RViewportResizeCallback : (RViewportResizeCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 135, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 136, NULL, cb_);
 	return results_;
 }
 
@@ -31913,7 +31967,7 @@ static int rl_w_Rcustom_set_paint_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rcustom_set_paint_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RPaintCallback)rl_t_RPaintCallback : (RPaintCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 136, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 137, NULL, cb_);
 	return results_;
 }
 
@@ -31933,7 +31987,7 @@ static int rl_w_Rcustom_set_measure_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rcustom_set_measure_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RMeasureCallback)rl_t_RMeasureCallback : (RMeasureCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 137, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 138, NULL, cb_);
 	return results_;
 }
 
@@ -32859,7 +32913,7 @@ static int rl_w_Rxml_set_reload_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rxml_set_reload_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RXmlReloadCallback)rl_t_RXmlReloadCallback : (RXmlReloadCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 138, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 139, NULL, cb_);
 	return results_;
 }
 
@@ -32980,7 +33034,7 @@ static int rl_w_Rxml_register_tag(lua_State* L) {
 			rl_cb_release(cb_);
 			cb_ = NULL;
 		}
-		if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 139, a0, cb_);
+		if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 140, a0, cb_);
 		lua_pushinteger(L, (lua_Integer)value_);
 		results_++;
 	}
@@ -32994,7 +33048,7 @@ static int rl_w_Rxml_unregister_tag(lua_State* L) {
 	lua_settop(L, 1);
 	a0 = rl_str(L, 1, NULL);
 	RL(Rxml_unregister_tag)(a0);
-	if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 139, a0, NULL);
+	if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 140, a0, NULL);
 	return results_;
 }
 
@@ -33825,7 +33879,7 @@ static int rl_w_Rscript_set_log_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rscript_set_log_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RScriptLogCallback)rl_t_RScriptLogCallback : (RScriptLogCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 140, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 141, NULL, cb_);
 	return results_;
 }
 
@@ -33843,7 +33897,7 @@ static int rl_w_Rscript_set_diagnostic_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rscript_set_diagnostic_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RScriptDiagnosticCallback)rl_t_RScriptDiagnosticCallback : (RScriptDiagnosticCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 141, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 142, NULL, cb_);
 	return results_;
 }
 
@@ -33994,7 +34048,7 @@ static int rl_w_Rlocale_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rlocale_set_changed_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RLocaleChangedCallback)rl_t_RLocaleChangedCallback : (RLocaleChangedCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 142, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 143, NULL, cb_);
 	return results_;
 }
 
@@ -34598,7 +34652,7 @@ static int rl_w_Rwidget_set_accessible_action(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rwidget_set_accessible_action)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RAccessiblePressCallback)rl_t_RAccessiblePressCallback : (RAccessiblePressCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 143, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 144, NULL, cb_);
 	return results_;
 }
 
@@ -37001,6 +37055,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rpopup_open", rl_w_Rpopup_open},
 	{"Rpopup_close", rl_w_Rpopup_close},
 	{"Rpopup_is_open", rl_w_Rpopup_is_open},
+	{"Rpopup_set_dismiss_callback", rl_w_Rpopup_set_dismiss_callback},
 	{"Rwindow_has_dialog", rl_w_Rwindow_has_dialog},
 	{"Rmessage_box", rl_w_Rmessage_box},
 	{"Rfile_dialog_open", rl_w_Rfile_dialog_open},
@@ -38055,6 +38110,8 @@ static const rl_constant rl_constants[] = {
 	{"R_MESSAGE_RESULT_OK", 1.0},
 	{"R_MESSAGE_RESULT_YES", 2.0},
 	{"R_MESSAGE_RESULT_NO", 3.0},
+	{"R_POPUP_DISMISS_CLICK_OUTSIDE", 3200.0},
+	{"R_POPUP_DISMISS_ESCAPE", 3201.0},
 	{"R_PERMISSION_CAMERA", 3072.0},
 	{"R_PERMISSION_NOTIFICATIONS", 3073.0},
 	{"R_PERMISSION_PHOTOS", 3074.0},

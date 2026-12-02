@@ -1341,6 +1341,13 @@ const RMessageResult R_MESSAGE_RESULT_OK = 1;
 const RMessageResult R_MESSAGE_RESULT_YES = 2;
 const RMessageResult R_MESSAGE_RESULT_NO = 3;
 
+<* What dismisses a popup (Rpopup_set_dismiss_callback). *>
+alias RPopupDismissReason = CInt;
+<* A click outside the popup. *>
+const RPopupDismissReason R_POPUP_DISMISS_CLICK_OUTSIDE = 0x0C80;
+<* The Escape key. *>
+const RPopupDismissReason R_POPUP_DISMISS_ESCAPE = 0x0C81;
+
 <* What the application may be allowed to use (Rpermission_request). *>
 alias RPermission = CInt;
 const RPermission R_PERMISSION_CAMERA = 0x0C00;
@@ -2030,6 +2037,12 @@ alias RDialogClosedCallback = fn void(Rid content, CInt result, void* user_data)
  the application decides, and may close it later with Rdialog_close.
 *>
 alias RDialogDismissCallback = fn CInt(Rid content, void* user_data);
+<*
+ Called when the user dismisses a popup (a click outside, Escape),
+ before it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep
+ it open: the application decides, and may close it later with Rpopup_close.
+*>
+alias RPopupDismissCallback = fn CInt(Rid content, RPopupDismissReason reason, void* user_data);
 <*
  Called when the user chooses: a double click or Enter on a file,
  the Open / Save button. `path` is the first chosen path; with several
@@ -8393,6 +8406,16 @@ extern fn void r_popup_close(Rid widget, CInt result) @cname("Rpopup_close");
 
 <* Returns R_TRUE while the widget is shown as a popup. *>
 extern fn CInt r_popup_is_open(Rid content) @cname("Rpopup_is_open");
+
+<*
+ Asks the application before the user dismisses the popup of
+ `content` (given to Rpopup_open, while it is open): a click outside it
+ or Escape. A refused click outside is still not passed on to what is
+ under it. NULL goes back to closing at once (the default). Closing for
+ other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+ error when `content` is not an open popup.
+*>
+extern fn void r_popup_set_dismiss_callback(Rid content, RPopupDismissCallback callback, void* user_data) @cname("Rpopup_set_dismiss_callback");
 
 <* Returns R_TRUE while a dialog is shown in the window. *>
 extern fn CInt r_window_has_dialog(Rid window) @cname("Rwindow_has_dialog");

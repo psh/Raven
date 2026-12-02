@@ -1908,6 +1908,16 @@ public final class R {
     public static final int R_MESSAGE_RESULT_YES = 2;
     public static final int R_MESSAGE_RESULT_NO = 3;
 
+    // RPopupDismissReason: What dismisses a popup (Rpopup_set_dismiss_callback).
+    /**
+     * A click outside the popup.
+     */
+    public static final int R_POPUP_DISMISS_CLICK_OUTSIDE = 0x0C80;
+    /**
+     * The Escape key.
+     */
+    public static final int R_POPUP_DISMISS_ESCAPE = 0x0C81;
+
     // RPermission: What the application may be allowed to use (Rpermission_request).
     public static final int R_PERMISSION_CAMERA = 0x0C00;
     /**
@@ -7717,6 +7727,30 @@ public final class R {
 
     private static MemorySegment upcall(RDialogDismissCallback f) {
         return stub(f, RDialogDismissCallback.class, "RDialogDismissCallback$raw", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
+    /**
+     * Called when the user dismisses a popup (a click outside, Escape),
+     * before it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep
+     * it open: the application decides, and may close it later with Rpopup_close.
+     */
+    @FunctionalInterface
+    public interface RPopupDismissCallback {
+        int invoke(int content, int reason, MemorySegment user_data);
+    }
+
+    private static int RPopupDismissCallback$raw(RPopupDismissCallback f, int content, int reason, MemorySegment user_data) {
+        try {
+            return f.invoke(content, reason, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+            return 0;
+        }
+    }
+
+    private static MemorySegment upcall(RPopupDismissCallback f) {
+        return stub(f, RPopupDismissCallback.class, "RPopupDismissCallback$raw", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
     }
 
     /**
@@ -30518,6 +30552,38 @@ public final class R {
         } catch (Throwable $t) {
             throw fail($t);
         }
+    }
+
+    private static MethodHandle Rpopup_set_dismiss_callback$;
+
+    /**
+     * Asks the application before the user dismisses the popup of
+     * `content` (given to Rpopup_open, while it is open): a click outside it
+     * or Escape. A refused click outside is still not passed on to what is
+     * under it. NULL goes back to closing at once (the default). Closing for
+     * other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+     * error when `content` is not an open popup.
+     */
+    public static void Rpopup_set_dismiss_callback(int content, RPopupDismissCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rpopup_set_dismiss_callback$;
+        if ($h == null) Rpopup_set_dismiss_callback$ = $h = find("Rpopup_set_dismiss_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(content, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * Asks the application before the user dismisses the popup of
+     * `content` (given to Rpopup_open, while it is open): a click outside it
+     * or Escape. A refused click outside is still not passed on to what is
+     * under it. NULL goes back to closing at once (the default). Closing for
+     * other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+     * error when `content` is not an open popup.
+     */
+    public static void Rpopup_set_dismiss_callback(int content, RPopupDismissCallback callback) {
+        Rpopup_set_dismiss_callback(content, callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rwindow_has_dialog$;

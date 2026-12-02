@@ -210,6 +210,8 @@ type
   RFileBrowserMode* = cint
   RMessageButtons* = cint
   RMessageResult* = cint
+  RPopupDismissReason* = cint
+    ## What dismisses a popup (Rpopup_set_dismiss_callback).
   RPermission* = cint
     ## What the application may be allowed to use (Rpermission_request).
   RPermissionStatus* = cint
@@ -550,6 +552,10 @@ type
     ## Called when the user asks to dismiss a dialog (the Escape key), before
     ## it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep it open:
     ## the application decides, and may close it later with Rdialog_close.
+  RPopupDismissCallback* = proc (content: Rid, reason: RPopupDismissReason, user_data: pointer): cint {.cdecl.}
+    ## Called when the user dismisses a popup (a click outside, Escape),
+    ## before it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep
+    ## it open: the application decides, and may close it later with Rpopup_close.
   RFileBrowserCallback* = proc (browser: Rid, path: cstring, user_data: pointer) {.cdecl.}
     ## Called when the user chooses: a double click or Enter on a file,
     ## the Open / Save button. `path` is the first chosen path; with several
@@ -2448,6 +2454,12 @@ const
   R_MESSAGE_RESULT_OK*: RMessageResult = 1
   R_MESSAGE_RESULT_YES*: RMessageResult = 2
   R_MESSAGE_RESULT_NO*: RMessageResult = 3
+
+  # RPopupDismissReason
+  R_POPUP_DISMISS_CLICK_OUTSIDE*: RPopupDismissReason = 0x0C80
+    ## A click outside the popup.
+  R_POPUP_DISMISS_ESCAPE*: RPopupDismissReason = 0x0C81
+    ## The Escape key.
 
   # RPermission
   R_PERMISSION_CAMERA*: RPermission = 0x0C00
@@ -5979,6 +5991,13 @@ proc Rpopup_close*(widget: Rid, result_value: cint) {.rapi.}
   ## Closes the popup that contains a widget (the content or anything inside it).
 proc Rpopup_is_open*(content: Rid): cint {.rapi.}
   ## Returns: R_TRUE while the widget is shown as a popup.
+proc Rpopup_set_dismiss_callback*(content: Rid, callback: RPopupDismissCallback, user_data: pointer) {.rapi.}
+  ## Asks the application before the user dismisses the popup of
+  ## `content` (given to Rpopup_open, while it is open): a click outside it
+  ## or Escape. A refused click outside is still not passed on to what is
+  ## under it. NULL goes back to closing at once (the default). Closing for
+  ## other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+  ## error when `content` is not an open popup.
 proc Rwindow_has_dialog*(window: Rid): cint {.rapi.}
   ## Returns: R_TRUE while a dialog is shown in the window.
 proc Rmessage_box*(window: Rid, title: cstring, text: cstring, buttons: RMessageButtons): RMessageResult {.rapi.}

@@ -2128,6 +2128,21 @@ namespace Raven
     }
 
     /// <summary>
+    /// What dismisses a popup (Rpopup_set_dismiss_callback).
+    /// </summary>
+    public enum RPopupDismissReason : int
+    {
+        /// <summary>
+        /// A click outside the popup.
+        /// </summary>
+        R_POPUP_DISMISS_CLICK_OUTSIDE = 0x0C80,
+        /// <summary>
+        /// The Escape key.
+        /// </summary>
+        R_POPUP_DISMISS_ESCAPE = 0x0C81,
+    }
+
+    /// <summary>
     /// What the application may be allowed to use (Rpermission_request).
     /// </summary>
     public enum RPermission : int
@@ -4568,6 +4583,14 @@ namespace Raven
     /// </summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate int RDialogDismissCallback(uint content, IntPtr user_data);
+
+    /// <summary>
+    /// Called when the user dismisses a popup (a click outside, Escape),
+    /// before it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep
+    /// it open: the application decides, and may close it later with Rpopup_close.
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int RPopupDismissCallback(uint content, RPopupDismissReason reason, IntPtr user_data);
 
     /// <summary>
     /// Called when the user chooses: a double click or Enter on a file,
@@ -12850,6 +12873,17 @@ namespace Raven
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Rpopup_is_open(uint content);
+
+        /// <summary>
+        /// Asks the application before the user dismisses the popup of
+        /// `content` (given to Rpopup_open, while it is open): a click outside it
+        /// or Escape. A refused click outside is still not passed on to what is
+        /// under it. NULL goes back to closing at once (the default). Closing for
+        /// other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+        /// error when `content` is not an open popup.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rpopup_set_dismiss_callback(uint content, RPopupDismissCallback callback, IntPtr user_data);
 
         /// <summary>
         /// Returns: R_TRUE while a dialog is shown in the window.

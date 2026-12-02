@@ -2092,6 +2092,17 @@ pattern R_MESSAGE_RESULT_YES = RMessageResult 2
 pattern R_MESSAGE_RESULT_NO :: RMessageResult
 pattern R_MESSAGE_RESULT_NO = RMessageResult 3
 
+-- | What dismisses a popup (Rpopup_set_dismiss_callback).
+newtype RPopupDismissReason = RPopupDismissReason CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+-- | A click outside the popup.
+pattern R_POPUP_DISMISS_CLICK_OUTSIDE :: RPopupDismissReason
+pattern R_POPUP_DISMISS_CLICK_OUTSIDE = RPopupDismissReason 3200
+-- | The Escape key.
+pattern R_POPUP_DISMISS_ESCAPE :: RPopupDismissReason
+pattern R_POPUP_DISMISS_ESCAPE = RPopupDismissReason 3201
+
 -- | What the application may be allowed to use (Rpermission_request).
 newtype RPermission = RPermission CInt
     deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
@@ -3302,6 +3313,15 @@ type RDialogDismissCallback = FunPtr (Rid -> Ptr () -> IO CInt)
 -- | Makes a 'RDialogDismissCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
 -- no longer calls it.
 foreign import ccall "wrapper" mkRDialogDismissCallback :: (Rid -> Ptr () -> IO CInt) -> IO RDialogDismissCallback
+
+-- | Called when the user dismisses a popup (a click outside, Escape),
+-- before it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep
+-- it open: the application decides, and may close it later with Rpopup_close.
+type RPopupDismissCallback = FunPtr (Rid -> RPopupDismissReason -> Ptr () -> IO CInt)
+
+-- | Makes a 'RPopupDismissCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRPopupDismissCallback :: (Rid -> RPopupDismissReason -> Ptr () -> IO CInt) -> IO RPopupDismissCallback
 
 -- | Called when the user chooses: a double click or Enter on a file,
 -- the Open / Save button. `path` is the first chosen path; with several
@@ -9921,6 +9941,14 @@ foreign import ccall safe "Rpopup_close" rpopup_close :: Rid -> CInt -> IO ()
 
 -- | Returns: R_TRUE while the widget is shown as a popup.
 foreign import ccall safe "Rpopup_is_open" rpopup_is_open :: Rid -> IO CInt
+
+-- | Asks the application before the user dismisses the popup of
+-- `content` (given to Rpopup_open, while it is open): a click outside it
+-- or Escape. A refused click outside is still not passed on to what is
+-- under it. NULL goes back to closing at once (the default). Closing for
+-- other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+-- error when `content` is not an open popup.
+foreign import ccall safe "Rpopup_set_dismiss_callback" rpopup_set_dismiss_callback :: Rid -> RPopupDismissCallback -> Ptr () -> IO ()
 
 -- | Returns: R_TRUE while a dialog is shown in the window.
 foreign import ccall safe "Rwindow_has_dialog" rwindow_has_dialog :: Rid -> IO CInt

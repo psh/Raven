@@ -1256,6 +1256,14 @@ const (
 	R_MESSAGE_RESULT_NO     RMessageResult = 3
 )
 
+// RPopupDismissReason: What dismisses a popup (Rpopup_set_dismiss_callback).
+type RPopupDismissReason int32
+
+const (
+	R_POPUP_DISMISS_CLICK_OUTSIDE RPopupDismissReason = 0x0C80
+	R_POPUP_DISMISS_ESCAPE        RPopupDismissReason = 0x0C81
+)
+
 // RPermission: What the application may be allowed to use (Rpermission_request).
 type RPermission int32
 
@@ -10180,8 +10188,8 @@ func TestGetScriptError() string {
 // Rnode_graph_set_pin_clicked_callback, Rblock_editor_set_changed_callback
 // Rblock_editor_set_clicked_callback, Rblock_editor_set_context_callback, Rdiff_unified
 // Rdiff_view_set_line_clicked_callback, Rdialog_open, Rdialog_set_dismiss_callback, Rpopup_open
-// Rfile_dialog_open, Rfile_dialog_save, Rfile_dialog_select_folder, Rfile_read, Rfile_browser_set_filters
-// Rfile_browser_set_accepted_callback, Rfile_browser_set_cancelled_callback
+// Rpopup_set_dismiss_callback, Rfile_dialog_open, Rfile_dialog_save, Rfile_dialog_select_folder, Rfile_read
+// Rfile_browser_set_filters, Rfile_browser_set_accepted_callback, Rfile_browser_set_cancelled_callback
 // Rfile_browser_set_selection_changed_callback, Rnotification_set_fallback
 // Rnotification_set_clicked_callback, Rnotification_show_desc, Rnotification_set_callback
 // Rpermission_request, Rfile_open_async, Rfile_save_async, Rfile_export_async, Rfile_select_folder_async

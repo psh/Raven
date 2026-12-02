@@ -1557,6 +1557,7 @@ const _symbols = {
 	Rpopup_open: { args: ["u32", "u32", "f32", "f32", "ptr", "ptr"], returns: "void" },
 	Rpopup_close: { args: ["u32", "i32"], returns: "void" },
 	Rpopup_is_open: { args: ["u32"], returns: "i32" },
+	Rpopup_set_dismiss_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rwindow_has_dialog: { args: ["u32"], returns: "i32" },
 	Rmessage_box: { args: ["u32", "ptr", "ptr", "i32"], returns: "i32" },
 	Rfile_dialog_open: { args: ["ptr"], returns: "cstring" },
@@ -3976,6 +3977,17 @@ export const R_MESSAGE_RESULT_CANCEL = RMessageResult.R_MESSAGE_RESULT_CANCEL;
 export const R_MESSAGE_RESULT_OK = RMessageResult.R_MESSAGE_RESULT_OK;
 export const R_MESSAGE_RESULT_YES = RMessageResult.R_MESSAGE_RESULT_YES;
 export const R_MESSAGE_RESULT_NO = RMessageResult.R_MESSAGE_RESULT_NO;
+
+/** What dismisses a popup (Rpopup_set_dismiss_callback). */
+export enum RPopupDismissReason {
+	/** A click outside the popup. */
+	R_POPUP_DISMISS_CLICK_OUTSIDE = 0x0C80,
+	/** The Escape key. */
+	R_POPUP_DISMISS_ESCAPE = 0x0C81,
+}
+
+export const R_POPUP_DISMISS_CLICK_OUTSIDE = RPopupDismissReason.R_POPUP_DISMISS_CLICK_OUTSIDE;
+export const R_POPUP_DISMISS_ESCAPE = RPopupDismissReason.R_POPUP_DISMISS_ESCAPE;
 
 /** What the application may be allowed to use (Rpermission_request). */
 export enum RPermission {
@@ -9298,6 +9310,27 @@ function _adapt_RDialogDismissCallback(function_: RDialogDismissCallback | Point
 			return 0;
 		}
 	}, { args: ["u32", "ptr"], returns: "i32", threadsafe }));
+}
+
+/**
+ * Called when the user dismisses a popup (a click outside, Escape),
+ * before it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep
+ * it open: the application decides, and may close it later with Rpopup_close.
+ */
+export type RPopupDismissCallback = (content: Rid, reason: RPopupDismissReason, user_data: Pointer | null) => number | boolean;
+
+function _adapt_RPopupDismissCallback(function_: RPopupDismissCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((content: number, reason: number, user_data: Pointer | null): number => {
+		try {
+			return Number(function_(content, reason as RPopupDismissReason, user_data) ?? 0);
+		} catch (error) {
+			_report(error as Error);
+			return 0;
+		}
+	}, { args: ["u32", "i32", "ptr"], returns: "i32", threadsafe }));
 }
 
 /**
@@ -18019,6 +18052,18 @@ export function Rpopup_close(widget: Rid, result: number): void {
 /** Returns: R_TRUE while the widget is shown as a popup. */
 export function Rpopup_is_open(content: Rid): number {
 	return _lib.Rpopup_is_open(content);
+}
+
+/**
+ * Asks the application before the user dismisses the popup of
+ * `content` (given to Rpopup_open, while it is open): a click outside it
+ * or Escape. A refused click outside is still not passed on to what is
+ * under it. NULL goes back to closing at once (the default). Closing for
+ * other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+ * error when `content` is not an open popup.
+ */
+export function Rpopup_set_dismiss_callback(content: Rid, callback: RPopupDismissCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rpopup_set_dismiss_callback(content, _adapt_RPopupDismissCallback(callback), user_data);
 }
 
 /** Returns: R_TRUE while a dialog is shown in the window. */

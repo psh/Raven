@@ -1535,6 +1535,16 @@ enum : RMessageResult
     R_MESSAGE_RESULT_NO = 3,
 }
 
+/// What dismisses a popup (Rpopup_set_dismiss_callback).
+alias RPopupDismissReason = int;
+enum : RPopupDismissReason
+{
+    /// A click outside the popup.
+    R_POPUP_DISMISS_CLICK_OUTSIDE = 0x0C80,
+    /// The Escape key.
+    R_POPUP_DISMISS_ESCAPE = 0x0C81,
+}
+
 /// What the application may be allowed to use (Rpermission_request).
 alias RPermission = int;
 enum : RPermission
@@ -2139,6 +2149,10 @@ alias RDialogClosedCallback = extern (C) void function(Rid content, int result, 
 /// it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep it open:
 /// the application decides, and may close it later with Rdialog_close.
 alias RDialogDismissCallback = extern (C) int function(Rid content, void* user_data);
+/// Called when the user dismisses a popup (a click outside, Escape),
+/// before it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep
+/// it open: the application decides, and may close it later with Rpopup_close.
+alias RPopupDismissCallback = extern (C) int function(Rid content, RPopupDismissReason reason, void* user_data);
 /// Called when the user chooses: a double click or Enter on a file,
 /// the Open / Save button. `path` is the first chosen path; with several
 /// files, read them with Rfile_browser_get_selection. The action of the
@@ -6290,6 +6304,13 @@ void Rpopup_open(Rid window, Rid content, float x, float y, RDialogClosedCallbac
 void Rpopup_close(Rid widget, int result);
 /// Returns: R_TRUE while the widget is shown as a popup.
 int Rpopup_is_open(Rid content);
+/// Asks the application before the user dismisses the popup of
+/// `content` (given to Rpopup_open, while it is open): a click outside it
+/// or Escape. A refused click outside is still not passed on to what is
+/// under it. NULL goes back to closing at once (the default). Closing for
+/// other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+/// error when `content` is not an open popup.
+void Rpopup_set_dismiss_callback(Rid content, RPopupDismissCallback callback, void* user_data);
 /// Returns: R_TRUE while a dialog is shown in the window.
 int Rwindow_has_dialog(Rid window);
 /// Shows a message with buttons and waits for the answer.

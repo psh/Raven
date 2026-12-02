@@ -1127,6 +1127,12 @@ export const RMessageResult = _enum({
 });
 export const { R_MESSAGE_RESULT_CANCEL, R_MESSAGE_RESULT_OK, R_MESSAGE_RESULT_YES, R_MESSAGE_RESULT_NO } = RMessageResult;
 
+export const RPopupDismissReason = _enum({
+	R_POPUP_DISMISS_CLICK_OUTSIDE: 3200,
+	R_POPUP_DISMISS_ESCAPE: 3201,
+});
+export const { R_POPUP_DISMISS_CLICK_OUTSIDE, R_POPUP_DISMISS_ESCAPE } = RPopupDismissReason;
+
 export const RPermission = _enum({
 	R_PERMISSION_CAMERA: 3072,
 	R_PERMISSION_NOTIFICATIONS: 3073,
@@ -5731,6 +5737,7 @@ export const Rdialog_run = _lib.Rdialog_run;
 export const Rpopup_open = _lib.Rpopup_open;
 export const Rpopup_close = _lib.Rpopup_close;
 export const Rpopup_is_open = _lib.Rpopup_is_open;
+export const Rpopup_set_dismiss_callback = _lib.Rpopup_set_dismiss_callback;
 export const Rwindow_has_dialog = _lib.Rwindow_has_dialog;
 export const Rmessage_box = _lib.Rmessage_box;
 export function Rfile_dialog_open(desc) {

@@ -720,6 +720,44 @@ void rvn_window_close_popup(rvn_window_t* window, rvn_widget_t* root) {
 	rvn_dispatch_end();
 }
 
+/* Asks the popup at `index` before the user dismisses it: R_TRUE when it may close (or asks nothing). */
+static int rvn_window_may_dismiss(rvn_window_t* window, uint32_t index, RPopupDismissReason reason) {
+	RPopupDismissCallback ask = window->popups[index].popup_dismiss;
+	Rid content;
+	int allow;
+	if (!ask) return R_TRUE;
+	content = window->popups[index].root->id;
+	rvn_dispatch_begin();
+	allow = ask(content, reason, window->popups[index].popup_dismiss_user) != 0;
+	rvn_dispatch_end();
+	return allow;
+}
+
+/*
+ * A click outside the popups above the dialog on top (all of them without one): each is asked,
+ * from the top down; the first that refuses stays open with those below it, the ones above it close.
+ */
+static void rvn_window_dismiss_popups(rvn_window_t* window) {
+	uint32_t first, i;
+	for (first = window->popup_count; first > 0; first--) {
+		if (window->popups[first - 1].placement == RVN_POPUP_DIALOG) break;
+	}
+	for (i = window->popup_count; i > first; i--) {
+		rvn_widget_t* root = window->popups[i - 1].root;
+		if (!rvn_window_may_dismiss(window, i - 1, R_POPUP_DISMISS_CLICK_OUTSIDE)) {
+			int index;
+			if (window->dead) return;
+			/* (the callback may have closed popups itself) */
+			index = rvn_window_popup_index(window, root);
+			if (index >= 0 && (uint32_t)index + 1 < window->popup_count) rvn_window_close_popup(window, window->popups[index + 1].root);
+			return;
+		}
+		if (window->dead) return;
+		if (i > window->popup_count) i = window->popup_count + 1;
+	}
+	if (first < window->popup_count) rvn_window_close_popup(window, window->popups[first].root);
+}
+
 void rvn_window_close_popups(rvn_window_t* window) {
 	uint32_t i;
 	/* what is above the dialog on top; everything when there is no dialog */
@@ -2124,7 +2162,8 @@ static void rvn_window_mouse_button_send(rvn_window_t* window, RMouseButton butt
 		if (window->popup_count > 0 && !window->capture &&
 			window->popups[window->popup_count - 1].placement != RVN_POPUP_DIALOG &&
 			(popup_index < 0 || window->popups[popup_index].placement == RVN_POPUP_DIALOG)) {
-			rvn_window_close_popups(window);
+			rvn_window_dismiss_popups(window);
+			if (window->dead) return;
 			rvn_window_refresh_hover(window);
 			return;
 		}
@@ -2220,7 +2259,10 @@ static void rvn_window_key(rvn_window_t* window, RKey key, int pressed, uint32_t
 		rvn_widget_t* top = window->popups[window->popup_count - 1].root;
 		if (rvn_widget_dispatch(top, &event) || window->dead) return;
 		if (pressed && key == R_KEY_ESCAPE && window->popup_count > 0) {
-			rvn_window_close_popup(window, window->popups[window->popup_count - 1].root);
+			rvn_widget_t* root = window->popups[window->popup_count - 1].root;
+			if (rvn_window_may_dismiss(window, window->popup_count - 1, R_POPUP_DISMISS_ESCAPE) && !window->dead) {
+				rvn_window_close_popup(window, root);
+			}
 			return;
 		}
 	}

@@ -1287,6 +1287,13 @@ R_MESSAGE_RESULT_OK :: 1
 R_MESSAGE_RESULT_YES :: 2
 R_MESSAGE_RESULT_NO :: 3
 
+// What dismisses a popup (Rpopup_set_dismiss_callback).
+RPopupDismissReason :: i32
+// A click outside the popup.
+R_POPUP_DISMISS_CLICK_OUTSIDE :: 0x0C80
+// The Escape key.
+R_POPUP_DISMISS_ESCAPE :: 0x0C81
+
 // What the application may be allowed to use (Rpermission_request).
 RPermission :: i32
 R_PERMISSION_CAMERA :: 0x0C00
@@ -1843,6 +1850,10 @@ RDialogClosedCallback :: #type proc "c" (content: Rid, result: i32, user_data: r
 // it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep it open:
 // the application decides, and may close it later with Rdialog_close.
 RDialogDismissCallback :: #type proc "c" (content: Rid, user_data: rawptr) -> i32
+// Called when the user dismisses a popup (a click outside, Escape),
+// before it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep
+// it open: the application decides, and may close it later with Rpopup_close.
+RPopupDismissCallback :: #type proc "c" (content: Rid, reason: RPopupDismissReason, user_data: rawptr) -> i32
 // Called when the user chooses: a double click or Enter on a file,
 // the Open / Save button. `path` is the first chosen path; with several
 // files, read them with Rfile_browser_get_selection. The action of the
@@ -5959,6 +5970,13 @@ foreign lib {
 	Rpopup_close :: proc(widget: Rid, result: i32) ---
 	// Returns: R_TRUE while the widget is shown as a popup.
 	Rpopup_is_open :: proc(content: Rid) -> i32 ---
+	// Asks the application before the user dismisses the popup of
+	// `content` (given to Rpopup_open, while it is open): a click outside it
+	// or Escape. A refused click outside is still not passed on to what is
+	// under it. NULL goes back to closing at once (the default). Closing for
+	// other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+	// error when `content` is not an open popup.
+	Rpopup_set_dismiss_callback :: proc(content: Rid, callback: RPopupDismissCallback, user_data: rawptr) ---
 	// Returns: R_TRUE while a dialog is shown in the window.
 	Rwindow_has_dialog :: proc(window: Rid) -> i32 ---
 	// Shows a message with buttons and waits for the answer.

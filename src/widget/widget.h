@@ -735,6 +735,9 @@ typedef struct rvn_popup_t {
 	/** Dialogs: asked before the user dismisses it (Escape); NULL closes at once. */
 	RDialogDismissCallback dismiss;
 	void* dismiss_user;
+	/** Popups (Rpopup_open): asked before a click outside or Escape closes it; NULL closes at once. */
+	RPopupDismissCallback popup_dismiss;
+	void* popup_dismiss_user;
 	/** Being closed with the popups above it (one that a closed callback opens meanwhile stays open). */
 	int closing;
 } rvn_popup_t;

@@ -1344,6 +1344,14 @@ Message_Result :: enum i32 {
 	No = 3,
 }
 
+// What dismisses a popup (Rpopup_set_dismiss_callback).
+Popup_Dismiss_Reason :: enum i32 {
+	// A click outside the popup.
+	Click_Outside = 0x0C80,
+	// The Escape key.
+	Escape = 0x0C81,
+}
+
 // What the application may be allowed to use (Rpermission_request).
 Permission :: enum i32 {
 	Camera = 0x0C00,

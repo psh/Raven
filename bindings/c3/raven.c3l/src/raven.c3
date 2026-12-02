@@ -1631,6 +1631,15 @@ constset MessageResult : CInt
 	NO = 3,
 }
 
+<* What dismisses a popup (Rpopup_set_dismiss_callback). *>
+constset PopupDismissReason : CInt
+{
+	<* A click outside the popup. *>
+	CLICK_OUTSIDE = 0x0C80,
+	<* The Escape key. *>
+	ESCAPE = 0x0C81,
+}
+
 <* What the application may be allowed to use (Rpermission_request). *>
 constset Permission : CInt
 {
@@ -2362,6 +2371,12 @@ alias DialogClosedCallback = fn void(Id content, CInt result, void* user_data);
  the application decides, and may close it later with Rdialog_close.
 *>
 alias DialogDismissCallback = fn CInt(Id content, void* user_data);
+<*
+ Called when the user dismisses a popup (a click outside, Escape),
+ before it closes. Return R_TRUE to let it close (result 0), R_FALSE to keep
+ it open: the application decides, and may close it later with Rpopup_close.
+*>
+alias PopupDismissCallback = fn CInt(Id content, PopupDismissReason reason, void* user_data);
 <*
  Called when the user chooses: a double click or Enter on a file,
  the Open / Save button. `path` is the first chosen path; with several
@@ -9647,6 +9662,16 @@ fn void popup_close(Id widget, CInt result) @inline => c::r_popup_close((c::Rid)
 
 <* Returns R_TRUE while the widget is shown as a popup. *>
 fn bool popup_is_open(Id content) @inline => c::r_popup_is_open((c::Rid)content) != 0;
+
+<*
+ Asks the application before the user dismisses the popup of
+ `content` (given to Rpopup_open, while it is open): a click outside it
+ or Escape. A refused click outside is still not passed on to what is
+ under it. NULL goes back to closing at once (the default). Closing for
+ other reasons (Rpopup_close, the window's scale) doesn't ask. It is an
+ error when `content` is not an open popup.
+*>
+fn void popup_set_dismiss_callback(Id content, PopupDismissCallback callback, void* user_data) @inline => c::r_popup_set_dismiss_callback((c::Rid)content, (c::RPopupDismissCallback)callback, user_data);
 
 <* Shows a message with buttons and waits for the answer. *>
 fn MessageResult message_box(Id window, ZString title, ZString text, MessageButtons buttons) @inline => (MessageResult)c::r_message_box((c::Rid)window, (char*)title, (char*)text, (c::RMessageButtons)buttons);
