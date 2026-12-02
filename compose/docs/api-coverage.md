@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-01, when [Nested scroll: nestedScroll and the drawn scroll position](issues/archive/0331-nested-scroll-nestedscroll-and-the-drawn-scroll-position.md) was built.*
+*Last updated 2026-12-02, when [Raven: moving an open popup](issues/archive/0335-raven-moving-an-open-popup.md) was built (fork changes 23 and 24).*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 920 of 1,735 (53%) |
+| Functions used | 370 of 1,157 (31%) | 920 of 1,737 (53%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
@@ -45,7 +45,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_xml.h` | 15 | 64 | 23% | the XML loader, replaced by the composition; `compose-raven-xml` reads documents with Raven's parser |
 | `raven_layout.h` | 37 | 65 | 57% | Switcher, SizeBox, Spacer (Compose idioms), layout direction |
 | `raven_shell.h` | 33 | 60 | 55% | the jump list (with the Windows target), the tray's title and position, parts of the header bar and dock area (floating panels filed as [Docking: floating panels](issues/0356-docking-floating-panels.md)) |
-| `raven_dialogs.h` | 27 | 47 | 57% | popups; notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`) |
+| `raven_dialogs.h` | 27 | 49 | 55% | popups (their dismiss callback and position, fork changes 23 and 24, bound with `Popup`); notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`) |
 | `raven_resources.h` | 18 | 36 | 50% | SVG, async and URL textures, animated images, text measuring |
 | `raven_locale.h` | 0 | 33 | 0% | translation, locales, dates and time zones |
 | `raven_testing.h` | 0 | 30 | 0% | C UI tests (the Kotlin harness replaces them) |

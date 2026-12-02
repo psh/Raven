@@ -6,7 +6,7 @@ status: open
 
 Compose's `Popup` over `Rpopup_open`. Spec: [4: Popup](../spec.md#4-application-host) and section 12. Planned in [Popups and motion: Popup](archive/0291-popups-and-motion-popup.md).
 
-**Depends on:** [Raven: moving an open popup](0335-raven-moving-an-open-popup.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: moving an open popup](archive/0335-raven-moving-an-open-popup.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

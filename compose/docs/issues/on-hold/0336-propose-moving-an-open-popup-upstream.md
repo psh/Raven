@@ -7,9 +7,9 @@ status: on-hold
 > **On hold (2026-11-30).** Nothing is released beyond the local machine for now, and opening a
 > pull request on Raven's `main` publishes it.
 
-Propose to Raven's `main`, on its own, `Rpopup_set_position`, so an application can move a popup it opened, to follow what it was opened for. It doesn't mention compose-raven. Split out of [Raven: moving an open popup](../0335-raven-moving-an-open-popup.md), which builds it (spec section 11, change 24).
+Propose to Raven's `main`, on its own, `Rpopup_set_position`, so an application can move a popup it opened, to follow what it was opened for. It doesn't mention compose-raven. Split out of [Raven: moving an open popup](../archive/0335-raven-moving-an-open-popup.md), built in commit `1ba3823` (spec section 11, change 24).
 
-**Depends on:** [Raven: moving an open popup](../0335-raven-moving-an-open-popup.md).
+**Depends on:** [Raven: moving an open popup](../archive/0335-raven-moving-an-open-popup.md).
 
 ## Deliverables
 

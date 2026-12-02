@@ -3211,7 +3211,8 @@ for change 6, which only a real macOS window reaches.
 
 24. **`Rpopup_set_position(Rid content, float x, float y)`** (required for a `Popup` that follows its
     parent): moves an open popup, kept inside the window. Raven placed a popup once, at
-    `Rpopup_open`. With a C test. Planned in [Popups and motion: Popup](issues/archive/0291-popups-and-motion-popup.md).
+    `Rpopup_open`. With a C test. Made in `1ba3823`. Planned in [Popups and motion: Popup](issues/archive/0291-popups-and-motion-popup.md);
+    built in [Raven: moving an open popup](issues/archive/0335-raven-moving-an-open-popup.md).
 
 25. **`Rwidget_set_render_transform(Rid widget, float translate_x, float translate_y, float scale_x,
     float scale_y, float origin_x, float origin_y)`** (required for enter and exit transitions with
