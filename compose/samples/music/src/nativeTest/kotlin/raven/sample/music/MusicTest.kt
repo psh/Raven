@@ -2,6 +2,8 @@
 
 package raven.sample.music
 
+import raven.compose.ui.unit.dp
+import raven.compose.ui.unit.DpSize
 import androidx.compose.runtime.remember
 import raven.cinterop.R_COLOR_ACCENT
 import raven.cinterop.R_COLOR_WINDOW
@@ -181,5 +183,42 @@ class MusicTest {
         // The notice lasts a moment, then the island shows the song again.
         mainClock.advanceTimeBy(3000)
         assertEquals(track.title, text("island.title"))
+    }
+
+    @Test
+    fun nowPlayingOpensInAWindowOfItsOwn() = runRavenTest {
+        show()
+        onNodeWithContentDescription("Open in a window").performClick()
+        waitForIdle()
+        assertWindowCount(2)
+        onWindow("Now playing").onNodeWithTag("np.title").assertTextEquals(title(2))
+        // The side panel is in the window now: the main window has none.
+        onWindow(0).onNodeWithTag("nowplaying").assertDoesNotExist()
+        onWindow("Now playing").performClose()
+        assertWindowCount(1)
+        assertEquals(listOf<Any>(Home), state.backStack.toList())
+        onNodeWithTag("nowplaying").assertExists()
+    }
+
+    @Test
+    fun albumsAreBesideTheAlbumOpenWhenTheWindowIsWide() = runRavenTest {
+        show()
+        onNodeWithTag("nav.albums").performClick()
+        waitForIdle()
+        onNodeWithTag("albums.1").performClick()
+        waitForIdle()
+        assertEquals(listOf<Any>(Home, AlbumsPage, AlbumPage(1)), state.backStack.toList())
+        onNodeWithTag("albums.2").assertExists()
+        // Another album from the list takes the place of the one open.
+        onNodeWithTag("albums.2").performClick()
+        waitForIdle()
+        assertEquals(listOf<Any>(Home, AlbumsPage, AlbumPage(2)), state.backStack.toList())
+        // Narrower than the breakpoint: the album alone.
+        state.window.size = DpSize(1100.dp, 860.dp)
+        waitForIdle()
+        onNodeWithTag("albums.2").assertDoesNotExist()
+        state.window.size = DpSize(1360.dp, 860.dp)
+        waitForIdle()
+        onNodeWithTag("albums.2").assertExists()
     }
 }

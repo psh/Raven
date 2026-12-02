@@ -6,7 +6,7 @@ status: open
 
 Let a custom widget hold children and lay them out through the application, so compose-raven can offer Compose's `Layout`. Spec: [11: change 28](../spec.md#11-required-raven-changes). Planned in [Layout and direction: custom Layout](archive/0300-layout-and-direction-custom-layout.md).
 
-**Depends on:** [samples/music: a Now playing window and list-detail](0361-samples-music-now-playing-window-and-list-detail.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [samples/music: a Now playing window and list-detail](archive/0361-samples-music-now-playing-window-and-list-detail.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

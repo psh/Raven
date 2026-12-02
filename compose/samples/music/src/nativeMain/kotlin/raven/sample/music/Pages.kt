@@ -77,6 +77,7 @@ fun SideBar(state: MusicState, modifier: Modifier) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 NavItem(Glyph.Home, "Home", page == Home, { state.navigate(Home) }, Modifier.fillMaxWidth())
                 NavItem(Glyph.Search, "Search", page == SearchPage, state::openSearch, Modifier.fillMaxWidth())
+                NavItem(Glyph.Note, "Albums", page == AlbumsPage, { state.navigate(AlbumsPage) }, Modifier.fillMaxWidth().testTag("nav.albums"))
                 NavItem(Glyph.Settings, "Settings", page == SettingsPage, { state.navigate(SettingsPage) }, Modifier.fillMaxWidth())
             }
         }
@@ -480,7 +481,7 @@ fun SettingsContents(state: MusicState) {
 
 /** The panel of the song playing, on the right. */
 @Composable
-fun NowPlaying(state: MusicState, modifier: Modifier) {
+fun NowPlaying(state: MusicState, modifier: Modifier, inWindow: Boolean = false) {
     val library = state.library
     val player = state.player
     val track = player.currentTrack
@@ -491,7 +492,10 @@ fun NowPlaying(state: MusicState, modifier: Modifier) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Heading(player.context, 15f, Modifier.weight(1f))
                     IconButton(Glyph.More, "More options", state::notHere, size = 18.dp)
-                    IconButton(Glyph.Close, "Hide the panel", { state.panel = false }, size = 18.dp)
+                    if (!inWindow) {
+                        IconButton(Glyph.Panel, "Open in a window", { state.navigate(NowPlayingPage) }, size = 18.dp)
+                        IconButton(Glyph.Close, "Hide the panel", { state.panel = false }, size = 18.dp)
+                    }
                 }
                 Surface(shape = RoundedCornerShape(10.dp), shadowElevation = 10.dp) { Cover(album.cover, 288.dp, 10.dp) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -662,4 +666,17 @@ fun MusicIsland(state: MusicState) {
             }
         },
     )
+}
+
+/** Every album, as a list: one chosen opens beside it on a wide window, in its place on a narrow one. */
+@Composable
+fun AlbumList(state: MusicState) {
+    VerticalScroll(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Heading("Albums", 20f, Modifier.padding(bottom = 6.dp))
+            for (album in state.library.albums) {
+                LibraryRow(album.cover, album.title, album.artist, { state.openAlbumFromList(album.index) }, Modifier.testTag("albums.${album.index}"))
+            }
+        }
+    }
 }

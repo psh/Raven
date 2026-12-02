@@ -2461,7 +2461,10 @@ NavDisplay(
     the `WindowState` that resizes write), which `NavDisplay` reads and hands the strategies as
     `SceneStrategyScope.windowWidth`, so a resize decides again. A list alone on a wide window has an
     empty detail pane beside it; the scene is keyed by the list, so a detail replaced is the same
-    scene, the detail pane keyed by its entry.
+    scene, the detail pane keyed by its entry. Both scenes are proved by `samples/music`
+    ([samples/music: a Now playing window and list-detail](issues/archive/0361-samples-music-now-playing-window-and-list-detail.md)): its Now
+    playing panel opens in a window of its own, and Albums lists every album beside the one open
+    when the player's window is at least 1,200 dp wide.
   - `DockSceneStrategy(…, onPanelShown, onPanelClosed)` with `dockPanel(initialDock)`: docked entries
     are `DockArea` panels, the topmost shown; a tab picked moves its key to the top, a panel closed
     removes it, by default. *As built* ([Navigation 3: DockSceneStrategy](issues/archive/0360-navigation-3-dockscenestrategy.md)):

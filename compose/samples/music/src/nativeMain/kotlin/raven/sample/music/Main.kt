@@ -1,5 +1,9 @@
 package raven.sample.music
 
+import raven.compose.ui.WindowState
+import raven.compose.navigation3.SinglePaneSceneStrategy
+import raven.compose.navigation3.ListDetailSceneStrategy
+import raven.compose.navigation3.WindowSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -71,8 +75,10 @@ import kotlin.random.Random
 // A port of Raven's examples/music: a music player, only the interface, no server and no sound
 // (the songs, made up, "play" by the clock).
 //
-//   NavDisplay                  the five pages, a page visited again brought to the front, back
-//                               with Alt+Left, Cmd+[ or the mouse's Back button (Window(backKeys))
+//   NavDisplay                  the pages, a page visited again brought to the front, back
+//                               with Alt+Left, Cmd+[ or the mouse's Back button (Window(backKeys));
+//                               Albums beside the album open on a wide window (ListDetailSceneStrategy),
+//                               Now playing in a window of its own (WindowSceneStrategy)
 //   RavenTheme(theme, accent)   the player's themes, or a look of Raven; the accent follows the
 //                               cover playing
 //   MusicStyle                  what the C example's theme files say of its classes, read by the
@@ -102,6 +108,14 @@ data object LibraryPage : NavKey
 @Serializable
 data object SettingsPage : NavKey
 
+/** Every album, beside the one open when the window is wide enough (ListDetailSceneStrategy). */
+@Serializable
+data object AlbumsPage : NavKey
+
+/** What plays, in a window of its own (WindowSceneStrategy). */
+@Serializable
+data object NowPlayingPage : NavKey
+
 /** Kotlin/Native has no reflection, so `NavKey`'s open polymorphism is declared by hand. */
 private val navConfig = SavedStateConfiguration {
     serializersModule = SerializersModule {
@@ -112,6 +126,8 @@ private val navConfig = SavedStateConfiguration {
             subclass(SearchPage::class)
             subclass(LibraryPage::class)
             subclass(SettingsPage::class)
+            subclass(AlbumsPage::class)
+            subclass(NowPlayingPage::class)
         }
     }
 }
@@ -162,6 +178,23 @@ class MusicState(val library: Library, random: Random = Random.Default) {
     val searchFocus = FocusRequester()
 
     lateinit var backStack: NavBackStack<NavKey>
+
+    /** The player's window: its size decides whether Albums shows the album open beside the list. */
+    val window = WindowState(size = DpSize(1360.dp, 860.dp))
+
+    /** Whether Now playing is in its window, the side panel then not shown. */
+    val nowPlayingInWindow: Boolean get() = NowPlayingPage in backStack
+
+    /** Opens [album] from the Albums list: in place of the album open beside it, else on top. */
+    fun openAlbumFromList(album: Int) {
+        val size = backStack.size
+        if (size >= 2 && backStack[size - 1] is AlbumPage && backStack[size - 2] == AlbumsPage) {
+            backStack.remove(AlbumPage(album))
+            backStack[backStack.lastIndex] = AlbumPage(album)
+        } else {
+            navigate(AlbumPage(album))
+        }
+    }
 
     val page: NavKey get() = backStack.last()
 
@@ -318,7 +351,7 @@ fun MusicApp(state: MusicState, themes: MusicThemes, icons: Icons, onQuit: () ->
             val track = state.player.currentTrack
             Window(
                 onCloseRequest = onQuit,
-                state = rememberWindowState(size = DpSize(1360.dp, 860.dp)),
+                state = state.window,
                 title = track?.let { "${it.title} · ${state.library.albums[it.album].artist}" } ?: "Raven Music",
                 customHeader = true,
                 minimumSize = DpSize(1040.dp, 660.dp),
@@ -364,9 +397,16 @@ private fun MusicScreen(state: MusicState) {
                         state.backStack,
                         Modifier.fillMaxSize().testTag("pages"),
                         onBack = state::back,
+                        sceneStrategy = WindowSceneStrategy<NavKey>() then
+                            ListDetailSceneStrategy(minWidthForTwoPanes = 1200.dp, listPaneWidth = 280.dp) then
+                            SinglePaneSceneStrategy(),
                         entryProvider = entryProvider {
                             entry<Home> { HomePage(state) }
-                            entry<AlbumPage> { AlbumCollection(state, it.album) }
+                            entry<AlbumPage>(metadata = ListDetailSceneStrategy.detailPane()) { AlbumCollection(state, it.album) }
+                            entry<AlbumsPage>(metadata = ListDetailSceneStrategy.listPane()) { AlbumList(state) }
+                            entry<NowPlayingPage>(metadata = WindowSceneStrategy.window("Now playing", DpSize(380.dp, 680.dp))) {
+                                NowPlaying(state, Modifier.fillMaxSize(), inWindow = true)
+                            }
                             entry<PlaylistPage> { PlaylistCollection(state, it.playlist) }
                             entry<SearchPage> { SearchResults(state) }
                             entry<LibraryPage> { LibraryContents(state) }
@@ -374,7 +414,7 @@ private fun MusicScreen(state: MusicState) {
                         },
                     )
                 }
-                if (state.panel) NowPlaying(state, Modifier.width(320.dp).fillMaxHeight())
+                if (state.panel && !state.nowPlayingInWindow) NowPlaying(state, Modifier.width(320.dp).fillMaxHeight())
             }
             PlayerBar(state)
         }
