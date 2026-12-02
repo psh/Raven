@@ -2256,7 +2256,15 @@ not how, so the program is Raven's saved form rather than lists the app keys.
   loaded at startup, so Raven's keyed widgets share it. `stringResource(res, vararg args)` is
   `Rtr`/`Rtr_format`, `pluralStringResource(res, count, vararg args)` is `Rtr_plural`, and both
   recompose when the language changes. No `stringArrayResource`
-  ([Right-to-left](#right-to-left-phase-5)).
+  ([Right-to-left](#right-to-left-phase-5)). *As built* ([Localisation: strings and RavenLocale](issues/archive/0366-localisation-strings-and-ravenlocale.md)): the
+  default language, `values/`'s, is the CSV's first column, Raven's fallback (`ravenResources {
+  defaultLanguage }`, "en"); `values-pt-rBR` is `pt-BR`. The CSV is a constant of the generated `Res`
+  (which opts into the internal API), registered when `Res.string` or `Res.plurals` is first used and
+  loaded again at each host start, as Raven forgets its tables at shutdown. The placeholders are
+  filled in Kotlin: `stringResource` reads `Rtr` and `pluralStringResource` reads `Rtr_plural` (the
+  plural forms' braces escaped once more, since it substitutes the form it picks), then `{i}` and
+  `{{` are replaced. `RavenLocale.language` is snapshot state, refreshed on Raven's locale changed
+  callback.
 - **`Res`**: a Gradle convention plugin in `build-logic` (`raven.compose-resources`, applied by the
   samples) generates `Res`, with `Res.drawable.<name>` (`DrawableResource`), `Res.font.<name>`
   (`FontResource`) and `suspend Res.readBytes(path)`. It goes in Compose's default package,

@@ -6,7 +6,7 @@ status: open
 
 Prove batch 15 in `samples/notes`. Spec: [6: Right-to-left](../spec.md#right-to-left-phase-5). Planned in [Layout and direction: right-to-left and localisation](archive/0301-layout-and-direction-right-to-left-and-localisation.md).
 
-**Depends on:** [Localisation: strings and RavenLocale](0366-localisation-strings-and-ravenlocale.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Localisation: strings and RavenLocale](archive/0366-localisation-strings-and-ravenlocale.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

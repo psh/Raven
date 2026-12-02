@@ -1,0 +1,9 @@
+<resources>
+    <string name="title">Resources</string>
+    <string name="greeting">Hello, %1$s!</string>
+    <string name="only_english">Only in English</string>
+    <plurals name="notes">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+</resources>

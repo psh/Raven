@@ -213,7 +213,9 @@ public class RavenHost(
             Rxml_set_reload_callback(onReload, it.asCPointer())
             Rlocale_set_changed_callback(onLocaleChanged, it.asCPointer())
         }
-        refreshLayoutDirection()
+        // Raven forgets the strings when it shuts down: those Res registered are loaded again.
+        raven.compose.ui.res.StringTables.loadAll()
+        RavenLocale.refresh()
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         writeObserver = Snapshot.registerGlobalWriteObserver {
             // One apply per burst of writes, from any thread: the posted task wakes Raven's loop.
@@ -548,7 +550,7 @@ private val onReload = staticCFunction { _: CPointer<ByteVar>?, _: Int, userData
 private val onLocaleChanged = staticCFunction { _: CPointer<ByteVar>?, userData: COpaquePointer? ->
     val host = userData!!.asStableRef<RavenHost>().get()
     try {
-        host.refreshLayoutDirection()
+        RavenLocale.refresh()
     } catch (t: Throwable) {
         host.reportError(t)
     }

@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-02, when [Direction: LayoutDirection, absolute alignment and padding](issues/archive/0365-direction-layoutdirection-and-absolute-alignment.md) was built.*
+*Last updated 2026-12-02, when [Localisation: strings and RavenLocale](issues/archive/0366-localisation-strings-and-ravenlocale.md) was built.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 957 of 1,743 (54%) |
+| Functions used | 370 of 1,157 (31%) | 965 of 1,743 (55%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
@@ -47,7 +47,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_shell.h` | 38 | 60 | 63% | the jump list (with the Windows target), the tray's title and position, parts of the header bar and dock area; floating panels built in [Docking: floating panels](issues/archive/0356-docking-floating-panels.md): only the float window's flags and content are left |
 | `raven_dialogs.h` | 32 | 49 | 65% | notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`) |
 | `raven_resources.h` | 18 | 36 | 50% | SVG, async and URL textures, animated images, text measuring |
-| `raven_locale.h` | 1 | 33 | 3% | translation, locales, dates and time zones |
+| `raven_locale.h` | 9 | 33 | 27% | keyed widgets, dates, numbers and time zones (Kotlin formats them) |
 | `raven_testing.h` | 0 | 30 | 0% | C UI tests (the Kotlin harness replaces them) |
 | `raven_style.h` | 17 | 29 | 59% | per-style theme overrides, wallpaper |
 | `raven_accessibility.h` | 18 | 24 | 75% | colour filters, getters |
@@ -119,7 +119,7 @@ Found while doing them:
 
 - **Localisation and right-to-left**: `Rtr`, locales, `Rset_layout_direction` (none of
   `raven_locale.h`'s 33). Designed in batch fifteen: [Direction: LayoutDirection, absolute alignment and padding](issues/archive/0365-direction-layoutdirection-and-absolute-alignment.md)
-  and [Localisation: strings and RavenLocale](issues/0366-localisation-strings-and-ravenlocale.md).
+  and [Localisation: strings and RavenLocale](issues/archive/0366-localisation-strings-and-ravenlocale.md).
 - **Touch, pen and gestures**: none of `raven_touch.h`'s 23. Mouse gestures are built from batch
   eleven ([Gestures: pointerInput and PointerEvent in Compose's shape](issues/archive/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md));
   touch and pen are designed from [Touch and pen: pointers from Raven's fingers](issues/archive/0368-touch-and-pen-pointers-from-ravens-fingers.md),

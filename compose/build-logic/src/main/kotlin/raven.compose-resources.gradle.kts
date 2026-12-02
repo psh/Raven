@@ -23,6 +23,7 @@ ravenResources.packageOfResClass.convention(
     },
 )
 ravenResources.embed.convention(false)
+ravenResources.defaultLanguage.convention("en")
 ravenResources.composeResourcesDirectory.convention(layout.projectDirectory.dir("src/nativeMain/composeResources"))
 
 val composeResources = ravenResources.composeResourcesDirectory
@@ -33,6 +34,7 @@ val generateResClass = tasks.register<GenerateResClass>("generateResClass") {
     resources.set(composeResources.map { if (it.asFile.isDirectory) it else null })
     packageName.set(ravenResources.packageOfResClass)
     embed.set(ravenResources.embed)
+    defaultLanguage.set(ravenResources.defaultLanguage)
     outputDirectory.set(layout.buildDirectory.dir("generated/ravenResources/kotlin"))
 }
 
