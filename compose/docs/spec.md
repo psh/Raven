@@ -3169,7 +3169,10 @@ for change 6, which only a real macOS window reaches.
     `nestedScroll`): each scroll of the user (wheel, touch, a glide's step) offered before the box
     applies it (`R_SCROLL_HOOK_PRE`, what is consumed taken off it) and after
     (`R_SCROLL_HOOK_POST`, with what was left). Not scrollbar drags, keys or
-    `Rscroll_box_set_offset`. With a C test. Planned in [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md).
+    `Rscroll_box_set_offset`. With a C test. Made in `74685b5`: offered `available` is a change of
+    the offset (positive towards the end), and what is left is all that lay past the end once the
+    box got there. Planned in [Gestures and drag: nested scroll](issues/archive/0290-gestures-and-drag-nested-scroll.md);
+    built in [Raven: scroll box scroll hook](issues/archive/0327-raven-scroll-box-scroll-hook.md).
 
 22. **`Rscroll_box_get_drawn_offset(Rid box, float* x, float* y)`** and
     **`Rscroll_box_animate_offset(Rid box, float x, float y)`** (required for the drawn scroll

@@ -6,7 +6,7 @@ status: open
 
 Report where a scroll box's content is drawn while it glides, and let the application glide it, so `ScrollState.value` follows what is drawn and `animateScrollTo` glides. Spec: [11: change 22](../spec.md#11-required-raven-changes). Planned in [Gestures and drag: nested scroll](archive/0290-gestures-and-drag-nested-scroll.md).
 
-**Depends on:** [Raven: scroll box scroll hook](0327-raven-scroll-box-scroll-hook.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Raven: scroll box scroll hook](archive/0327-raven-scroll-box-scroll-hook.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

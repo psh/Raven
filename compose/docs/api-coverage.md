@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-01, when [Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md) was built.*
+*Last updated 2026-12-01, when [Raven: scroll box scroll hook](issues/archive/0327-raven-scroll-box-scroll-hook.md) was built (fork change 21).*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 917 of 1,731 (53%) |
+| Functions used | 370 of 1,157 (31%) | 917 of 1,732 (53%) |
 | Widget types bound | 36 of 51 | 55 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
@@ -43,7 +43,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, vsync, actions with parameters |
 | `raven_widget.h` | 57 | 84 | 68% | getters, style classes, free-form slots, drop targets on widgets; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
 | `raven_xml.h` | 15 | 64 | 23% | the XML loader, replaced by the composition; `compose-raven-xml` reads documents with Raven's parser |
-| `raven_layout.h` | 34 | 61 | 56% | Switcher, SizeBox, Spacer (Compose idioms), layout direction |
+| `raven_layout.h` | 34 | 62 | 55% | Switcher, SizeBox, Spacer (Compose idioms), layout direction; the scroll hook (fork change 21), bound with `nestedScroll` |
 | `raven_shell.h` | 33 | 60 | 55% | the jump list (with the Windows target), the tray's title and position, parts of the header bar and dock area (floating panels filed as [Docking: floating panels](issues/0356-docking-floating-panels.md)) |
 | `raven_dialogs.h` | 27 | 47 | 57% | popups; notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`) |
 | `raven_resources.h` | 18 | 36 | 50% | SVG, async and URL textures, animated images, text measuring |
