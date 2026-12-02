@@ -2330,6 +2330,13 @@ func DragCancel(window ID) {
 	C.Rdrag_cancel(C.Rid(window))
 }
 
+// DragSetOperations: What the drag Rdrag_begin just started may do: a bitmask of RDragOperation (0:
+// R_DRAG_OPERATION_MOVE, the default). A drop is a move, or a copy while Alt (Option) is held, within these,
+// as RDropEvent.operation tells the target. Call it right after Rdrag_begin.
+func DragSetOperations(operations uint32) {
+	C.Rdrag_set_operations(C.Ruint(operations))
+}
+
 // DragExternalSupported: R_TRUE when the window system lets Raven drag data out of its windows
 // (Rdrag_begin_external).
 func DragExternalSupported() int {
@@ -10080,8 +10087,8 @@ func TestGetScriptError() string {
 // Rwindow_set_back_callback, Rwindow_set_icon, Rwindow_set_close_callback, Rwindow_set_resize_callback
 // Rwindow_set_drop_callback, Rwindow_set_user_handle, Rwindow_get_user_handle, Rwindow_get_native_handle
 // Rwindow_capture, Rwindow_inject_drop, Rwindow_get_text_input_info, Rwindow_set_event_hook
-// Rdrag_begin_external, Rdrag_set_image, Rtouch_get_settings, Rtouch_set_settings
-// Rtouch_get_default_settings, Rwindow_set_touch_settings, Rwindow_get_touch_settings
+// Rdrag_set_finished_callback, Rdrag_begin_external, Rdrag_set_image, Rtouch_get_settings
+// Rtouch_set_settings, Rtouch_get_default_settings, Rwindow_set_touch_settings, Rwindow_get_touch_settings
 // Rwidget_set_touch_callback, Rwidget_set_pen_callback, Rwidget_set_gesture_callback
 // Rtexture_create_from_pixels, Rtexture_update, Rimage_decode, Rimage_decode_frame, Rpixels_free
 // Rimage_encode_png, Rimage_save_png, Rwidget_set_user_handle, Rwidget_get_user_handle

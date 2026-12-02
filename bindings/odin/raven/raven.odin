@@ -1572,9 +1572,10 @@ RKeyboardCallback :: #type proc "c" (window: Rid, visible: i32, height: f32, use
 // shows the "can drop here" cursor and highlights the target; for
 // R_DROP_DROPPED it tells the source that the data was taken.
 RDropCallback :: #type proc "c" (target: Rid, event: ^RDropEvent, user_data: rawptr) -> i32
-// The end of a drag out of the window (Rdrag_begin_external):
-// `operation` is what the target did, R_DRAG_OPERATION_NONE when nothing
-// took it. Called once per drag, whatever ended it.
+// The end of a drag out of the window (Rdrag_begin_external), or of
+// a drag inside the application (Rdrag_set_finished_callback): `operation`
+// is what the target did, R_DRAG_OPERATION_NONE when nothing took it.
+// Called once per drag, whatever ended it.
 RDragFinishedCallback :: #type proc "c" (source: Rid, operation: RDragOperation, user_data: rawptr)
 // Called on Back when no popup or dialog of Raven is open. Return
 // R_TRUE when the application went back, R_FALSE when it had nowhere to
@@ -2065,6 +2066,11 @@ RDropEvent :: struct {
 	drag_type: cstring,
 	// Widget the drag started from, or R_INVALID_ID.
 	drag_source: Rid,
+	// What a drop here would do, in every phase (an RDragOperation): for a
+	// drag inside the application, a move, or a copy while Alt (Option) is
+	// held, within the operations its source allows (Rdrag_set_operations);
+	// a copy for a drop from another application.
+	operation: u32,
 }
 
 // How the library treats fingers and pens (Rtouch_set_settings, Rwindow_set_touch_settings).
@@ -3201,6 +3207,19 @@ foreign lib {
 	Rdrag_get_data :: proc(window: Rid) -> cstring ---
 	// Ends the drag in progress without dropping (the target receives R_DROP_LEAVE).
 	Rdrag_cancel :: proc(window: Rid) ---
+	// What the drag Rdrag_begin just started may do: a bitmask of
+	// RDragOperation (0: R_DRAG_OPERATION_MOVE, the default). A drop is a
+	// move, or a copy while Alt (Option) is held, within these, as
+	// RDropEvent.operation tells the target. Call it right after Rdrag_begin.
+	Rdrag_set_operations :: proc(operations: u32) ---
+	// Tells the source of the drag Rdrag_begin just started how it
+	// ended: `callback` is called once, however it ends, with what was done:
+	// the drop's operation when a target took it, R_DRAG_OPERATION_NONE when
+	// it was dropped where nothing took it, cancelled (Escape, another button,
+	// Rdrag_cancel, a new drag) or its window closed. A drag that left the
+	// window (Rdrag_begin_external) is told what the other application did.
+	// Call it right after Rdrag_begin.
+	Rdrag_set_finished_callback :: proc(callback: RDragFinishedCallback, user_data: rawptr) ---
 	// Lets the user drag data out of the window, to another
 	// application: a picture into a document, files into the file manager,
 	// text into an editor. `items` is one content in several formats

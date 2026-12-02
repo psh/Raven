@@ -2194,6 +2194,7 @@ class RDropEvent(ctypes.Structure):
         ("text", ctypes.c_char_p),
         ("drag_type", ctypes.c_char_p),
         ("drag_source", ctypes.c_uint32),
+        ("operation", ctypes.c_uint32),
     ]
 
 
@@ -5446,6 +5447,33 @@ _lib.Rdrag_cancel.restype = None
 def Rdrag_cancel(window):
     """Ends the drag in progress without dropping (the target receives R_DROP_LEAVE)."""
     _lib.Rdrag_cancel(window)
+
+
+_lib.Rdrag_set_operations.argtypes = [ctypes.c_uint32]
+_lib.Rdrag_set_operations.restype = None
+
+
+def Rdrag_set_operations(operations):
+    """What the drag Rdrag_begin just started may do: a bitmask of
+    RDragOperation (0: R_DRAG_OPERATION_MOVE, the default). A drop is a
+    move, or a copy while Alt (Option) is held, within these, as
+    RDropEvent.operation tells the target. Call it right after Rdrag_begin."""
+    _lib.Rdrag_set_operations(operations)
+
+
+_lib.Rdrag_set_finished_callback.argtypes = [RDragFinishedCallback, ctypes.c_void_p]
+_lib.Rdrag_set_finished_callback.restype = None
+
+
+def Rdrag_set_finished_callback(callback, user_data=None):
+    """Tells the source of the drag Rdrag_begin just started how it
+    ended: `callback` is called once, however it ends, with what was done:
+    the drop's operation when a target took it, R_DRAG_OPERATION_NONE when
+    it was dropped where nothing took it, cancelled (Escape, another button,
+    Rdrag_cancel, a new drag) or its window closed. A drag that left the
+    window (Rdrag_begin_external) is told what the other application did.
+    Call it right after Rdrag_begin."""
+    _lib.Rdrag_set_finished_callback(_callback(RDragFinishedCallback, _adapt_RDragFinishedCallback, callback), user_data)
 
 
 _lib.Rdrag_begin_external.argtypes = [ctypes.c_uint32, ctypes.POINTER(RDataItem), ctypes.c_int, ctypes.c_uint32, RDragFinishedCallback, ctypes.c_void_p]

@@ -1234,6 +1234,7 @@ struct RDropEvent {
 	const char* text;
 	const char* drag_type;
 	Rid drag_source;
+	Ruint operation;
 };
 struct RTouchSettings {
 	int mouse_emulation;
@@ -1727,6 +1728,8 @@ int Rdrag_is_active(Rid window);
 const char* Rdrag_get_type(Rid window);
 const char* Rdrag_get_data(Rid window);
 void Rdrag_cancel(Rid window);
+void Rdrag_set_operations(Ruint operations);
+void Rdrag_set_finished_callback(RDragFinishedCallback callback, void* user_data);
 int Rdrag_begin_external(Rid source, const RDataItem* items, int count, Ruint operations, RDragFinishedCallback callback, void* user_data);
 void Rdrag_set_image(const uint8_t* rgba, int width, int height);
 int Rdrag_external_supported(void);

@@ -2024,9 +2024,10 @@ alias KeyboardCallback = fn void(Id window, CInt visible, float height, void* us
 *>
 alias DropCallback = fn CInt(Id target, DropEvent* event, void* user_data);
 <*
- The end of a drag out of the window (Rdrag_begin_external):
- `operation` is what the target did, R_DRAG_OPERATION_NONE when nothing
- took it. Called once per drag, whatever ended it.
+ The end of a drag out of the window (Rdrag_begin_external), or of
+ a drag inside the application (Rdrag_set_finished_callback): `operation`
+ is what the target did, R_DRAG_OPERATION_NONE when nothing took it.
+ Called once per drag, whatever ended it.
 *>
 alias DragFinishedCallback = fn void(Id source, DragOperation operation, void* user_data);
 <*
@@ -2634,6 +2635,13 @@ struct DropEvent
 	ZString drag_type;
 	<* Widget the drag started from, or R_INVALID_ID. *>
 	Id drag_source;
+	<*
+	 What a drop here would do, in every phase (an RDragOperation): for a
+	 drag inside the application, a move, or a copy while Alt (Option) is
+	 held, within the operations its source allows (Rdrag_set_operations);
+	 a copy for a drop from another application.
+	*>
+	uint operation;
 }
 
 <* How the library treats fingers and pens (Rtouch_set_settings, Rwindow_set_touch_settings). *>
@@ -9069,6 +9077,25 @@ fn ZString drag_get_data(Id window) @inline => (ZString)c::r_drag_get_data((c::R
 
 <* Ends the drag in progress without dropping (the target receives R_DROP_LEAVE). *>
 fn void drag_cancel(Id window) @inline => c::r_drag_cancel((c::Rid)window);
+
+<*
+ What the drag Rdrag_begin just started may do: a bitmask of
+ RDragOperation (0: R_DRAG_OPERATION_MOVE, the default). A drop is a
+ move, or a copy while Alt (Option) is held, within these, as
+ RDropEvent.operation tells the target. Call it right after Rdrag_begin.
+*>
+alias drag_set_operations = c::r_drag_set_operations;
+
+<*
+ Tells the source of the drag Rdrag_begin just started how it
+ ended: `callback` is called once, however it ends, with what was done:
+ the drop's operation when a target took it, R_DRAG_OPERATION_NONE when
+ it was dropped where nothing took it, cancelled (Escape, another button,
+ Rdrag_cancel, a new drag) or its window closed. A drag that left the
+ window (Rdrag_begin_external) is told what the other application did.
+ Call it right after Rdrag_begin.
+*>
+fn void drag_set_finished_callback(DragFinishedCallback callback, void* user_data) @inline => c::r_drag_set_finished_callback((c::RDragFinishedCallback)callback, user_data);
 
 <*
  Lets the user drag data out of the window, to another

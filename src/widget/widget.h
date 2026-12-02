@@ -943,6 +943,10 @@ struct rvn_window_t {
 	char* drag_data;
 	char* drag_label;
 	Rid drag_source;
+	/** What it may do (Rdrag_set_operations), and who is told how it ended (Rdrag_set_finished_callback). */
+	Ruint drag_operations;
+	RDragFinishedCallback drag_finished;
+	void* drag_finished_user;
 	/** Sees every input event of the window before the widgets (Rwindow_set_event_hook). */
 	RWindowEventHook event_hook;
 	void* event_hook_user;

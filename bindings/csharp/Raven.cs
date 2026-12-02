@@ -2827,6 +2827,13 @@ namespace Raven
         /// Widget the drag started from, or R_INVALID_ID.
         /// </summary>
         public uint drag_source;
+        /// <summary>
+        /// What a drop here would do, in every phase (an RDragOperation): for a
+        /// drag inside the application, a move, or a copy while Alt (Option) is
+        /// held, within the operations its source allows (Rdrag_set_operations);
+        /// a copy for a drop from another application.
+        /// </summary>
+        public uint operation;
     }
 
     /// <summary>
@@ -3958,9 +3965,10 @@ namespace Raven
     public delegate int RDropCallback(uint target, ref RDropEvent @event, IntPtr user_data);
 
     /// <summary>
-    /// The end of a drag out of the window (Rdrag_begin_external):
-    /// `operation` is what the target did, R_DRAG_OPERATION_NONE when nothing
-    /// took it. Called once per drag, whatever ended it.
+    /// The end of a drag out of the window (Rdrag_begin_external), or of
+    /// a drag inside the application (Rdrag_set_finished_callback): `operation`
+    /// is what the target did, R_DRAG_OPERATION_NONE when nothing took it.
+    /// Called once per drag, whatever ended it.
     /// </summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void RDragFinishedCallback(uint source, RDragOperation operation, IntPtr user_data);
@@ -5962,6 +5970,27 @@ namespace Raven
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rdrag_cancel(uint window);
+
+        /// <summary>
+        /// What the drag Rdrag_begin just started may do: a bitmask of
+        /// RDragOperation (0: R_DRAG_OPERATION_MOVE, the default). A drop is a
+        /// move, or a copy while Alt (Option) is held, within these, as
+        /// RDropEvent.operation tells the target. Call it right after Rdrag_begin.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rdrag_set_operations(uint operations);
+
+        /// <summary>
+        /// Tells the source of the drag Rdrag_begin just started how it
+        /// ended: `callback` is called once, however it ends, with what was done:
+        /// the drop's operation when a target took it, R_DRAG_OPERATION_NONE when
+        /// it was dropped where nothing took it, cancelled (Escape, another button,
+        /// Rdrag_cancel, a new drag) or its window closed. A drag that left the
+        /// window (Rdrag_begin_external) is told what the other application did.
+        /// Call it right after Rdrag_begin.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rdrag_set_finished_callback(RDragFinishedCallback callback, IntPtr user_data);
 
         /// <summary>
         /// Lets the user drag data out of the window, to another

@@ -2593,9 +2593,10 @@ type RDropCallback = FunPtr (Rid -> Ptr RDropEvent -> Ptr () -> IO CInt)
 -- no longer calls it.
 foreign import ccall "wrapper" mkRDropCallback :: (Rid -> Ptr RDropEvent -> Ptr () -> IO CInt) -> IO RDropCallback
 
--- | The end of a drag out of the window (Rdrag_begin_external):
--- `operation` is what the target did, R_DRAG_OPERATION_NONE when nothing
--- took it. Called once per drag, whatever ended it.
+-- | The end of a drag out of the window (Rdrag_begin_external), or of
+-- a drag inside the application (Rdrag_set_finished_callback): `operation`
+-- is what the target did, R_DRAG_OPERATION_NONE when nothing took it.
+-- Called once per drag, whatever ended it.
 type RDragFinishedCallback = FunPtr (Rid -> RDragOperation -> Ptr () -> IO ())
 
 -- | Makes a 'RDragFinishedCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
@@ -3807,11 +3808,16 @@ data RDropEvent = RDropEvent
       -- ^ Drag inside the application (Rdrag_begin): its type, else NULL. Set in every phase.
     , rDropEvent_drag_source :: Rid
       -- ^ Widget the drag started from, or R_INVALID_ID.
+    , rDropEvent_operation :: Word32
+      -- ^ What a drop here would do, in every phase (an RDragOperation): for a
+      -- drag inside the application, a move, or a copy while Alt (Option) is
+      -- held, within the operations its source allows (Rdrag_set_operations);
+      -- a copy for a drop from another application.
     } deriving (Eq, Show)
 
 -- | The zeroed structure (what @RDropEvent x = {0};@ is in C).
 rDropEvent :: RDropEvent
-rDropEvent = RDropEvent (0) (0) (0) (0) (0) (0) (nullPtr) (0) (nullPtr) (nullPtr) (0)
+rDropEvent = RDropEvent (0) (0) (0) (0) (0) (0) (nullPtr) (0) (nullPtr) (nullPtr) (0) (0)
 
 instance Storable RDropEvent where
     sizeOf _ = 64
@@ -3828,6 +3834,7 @@ instance Storable RDropEvent where
         <*> peekByteOff p 40
         <*> peekByteOff p 48
         <*> peekByteOff p 56
+        <*> peekByteOff p 60
     poke p v = do
         pokeByteOff p 0 (rDropEvent_phase v)
         pokeByteOff p 4 (rDropEvent_window v)
@@ -3840,6 +3847,7 @@ instance Storable RDropEvent where
         pokeByteOff p 40 (rDropEvent_text v)
         pokeByteOff p 48 (rDropEvent_drag_type v)
         pokeByteOff p 56 (rDropEvent_drag_source v)
+        pokeByteOff p 60 (rDropEvent_operation v)
 
 -- | How the library treats fingers and pens (Rtouch_set_settings, Rwindow_set_touch_settings).
 data RTouchSettings = RTouchSettings
@@ -5931,6 +5939,21 @@ foreign import ccall safe "Rdrag_get_data" rdrag_get_data :: Rid -> IO CString
 
 -- | Ends the drag in progress without dropping (the target receives R_DROP_LEAVE).
 foreign import ccall safe "Rdrag_cancel" rdrag_cancel :: Rid -> IO ()
+
+-- | What the drag Rdrag_begin just started may do: a bitmask of
+-- RDragOperation (0: R_DRAG_OPERATION_MOVE, the default). A drop is a
+-- move, or a copy while Alt (Option) is held, within these, as
+-- RDropEvent.operation tells the target. Call it right after Rdrag_begin.
+foreign import ccall safe "Rdrag_set_operations" rdrag_set_operations :: Word32 -> IO ()
+
+-- | Tells the source of the drag Rdrag_begin just started how it
+-- ended: `callback` is called once, however it ends, with what was done:
+-- the drop's operation when a target took it, R_DRAG_OPERATION_NONE when
+-- it was dropped where nothing took it, cancelled (Escape, another button,
+-- Rdrag_cancel, a new drag) or its window closed. A drag that left the
+-- window (Rdrag_begin_external) is told what the other application did.
+-- Call it right after Rdrag_begin.
+foreign import ccall safe "Rdrag_set_finished_callback" rdrag_set_finished_callback :: RDragFinishedCallback -> Ptr () -> IO ()
 
 -- | Lets the user drag data out of the window, to another
 -- application: a picture into a document, files into the file manager,

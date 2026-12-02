@@ -3039,6 +3039,15 @@ public final class R {
          */
         public int drag_source() { return s.get(JAVA_INT, 56); }
         public RDropEvent drag_source(int value) { s.set(JAVA_INT, 56, value); return this; }
+
+        /**
+         * What a drop here would do, in every phase (an RDragOperation): for a
+         * drag inside the application, a move, or a copy while Alt (Option) is
+         * held, within the operations its source allows (Rdrag_set_operations);
+         * a copy for a drop from another application.
+         */
+        public int operation() { return s.get(JAVA_INT, 60); }
+        public RDropEvent operation(int value) { s.set(JAVA_INT, 60, value); return this; }
     }
 
     /**
@@ -5791,9 +5800,10 @@ public final class R {
     }
 
     /**
-     * The end of a drag out of the window (Rdrag_begin_external):
-     * `operation` is what the target did, R_DRAG_OPERATION_NONE when nothing
-     * took it. Called once per drag, whatever ended it.
+     * The end of a drag out of the window (Rdrag_begin_external), or of
+     * a drag inside the application (Rdrag_set_finished_callback): `operation`
+     * is what the target did, R_DRAG_OPERATION_NONE when nothing took it.
+     * Called once per drag, whatever ended it.
      */
     @FunctionalInterface
     public interface RDragFinishedCallback {
@@ -11199,6 +11209,58 @@ public final class R {
         } catch (Throwable $t) {
             throw fail($t);
         }
+    }
+
+    private static MethodHandle Rdrag_set_operations$;
+
+    /**
+     * What the drag Rdrag_begin just started may do: a bitmask of
+     * RDragOperation (0: R_DRAG_OPERATION_MOVE, the default). A drop is a
+     * move, or a copy while Alt (Option) is held, within these, as
+     * RDropEvent.operation tells the target. Call it right after Rdrag_begin.
+     */
+    public static void Rdrag_set_operations(int operations) {
+        MethodHandle $h = Rdrag_set_operations$;
+        if ($h == null) Rdrag_set_operations$ = $h = find("Rdrag_set_operations", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(operations);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdrag_set_finished_callback$;
+
+    /**
+     * Tells the source of the drag Rdrag_begin just started how it
+     * ended: `callback` is called once, however it ends, with what was done:
+     * the drop's operation when a target took it, R_DRAG_OPERATION_NONE when
+     * it was dropped where nothing took it, cancelled (Escape, another button,
+     * Rdrag_cancel, a new drag) or its window closed. A drag that left the
+     * window (Rdrag_begin_external) is told what the other application did.
+     * Call it right after Rdrag_begin.
+     */
+    public static void Rdrag_set_finished_callback(RDragFinishedCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rdrag_set_finished_callback$;
+        if ($h == null) Rdrag_set_finished_callback$ = $h = find("Rdrag_set_finished_callback", FunctionDescriptor.ofVoid(ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * Tells the source of the drag Rdrag_begin just started how it
+     * ended: `callback` is called once, however it ends, with what was done:
+     * the drop's operation when a target took it, R_DRAG_OPERATION_NONE when
+     * it was dropped where nothing took it, cancelled (Escape, another button,
+     * Rdrag_cancel, a new drag) or its window closed. A drag that left the
+     * window (Rdrag_begin_external) is told what the other application did.
+     * Call it right after Rdrag_begin.
+     */
+    public static void Rdrag_set_finished_callback(RDragFinishedCallback callback) {
+        Rdrag_set_finished_callback(callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rdrag_begin_external$;

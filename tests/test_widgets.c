@@ -1928,6 +1928,121 @@ static void test_pointer_capture(void) {
 	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
 }
 
+/* Rdrag_set_operations and Rdrag_set_finished_callback: the source of a drag inside the application learns how it ended. */
+static int g_finished_count;
+static RDragOperation g_finished_operation;
+static Rid g_finished_source;
+static void on_drag_finished(Rid source, RDragOperation operation, void* user_data) {
+	(void)user_data;
+	g_finished_count++;
+	g_finished_operation = operation;
+	g_finished_source = source;
+}
+static int g_drop_accepts;
+static Ruint g_drop_operation;
+static int on_result_drop(Rid target, const RDropEvent* event, void* user_data) {
+	(void)target;
+	(void)user_data;
+	g_drop_operation = event->operation;
+	return g_drop_accepts;
+}
+
+/* Presses on `source`, starts a drag that may do `operations`, and moves over `target`. */
+static void start_drag(Rid window, Rid source, Rid target, Ruint operations) {
+	float x, y, w, h;
+	Rwidget_get_rect(source, &x, &y, &w, &h);
+	Rwindow_inject_mouse_move(window, x + w * 0.5f, y + h * 0.5f);
+	Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_TRUE);
+	CHECK(Rdrag_begin(source, "card", "7", "Card 7"));
+	if (operations) Rdrag_set_operations(operations);
+	Rdrag_set_finished_callback(on_drag_finished, NULL);
+	Rwidget_get_rect(target, &x, &y, &w, &h);
+	Rwindow_inject_mouse_move(window, x + w * 0.5f, y + h * 0.5f);
+}
+
+static void test_drag_result(void) {
+	Rid box = column();
+	Rid source = Rwidget_add_child(box, Rbutton_create("source"));
+	Rid target = Rwidget_add_child(box, Rbutton_create("target"));
+	Rid other;
+	Rwidget_set_drop_callback(target, on_result_drop, NULL);
+	Rdraw_frame();
+	g_drop_accepts = R_TRUE;
+
+	/* taken: a move by default, told once, to the source */
+	g_finished_count = 0;
+	start_drag(g_window, source, target, 0);
+	CHECK(g_drop_operation == R_DRAG_OPERATION_MOVE);
+	CHECK(g_finished_count == 0);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK(g_finished_count == 1);
+	CHECK(g_finished_operation == R_DRAG_OPERATION_MOVE);
+	CHECK(g_finished_source == source);
+
+	/* Alt held: a copy, when the source allows one */
+	g_finished_count = 0;
+	start_drag(g_window, source, target, R_DRAG_OPERATION_MOVE | R_DRAG_OPERATION_COPY);
+	Rwindow_inject_key(g_window, R_KEY_LEFT_ALT, R_TRUE, R_MOD_ALT);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	Rwindow_inject_key(g_window, R_KEY_LEFT_ALT, R_FALSE, 0);
+	CHECK(g_drop_operation == R_DRAG_OPERATION_COPY);
+	CHECK(g_finished_count == 1 && g_finished_operation == R_DRAG_OPERATION_COPY);
+
+	/* a source that only copies: a copy without Alt; one that only moves: a move with it */
+	g_finished_count = 0;
+	start_drag(g_window, source, target, R_DRAG_OPERATION_COPY);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK(g_finished_count == 1 && g_finished_operation == R_DRAG_OPERATION_COPY);
+	g_finished_count = 0;
+	start_drag(g_window, source, target, R_DRAG_OPERATION_MOVE);
+	Rwindow_inject_key(g_window, R_KEY_LEFT_ALT, R_TRUE, R_MOD_ALT);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	Rwindow_inject_key(g_window, R_KEY_LEFT_ALT, R_FALSE, 0);
+	CHECK(g_finished_count == 1 && g_finished_operation == R_DRAG_OPERATION_MOVE);
+
+	/* refused by the target: nothing was done */
+	g_drop_accepts = R_FALSE;
+	g_finished_count = 0;
+	start_drag(g_window, source, target, 0);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK(g_finished_count == 1 && g_finished_operation == R_DRAG_OPERATION_NONE);
+	g_drop_accepts = R_TRUE;
+
+	/* Escape: told once, and not again on the release */
+	g_finished_count = 0;
+	start_drag(g_window, source, target, 0);
+	test_key(g_window, R_KEY_ESCAPE, 0);
+	CHECK(!Rdrag_is_active(g_window));
+	CHECK(g_finished_count == 1 && g_finished_operation == R_DRAG_OPERATION_NONE);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK(g_finished_count == 1);
+
+	/* a new drag cancels the one in progress */
+	g_finished_count = 0;
+	start_drag(g_window, source, target, 0);
+	CHECK(Rdrag_begin(source, "card", "8", "Card 8"));
+	CHECK(g_finished_count == 1 && g_finished_operation == R_DRAG_OPERATION_NONE);
+	Rwindow_inject_mouse_button(g_window, R_MOUSE_LEFT, R_FALSE);
+	CHECK(g_finished_count == 1);
+
+	/* the window closing ends it */
+	other = Rwindow_create("other", 200, 100, R_WINDOW_DEFAULT);
+	box = Rwidget_create(R_WIDGET_VBOX);
+	Rwindow_set_content(other, box);
+	source = Rwidget_add_child(box, Rbutton_create("source"));
+	target = Rwidget_add_child(box, Rbutton_create("target"));
+	Rwidget_set_drop_callback(target, on_result_drop, NULL);
+	Rdraw_frame();
+	g_finished_count = 0;
+	start_drag(other, source, target, 0);
+	Rwindow_destroy(other);
+	CHECK(g_finished_count == 1 && g_finished_operation == R_DRAG_OPERATION_NONE);
+
+	/* outside a drag, the setters do nothing */
+	Rdrag_set_operations(R_DRAG_OPERATION_COPY);
+	Rdrag_set_finished_callback(on_drag_finished, NULL);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("cannot initialize Raven\n");
@@ -1937,6 +2052,7 @@ int main(void) {
 
 	RUN(test_button);
 	RUN(test_pointer_capture);
+	RUN(test_drag_result);
 	RUN(test_checkbox_and_radio);
 	RUN(test_radio_rebuild_in_callback);
 	RUN(test_slider_and_spin_box);

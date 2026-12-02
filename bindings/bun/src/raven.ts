@@ -341,6 +341,8 @@ const _symbols = {
 	Rdrag_get_type: { args: ["u32"], returns: "cstring" },
 	Rdrag_get_data: { args: ["u32"], returns: "cstring" },
 	Rdrag_cancel: { args: ["u32"], returns: "void" },
+	Rdrag_set_operations: { args: ["u32"], returns: "void" },
+	Rdrag_set_finished_callback: { args: ["ptr", "ptr"], returns: "void" },
 	Rdrag_begin_external: { args: ["u32", "ptr", "i32", "u32", "ptr", "ptr"], returns: "i32" },
 	Rdrag_set_image: { args: ["ptr", "i32", "i32"], returns: "void" },
 	Rdrag_external_supported: { args: [], returns: "i32" },
@@ -5099,6 +5101,19 @@ export class RDropEvent extends RStruct {
 	set drag_source(value: Rid) {
 		this._view.setUint32(56, value, true);
 	}
+
+	/**
+	 * What a drop here would do, in every phase (an RDragOperation): for a
+	 * drag inside the application, a move, or a copy while Alt (Option) is
+	 * held, within the operations its source allows (Rdrag_set_operations);
+	 * a copy for a drop from another application.
+	 */
+	get operation(): number {
+		return this._view.getUint32(60, true);
+	}
+	set operation(value: number) {
+		this._view.setUint32(60, value, true);
+	}
 }
 
 /** How the library treats fingers and pens (Rtouch_set_settings, Rwindow_set_touch_settings). */
@@ -7703,9 +7718,10 @@ function _adapt_RDropCallback(function_: RDropCallback | Pointer | null, threads
 }
 
 /**
- * The end of a drag out of the window (Rdrag_begin_external):
- * `operation` is what the target did, R_DRAG_OPERATION_NONE when nothing
- * took it. Called once per drag, whatever ended it.
+ * The end of a drag out of the window (Rdrag_begin_external), or of
+ * a drag inside the application (Rdrag_set_finished_callback): `operation`
+ * is what the target did, R_DRAG_OPERATION_NONE when nothing took it.
+ * Called once per drag, whatever ended it.
  */
 export type RDragFinishedCallback = (source: Rid, operation: RDragOperation, user_data: Pointer | null) => void;
 
@@ -10843,6 +10859,29 @@ export function Rdrag_get_data(window: Rid): string | null {
 /** Ends the drag in progress without dropping (the target receives R_DROP_LEAVE). */
 export function Rdrag_cancel(window: Rid): void {
 	_lib.Rdrag_cancel(window);
+}
+
+/**
+ * What the drag Rdrag_begin just started may do: a bitmask of
+ * RDragOperation (0: R_DRAG_OPERATION_MOVE, the default). A drop is a
+ * move, or a copy while Alt (Option) is held, within these, as
+ * RDropEvent.operation tells the target. Call it right after Rdrag_begin.
+ */
+export function Rdrag_set_operations(operations: number): void {
+	_lib.Rdrag_set_operations(operations);
+}
+
+/**
+ * Tells the source of the drag Rdrag_begin just started how it
+ * ended: `callback` is called once, however it ends, with what was done:
+ * the drop's operation when a target took it, R_DRAG_OPERATION_NONE when
+ * it was dropped where nothing took it, cancelled (Escape, another button,
+ * Rdrag_cancel, a new drag) or its window closed. A drag that left the
+ * window (Rdrag_begin_external) is told what the other application did.
+ * Call it right after Rdrag_begin.
+ */
+export function Rdrag_set_finished_callback(callback: RDragFinishedCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rdrag_set_finished_callback(_adapt_RDragFinishedCallback(callback), user_data);
 }
 
 /**

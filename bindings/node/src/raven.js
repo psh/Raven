@@ -1943,6 +1943,13 @@ export class RDropEvent extends RStruct {
 	set drag_source(value) {
 		this._view.setUint32(56, value, true);
 	}
+
+	get operation() {
+		return this._view.getUint32(60, true);
+	}
+	set operation(value) {
+		this._view.setUint32(60, value, true);
+	}
 }
 
 export class RTouchSettings extends RStruct {
@@ -4433,6 +4440,8 @@ export const Rdrag_is_active = _lib.Rdrag_is_active;
 export const Rdrag_get_type = _lib.Rdrag_get_type;
 export const Rdrag_get_data = _lib.Rdrag_get_data;
 export const Rdrag_cancel = _lib.Rdrag_cancel;
+export const Rdrag_set_operations = _lib.Rdrag_set_operations;
+export const Rdrag_set_finished_callback = _lib.Rdrag_set_finished_callback;
 export function Rdrag_begin_external(source, items, operations, callback, user_data = null) {
 	return _lib.Rdrag_begin_external(source, _structs(items, RDataItem.SIZE), items?.length ?? 0, operations, callback, user_data);
 }

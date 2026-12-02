@@ -345,6 +345,13 @@ typedef struct RDropEvent {
 	const char* drag_type;
 	/** Widget the drag started from, or R_INVALID_ID. */
 	Rid drag_source;
+	/**
+	 * What a drop here would do, in every phase (an RDragOperation): for a
+	 * drag inside the application, a move, or a copy while Alt (Option) is
+	 * held, within the operations its source allows (Rdrag_set_operations);
+	 * a copy for a drop from another application.
+	 */
+	Ruint operation;
 } RDropEvent;
 
 /**
@@ -368,9 +375,10 @@ typedef enum RDragOperation{
 }RDragOperation;
 
 /**
- * @brief The end of a drag out of the window (Rdrag_begin_external):
- * `operation` is what the target did, R_DRAG_OPERATION_NONE when nothing
- * took it. Called once per drag, whatever ended it.
+ * @brief The end of a drag out of the window (Rdrag_begin_external), or of
+ * a drag inside the application (Rdrag_set_finished_callback): `operation`
+ * is what the target did, R_DRAG_OPERATION_NONE when nothing took it.
+ * Called once per drag, whatever ended it.
  */
 typedef void (*RDragFinishedCallback)(Rid source, RDragOperation operation, void* user_data);
 
@@ -836,6 +844,23 @@ extern "C" {
 	RAVEN_API const char* Rdrag_get_data(Rid window);
 	/** @brief Ends the drag in progress without dropping (the target receives R_DROP_LEAVE). */
 	RAVEN_API void Rdrag_cancel(Rid window);
+	/**
+	 * @brief What the drag Rdrag_begin just started may do: a bitmask of
+	 * RDragOperation (0: R_DRAG_OPERATION_MOVE, the default). A drop is a
+	 * move, or a copy while Alt (Option) is held, within these, as
+	 * RDropEvent.operation tells the target. Call it right after Rdrag_begin.
+	 */
+	RAVEN_API void Rdrag_set_operations(Ruint operations);
+	/**
+	 * @brief Tells the source of the drag Rdrag_begin just started how it
+	 * ended: `callback` is called once, however it ends, with what was done:
+	 * the drop's operation when a target took it, R_DRAG_OPERATION_NONE when
+	 * it was dropped where nothing took it, cancelled (Escape, another button,
+	 * Rdrag_cancel, a new drag) or its window closed. A drag that left the
+	 * window (Rdrag_begin_external) is told what the other application did.
+	 * Call it right after Rdrag_begin.
+	 */
+	RAVEN_API void Rdrag_set_finished_callback(RDragFinishedCallback callback, void* user_data);
 
 	/* ---- dragging out of the window, to other applications ---- */
 

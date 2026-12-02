@@ -1576,6 +1576,11 @@ static struct {
 	char* type;
 	char* data;
 	Rid inner_source;
+	/** what that drag may do, who it tells how it ended, and what a drop back in a window of the application did */
+	Ruint inner_operations;
+	RDragFinishedCallback inner_finished;
+	void* inner_finished_user;
+	int inner_result;
 	/** told apart from the drag that may start in its callback */
 	uint32_t serial;
 } g_drag_out;
@@ -1586,6 +1591,11 @@ static void rvn_drag_out_finish(int operation) {
 	RDragFinishedCallback callback = g_drag_out.callback;
 	void* user = g_drag_out.user;
 	Rid source = g_drag_out.source;
+	RDragFinishedCallback inner = g_drag_out.inner_finished;
+	void* inner_user = g_drag_out.inner_finished_user;
+	Rid inner_source = g_drag_out.inner_source;
+	/* dropped back in a window of the application: what that drop did */
+	int inner_operation = g_drag_out.inner_result ? g_drag_out.inner_result : operation;
 	uint32_t serial = g_drag_out.serial;
 	if (g_drag_out.state == RVN_DRAG_OUT_NONE) return;
 	rvn_free(g_drag_out.items);
@@ -1597,6 +1607,11 @@ static void rvn_drag_out_finish(int operation) {
 	if (callback) {
 		rvn_dispatch_begin();
 		callback(source, (RDragOperation)operation, user);
+		rvn_dispatch_end();
+	}
+	if (inner) {
+		rvn_dispatch_begin();
+		inner(inner_source, (RDragOperation)inner_operation, inner_user);
 		rvn_dispatch_end();
 	}
 }
@@ -1615,6 +1630,12 @@ static void rvn_drag_out_start(rvn_window_t* window) {
 		g_drag_out.type = rvn_strdup(window->drag_type);
 		g_drag_out.data = rvn_strdup(window->drag_data);
 		g_drag_out.inner_source = window->drag_source;
+		g_drag_out.inner_operations = window->drag_operations;
+		/* its source is told when the window system's drag ends */
+		g_drag_out.inner_finished = window->drag_finished;
+		g_drag_out.inner_finished_user = window->drag_finished_user;
+		g_drag_out.inner_result = R_DRAG_OPERATION_NONE;
+		window->drag_finished = NULL;
 		g_drag_out.state = RVN_DRAG_OUT_SYSTEM;
 		rvn_window_drag_cancel(window);
 		if (window->dead) return;
@@ -1728,6 +1749,15 @@ int Rdrag_external_is_active(void) {
 	return g_drag_out.state != RVN_DRAG_OUT_NONE ? R_TRUE : R_FALSE;
 }
 
+/* What a drop of a drag inside the application does: a move, or a copy while Alt is held, within what its source allows. */
+static Ruint rvn_drop_operation(Ruint allowed, Ruint modifiers) {
+	if ((modifiers & R_MOD_ALT) && (allowed & R_DRAG_OPERATION_COPY)) return R_DRAG_OPERATION_COPY;
+	if (allowed & R_DRAG_OPERATION_MOVE) return R_DRAG_OPERATION_MOVE;
+	if (allowed & R_DRAG_OPERATION_COPY) return R_DRAG_OPERATION_COPY;
+	if (allowed & R_DRAG_OPERATION_LINK) return R_DRAG_OPERATION_LINK;
+	return R_DRAG_OPERATION_NONE;
+}
+
 static int rvn_window_drop_send(rvn_window_t* window, RDropPhase phase, float x, float y,
 	const char* const* paths, int path_count, const char* text) {
 
@@ -1749,10 +1779,12 @@ static int rvn_window_drop_send(rvn_window_t* window, RDropPhase phase, float x,
 	event.paths = paths;
 	event.path_count = path_count;
 	event.text = text;
+	event.operation = R_DRAG_OPERATION_COPY;
 	if (window->drag_active) {
 		event.text = window->drag_data;
 		event.drag_type = window->drag_type;
 		event.drag_source = window->drag_source;
+		event.operation = rvn_drop_operation(window->drag_operations, window->modifiers);
 	} else if (rvn_drag_out_returns()) {
 		/* the drag inside the application that left a window comes back over one */
 		event.paths = NULL;
@@ -1760,6 +1792,7 @@ static int rvn_window_drop_send(rvn_window_t* window, RDropPhase phase, float x,
 		event.text = g_drag_out.data;
 		event.drag_type = g_drag_out.type;
 		event.drag_source = g_drag_out.inner_source;
+		event.operation = rvn_drop_operation(g_drag_out.inner_operations, window->modifiers);
 	}
 	if (window->drop_target) {
 		rvn_vec2_t origin = rvn_widget_origin(window->drop_target);
@@ -1859,6 +1892,8 @@ static int rvn_window_drop(rvn_window_t* window, float x, float y, const char* c
 	int taken = R_FALSE;
 	/* (some window systems only tell about the drop: this finds the target) */
 	if (rvn_window_drag(window, x, y, R_TRUE)) taken = rvn_window_drop_send(window, R_DROP_DROPPED, x, y, paths, path_count, text);
+	/* a drag of the application that came back: its source is told this drop's operation */
+	if (taken && rvn_drag_out_returns()) g_drag_out.inner_result = (int)rvn_drop_operation(g_drag_out.inner_operations, window->modifiers);
 	if (!window->dead) rvn_window_drop_clear(window);
 	return taken;
 }
@@ -1867,7 +1902,13 @@ static int rvn_window_drop(rvn_window_t* window, float x, float y, const char* c
  *  Input (positions in logical units)
  * ------------------------------------------------------------------------- */
 
-static void rvn_window_drag_end(rvn_window_t* window) {
+/* The drag inside the application ends, having done `operation`: its source is told (Rdrag_set_finished_callback). */
+static void rvn_window_drag_end(rvn_window_t* window, Ruint operation) {
+	RDragFinishedCallback finished = window->drag_finished;
+	void* finished_user = window->drag_finished_user;
+	Rid source = window->drag_source;
+	window->drag_finished = NULL;
+	window->drag_finished_user = NULL;
 	window->drag_active = R_FALSE;
 	rvn_free(window->drag_type);
 	rvn_free(window->drag_data);
@@ -1879,6 +1920,11 @@ static void rvn_window_drag_end(rvn_window_t* window) {
 	if (g_drag_out.state == RVN_DRAG_OUT_WAITING && g_drag_out.window == window->id && g_drag_out.wait_leave) {
 		rvn_drag_out_finish(R_DRAG_OPERATION_NONE);
 	}
+	if (finished) {
+		rvn_dispatch_begin();
+		finished(source, (RDragOperation)operation, finished_user);
+		rvn_dispatch_end();
+	}
 }
 
 static void rvn_window_drag_cancel(rvn_window_t* window) {
@@ -1886,7 +1932,7 @@ static void rvn_window_drag_cancel(rvn_window_t* window) {
 	if (window->drop_target || window->drop_on_window) rvn_window_drop_send(window, R_DROP_LEAVE, window->mouse_x, window->mouse_y, NULL, 0, NULL);
 	if (window->dead) return;
 	rvn_window_drop_clear(window);
-	rvn_window_drag_end(window);
+	rvn_window_drag_end(window, R_DRAG_OPERATION_NONE);
 }
 
 static void rvn_window_paint_drag(rvn_window_t* window, RPainter* painter) {
@@ -2032,12 +2078,14 @@ static void rvn_window_mouse_button_send(rvn_window_t* window, RMouseButton butt
 	/* the end of a drag inside the application: dropped where the pointer is */
 	if (window->drag_active) {
 		if (!pressed && window->buttons == 0) {
+			Ruint done = R_DRAG_OPERATION_NONE;
 			if (rvn_window_drag(window, x, y, R_TRUE) && !window->dead) {
-				rvn_window_drop_send(window, R_DROP_DROPPED, x, y, NULL, 0, NULL);
+				Ruint operation = rvn_drop_operation(window->drag_operations, window->modifiers);
+				if (rvn_window_drop_send(window, R_DROP_DROPPED, x, y, NULL, 0, NULL)) done = operation;
 			}
 			if (window->dead) return;
 			rvn_window_drop_clear(window);
-			rvn_window_drag_end(window);
+			rvn_window_drag_end(window, done);
 			window->capture = NULL;
 			rvn_window_refresh_hover(window);
 		} else if (pressed && button != R_MOUSE_LEFT) {
@@ -2603,6 +2651,12 @@ void rvn_window_destroy(rvn_window_t* window) {
 	if (window->dead) return;
 	rvn_drag_out_window_gone(window);
 	if (window->dead) return;
+	/* its drag inside ends with it, its source told nothing was done */
+	if (window->drag_active) {
+		rvn_window_drop_clear(window);
+		rvn_window_drag_end(window, R_DRAG_OPERATION_NONE);
+		if (window->dead) return;
+	}
 	while (window->ghost_count > 0) rvn_window_remove_ghost(window, 0);
 	rvn_window_tooltip_hide(window);
 	rvn_touch_cancel(window);
@@ -3629,6 +3683,9 @@ int Rwindow_get_text_input_rect(Rid id, int* x, int* y, int* width, int* height)
  *  Drag and drop inside the application
  * ------------------------------------------------------------------------- */
 
+/* The window of the drag Rdrag_begin started last, for Rdrag_set_operations and Rdrag_set_finished_callback. */
+static Rid g_last_drag_window = R_INVALID_ID;
+
 int Rdrag_begin(Rid source, const char* type, const char* data, const char* label) {
 	rvn_widget_t* widget;
 	rvn_window_t* window;
@@ -3646,6 +3703,10 @@ int Rdrag_begin(Rid source, const char* type, const char* data, const char* labe
 	window->drag_data = rvn_strdup(data ? data : "");
 	window->drag_label = rvn_strdup(label ? label : "");
 	window->drag_source = source;
+	window->drag_operations = R_DRAG_OPERATION_MOVE;
+	window->drag_finished = NULL;
+	window->drag_finished_user = NULL;
+	g_last_drag_window = window->id;
 	/* the widget that started it no longer follows the pointer */
 	window->capture = NULL;
 	rvn_window_tooltip_hide(window);
@@ -3667,6 +3728,30 @@ const char* Rdrag_get_type(Rid id) {
 const char* Rdrag_get_data(Rid id) {
 	rvn_window_t* window = rvn_window_check(id, "Rdrag_get_data");
 	return window && window->drag_active ? window->drag_data : NULL;
+}
+
+/* The drag Rdrag_begin started last, while it lasts. */
+static rvn_window_t* rvn_last_drag(void) {
+	rvn_window_t* window = rvn_window_get(g_last_drag_window);
+	return window && !window->dead && window->drag_active ? window : NULL;
+}
+
+void Rdrag_set_operations(Ruint operations) {
+	rvn_window_t* window;
+	if (!rvn_api_check("Rdrag_set_operations")) return;
+	window = rvn_last_drag();
+	if (!window) return;
+	operations &= R_DRAG_OPERATION_COPY | R_DRAG_OPERATION_MOVE | R_DRAG_OPERATION_LINK;
+	window->drag_operations = operations ? operations : R_DRAG_OPERATION_MOVE;
+}
+
+void Rdrag_set_finished_callback(RDragFinishedCallback callback, void* user_data) {
+	rvn_window_t* window;
+	if (!rvn_api_check("Rdrag_set_finished_callback")) return;
+	window = rvn_last_drag();
+	if (!window) return;
+	window->drag_finished = callback;
+	window->drag_finished_user = user_data;
 }
 
 void Rdrag_cancel(Rid id) {
