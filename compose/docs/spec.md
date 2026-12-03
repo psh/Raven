@@ -2622,6 +2622,16 @@ every call goes through one lock, as compositions are parsed on `Dispatchers.Def
 cancelled half-way: one parsed after its load was forgotten is freed). Built and tested on
 `macosArm64`; `linuxX64` and `mingwX64` not built here.
 
+*As built* ([Lottie: LottieAnimation and animateLottieCompositionAsState](issues/archive/0405-lottie-lottieanimation-and-animatelottiecompositionasstate.md)):
+`LottieAnimation` reads `progress` through a `snapshotFlow` (with the size and the placement), so
+it renders after the snapshot changes rather than inside the frame, and nothing runs while nothing
+changes; the frame is `progress * durationFrames`. Each render adds the composition's picture to
+the canvas and removes it after (the animation keeps its own reference), so one composition can be
+shown by several `LottieAnimation`s; `ContentScale.None` draws at the animation's size in dp. The
+player is restarted only by `isPlaying` turning true (with `restartOnPlay`) or a new composition;
+`speed` and `iterations` changes take effect as it plays. Reduced motion
+(`RavenAnimation.enabled` false) shows the last frame (the first, backwards) at once.
+
 Decided in: [A compose-raven-lottie module](issues/archive/0111-compose-raven-lottie-module.md),
 [Opt-in modules: compose-raven-lottie](issues/archive/0308-opt-in-modules-compose-raven-lottie.md).
 

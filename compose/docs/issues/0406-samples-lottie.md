@@ -6,7 +6,7 @@ status: open
 
 Prove `compose-raven-lottie` with a sample of compose-raven's own. Spec: section 10's [samples/lottie](../spec.md#sampleslottie-phase-5). Planned in [Opt-in modules: compose-raven-lottie](archive/0308-opt-in-modules-compose-raven-lottie.md).
 
-**Depends on:** [Lottie: LottieAnimation and animateLottieCompositionAsState](0405-lottie-lottieanimation-and-animatelottiecompositionasstate.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [Lottie: LottieAnimation and animateLottieCompositionAsState](archive/0405-lottie-lottieanimation-and-animatelottiecompositionasstate.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

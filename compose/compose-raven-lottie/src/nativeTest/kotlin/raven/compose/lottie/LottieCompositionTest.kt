@@ -3,9 +3,7 @@ package raven.compose.lottie
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import platform.posix.usleep
 import raven.compose.ui.geometry.Size
-import raven.compose.ui.test.RavenTestScope
 import raven.compose.ui.test.runRavenTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,19 +12,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 class LottieCompositionTest {
-    /** Draws frames until [result] has loaded or failed: the parse runs on another thread. */
-    private fun RavenTestScope.awaitLoad(result: () -> LottieCompositionResult?) {
-        repeat(400) {
-            if (result()?.isComplete == true) return
-            usleep(5_000u)
-            waitForIdle()
-        }
-        fail("the composition neither loaded nor failed")
-    }
-
     @Test
     fun aCompositionLoadsAndReportsItsFramesRateAndSize() = runRavenTest {
         var result: LottieCompositionResult? = null
