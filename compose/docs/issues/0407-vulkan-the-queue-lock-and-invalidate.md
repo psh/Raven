@@ -6,7 +6,7 @@ status: open
 
 Close the two gaps `samples/viewport-vulkan` found in `compose-raven-vulkan`: a queue lock for Raven's own device, and a public redraw for a bitmap whose Vulkan image changed on the GPU. Spec: [8: Custom drawing, viewports and effects](../spec.md#custom-drawing-viewports-and-effects-phase-3) and section 10's [samples/viewport-vulkan](../spec.md#samplesviewport-vulkan-phase-5). Planned in [Opt-in modules: graphics extras](archive/0309-opt-in-modules-graphics-extras.md).
 
-**Depends on:** [samples/lottie](0406-samples-lottie.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [samples/lottie](archive/0406-samples-lottie.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

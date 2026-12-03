@@ -3172,6 +3172,11 @@ hand-made animation (`files/` in its resources, no licence to track) looping in 
 `LottieAnimation` over a `Canvas` that paints behind it, with a play/pause button and a speed
 slider. The headless tests drive it with `mainClock`
 ([Opt-in modules: compose-raven-lottie](issues/archive/0308-opt-in-modules-compose-raven-lottie.md)).
+*As built* ([samples/lottie](issues/archive/0406-samples-lottie.md)): `files/orbit.json`, a ring that breathes, a
+planet and a translucent moon turning opposite ways, 2 seconds at 60 frames a second, loops over a
+grid, played with `restartOnPlay = false` so Play goes on where Pause left it; the speed runs from
+0.25x to 3x. The sample reads the progress only in `LottieAnimation`'s lambda: read in composition,
+a looping animation would recompose it every frame and the host would never be idle.
 
 ### `compose-raven-xml` and `raven-xml2compose` (phase 5; published in phase 4)
 

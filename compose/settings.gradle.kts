@@ -38,6 +38,7 @@ include(
     ":samples:diff-view",
     ":samples:web-view",
     ":samples:map",
+    ":samples:lottie",
     ":samples:pdf",
     ":samples:git-history",
     ":samples:studio",
