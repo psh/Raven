@@ -65,5 +65,8 @@ include(
     ":spikes:nested-frames",
     ":spikes:maps",
     ":spikes:navigation3",
+    ":spikes:decompose",
+    ":spikes:voyager",
+    ":spikes:circuit",
     ":spikes:thorvg",
 )

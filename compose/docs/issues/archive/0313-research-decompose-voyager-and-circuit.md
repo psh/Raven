@@ -1,8 +1,8 @@
 ---
-status: open
+status: closed
 wayfinder: research
 blocked_by: []
-assignee: null
+assignee: paul
 ---
 
 # Research: Decompose, Voyager and Circuit under compose-raven
@@ -87,3 +87,15 @@ The libraries, with what was believed when this was filed (2026-11-27), to be ch
 PreCompose, Appyx, Compose Destinations and JetBrains' multiplatform navigation-compose. They are
 bound to Compose UI (PreCompose, Appyx and navigation-compose's `NavHost`) or to Android only
 (Compose Destinations). A line in the findings is enough for each.
+
+## Resolution
+
+Researched on 2026-12-02. Findings: branch `research/decompose-voyager-and-circuit` (commit `a0218f7`, local and unpushed), file `compose/docs/research/decompose-voyager-and-circuit.md`. Spikes: `compose/spikes/decompose`, `compose/spikes/voyager` and `compose/spikes/circuit`, each passing headless on `macosArm64` (`./gradlew :spikes:<name>:allTests`).
+
+- **Decompose 3.6.2: works with a small compose-raven module.** `decompose` and Essenty have no Compose dependency at all (macOS and Linux; no `mingwX64`). Only `extensions-compose` (foundation, animation) is replaced: `subscribeAsState`, a `Children` keeping each child's saveable state, and a bridge from the window's `navigationevent` back to Essenty's `BackDispatcher`. The spike's stack, StateKeeper, child lifecycles and back keys all work.
+- **Voyager 2.2.21: works as it is**, with only the window's back to wire (its macOS `BackHandler` is a no-op). `Navigator`, `CurrentScreen` and `ScreenModel` run unchanged. Transitions, tabs and bottom sheets need animation, ui or material. macOS only, built against older Kotlin and Compose (it compiles and runs against compose-raven's), and not actively maintained upstream.
+- **Circuit 0.39.0: works with a compose-raven module that replaces its UI layer.** The runtime, presenter and retained modules are runtime-only, match compose-raven's runtime exactly and publish all three targets. `circuit-backstack` pulls in Compose UI (`ui-backhandler`), and `circuit-runtime-ui`/`circuit-foundation` need it, so the module holds its own back stack and `Navigator`, `Ui`, `CircuitContent` and `NavigableCircuitContent` (an outer retained registry, saveable and retained holders per screen), and the back bridge.
+- **Out of scope**, one line each in the findings: PreCompose (foundation and material), Appyx (Android, iOS only, foundation and material), Compose Destinations (Android only), JetBrains' navigation-compose (ui, animation, foundation).
+- **Usage** (GitHub, 2026-12-02): Voyager 3,089 stars, 188 open issues, last commit 2026-06; Decompose 2,887, 3, 2026-11; Circuit 1,867, 4, 2026-12.
+
+**Recommendation and tickets**: [Navigation: move compose-raven-navigation3 into compose/navigation](../0408-navigation-move-navigation3-into-compose-navigation.md), then [Navigation: compose-raven-decompose](../0409-navigation-compose-raven-decompose.md), [Navigation: compose-raven-circuit](../0410-navigation-compose-raven-circuit.md) and the thin [Navigation: compose-raven-voyager](../0411-navigation-compose-raven-voyager.md) (the back bridge only, with its caveats stated).
