@@ -48,6 +48,7 @@ compose-raven is a standalone Gradle build rooted at `compose/`, with these modu
 | `compose-raven-bom` (phase 4) | Version constraints for every module and `androidx.compose.runtime` | none |
 | `compose-raven-navigation3` (phase 3, opt-in; in `compose/navigation/`) | Navigation 3's Scene layer and `NavDisplay`, adapted from AndroidX 1.2.1 (Apache-2.0, with NOTICE) ([section 8](#8-component-vocabulary)) | `compose-raven-foundation`, `androidx.navigation3:navigation3-runtime` |
 | `compose-raven-decompose` (opt-in, in `compose/navigation/`) | Decompose over compose-raven, package `raven.compose.decompose`: `subscribeAsState`, `Children`, `rememberRootComponentContext` ([section 8](#decompose-compose-raven-decompose)) | `compose-raven-foundation`, Decompose |
+| `compose-raven-circuit` (opt-in, in `compose/navigation/`) | Circuit over compose-raven, package `raven.compose.circuit`: `Ui`, `Circuit`, `CircuitContent`, `NavigableCircuitContent`, the back stack and navigators ([section 8](#circuit-compose-raven-circuit)) | `compose-raven-foundation`, Circuit's runtime |
 | `compose-raven-xml` (phase 5; published in phase 4) | The XML translator as a library, package `raven.compose.xml`: the parse adapter, `translate()`, `translateFolder()` and `withHeadlessRaven` ([section 10](#compose-raven-xml-and-raven-xml2compose-phase-5-published-in-phase-4)). It generates source for `compose-raven-foundation` without depending on it | `compose-raven-native` (`implementation`) |
 | `tools/raven-xml2compose` (phase 5; published in phase 4) | Command-line translator over a folder ([section 10](#compose-raven-xml-and-raven-xml2compose-phase-5-published-in-phase-4)) | `compose-raven-xml` |
 | `compose-raven-ui-test` (Raven MCP) | The matchers (public, package `raven.compose.ui.test`), finding nodes and the actions on a host, headless or live (`@InternalComposeRavenApi`), with no `kotlin.test` ([section 9](#9-testing)) | `compose-raven-foundation` (`api`), `compose-raven-native` (`implementation`) |
@@ -2597,6 +2598,38 @@ handling) has no Compose dependency and is used as it is. `compose-raven-decompo
   Circuit under compose-raven](issues/archive/0313-research-decompose-voyager-and-circuit.md); built
   in [Navigation: compose-raven-decompose](issues/archive/0409-navigation-compose-raven-decompose.md).
 
+### Circuit (`compose-raven-circuit`)
+
+Circuit's runtime (`circuit-runtime`, `-runtime-presenter` and `circuit-retained` 0.39.0: screens,
+`Navigator`, presenters, `rememberRetained`) needs only the Compose runtime, the one compose-raven
+uses, and is used as it is. Its UI layer is not: `circuit-runtime-ui`'s `Ui` takes Compose UI's
+`Modifier`, `circuit-foundation` needs foundation and animation, and `circuit-backstack` brings
+Compose UI with it. `compose-raven-circuit`, in `compose/navigation/`, stands in for the three,
+with Circuit's names:
+
+- **`Ui<UiState>`** (`Content(state, modifier)` with compose-raven's `Modifier`), `ui { state,
+  modifier -> }` and `Ui.Factory`.
+- **`Circuit.Builder()`**: `addPresenterFactory`, `addUiFactory`, `addScreen<S, State>(presenter,
+  ui)` for a screen type, `setOnUnavailableContent`. `CircuitCompositionLocals(circuit)` gives it
+  and a retained state registry; `CircuitContent(screen, modifier, navigator)` presents a screen
+  and draws its state.
+- **`rememberCircuitBackStack(root)`** (saveable) and **`rememberCircuitNavigator(backStack,
+  onRootPop)`**: `goTo` (not the screen on top again), `pop` with a `PopResult`, `resetRoot`; no
+  forward entries (`forward` is false, `peekNavStack` null). `rememberAnsweringNavigator<R>(navigator)
+  { result -> }` hears the result a screen it went to pops back with.
+- **`NavigableCircuitContent(navigator, backStack, modifier, transition)`**: the top screen, its
+  saveable and retained state kept while it is in the back stack (an outer retained registry, a
+  `SaveableStateHolder` and a `RetainedStateHolder` per record, as Circuit's own) and forgotten
+  when it leaves; `ScreenTransition(push, pop)` over Raven's appear transitions; the window's back
+  pops while there is somewhere to go back to.
+- Contexts are `CircuitContext.EMPTY` (Circuit's constructor is internal API): no tags. Left out:
+  animated screen transforms and shared elements, overlays, `circuitx`, presenters paused with
+  the lifecycle, and an event listener.
+- Targets: Circuit's runtime publishes `macosArm64`, `linuxX64` and `mingwX64`.
+- Shown in `samples/navigation`'s Circuit tab. Decided in [Research: Decompose, Voyager and Circuit
+  under compose-raven](issues/archive/0313-research-decompose-voyager-and-circuit.md); built in
+  [Navigation: compose-raven-circuit](issues/archive/0410-navigation-compose-raven-circuit.md).
+
 ### Lottie animations (phase 5, `compose-raven-lottie`)
 
 - **The module** is opt-in, like `compose-raven-vulkan`, package `raven.compose.lottie`, with its own
@@ -3198,7 +3231,8 @@ detector now measures each step from the last position it saw).
 
 The same small app, a list of planets and a page for each, written with each navigation library
 compose-raven supports, a tab each: Decompose through `compose-raven-decompose` (components made
-outside Compose, `Children` showing them). A library's tab is composed only while it is selected,
+outside Compose, `Children` showing them), and Circuit through `compose-raven-circuit` (a presenter
+and a UI per screen, `NavigableCircuitContent` showing them). A library's tab is composed only while it is selected,
 so only its navigation takes the window's back. The headless test opens pages and comes back by
 the page's button and the window's back key, on each tab.
 

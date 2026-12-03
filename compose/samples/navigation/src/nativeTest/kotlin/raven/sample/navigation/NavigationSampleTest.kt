@@ -28,4 +28,10 @@ class NavigationSampleTest {
         setContent { NavigationSample() }
         goesThereAndBack("Decompose")
     }
+
+    @Test
+    fun circuit() = runRavenTest {
+        setContent { NavigationSample(initialTab = 1) }
+        goesThereAndBack("Circuit")
+    }
 }

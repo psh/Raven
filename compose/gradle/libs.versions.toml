@@ -9,6 +9,8 @@ navigationevent = "1.1.1"
 navigation3 = "1.2.1"
 # compose-raven-decompose: Decompose's core, with Essenty 2.7.1.
 decompose = "3.6.2"
+# compose-raven-circuit: Circuit's runtime modules.
+circuit = "0.39.0"
 # The maps spike's tiles over HTTP: the Darwin engine on macOS, curl on Linux.
 ktor = "3.6.1"
 # Raven MCP (ADR 0003): the MCP Kotlin SDK's server, over Ktor's CIO engine.
@@ -30,6 +32,9 @@ savedstate-compose = { module = "androidx.savedstate:savedstate-compose", versio
 navigationevent = { module = "androidx.navigationevent:navigationevent", version.ref = "navigationevent" }
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 decompose = { module = "com.arkivanov.decompose:decompose", version.ref = "decompose" }
+circuit-runtime = { module = "com.slack.circuit:circuit-runtime", version.ref = "circuit" }
+circuit-runtime-presenter = { module = "com.slack.circuit:circuit-runtime-presenter", version.ref = "circuit" }
+circuit-retained = { module = "com.slack.circuit:circuit-retained", version.ref = "circuit" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-client-curl = { module = "io.ktor:ktor-client-curl", version.ref = "ktor" }

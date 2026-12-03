@@ -17,6 +17,7 @@ kotlin {
     sourceSets.nativeMain.dependencies {
         implementation(project(":compose-raven-foundation"))
         implementation(project(":compose-raven-decompose"))
+        implementation(project(":compose-raven-circuit"))
     }
     sourceSets.nativeTest.dependencies {
         implementation(project(":compose-raven-test"))

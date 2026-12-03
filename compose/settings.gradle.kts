@@ -26,6 +26,7 @@ include(
     ":compose-raven-lottie",
     ":compose-raven-navigation3",
     ":compose-raven-decompose",
+    ":compose-raven-circuit",
     ":compose-raven-xml",
     ":compose-raven-ui-test",
     ":compose-raven-test",
@@ -76,3 +77,4 @@ include(
 // The navigation modules live together in navigation/, their Gradle paths kept.
 project(":compose-raven-navigation3").projectDir = file("navigation/compose-raven-navigation3")
 project(":compose-raven-decompose").projectDir = file("navigation/compose-raven-decompose")
+project(":compose-raven-circuit").projectDir = file("navigation/compose-raven-circuit")

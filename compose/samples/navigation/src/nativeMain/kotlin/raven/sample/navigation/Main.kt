@@ -20,6 +20,7 @@ import raven.compose.ui.unit.dp
 // compose-raven supports:
 //
 //   Decompose   compose-raven-decompose: rememberRootComponentContext, childStack, Children
+//   Circuit     compose-raven-circuit: presenters and UIs, NavigableCircuitContent
 //
 // Go back with the Back button of the page, the mouse's Back button, Cmd+[ or Alt+Left. A library's
 // tab is composed only while it is selected, so only its navigation takes the window's back.
@@ -34,11 +35,12 @@ fun main() = application {
     }
 }
 
-/** The window's content: a tab for each library. */
+/** The window's content: a tab for each library, [initialTab] shown first. */
 @Composable
-fun NavigationSample() {
-    var tab by remember { mutableIntStateOf(0) }
+fun NavigationSample(initialTab: Int = 0) {
+    var tab by remember { mutableIntStateOf(initialTab) }
     TabView(tab, { tab = it }, Modifier.fillMaxSize().testTag("libraries")) {
         Tab("Decompose") { if (tab == 0) DecomposePlanets() }
+        Tab("Circuit") { if (tab == 1) CircuitPlanets() }
     }
 }
