@@ -6,7 +6,7 @@ status: open
 
 Draw and play a composition. Spec: [8: Lottie animations](../spec.md#lottie-animations-phase-5-compose-raven-lottie) and section 12. Planned in [Opt-in modules: compose-raven-lottie](archive/0308-opt-in-modules-compose-raven-lottie.md).
 
-**Depends on:** [compose-raven-lottie: ThorVG and the composition](0404-compose-raven-lottie-thorvg-and-the-composition.md), the ticket before it in phase 5's implementation sequence.
+**Depends on:** [compose-raven-lottie: ThorVG and the composition](archive/0404-compose-raven-lottie-thorvg-and-the-composition.md), the ticket before it in phase 5's implementation sequence.
 
 ## Deliverables
 

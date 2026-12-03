@@ -23,6 +23,7 @@ include(
     ":compose-raven-vulkan",
     ":compose-raven-opengl",
     ":compose-raven-map",
+    ":compose-raven-lottie",
     ":compose-raven-navigation3",
     ":compose-raven-xml",
     ":compose-raven-ui-test",

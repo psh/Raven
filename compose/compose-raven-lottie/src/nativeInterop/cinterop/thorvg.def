@@ -1,0 +1,15 @@
+# ThorVG's C API for compose-raven-lottie (internal to the module). The include path and the directory
+# of libthorvg.a are passed by compose-raven-lottie/build.gradle.kts, which builds ThorVG first.
+headers = thorvg_capi.h
+headerFilter = thorvg_capi.h
+package = thorvg.cinterop
+compilerOpts = -DTVG_STATIC
+
+# A Lottie file's bytes are given as a pointer, not converted from a String.
+noStringConversion = tvg_picture_load_data
+
+staticLibraries = libthorvg.a
+
+# ThorVG is C++: its runtime.
+linkerOpts.osx = -lc++
+linkerOpts.linux = -lstdc++

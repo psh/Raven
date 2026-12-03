@@ -2610,6 +2610,18 @@ NavDisplay(
 - **Tests**: headless, with a hand-made animation; frames checked at set progress values, and
   `mainClock` driving `animateLottieCompositionAsState` through iterations, pause and speed.
 
+*As built* ([compose-raven-lottie: ThorVG and the composition](issues/archive/0404-compose-raven-lottie-thorvg-and-the-composition.md)): ThorVG
+1.1.4, its tag's tarball downloaded by `compose-raven-lottie/build.gradle.kts` and checked against
+its SHA-256, is compiled by a CMake script of the module's own (`thorvg/CMakeLists.txt`, following
+ThorVG's Meson files for the parts kept, so no Meson is needed) into
+`compose/build/thorvg/<target>/libthorvg.a`: the CPU engine, the raw and Lottie loaders and the C
+API, without threads, OpenMP or Lottie expressions (JerryScript); NEON on arm64. The cinterop links
+the C++ runtime (`-lc++`, `-lstdc++`). `LottieComposition.size` is a `Size` in the animation's own
+units; a load that can't parse or read fails with `LottieException`. ThorVG is started once and
+every call goes through one lock, as compositions are parsed on `Dispatchers.Default` (not
+cancelled half-way: one parsed after its load was forgotten is freed). Built and tested on
+`macosArm64`; `linuxX64` and `mingwX64` not built here.
+
 Decided in: [A compose-raven-lottie module](issues/archive/0111-compose-raven-lottie-module.md),
 [Opt-in modules: compose-raven-lottie](issues/archive/0308-opt-in-modules-compose-raven-lottie.md).
 
