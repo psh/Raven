@@ -8,14 +8,14 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-02, when [Printing: PrintResult](issues/archive/0403-printing-printresult.md) was built, ending batch 17.*
+*Last updated 2026-12-02, after the navigation modules (0408 to 0411, which call no Raven function), with the rows of `raven_widget.h`, `raven_shell.h` and `raven_touch.h`, the widget types (UniformGrid no longer bound) and the localisation and touch areas brought up to date.*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
 | Functions used | 370 of 1,157 (31%) | 992 of 1,764 (56%) |
-| Widget types bound | 36 of 51 | 55 of 58 |
+| Widget types bound | 36 of 51 | 54 of 58 |
 
 compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
 functions it doesn't call are deliberately unnecessary in a Compose binding. Of the everyday
@@ -41,17 +41,17 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_window.h` | 52 | 110 | 47% | window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
 | `raven_text_editor.h` | 40 | 94 | 43% | find bar, folding, spell checking, several cursors, search, the language server; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
 | `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, vsync, actions with parameters |
-| `raven_widget.h` | 58 | 85 | 68% | getters, style classes, free-form slots, drop targets on widgets; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
+| `raven_widget.h` | 59 | 85 | 69% | getters, style classes, free-form slots, drop targets on widgets; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
 | `raven_xml.h` | 15 | 64 | 23% | the XML loader, replaced by the composition; `compose-raven-xml` reads documents with Raven's parser |
 | `raven_layout.h` | 39 | 65 | 60% | Switcher, SizeBox, Spacer (Compose idioms) |
-| `raven_shell.h` | 38 | 60 | 63% | the jump list (with the Windows target), the tray's title and position, parts of the header bar and dock area; floating panels built in [Docking: floating panels](issues/archive/0356-docking-floating-panels.md): only the float window's flags and content are left |
+| `raven_shell.h` | 39 | 60 | 65% | the jump list (with the Windows target), the tray's title and position, parts of the header bar and dock area; floating panels built in [Docking: floating panels](issues/archive/0356-docking-floating-panels.md): only the float window's flags and content are left |
 | `raven_dialogs.h` | 32 | 49 | 65% | notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`) |
 | `raven_resources.h` | 18 | 36 | 50% | SVG, async and URL textures, animated images, text measuring |
 | `raven_locale.h` | 9 | 33 | 27% | keyed widgets, dates, numbers and time zones (Kotlin formats them) |
 | `raven_testing.h` | 0 | 31 | 0% | C UI tests (the Kotlin harness replaces them) |
 | `raven_style.h` | 17 | 29 | 59% | per-style theme overrides, wallpaper |
 | `raven_accessibility.h` | 18 | 24 | 75% | colour filters, getters |
-| `raven_touch.h` | 0 | 23 | 0% | touch, pen and gestures |
+| `raven_touch.h` | 6 | 25 | 24% | the touch and pen callbacks and settings (fingers and the pen reach Compose as typed `REvent`s); used: the gesture callback (`transformable`), the long press, and the test injection |
 | `raven_draw.h` | 20 | 25 | 80% | springs |
 | `raven_host.h` | 0 | 16 | 0% | host embedding and device services for embedders (not needed) |
 | `raven_device.h` | 0 | 15 | 0% | permissions, pickers, camera, haptics, sharing (mobile) |
@@ -117,13 +117,17 @@ Found while doing them:
 
 ### Whole areas with no binding
 
-- **Localisation and right-to-left**: `Rtr`, locales, `Rset_layout_direction` (none of
-  `raven_locale.h`'s 33). Designed in batch fifteen: [Direction: LayoutDirection, absolute alignment and padding](issues/archive/0365-direction-layoutdirection-and-absolute-alignment.md)
-  and [Localisation: strings and RavenLocale](issues/archive/0366-localisation-strings-and-ravenlocale.md).
-- **Touch, pen and gestures**: none of `raven_touch.h`'s 23. Mouse gestures are built from batch
-  eleven ([Gestures: pointerInput and PointerEvent in Compose's shape](issues/archive/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md));
-  touch and pen are designed from [Touch and pen: pointers from Raven's fingers](issues/archive/0368-touch-and-pen-pointers-from-ravens-fingers.md),
-  filed as [Touch and pen: pointer types, pressure and test input](issues/archive/0377-touch-and-pen-pointer-types-pressure-and-test-input.md) and the tickets after it.
+- **Localisation and right-to-left**: no longer unbound. Built in batch fifteen ([Direction: LayoutDirection, absolute alignment and padding](issues/archive/0365-direction-layoutdirection-and-absolute-alignment.md),
+  [Localisation: strings and RavenLocale](issues/archive/0366-localisation-strings-and-ravenlocale.md)):
+  9 of `raven_locale.h`'s 33 (`Rtr`, `Rtr_plural`, the languages, `Rlocale_load_csv_from_memory`
+  and the changed callback); the keyed widgets and Raven's date, number and time-zone formatting
+  are left to Kotlin.
+- **Touch, pen and gestures**: no longer unbound. Mouse gestures are built from batch eleven
+  ([Gestures: pointerInput and PointerEvent in Compose's shape](issues/archive/0319-gestures-pointerinput-and-pointerevent-in-composes-shape.md));
+  touch and pen were built in batch sixteen, from [Touch and pen: pointer types, pressure and test input](issues/archive/0377-touch-and-pen-pointer-types-pressure-and-test-input.md)
+  to [samples/sketch](issues/archive/0380-samples-sketch.md). Fingers and the pen reach
+  `pointerInput` as typed `REvent`s (pointer type, pressure, tilt), so 6 of `raven_touch.h`'s 25
+  are used: the gesture callback, the long press, and the injection the tests drive.
 - **Drag and drop inside the app**: built in batch eleven,
   [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/archive/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md)
   and [Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md). Left: dragging out of the
@@ -159,7 +163,9 @@ map and the rest by [compose-raven phase 5 widgets](issues/maps/0241-compose-rav
 each waits on its implementation ticket.
 
 NodeGraph, Timeline and BlockEditor alone are 182 functions, about 11% of Raven's API. Switcher,
-SizeBox and Canvas are the other unbound widget types, which Compose idioms cover.
+SizeBox and Canvas are the other unbound widget types, which Compose idioms cover, and UniformGrid,
+which `LazyVerticalGrid` stopped using when it became lines of cells laid out by compose-raven
+([Lazy grids: lines, cells, arrangements and spans](issues/archive/0346-lazy-grids-lines-cells-arrangements-and-spans.md)).
 
 ### Partial bindings
 
