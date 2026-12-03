@@ -124,4 +124,14 @@ class SqliteBrowserTest {
         // (made when first read: a pattern Raven refuses would throw here, as it did on Open…)
         assertEquals(listOf("*.db", "*.sqlite", "*.sqlite3"), DatabaseFilters.first().patterns)
     }
+
+    @Test
+    fun pressingOpenShowsTheDialogAndKeepsTheDatabaseWhenNothingIsChosen() = runRavenTest {
+        show(tracks = 100)
+        // Headless, the dialog has nothing to choose and returns at once: the filters are built, and
+        // the database open stays.
+        onNodeWithTag("open").performClick()
+        waitForIdle()
+        onNodeWithTag("path").assertTextEquals(path)
+    }
 }
