@@ -1,5 +1,6 @@
 package raven.compose.foundation
 
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import raven.cinterop.Rtable_get_row_count
 import raven.compose.ui.TableCellEdited
 import raven.cinterop.Rtable_edit_cell
@@ -324,8 +325,7 @@ private fun <T> TableImpl(
         set(specs) { mirror.sync(widget, it) }
         bind(descriptor === MultiTableWidget, MultiSelect)
         bind(cellText, TableCellText)
-        // A copy: a list changed in place, a SnapshotStateList say, is equal to itself.
-        bind(items.toList(), TableRows)
+        bind(rowsKey(items), TableRows)
         bind(sort?.let { it.column to it.descending } ?: (-1 to false), TableSortOrder)
         bindSelection()
         bind({ column: Int, descending: Boolean -> onSortChange(if (column < 0) null else TableSort(column, descending)) }, TableSortChanged)
@@ -442,4 +442,21 @@ private class TableFollower : WidgetFollower {
         if (state?.table == widget) state?.table = null
         this.widget = null
     }
+}
+
+/**
+ * What [TableRows] is bound to: a copy of a `SnapshotStateList` (changed in place, it is equal to
+ * itself, and reading it registers the composition for its changes); any other list by identity and
+ * size, so a list that reads its rows lazily (pages from a database) isn't read through to compare it.
+ */
+private fun rowsKey(items: List<*>): List<*> = if (items is SnapshotStateList<*>) items.toList() else RowsKey(items, items.size)
+
+/** A list's identity and size, as a list of that size. */
+private class RowsKey(private val items: List<*>, override val size: Int) : AbstractList<Any?>() {
+    override fun get(index: Int): Any? = items[index]
+
+    override fun equals(other: Any?): Boolean = other is RowsKey && other.items === items && other.size == size
+
+    // (not the items': a List's hash reads every element)
+    override fun hashCode(): Int = size
 }
