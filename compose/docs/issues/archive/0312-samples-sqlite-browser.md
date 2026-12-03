@@ -71,4 +71,4 @@ Decided:
 10. **Dependency**: `sqliter-driver` 1.3.3 in `libs.versions.toml`, Apache-2.0 in `THIRD_PARTY.md`; macOS built and tested now, Linux needing `libsqlite3-dev` and Windows a sqlite3 library, noted.
 11. **Tests and proof**: headless, over a database made in a temp file: the tree, rows with paging past 1,000 rows and a sort, the SQL tab's headers, an error and a refresh, the diagram's nodes and links. It proves virtual tables at scale with no port change, a `Table` whose columns change with each query, and a tree loaded as it expands; gaps it finds become tickets.
 
-Filed for the build: [samples/sqlite-browser: build it](../0412-samples-sqlite-browser-build-it.md).
+Filed for the build: [samples/sqlite-browser: build it](0412-samples-sqlite-browser-build-it.md).

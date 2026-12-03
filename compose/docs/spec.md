@@ -3247,6 +3247,24 @@ item before the next frame looked up a key past its end (`LazyListItems` now kee
 made with), and a drag that started on Raven's Exit counted its first move twice (the drag
 detector now measures each step from the last position it saw).
 
+### `samples/sqlite-browser`
+
+A sample of compose-raven's own, not a port: a browser of SQLite databases, proving the lists at
+scale against real data. SQLite comes through Touchlab's SQLiter (the driver under SQLDelight's
+native one; SQLDelight's own cursor names no columns), linking the system's `libsqlite3`; a file is
+opened without changing it (no version check, its own journal mode). The schema `TreeView` (tables
+and views; columns, indexes and foreign keys read as they're expanded) sits beside three tabs:
+**Rows**, a read-only `Table` over a `List` whose rows are read in 200-row pages of
+`LIMIT`/`OFFSET` as the table draws them (sorting by a header is `ORDER BY`), the selected row's
+values in full beneath; **SQL**, a `CodeEditor` with a SQL language the sample registers, the first
+statement run with Cmd/Ctrl+Enter, a query's own columns in a `Table` (10,000 rows at most), SQLite's
+errors in red; **Diagram**, a read-only `NodeGraph` of the tables and their foreign keys. It starts
+on a demo music catalogue of 100,000 tracks made in a temporary file. Built in
+[samples/sqlite-browser: build it](issues/archive/0412-samples-sqlite-browser-build-it.md), decided in
+[samples/sqlite-browser](issues/archive/0312-samples-sqlite-browser.md). It found that `Table`
+copied its list on every composition, which read a lazy list through (fixed: only a
+`SnapshotStateList` is copied), and that Raven's table has no cell tooltips.
+
 ### `samples/navigation`
 
 The same small app, a list of planets and a page for each, written with each navigation library

@@ -18,6 +18,18 @@ in the repository and compiled into the library.
 | JetBrains Mono Regular (The JetBrains Mono Project Authors) | `tools/designer/fonts/JetBrainsMono-Regular-subset.ttf`, embedded as `tools/designer/font_code.c` | SIL Open Font License 1.1, see `tools/designer/fonts/OFL-JetBrainsMono.txt` | the XML and the code in the designer |
 
 
+### Fetched by compose-raven's build
+
+Not in the repository: the Gradle build fetches them, at the versions pinned in
+`compose/gradle/libs.versions.toml` (Maven libraries) or in the module's build
+file. Ordinary Maven dependencies of the libraries and samples (the Compose
+runtime, AndroidX, Decompose, Circuit, Voyager and the like) are not listed.
+
+| Component | Where | License | Use |
+|---|---|---|---|
+| ThorVG 1.1.4 (the ThorVG Project) | the tag's source tarball, checked against its SHA-256 by `compose/compose-raven-lottie/build.gradle.kts`, compiled into `compose/build/thorvg/<target>/libthorvg.a` and linked into `compose-raven-lottie` | MIT | Lottie animations (`compose-raven-lottie`) |
+| SQLiter 1.3.3 (Touchlab) | the Maven library `co.touchlab:sqliter-driver`, over the system's `libsqlite3` | Apache License 2.0 | `samples/sqlite-browser` only (not the library) |
+
 The font files are subsets made with `tools/subset_font.py`: Basic Latin,
 Latin-1 Supplement, Latin Extended-A and a few punctuation marks and
 arrows. Hinting instructions were removed. Under the Apache License and the

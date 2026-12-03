@@ -42,6 +42,7 @@ include(
     ":samples:map",
     ":samples:lottie",
     ":samples:navigation",
+    ":samples:sqlite-browser",
     ":samples:pdf",
     ":samples:git-history",
     ":samples:studio",
