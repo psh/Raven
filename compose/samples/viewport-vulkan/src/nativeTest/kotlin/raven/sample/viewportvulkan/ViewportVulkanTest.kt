@@ -2,6 +2,10 @@
 
 package raven.sample.viewportvulkan
 
+import raven.compose.vulkan.VulkanSetup
+import raven.compose.vulkan.application
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.cinterop.toKString
 import platform.posix.getenv
 import raven.cinterop.R_TRUE
@@ -9,7 +13,6 @@ import raven.cinterop.R_WIDGET_VIEWPORT
 import raven.cinterop.Rcheckbox_is_checked
 import raven.cinterop.Rwidget_get_type
 import raven.compose.ui.InternalComposeRavenApi
-import raven.compose.ui.RavenHost
 import raven.compose.ui.Window
 import raven.compose.ui.test.runRavenTest
 import kotlin.test.Test
@@ -52,20 +55,22 @@ class ViewportVulkanTest {
     @Test
     fun onAWindowBothViewsDraw() {
         if (getenv("RAVEN_GPU_TESTS")?.toKString() != "1") return
-        QueueLock.install()
         var scene: VulkanScene? = null
-        val host = RavenHost(headless = false, animationTimeStep = 1.0 / 60, followSystemAccessibility = false)
         var offscreen = 0
         var pass = 0
-        try {
-            host.start { Window(onCloseRequest = {}, title = "Vulkan viewports") { VulkanScreen(onScene = { scene = it }) } }
-            repeat(30) { if (!host.frame()) return@repeat }
-            offscreen = scene?.offscreenFrames ?: 0
-            pass = scene?.passFrames?.value ?: 0
-        } finally {
-            host.close()
+        // As the sample runs: compose-raven-vulkan's application, its queue lock installed.
+        application(vulkan = VulkanSetup.Raven, followSystemAccessibility = false, liveReload = false) {
+            val app = this
+            Window(onCloseRequest = {}, title = "Vulkan viewports") {
+                VulkanScreen(onScene = { scene = it })
+                LaunchedEffect(Unit) {
+                    repeat(30) { withFrameNanos { } }
+                    offscreen = scene?.offscreenFrames ?: 0
+                    pass = scene?.passFrames?.value ?: 0
+                    app.exitApplication()
+                }
+            }
         }
-        host.error?.let { throw it }
         assertTrue(scene != null, "Raven's Vulkan device")
         assertTrue(offscreen > 0, "the app's image was rendered: $offscreen")
         assertTrue(pass > 0, "the callback drew in Raven's pass: $pass")

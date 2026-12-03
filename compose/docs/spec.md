@@ -1271,7 +1271,11 @@ Added for the `overlay` and `glass` ports:
     overload.
   - **`ImageBitmap.invalidate()`** (phase 5) redraws every widget showing a bitmap whose Vulkan
     image the app changed on the GPU, called after each submit, usually from a `withFrameNanos`
-    loop; the size is read again. `Viewport` keeps no `realtime` flag.
+    loop; the size is read again. `Viewport` keeps no `realtime` flag. *As built* ([Vulkan: the
+    queue lock and invalidate](issues/archive/0407-vulkan-the-queue-lock-and-invalidate.md)): `invalidate()` is an extension in
+    `compose-raven-vulkan` over ui's internal `textureChanged()`; the module's `application` takes
+    the lock out of Raven again (`QueueLocks.release`) once Raven has shut down, so
+    `withQueueLock` throws after it returns as well.
   - The app brings its own Vulkan bindings; `samples/viewport-vulkan` shows how (a cinterop with
     `VK_NO_PROTOTYPES`, functions resolved on Raven's device). A `MetalViewport` convenience, zero-copy
     OpenGL textures (`GL_EXT_memory_object`, `Rvulkan_texture_create_shared`) and Vulkan bindings

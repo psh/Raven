@@ -1,5 +1,3 @@
-@file:OptIn(InternalComposeRavenApi::class)
-
 package raven.sample.viewportvulkan
 
 import kotlinx.cinterop.CPointer
@@ -17,16 +15,15 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.rawValue
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.set
-import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import platform.posix.pthread_mutex_init
 import platform.posix.pthread_mutex_lock
 import platform.posix.pthread_mutex_t
 import platform.posix.pthread_mutex_unlock
-import raven.cinterop.vulkan.Rvulkan_set_queue_lock_callbacks
-import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.graphics.ImageBitmap
+import raven.compose.vulkan.RavenVulkan
+import raven.compose.vulkan.invalidate
 import raven.compose.vulkan.VulkanDevice
 import raven.compose.vulkan.VulkanFrame
 import raven.compose.vulkan.fromVulkanImageView
@@ -48,30 +45,6 @@ class Mutex {
     }
 }
 
-/**
- * The lock the app and Raven take around every use of Raven's queue: Raven renders on its own thread,
- * and a VkQueue must not be used by two threads at once. Installed before Raven starts.
- */
-object QueueLock {
-    val mutex: Mutex = Mutex()
-    private var installed = false
-
-    /**
-     * compose-raven-vulkan takes a queue lock only with the app's own device
-     * (`VulkanSetup.External`), so for Raven's device, as the C example uses, the sample calls
-     * raven_vulkan.h itself: a port gap of the module.
-     */
-    fun install() {
-        if (installed) return
-        installed = true
-        Rvulkan_set_queue_lock_callbacks(
-            staticCFunction { it: kotlinx.cinterop.COpaquePointer? -> pthread_mutex_lock(it!!.reinterpret()); Unit },
-            staticCFunction { it: kotlinx.cinterop.COpaquePointer? -> pthread_mutex_unlock(it!!.reinterpret()); Unit },
-            mutex.native.ptr,
-        )
-    }
-}
-
 private fun check(result: VkResult, call: String) {
     if (result != VK_SUCCESS) println("viewport-vulkan: $call failed ($result)")
 }
@@ -85,7 +58,7 @@ private class Target(val image: VkImage?, val memory: VkDeviceMemory?, val view:
  * in Raven's render pass ([drawInPass], on the render thread). Its Vulkan objects go in [close],
  * before Raven's device.
  */
-class VulkanScene(raven: VulkanDevice, shaders: TriangleShaders, private val queueLock: Mutex = QueueLock.mutex) : AutoCloseable {
+class VulkanScene(raven: VulkanDevice, shaders: TriangleShaders) : AutoCloseable {
     private val physicalDevice: VkPhysicalDevice = raven.physicalDevice.reinterpret()
     private val device: VkDevice = raven.device.reinterpret()
     private val queue: VkQueue = raven.graphicsQueue.reinterpret()
@@ -224,14 +197,12 @@ class VulkanScene(raven: VulkanDevice, shaders: TriangleShaders, private val que
                 pCommandBuffers = commandList
             }
             // Submitted before Raven submits the frame that samples the image: the queue keeps that order.
-            queueLock.withLock { check(vk.queueSubmit(queue, 1u, submit.ptr, fence), "vkQueueSubmit") }
+            RavenVulkan.withQueueLock { check(vk.queueSubmit(queue, 1u, submit.ptr, fence), "vkQueueSubmit") }
         }
         submitted = true
         offscreenFrames++
-        // The bitmap's viewers draw it again: what it shows changed on the GPU. A port gap:
-        // compose-raven-vulkan has no public call for it (textureChanged is internal), where the C
-        // example's viewport is Realtime="true" and foundation's Viewport has no realtime.
-        image.textureChanged()
+        // The bitmap's viewers draw it again: what it shows changed on the GPU.
+        image.invalidate()
     }
 
     /** Draws the scene in Raven's render pass: the render thread, inside Raven's frame. */
@@ -257,7 +228,7 @@ class VulkanScene(raven: VulkanDevice, shaders: TriangleShaders, private val que
         // Returns once Raven no longer samples the image.
         image.close()
         waitOffscreen()
-        queueLock.withLock { vk.deviceWaitIdle(device) }
+        RavenVulkan.withQueueLock { vk.deviceWaitIdle(device) }
         destroyTarget(target)
         vk.destroyFence(device, fence, null)
         vk.destroyCommandPool(device, pool, null)

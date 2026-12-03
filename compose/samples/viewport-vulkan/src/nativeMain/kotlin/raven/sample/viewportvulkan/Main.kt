@@ -24,12 +24,13 @@ import raven.compose.ui.Alignment
 import raven.compose.ui.Modifier
 import raven.compose.ui.Window
 import raven.compose.ui.alpha
-import raven.compose.ui.application
 import raven.compose.ui.rememberWindowState
 import raven.compose.ui.testTag
 import raven.compose.ui.unit.DpSize
 import raven.compose.ui.unit.dp
 import raven.compose.vulkan.RavenVulkan
+import raven.compose.vulkan.application
+import raven.compose.vulkan.VulkanSetup
 import raven.compose.vulkan.VulkanViewport
 
 // A port of Raven's examples/viewport_vulkan: a Vulkan scene shown inside the UI in the two ways
@@ -41,14 +42,15 @@ import raven.compose.vulkan.VulkanViewport
 //                                                           frame, on its render thread
 //
 // Raven renders on its own thread and a VkQueue can't be used by two threads at once, so the app
-// and Raven take one lock around every use of the queue (QueueLock), installed before Raven starts.
+// and Raven take one lock around every use of the queue: compose-raven-vulkan's
+// application(vulkan = VulkanSetup.Raven) installs it, and the app takes it with
+// RavenVulkan.withQueueLock.
 // The Vulkan calls come from a cinterop local to the sample (compose-raven-vulkan ships no Vulkan
 // bindings), resolved on Raven's device rather than linked (VulkanFunctions). The shaders are the C
 // example's SPIR-V, read from its shaders_spv.h.
 
 fun main() {
-    QueueLock.install()
-    application {
+    application(vulkan = VulkanSetup.Raven) {
         Window(
             onCloseRequest = ::exitApplication,
             state = rememberWindowState(size = DpSize(960.dp, 540.dp)),

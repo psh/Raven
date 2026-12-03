@@ -1,5 +1,6 @@
 package raven.compose.vulkan
 
+import raven.compose.ui.InternalComposeRavenApi
 import raven.cinterop.R_INVALID_ID
 import raven.compose.ui.graphics.ImageBitmap
 import raven.compose.ui.graphics.imageBitmapOf
@@ -31,3 +32,11 @@ public fun ImageBitmap.setVulkanImageView(imageView: Long, sampler: Long, width:
     Rvulkan_texture_set_image_view(texture, imageView.toULong(), sampler.toULong(), width, height)
     textureChanged()
 }
+
+/**
+ * Says that the image under this bitmap changed on the GPU (the app rendered into it, or replaced
+ * its view): the size is read again, and every widget showing the bitmap is laid out and drawn
+ * again, since Raven doesn't redraw for what the app renders.
+ */
+@OptIn(InternalComposeRavenApi::class)
+public fun ImageBitmap.invalidate(): Unit = textureChanged()

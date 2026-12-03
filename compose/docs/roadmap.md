@@ -283,7 +283,7 @@ Batch seventeen, widget extras, follows (spec section 8, changes 31 to 38), its 
 [Raven: plot series toggled callback](issues/archive/0382-raven-plot-series-toggled-callback.md) to
 [Printing: PrintResult](issues/archive/0403-printing-printresult.md), proved by `samples/plot`, `samples/pdf`,
 `samples/web-view` and `samples/studio` rather than a new sample (built 2026-12-02: each of the four
-shows its batch's extras and passes its tests). Batch eighteen, opt-in modules, begins with `compose-raven-lottie` (spec sections 2, 8 and 10, no Raven change), its tickets running from [compose-raven-lottie: ThorVG and the composition](issues/archive/0404-compose-raven-lottie-thorvg-and-the-composition.md) to [samples/lottie](issues/archive/0406-samples-lottie.md) (built 2026-12-02: `compose-raven-lottie` proved by it), after Printing: PrintResult, and ends with graphics extras: [Vulkan: the queue lock and invalidate](issues/0407-vulkan-the-queue-lock-and-invalidate.md), proved by `samples/viewport-vulkan`. With it, phase 5 is wholly designed (2026-12-01) and the map is closed. The list below is the fog as it stood when the first
+shows its batch's extras and passes its tests). Batch eighteen, opt-in modules, begins with `compose-raven-lottie` (spec sections 2, 8 and 10, no Raven change), its tickets running from [compose-raven-lottie: ThorVG and the composition](issues/archive/0404-compose-raven-lottie-thorvg-and-the-composition.md) to [samples/lottie](issues/archive/0406-samples-lottie.md) (built 2026-12-02: `compose-raven-lottie` proved by it), after Printing: PrintResult, and ends with graphics extras: [Vulkan: the queue lock and invalidate](issues/archive/0407-vulkan-the-queue-lock-and-invalidate.md), proved by `samples/viewport-vulkan` (batch eighteen built 2026-12-02, proved by `samples/lottie` and `samples/viewport-vulkan`; phase 5's implementation sequence is complete). With it, phase 5 is wholly designed (2026-12-01) and the map is closed. The list below is the fog as it stood when the first
 map was charted.
 
 **Phase 5 fog** (not yet designed): specialist widgets (for `studio` and `browser`), custom
@@ -309,7 +309,7 @@ opt-in `compose-raven-lottie` module over ThorVG ([A compose-raven-lottie module
   found two gaps in `compose-raven-vulkan`, for graphics extras: no queue lock for Raven's own device
   (only `VulkanSetup.External` takes one), and no public way to redraw a bitmap whose Vulkan image
   changed on the GPU (`textureChanged` is internal, and foundation's `Viewport` has no `realtime`);
-  both filed as [Vulkan: the queue lock and invalidate](issues/0407-vulkan-the-queue-lock-and-invalidate.md).
+  both filed as [Vulkan: the queue lock and invalidate](issues/archive/0407-vulkan-the-queue-lock-and-invalidate.md).
 - `studio`, `browser`: after the specialist widgets (Timeline, NodeGraph, WebView, BlockEditor),
   which are still fog on the phase 3 map. `ColorPicker` left that list for phase 3
   ([Music's accent picker](issues/archive/0100-musics-accent-picker.md)).

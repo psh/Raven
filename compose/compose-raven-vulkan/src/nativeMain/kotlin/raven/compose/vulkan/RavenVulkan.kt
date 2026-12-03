@@ -2,6 +2,11 @@ package raven.compose.vulkan
 
 import androidx.compose.runtime.Composable
 import kotlinx.cinterop.COpaquePointer
+import platform.posix.pthread_mutex_unlock
+import platform.posix.pthread_mutex_t
+import platform.posix.pthread_mutex_lock
+import platform.posix.pthread_mutex_init
+import kotlinx.cinterop.nativeHeap
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ByteVar
@@ -59,6 +64,28 @@ public object RavenVulkan {
                 Rvulkan_get_graphics_queue_family(),
             )
         }
+
+    /**
+     * Runs [block] holding the lock Raven takes around its uses of the graphics queue, for the app's
+     * own `vkQueueSubmit`, `vkQueueWaitIdle` or `vkDeviceWaitIdle`: Raven renders on its own thread,
+     * and a `VkQueue` must not be used by two threads at once. With [VulkanSetup.Raven] it is the
+     * module's own mutex; with [VulkanSetup.External], the app's `lockQueue` and `unlockQueue`
+     * (nothing when it gave none). Only inside this module's `application(vulkan = ...)`: elsewhere,
+     * foundation's plain `application` among them, it throws [IllegalStateException].
+     */
+    public fun <T> withQueueLock(block: () -> T): T {
+        val lock = QueueLocks.current
+            ?: throw IllegalStateException(
+                "RavenVulkan.withQueueLock needs compose-raven-vulkan's application(vulkan = VulkanSetup.Raven) " +
+                    "(or VulkanSetup.External), which installs the queue lock before Raven starts",
+            )
+        lock.lock()
+        try {
+            return block()
+        } finally {
+            lock.unlock()
+        }
+    }
 }
 
 /** Which Vulkan device Raven renders with. */
@@ -97,25 +124,58 @@ public sealed interface VulkanSetup {
     }
 }
 
-/** The queue lock callbacks of the app's device, for as long as the process lives. */
-private class QueueLock(val lock: () -> Unit, val unlock: () -> Unit)
+/** A queue lock: the module's mutex, or the app's callbacks (which may do nothing). */
+internal class QueueLock(val lock: () -> Unit, val unlock: () -> Unit)
 
 private val onLockQueue = staticCFunction { userData: COpaquePointer? -> userData!!.asStableRef<QueueLock>().get().lock() }
 private val onUnlockQueue = staticCFunction { userData: COpaquePointer? -> userData!!.asStableRef<QueueLock>().get().unlock() }
 
-/** Gives Raven the app's device: before Raven starts. */
-private fun VulkanSetup.apply() {
-    if (this !is VulkanSetup.External) return
-    Rvulkan_set_external_device(instance, physicalDevice, device, graphicsQueue, graphicsQueueFamily)
-    if (lockQueue != null && unlockQueue != null) {
-        val ref = StableRef.create(QueueLock(lockQueue, unlockQueue))
-        Rvulkan_set_queue_lock_callbacks(onLockQueue, onUnlockQueue, ref.asCPointer())
+/** The queue lock of the running `application(vulkan = ...)`, shared by Raven and [RavenVulkan.withQueueLock]. */
+internal object QueueLocks {
+    /** The module's own mutex, for Raven's device: one for the process. */
+    private val mutex: pthread_mutex_t = nativeHeap.alloc<pthread_mutex_t>().also { pthread_mutex_init(it.ptr, null) }
+    private val ravenLock = QueueLock({ pthread_mutex_lock(mutex.ptr) }, { pthread_mutex_unlock(mutex.ptr) })
+    private var ref: StableRef<QueueLock>? = null
+
+    var current: QueueLock? = null
+        private set
+
+    /** Installs [setup]'s lock in Raven, before it starts. */
+    fun install(setup: VulkanSetup) {
+        val lock = when (setup) {
+            VulkanSetup.Raven -> ravenLock
+            is VulkanSetup.External -> {
+                val lock = setup.lockQueue
+                val unlock = setup.unlockQueue
+                if (lock != null && unlock != null) QueueLock(lock, unlock) else QueueLock({}, {})
+            }
+        }
+        release()
+        current = lock
+        StableRef.create(lock).also { ref = it }.let { Rvulkan_set_queue_lock_callbacks(onLockQueue, onUnlockQueue, it.asCPointer()) }
     }
+
+    /** Takes the lock out of Raven, once it has shut down. */
+    fun release() {
+        if (ref == null && current == null) return
+        Rvulkan_set_queue_lock_callbacks(null, null, null)
+        ref?.dispose()
+        ref = null
+        current = null
+    }
+}
+
+/** Gives Raven the app's device and the queue lock: before Raven starts. */
+private fun VulkanSetup.apply() {
+    if (this is VulkanSetup.External) Rvulkan_set_external_device(instance, physicalDevice, device, graphicsQueue, graphicsQueueFamily)
+    QueueLocks.install(this)
 }
 
 /**
  * `application` with Raven rendering on [vulkan]'s device: the app's own with
- * [VulkanSetup.External], so Raven and the app share it. The other parameters are `application`'s.
+ * [VulkanSetup.External], so Raven and the app share it. It installs the queue lock Raven takes
+ * around its uses of the graphics queue, which the app takes with [RavenVulkan.withQueueLock]. The
+ * other parameters are `application`'s.
  */
 @OptIn(ExperimentalNativeApi::class)
 public fun application(
@@ -126,5 +186,9 @@ public fun application(
     content: @Composable ApplicationScope.() -> Unit,
 ) {
     vulkan.apply()
-    application(followSystemAccessibility, liveReload, resourceRoot, content)
+    try {
+        application(followSystemAccessibility, liveReload, resourceRoot, content)
+    } finally {
+        QueueLocks.release()
+    }
 }
