@@ -1,0 +1,4 @@
+#!/bin/sh
+# Builds samples/sqlite-browser for this machine and runs it: on the demo catalogue, or on the
+# database file given (launch-sqlite-browser my.db).
+exec "$(dirname "$0")/../launch-sample" sqlite-browser "$@"

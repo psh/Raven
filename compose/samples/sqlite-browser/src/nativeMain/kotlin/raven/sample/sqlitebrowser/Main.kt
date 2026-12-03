@@ -47,15 +47,18 @@ import raven.compose.ui.unit.dp
 
 // A browser of SQLite databases, not a port: the schema on the left, and on the right a table's rows
 // (read a page at a time as the Table asks for them), typed SQL, and a diagram of the foreign keys.
-// It starts on a demo music catalogue of 100,000 tracks made in a temporary file.
+// It starts on the database file given, or on a demo music catalogue of 100,000 tracks made in a
+// temporary file: samples/sqlite-browser/launch-sqlite-browser [file.db].
 //
 //   Table(PagedRows(...))      a List whose rows are read in pages of LIMIT/OFFSET as they're drawn
 //   CodeEditor(language)       SQL highlighting the sample registers
 //   NodeGraph(readOnly)        a node per table, a link per foreign key
 
-fun main() {
+fun main(args: Array<String>) {
+    // A database file given opens in place of the demo, which is made only when none is.
+    val given = args.firstOrNull()
     val demo = demoPath()
-    createDemo(demo)
+    if (given == null) createDemo(demo)
     try {
         application {
             RavenTheme(dark = true) {
@@ -63,11 +66,11 @@ fun main() {
                     onCloseRequest = ::exitApplication,
                     state = rememberWindowState(size = DpSize(1200.dp, 760.dp)),
                     title = "Raven - SQLite browser",
-                ) { SqliteBrowser(remember { BrowserState().apply { open(demo) } }) }
+                ) { SqliteBrowser(remember { BrowserState().apply { open(given ?: demo) } }) }
             }
         }
     } finally {
-        remove(demo)
+        if (given == null) remove(demo)
     }
 }
 
@@ -82,8 +85,7 @@ fun SqliteBrowser(state: BrowserState) {
         ) {
             OutlinedButton({
                 scope.launch {
-                    val filters = listOf(FileFilter("SQLite databases", "*.db;*.sqlite;*.sqlite3"), FileFilter("All files", "*"))
-                    openFileDialog(filters, title = "Open a SQLite database").firstOrNull()?.let(state::open)
+                    openFileDialog(DatabaseFilters, title = "Open a SQLite database").firstOrNull()?.let(state::open)
                 }
             }, Modifier.testTag("open")) { Text("Open…") }
             Text(state.database?.path ?: "No database", Modifier.alpha(0.7f).testTag("path"))
@@ -101,6 +103,12 @@ fun SqliteBrowser(state: BrowserState) {
 }
 
 private val ErrorColor = Color(0.95f, 0.35f, 0.35f)
+
+/** The kinds of file the Open… dialog offers: each pattern on its own. */
+val DatabaseFilters: List<FileFilter> = listOf(
+    FileFilter("SQLite databases", "*.db", "*.sqlite", "*.sqlite3"),
+    FileFilter("All files", "*"),
+)
 
 /** The tables and views, each with its columns, indexes and foreign keys, read as they're expanded. */
 @Composable

@@ -118,4 +118,10 @@ class SqliteBrowserTest {
         assertEquals(4, Rnode_graph_get_node_count(graph))
         assertEquals(3, Rnode_graph_get_link_count(graph))
     }
+
+    @Test
+    fun theOpenDialogsFiltersAreValid() {
+        // (made when first read: a pattern Raven refuses would throw here, as it did on Open…)
+        assertEquals(listOf("*.db", "*.sqlite", "*.sqlite3"), DatabaseFilters.first().patterns)
+    }
 }
