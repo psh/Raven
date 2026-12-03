@@ -46,7 +46,7 @@ compose-raven is a standalone Gradle build rooted at `compose/`, with these modu
 | `compose-raven-ui` | The core, in `raven.compose.ui`: the host and windows, the Applier and node, the binding layer ([section 5](#5-node-model-and-applier)), `Modifier`, `Dp`, input, semantics, theming plumbing | `compose-raven-native` with `implementation`, so apps don't see it; `androidx.compose.runtime:runtime`; from phase 3, `androidx.lifecycle:lifecycle-runtime-compose` and `androidx.savedstate:savedstate-compose` with `api`, for the window owners |
 | `compose-raven-foundation` | The composables, in `raven.compose.foundation`: thin declarations over the binding layer | `compose-raven-ui` with `api`; `compose-raven-native` with `implementation`; from phase 5, `kotlinx-datetime` with `api`, for the date and time pickers |
 | `compose-raven-bom` (phase 4) | Version constraints for every module and `androidx.compose.runtime` | none |
-| `compose-raven-navigation3` (phase 3, opt-in) | Navigation 3's Scene layer and `NavDisplay`, adapted from AndroidX 1.2.1 (Apache-2.0, with NOTICE) ([section 8](#8-component-vocabulary)) | `compose-raven-foundation`, `androidx.navigation3:navigation3-runtime` |
+| `compose-raven-navigation3` (phase 3, opt-in; in `compose/navigation/`) | Navigation 3's Scene layer and `NavDisplay`, adapted from AndroidX 1.2.1 (Apache-2.0, with NOTICE) ([section 8](#8-component-vocabulary)) | `compose-raven-foundation`, `androidx.navigation3:navigation3-runtime` |
 | `compose-raven-xml` (phase 5; published in phase 4) | The XML translator as a library, package `raven.compose.xml`: the parse adapter, `translate()`, `translateFolder()` and `withHeadlessRaven` ([section 10](#compose-raven-xml-and-raven-xml2compose-phase-5-published-in-phase-4)). It generates source for `compose-raven-foundation` without depending on it | `compose-raven-native` (`implementation`) |
 | `tools/raven-xml2compose` (phase 5; published in phase 4) | Command-line translator over a folder ([section 10](#compose-raven-xml-and-raven-xml2compose-phase-5-published-in-phase-4)) | `compose-raven-xml` |
 | `compose-raven-ui-test` (Raven MCP) | The matchers (public, package `raven.compose.ui.test`), finding nodes and the actions on a host, headless or live (`@InternalComposeRavenApi`), with no `kotlin.test` ([section 9](#9-testing)) | `compose-raven-foundation` (`api`), `compose-raven-native` (`implementation`) |
@@ -2496,6 +2496,8 @@ Decided in: [Popups and motion: exit transitions](issues/archive/0292-popups-and
   ```
 
 ### Navigation 3 (phase 3, `compose-raven-navigation3`)
+
+The module lives in `compose/navigation/compose-raven-navigation3`, beside compose-raven's other navigation modules, its Gradle path still `:compose-raven-navigation3` (`projectDir` in `settings.gradle.kts`), so its dependents and coordinates are unchanged ([Navigation: move compose-raven-navigation3 into compose/navigation](issues/archive/0408-navigation-move-navigation3-into-compose-navigation.md)).
 
 Apps use `navigation3-runtime` as on Android (`NavKey`, `entryProvider`, `rememberNavBackStack`)
 and apply `org.jetbrains.kotlin.plugin.serialization`, because `NavKey`s are `@Serializable`.

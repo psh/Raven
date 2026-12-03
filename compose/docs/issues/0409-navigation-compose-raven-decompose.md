@@ -6,7 +6,7 @@ status: open
 
 Decompose's core (`com.arkivanov.decompose:decompose` 3.6.2, Essenty 2.7.1) has no Compose dependency and runs under compose-raven; only `extensions-compose`, which needs foundation and animation, has to be replaced. From [Research: Decompose, Voyager and Circuit under compose-raven](archive/0313-research-decompose-voyager-and-circuit.md), proved by `spikes/decompose`. Findings: branch `research/decompose-voyager-and-circuit` (commit `a0218f7`, local), file `compose/docs/research/decompose-voyager-and-circuit.md`.
 
-**Depends on:** [Navigation: move compose-raven-navigation3 into compose/navigation](0408-navigation-move-navigation3-into-compose-navigation.md).
+**Depends on:** [Navigation: move compose-raven-navigation3 into compose/navigation](archive/0408-navigation-move-navigation3-into-compose-navigation.md).
 
 ## Deliverables
 

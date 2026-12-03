@@ -70,3 +70,6 @@ include(
     ":spikes:circuit",
     ":spikes:thorvg",
 )
+
+// The navigation modules live together in navigation/, their Gradle paths kept.
+project(":compose-raven-navigation3").projectDir = file("navigation/compose-raven-navigation3")

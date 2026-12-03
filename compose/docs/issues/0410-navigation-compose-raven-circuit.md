@@ -6,7 +6,7 @@ status: open
 
 Circuit's runtime (`circuit-runtime`, `-runtime-presenter`, `circuit-retained` 0.39.0) is runtime-only, matches compose-raven's Compose runtime (1.12.1) and publishes `macosArm64`, `linuxX64` and `mingwX64`. Its UI layer (`circuit-runtime-ui`'s `Ui.Content(state, modifier: Modifier)`, `circuit-foundation`) needs Compose UI, and `circuit-backstack` pulls it in too. From [Research: Decompose, Voyager and Circuit under compose-raven](archive/0313-research-decompose-voyager-and-circuit.md), proved by `spikes/circuit`. Findings: branch `research/decompose-voyager-and-circuit` (commit `a0218f7`, local), file `compose/docs/research/decompose-voyager-and-circuit.md`.
 
-**Depends on:** [Navigation: move compose-raven-navigation3 into compose/navigation](0408-navigation-move-navigation3-into-compose-navigation.md).
+**Depends on:** [Navigation: move compose-raven-navigation3 into compose/navigation](archive/0408-navigation-move-navigation3-into-compose-navigation.md).
 
 ## Deliverables
 
