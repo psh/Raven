@@ -49,6 +49,7 @@ compose-raven is a standalone Gradle build rooted at `compose/`, with these modu
 | `compose-raven-navigation3` (phase 3, opt-in; in `compose/navigation/`) | Navigation 3's Scene layer and `NavDisplay`, adapted from AndroidX 1.2.1 (Apache-2.0, with NOTICE) ([section 8](#8-component-vocabulary)) | `compose-raven-foundation`, `androidx.navigation3:navigation3-runtime` |
 | `compose-raven-decompose` (opt-in, in `compose/navigation/`) | Decompose over compose-raven, package `raven.compose.decompose`: `subscribeAsState`, `Children`, `rememberRootComponentContext` ([section 8](#decompose-compose-raven-decompose)) | `compose-raven-foundation`, Decompose |
 | `compose-raven-circuit` (opt-in, in `compose/navigation/`) | Circuit over compose-raven, package `raven.compose.circuit`: `Ui`, `Circuit`, `CircuitContent`, `NavigableCircuitContent`, the back stack and navigators ([section 8](#circuit-compose-raven-circuit)) | `compose-raven-foundation`, Circuit's runtime |
+| `compose-raven-voyager` (opt-in, in `compose/navigation/`, macOS only) | Voyager's back for compose-raven, package `raven.compose.voyager`: `VoyagerBackHandler`, `RavenNavigator` ([section 8](#voyager-compose-raven-voyager)) | `compose-raven-foundation`, Voyager |
 | `compose-raven-xml` (phase 5; published in phase 4) | The XML translator as a library, package `raven.compose.xml`: the parse adapter, `translate()`, `translateFolder()` and `withHeadlessRaven` ([section 10](#compose-raven-xml-and-raven-xml2compose-phase-5-published-in-phase-4)). It generates source for `compose-raven-foundation` without depending on it | `compose-raven-native` (`implementation`) |
 | `tools/raven-xml2compose` (phase 5; published in phase 4) | Command-line translator over a folder ([section 10](#compose-raven-xml-and-raven-xml2compose-phase-5-published-in-phase-4)) | `compose-raven-xml` |
 | `compose-raven-ui-test` (Raven MCP) | The matchers (public, package `raven.compose.ui.test`), finding nodes and the actions on a host, headless or live (`@InternalComposeRavenApi`), with no `kotlin.test` ([section 9](#9-testing)) | `compose-raven-foundation` (`api`), `compose-raven-native` (`implementation`) |
@@ -2629,6 +2630,25 @@ with Circuit's names:
 - Shown in `samples/navigation`'s Circuit tab. Decided in [Research: Decompose, Voyager and Circuit
   under compose-raven](issues/archive/0313-research-decompose-voyager-and-circuit.md); built in
   [Navigation: compose-raven-circuit](issues/archive/0410-navigation-compose-raven-circuit.md).
+
+### Voyager (`compose-raven-voyager`)
+
+Voyager's `voyager-navigator` and `voyager-screenmodel` (2.2.21-1.10.3) run under compose-raven as
+they are: `Navigator`, `CurrentScreen`, `Screen.Content()` and `ScreenModel` need only the Compose
+runtime. Voyager's `BackHandler` does nothing on macOS, so the thin `compose-raven-voyager`, in
+`compose/navigation/`, gives it the window's back:
+
+- **`VoyagerBackHandler(navigator)`**: a `navigationevent` handler on the window's dispatcher that
+  pops while `navigator.canPop`, put inside a `Navigator`'s content.
+- **`RavenNavigator(screen) { navigator -> }`**: Voyager's `Navigator` with it, `CurrentScreen()` by
+  default.
+- **Caveats**: Voyager publishes iOS and macOS only, so the module is built on macOS hosts only
+  (`settings.gradle.kts` includes it there) and stays out of `samples/navigation`; it is built
+  against Kotlin 2.2.21 and Compose 1.10 (it compiles and runs against compose-raven's); upstream
+  isn't actively maintained. `voyager-transitions`, tabs and bottom sheets need Compose UI and are
+  left out.
+- Decided in [Research: Decompose, Voyager and Circuit under compose-raven](issues/archive/0313-research-decompose-voyager-and-circuit.md);
+  built in [Navigation: compose-raven-voyager](issues/archive/0411-navigation-compose-raven-voyager.md).
 
 ### Lottie animations (phase 5, `compose-raven-lottie`)
 

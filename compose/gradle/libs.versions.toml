@@ -11,6 +11,8 @@ navigation3 = "1.2.1"
 decompose = "3.6.2"
 # compose-raven-circuit: Circuit's runtime modules.
 circuit = "0.39.0"
+# compose-raven-voyager: Voyager's navigator and screen models (macOS only upstream).
+voyager = "2.2.21-1.10.3"
 # The maps spike's tiles over HTTP: the Darwin engine on macOS, curl on Linux.
 ktor = "3.6.1"
 # Raven MCP (ADR 0003): the MCP Kotlin SDK's server, over Ktor's CIO engine.
@@ -35,6 +37,8 @@ decompose = { module = "com.arkivanov.decompose:decompose", version.ref = "decom
 circuit-runtime = { module = "com.slack.circuit:circuit-runtime", version.ref = "circuit" }
 circuit-runtime-presenter = { module = "com.slack.circuit:circuit-runtime-presenter", version.ref = "circuit" }
 circuit-retained = { module = "com.slack.circuit:circuit-retained", version.ref = "circuit" }
+voyager-navigator = { module = "cafe.adriel.voyager:voyager-navigator", version.ref = "voyager" }
+voyager-screenmodel = { module = "cafe.adriel.voyager:voyager-screenmodel", version.ref = "voyager" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-client-curl = { module = "io.ktor:ktor-client-curl", version.ref = "ktor" }

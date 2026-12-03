@@ -78,3 +78,9 @@ include(
 project(":compose-raven-navigation3").projectDir = file("navigation/compose-raven-navigation3")
 project(":compose-raven-decompose").projectDir = file("navigation/compose-raven-decompose")
 project(":compose-raven-circuit").projectDir = file("navigation/compose-raven-circuit")
+
+// Voyager publishes no Linux or Windows variants: its module is built on macOS only.
+if (System.getProperty("os.name").startsWith("Mac")) {
+    include(":compose-raven-voyager")
+    project(":compose-raven-voyager").projectDir = file("navigation/compose-raven-voyager")
+}
