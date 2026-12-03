@@ -7,6 +7,8 @@ lifecycle = "2.11.1"
 savedstate = "1.4.0"
 navigationevent = "1.1.1"
 navigation3 = "1.2.1"
+# compose-raven-decompose: Decompose's core, with Essenty 2.7.1.
+decompose = "3.6.2"
 # The maps spike's tiles over HTTP: the Darwin engine on macOS, curl on Linux.
 ktor = "3.6.1"
 # Raven MCP (ADR 0003): the MCP Kotlin SDK's server, over Ktor's CIO engine.
@@ -27,6 +29,7 @@ lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewm
 savedstate-compose = { module = "androidx.savedstate:savedstate-compose", version.ref = "savedstate" }
 navigationevent = { module = "androidx.navigationevent:navigationevent", version.ref = "navigationevent" }
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+decompose = { module = "com.arkivanov.decompose:decompose", version.ref = "decompose" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-client-curl = { module = "io.ktor:ktor-client-curl", version.ref = "ktor" }

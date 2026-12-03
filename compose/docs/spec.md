@@ -47,6 +47,7 @@ compose-raven is a standalone Gradle build rooted at `compose/`, with these modu
 | `compose-raven-foundation` | The composables, in `raven.compose.foundation`: thin declarations over the binding layer | `compose-raven-ui` with `api`; `compose-raven-native` with `implementation`; from phase 5, `kotlinx-datetime` with `api`, for the date and time pickers |
 | `compose-raven-bom` (phase 4) | Version constraints for every module and `androidx.compose.runtime` | none |
 | `compose-raven-navigation3` (phase 3, opt-in; in `compose/navigation/`) | Navigation 3's Scene layer and `NavDisplay`, adapted from AndroidX 1.2.1 (Apache-2.0, with NOTICE) ([section 8](#8-component-vocabulary)) | `compose-raven-foundation`, `androidx.navigation3:navigation3-runtime` |
+| `compose-raven-decompose` (opt-in, in `compose/navigation/`) | Decompose over compose-raven, package `raven.compose.decompose`: `subscribeAsState`, `Children`, `rememberRootComponentContext` ([section 8](#decompose-compose-raven-decompose)) | `compose-raven-foundation`, Decompose |
 | `compose-raven-xml` (phase 5; published in phase 4) | The XML translator as a library, package `raven.compose.xml`: the parse adapter, `translate()`, `translateFolder()` and `withHeadlessRaven` ([section 10](#compose-raven-xml-and-raven-xml2compose-phase-5-published-in-phase-4)). It generates source for `compose-raven-foundation` without depending on it | `compose-raven-native` (`implementation`) |
 | `tools/raven-xml2compose` (phase 5; published in phase 4) | Command-line translator over a folder ([section 10](#compose-raven-xml-and-raven-xml2compose-phase-5-published-in-phase-4)) | `compose-raven-xml` |
 | `compose-raven-ui-test` (Raven MCP) | The matchers (public, package `raven.compose.ui.test`), finding nodes and the actions on a host, headless or live (`@InternalComposeRavenApi`), with no `kotlin.test` ([section 9](#9-testing)) | `compose-raven-foundation` (`api`), `compose-raven-native` (`implementation`) |
@@ -2574,6 +2575,28 @@ NavDisplay(
     `compose-raven-ui` brings `lifecycle-viewmodel-compose` with `api`, and `compose-raven-navigation3`
     `lifecycle-viewmodel-navigation3`.
 
+### Decompose (`compose-raven-decompose`)
+
+Decompose's core (`com.arkivanov.decompose:decompose` 3.6.2, with Essenty 2.7.1: components,
+`childStack` and the other navigation models, lifecycle, StateKeeper, InstanceKeeper, back
+handling) has no Compose dependency and is used as it is. `compose-raven-decompose`, in
+`compose/navigation/`, stands in for `extensions-compose`, which needs Compose UI:
+
+- **`Value<T>.subscribeAsState(): State<T>`**, as Decompose's own.
+- **`Children(stack, modifier, transition: StackTransition? = null) { child -> }`**: the active
+  child, each child's saveable state kept while it is in the stack and forgotten when it leaves.
+  `StackTransition(push, pop)` takes Raven's appear transitions, as `NavTransition` does; there
+  are no stack animations, predictive back or pages.
+- **`rememberRootComponentContext()`**: the root `ComponentContext` of a window's composition, as
+  `defaultComponentContext` is elsewhere: Essenty's lifecycle follows the window's and is destroyed
+  when it leaves the composition, as is the InstanceKeeper; the StateKeeper is saved with the
+  window's saved state (`SerializableContainer` through savedstate's serialization); the back
+  handler takes the window's back (`navigationevent`) while a component wants it.
+- Targets: `macosArm64` and `linuxX64`; Decompose publishes no `mingwX64`.
+- Shown in `samples/navigation`'s Decompose tab. Decided in [Research: Decompose, Voyager and
+  Circuit under compose-raven](issues/archive/0313-research-decompose-voyager-and-circuit.md); built
+  in [Navigation: compose-raven-decompose](issues/archive/0409-navigation-compose-raven-decompose.md).
+
 ### Lottie animations (phase 5, `compose-raven-lottie`)
 
 - **The module** is opt-in, like `compose-raven-vulkan`, package `raven.compose.lottie`, with its own
@@ -3170,6 +3193,14 @@ and the double tap renames. It found two bugs, fixed with it: a `LazyColumn` who
 item before the next frame looked up a key past its end (`LazyListItems` now keeps the keys it was
 made with), and a drag that started on Raven's Exit counted its first move twice (the drag
 detector now measures each step from the last position it saw).
+
+### `samples/navigation`
+
+The same small app, a list of planets and a page for each, written with each navigation library
+compose-raven supports, a tab each: Decompose through `compose-raven-decompose` (components made
+outside Compose, `Children` showing them). A library's tab is composed only while it is selected,
+so only its navigation takes the window's back. The headless test opens pages and comes back by
+the page's button and the window's back key, on each tab.
 
 ### `samples/lottie` (phase 5)
 
