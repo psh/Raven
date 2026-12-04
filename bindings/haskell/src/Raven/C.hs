@@ -2991,6 +2991,18 @@ type RTableColumnResizedCallback = FunPtr (Rid -> CInt -> CFloat -> Ptr () -> IO
 -- no longer calls it.
 foreign import ccall "wrapper" mkRTableColumnResizedCallback :: (Rid -> CInt -> CFloat -> Ptr () -> IO ()) -> IO RTableColumnResizedCallback
 
+-- | Called when the pointer comes to rest on another cell of the
+-- rows (not the header), with its row and column: the text returned (NULL
+-- or "" for none) is shown as the table's tooltip, with the window's own
+-- delay and look (a cell cut short, its full value). While a cell shows
+-- one, it replaces a tooltip set on the table with Rwidget_set_tooltip.
+-- The text must stay valid until the next call.
+type RTableCellTooltipCallback = FunPtr (Rid -> CInt -> CInt -> Ptr () -> IO CString)
+
+-- | Makes a 'RTableCellTooltipCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRTableCellTooltipCallback :: (Rid -> CInt -> CInt -> Ptr () -> IO CString) -> IO RTableCellTooltipCallback
+
 -- | Called when the user clicks a header; `column` -1: not sorted.
 type RTableSortCallback = FunPtr (Rid -> CInt -> CInt -> Ptr () -> IO ())
 
@@ -7845,6 +7857,8 @@ foreign import ccall safe "Rtable_set_striped" rtable_set_striped :: Rid -> CInt
 foreign import ccall safe "Rtable_set_selection_changed_callback" rtable_set_selection_changed_callback :: Rid -> RTableEventCallback -> Ptr () -> IO ()
 
 foreign import ccall safe "Rtable_set_column_resized_callback" rtable_set_column_resized_callback :: Rid -> RTableColumnResizedCallback -> Ptr () -> IO ()
+
+foreign import ccall safe "Rtable_set_cell_tooltip_callback" rtable_set_cell_tooltip_callback :: Rid -> RTableCellTooltipCallback -> Ptr () -> IO ()
 
 -- | Called on double click or Enter. This also fires the action of the widget.
 foreign import ccall safe "Rtable_set_activated_callback" rtable_set_activated_callback :: Rid -> RTableEventCallback -> Ptr () -> IO ()

@@ -4350,6 +4350,17 @@ namespace Raven
     public delegate void RTableColumnResizedCallback(uint table, int column, float width, IntPtr user_data);
 
     /// <summary>
+    /// Called when the pointer comes to rest on another cell of the
+    /// rows (not the header), with its row and column: the text returned (NULL
+    /// or "" for none) is shown as the table's tooltip, with the window's own
+    /// delay and look (a cell cut short, its full value). While a cell shows
+    /// one, it replaces a tooltip set on the table with Rwidget_set_tooltip.
+    /// The text must stay valid until the next call.
+    /// </summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate IntPtr RTableCellTooltipCallback(uint table, int row, int column, IntPtr user_data);
+
+    /// <summary>
     /// Called when the user clicks a header; `column` -1: not sorted.
     /// </summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -9062,6 +9073,9 @@ namespace Raven
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rtable_set_column_resized_callback(uint table, RTableColumnResizedCallback callback, IntPtr user_data);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rtable_set_cell_tooltip_callback(uint table, RTableCellTooltipCallback callback, IntPtr user_data);
 
         /// <summary>
         /// Called on double click or Enter. This also fires the action of the widget.

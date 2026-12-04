@@ -5089,6 +5089,7 @@ export const Rtable_set_grid_lines = _lib.Rtable_set_grid_lines;
 export const Rtable_set_striped = _lib.Rtable_set_striped;
 export const Rtable_set_selection_changed_callback = _lib.Rtable_set_selection_changed_callback;
 export const Rtable_set_column_resized_callback = _lib.Rtable_set_column_resized_callback;
+export const Rtable_set_cell_tooltip_callback = _lib.Rtable_set_cell_tooltip_callback;
 export const Rtable_set_activated_callback = _lib.Rtable_set_activated_callback;
 export const Rtable_set_sort_callback = _lib.Rtable_set_sort_callback;
 export const Rtable_set_column_editable = _lib.Rtable_set_column_editable;

@@ -417,6 +417,13 @@ type
   RTableColumnResizedCallback* = proc (table: Rid, column: cint, width: cfloat, user_data: pointer) {.cdecl.}
     ## Called as the user drags a column's edge, with the column's new
     ## width; not for Rtable_set_column_width.
+  RTableCellTooltipCallback* = proc (table: Rid, row: cint, column: cint, user_data: pointer): cstring {.cdecl.}
+    ## Called when the pointer comes to rest on another cell of the
+    ## rows (not the header), with its row and column: the text returned (NULL
+    ## or "" for none) is shown as the table's tooltip, with the window's own
+    ## delay and look (a cell cut short, its full value). While a cell shows
+    ## one, it replaces a tooltip set on the table with Rwidget_set_tooltip.
+    ## The text must stay valid until the next call.
   RTableSortCallback* = proc (table: Rid, column: cint, descending: cint, user_data: pointer) {.cdecl.}
     ## Called when the user clicks a header; `column` -1: not sorted.
   RTableCellEditedCallback* = proc (table: Rid, row: cint, column: cint, text: cstring, user_data: pointer): cint {.cdecl.}
@@ -4548,6 +4555,7 @@ proc Rtable_set_striped*(table: Rid, striped: cint) {.rapi.}
   ## Every other row a little darker.
 proc Rtable_set_selection_changed_callback*(table: Rid, callback: RTableEventCallback, user_data: pointer) {.rapi.}
 proc Rtable_set_column_resized_callback*(table: Rid, callback: RTableColumnResizedCallback, user_data: pointer) {.rapi.}
+proc Rtable_set_cell_tooltip_callback*(table: Rid, callback: RTableCellTooltipCallback, user_data: pointer) {.rapi.}
 proc Rtable_set_activated_callback*(table: Rid, callback: RTableEventCallback, user_data: pointer) {.rapi.}
   ## Called on double click or Enter. This also fires the action of the widget.
 proc Rtable_set_sort_callback*(table: Rid, callback: RTableSortCallback, user_data: pointer) {.rapi.}

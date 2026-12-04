@@ -3093,6 +3093,16 @@ def _adapt_RTableColumnResizedCallback(function):
         function(table, column, width, user_data)
     return call
 
+RTableCellTooltipCallback = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)
+
+
+def _adapt_RTableCellTooltipCallback(function):
+    def call(table, row, column, user_data):
+        text = ctypes.create_string_buffer(_s(function(table, row, column, user_data)) or b"")
+        call.text = text
+        return ctypes.cast(text, ctypes.c_void_p).value
+    return call
+
 RTableSortCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)
 
 
@@ -10383,6 +10393,14 @@ _lib.Rtable_set_column_resized_callback.restype = None
 
 def Rtable_set_column_resized_callback(table, callback, user_data=None):
     _lib.Rtable_set_column_resized_callback(table, _callback(RTableColumnResizedCallback, _adapt_RTableColumnResizedCallback, callback), user_data)
+
+
+_lib.Rtable_set_cell_tooltip_callback.argtypes = [ctypes.c_uint32, RTableCellTooltipCallback, ctypes.c_void_p]
+_lib.Rtable_set_cell_tooltip_callback.restype = None
+
+
+def Rtable_set_cell_tooltip_callback(table, callback, user_data=None):
+    _lib.Rtable_set_cell_tooltip_callback(table, _callback(RTableCellTooltipCallback, _adapt_RTableCellTooltipCallback, callback), user_data)
 
 
 _lib.Rtable_set_activated_callback.argtypes = [ctypes.c_uint32, RTableEventCallback, ctypes.c_void_p]

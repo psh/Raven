@@ -2249,6 +2249,15 @@ alias TableEventCallback = fn void(Id table, CInt row, void* user_data);
  width; not for Rtable_set_column_width.
 *>
 alias TableColumnResizedCallback = fn void(Id table, CInt column, float width, void* user_data);
+<*
+ Called when the pointer comes to rest on another cell of the
+ rows (not the header), with its row and column: the text returned (NULL
+ or "" for none) is shown as the table's tooltip, with the window's own
+ delay and look (a cell cut short, its full value). While a cell shows
+ one, it replaces a tooltip set on the table with Rwidget_set_tooltip.
+ The text must stay valid until the next call.
+*>
+alias TableCellTooltipCallback = fn ZString(Id table, CInt row, CInt column, void* user_data);
 <* Called when the user clicks a header; `column` -1: not sorted. *>
 alias TableSortCallback = fn void(Id table, CInt column, CInt descending, void* user_data);
 <*
@@ -6587,6 +6596,8 @@ fn void Table.set_striped(self, bool striped) @inline => c::r_table_set_striped(
 fn void Table.set_selection_changed_callback(self, TableEventCallback callback, void* user_data) @inline => c::r_table_set_selection_changed_callback((c::Rid)self, (c::RTableEventCallback)callback, user_data);
 
 fn void Table.set_column_resized_callback(self, TableColumnResizedCallback callback, void* user_data) @inline => c::r_table_set_column_resized_callback((c::Rid)self, (c::RTableColumnResizedCallback)callback, user_data);
+
+fn void Table.set_cell_tooltip_callback(self, TableCellTooltipCallback callback, void* user_data) @inline => c::r_table_set_cell_tooltip_callback((c::Rid)self, (c::RTableCellTooltipCallback)callback, user_data);
 
 <* Called on double click or Enter. This also fires the action of the widget. *>
 fn void Table.set_activated_callback(self, TableEventCallback callback, void* user_data) @inline => c::r_table_set_activated_callback((c::Rid)self, (c::RTableEventCallback)callback, user_data);

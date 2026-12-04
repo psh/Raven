@@ -112,6 +112,12 @@ typedef struct rvn_table_t {
 	void* activated_user;
 	RTableSortCallback sort_callback;
 	void* sort_user;
+	/** Text for the pointer resting on a cell (Rtable_set_cell_tooltip_callback). */
+	RTableCellTooltipCallback tooltip_callback;
+	void* tooltip_user;
+	/** The cell the tooltip was asked for (-1: none), and whether the tooltip of the widget is its text. */
+	int tip_row, tip_column;
+	int cell_tip;
 
 	/** The first columns that do not scroll sideways. */
 	uint32_t frozen;
@@ -148,6 +154,8 @@ static void rvn_table_init(rvn_widget_t* widget) {
 	table->sort_column = -1;
 	table->show_header = R_TRUE;
 	table->column = -1;
+	table->tip_row = -1;
+	table->tip_column = -1;
 }
 
 static void rvn_table_free_rows(rvn_table_t* table) {
@@ -537,6 +545,32 @@ static int rvn_table_header_at(rvn_widget_t* widget, float x, float y, int* edge
 	}
 	found = rvn_table_column_at(table, &geometry, x, table->hbar.offset);
 	return found;
+}
+
+/*
+ * The tooltip of the cell under the pointer (row and column -1: none) becomes
+ * the tooltip of the table, asked of the callback when the cell changes; the
+ * window starts it over with its own delay. Returns R_FALSE when the callback
+ * destroyed the table.
+ */
+static int rvn_table_cell_tip(rvn_widget_t* widget, int row, int column) {
+	rvn_table_t* table = (rvn_table_t*)widget;
+	const char* text = NULL;
+	Rid id = widget->id;
+	if (row == table->tip_row && column == table->tip_column) return R_TRUE;
+	table->tip_row = row;
+	table->tip_column = column;
+	if (row >= 0 && column >= 0 && table->tooltip_callback) {
+		text = table->tooltip_callback(id, row, column, table->tooltip_user);
+		if (!rvn_widget_get(id)) return R_FALSE;
+		if (text && !text[0]) text = NULL;
+	}
+	if (text || table->cell_tip) {
+		rvn_str_set(&widget->tooltip, text);
+		table->cell_tip = text != NULL;
+		if (widget->window) rvn_window_rearm_tooltip(widget->window);
+	}
+	return R_TRUE;
 }
 
 /* Scrolls sideways so that a column that scrolls is shown whole (as much as there is room for). */
@@ -1308,6 +1342,14 @@ static int rvn_table_event(rvn_widget_t* widget, const REvent* event) {
 			header = rvn_table_header_at(widget, event->local_x, event->local_y, &edge);
 			widget->cursor = edge >= 0 ? R_CURSOR_RESIZE_H : (RCursor)0;
 			row = rvn_table_row_at(widget, event->local_x, event->local_y);
+			if (table->tooltip_callback || table->cell_tip) {
+				int column = -1;
+				if (row >= 0) {
+					rvn_table_geometry(widget, &geometry);
+					column = rvn_table_column_at(table, &geometry, event->local_x, table->hbar.offset);
+				}
+				if (!rvn_table_cell_tip(widget, row, column)) return R_TRUE;
+			}
 			if (row != table->hot || header != table->hot_header) {
 				table->hot = row;
 				table->hot_header = header;
@@ -1317,6 +1359,12 @@ static int rvn_table_event(rvn_widget_t* widget, const REvent* event) {
 		case R_EVENT_MOUSE_LEAVE:
 			table->hot = -1;
 			table->hot_header = -1;
+			/* (the window has moved on to the widget the pointer went to: the cell is forgotten, not rearmed) */
+			table->tip_row = table->tip_column = -1;
+			if (table->cell_tip) {
+				rvn_str_set(&widget->tooltip, NULL);
+				table->cell_tip = R_FALSE;
+			}
 			if (table->resizing < 0) widget->cursor = (RCursor)0;
 			rvn_widget_invalidate_paint(widget);
 			return R_FALSE;
@@ -2242,6 +2290,21 @@ void Rtable_set_column_resized_callback(Rid id, RTableColumnResizedCallback call
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_TABLE);
 	((rvn_table_t*)widget)->resized_callback = callback;
 	((rvn_table_t*)widget)->resized_user = callback ? user_data : NULL;
+}
+
+void Rtable_set_cell_tooltip_callback(Rid id, RTableCellTooltipCallback callback, void* user_data) {
+	rvn_table_t* table;
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_TABLE);
+	table = (rvn_table_t*)widget;
+	table->tooltip_callback = callback;
+	table->tooltip_user = callback ? user_data : NULL;
+	/* the next move asks the new callback */
+	table->tip_row = table->tip_column = -1;
+	if (!callback && table->cell_tip) {
+		rvn_str_set(&widget->tooltip, NULL);
+		table->cell_tip = R_FALSE;
+		if (widget->window) rvn_window_rearm_tooltip(widget->window);
+	}
 }
 
 void Rtable_set_activated_callback(Rid id, RTableEventCallback callback, void* user_data) {

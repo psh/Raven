@@ -849,6 +849,72 @@ static void test_column_resized(void) {
 	Rwindow_destroy(window);
 }
 
+/* Rtable_set_cell_tooltip_callback: the text for the cell under the pointer is the table's tooltip, asked once per cell. */
+static int g_tip_calls, g_tip_row, g_tip_column;
+static char g_tip_text[64];
+static const char* on_cell_tooltip(Rid table, int row, int column, void* user_data) {
+	(void)user_data;
+	g_tip_calls++;
+	g_tip_row = row;
+	g_tip_column = column;
+	/* the second column has none */
+	if (column == 1) return NULL;
+	snprintf(g_tip_text, sizeof(g_tip_text), "full: %s", Rtable_get_cell(table, row, column));
+	return g_tip_text;
+}
+
+static void test_cell_tooltip(void) {
+	Rid window = Rwindow_create("Tips", 400, 200, 0);
+	Rid table = Rwidget_create(R_WIDGET_TABLE);
+	float row_h = Rtheme_get_metric(R_METRIC_ROW_HEIGHT), header = row_h, first, second;
+	Rwindow_set_content(window, table);
+	Rtable_add_column(table, "Name", 120);
+	Rtable_add_column(table, "Size", 100);
+	Rtable_add_row(table, "alpha|1");
+	Rtable_add_row(table, "beta|2");
+	Rtable_set_cell_tooltip_callback(table, on_cell_tooltip, NULL);
+	Rdraw_frame();
+	/* the header is as tall as a row, at least: the rows' middles are past it */
+	first = header + row_h * 0.5f + 2;
+	second = header + row_h * 1.5f + 2;
+	g_tip_calls = 0;
+	/* the header: not asked, nothing */
+	Rwindow_inject_mouse_move(window, 40, 4);
+	CHECK(g_tip_calls == 0);
+	CHECK_STR(Rwidget_get_tooltip(table), "");
+	/* the first cell of the first row */
+	Rwindow_inject_mouse_move(window, 40, first);
+	CHECK(Rtable_get_row_at(table, 40, first) == 0);
+	CHECK(g_tip_calls == 1);
+	CHECK(g_tip_row == 0 && g_tip_column == 0);
+	CHECK_STR(Rwidget_get_tooltip(table), "full: alpha");
+	/* within the same cell: not asked again */
+	Rwindow_inject_mouse_move(window, 44, first + 1);
+	CHECK(g_tip_calls == 1);
+	/* the second column says nothing: the tooltip goes */
+	Rwindow_inject_mouse_move(window, 1 + 120 + 30, first);
+	CHECK(g_tip_calls == 2);
+	CHECK(g_tip_column == 1);
+	CHECK_STR(Rwidget_get_tooltip(table), "");
+	/* the second row's first cell */
+	Rwindow_inject_mouse_move(window, 40, second);
+	CHECK(g_tip_row == 1 && g_tip_column == 0);
+	CHECK_STR(Rwidget_get_tooltip(table), "full: beta");
+	/* below the last row: nothing */
+	Rwindow_inject_mouse_move(window, 40, 180);
+	CHECK_STR(Rwidget_get_tooltip(table), "");
+	/* back on a cell, then the callback removed: the tooltip goes */
+	Rwindow_inject_mouse_move(window, 40, first);
+	CHECK_STR(Rwidget_get_tooltip(table), "full: alpha");
+	Rtable_set_cell_tooltip_callback(table, NULL, NULL);
+	CHECK_STR(Rwidget_get_tooltip(table), "");
+	/* the table's own tooltip stays where no cell has one */
+	Rwidget_set_tooltip(table, "a table");
+	Rwindow_inject_mouse_move(window, 44, first + 1);
+	CHECK_STR(Rwidget_get_tooltip(table), "a table");
+	Rwindow_destroy(window);
+}
+
 int main(void) {
 	RBackendVTable backend = *rvn_backend_null();
 	RInitDesc desc;
@@ -878,6 +944,7 @@ int main(void) {
 	RUN(test_virtual_check_column);
 	RUN(test_cells_painted);
 	RUN(test_xml_columns);
+	RUN(test_cell_tooltip);
 	Rshutdown();
 	return test_report("test_table_features");
 }

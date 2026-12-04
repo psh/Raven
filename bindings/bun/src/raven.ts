@@ -842,6 +842,7 @@ const _symbols = {
 	Rtable_set_striped: { args: ["u32", "i32"], returns: "void" },
 	Rtable_set_selection_changed_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rtable_set_column_resized_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rtable_set_cell_tooltip_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rtable_set_activated_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rtable_set_sort_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rtable_set_column_editable: { args: ["u32", "i32", "i32"], returns: "void" },
@@ -8603,6 +8604,32 @@ function _adapt_RTableColumnResizedCallback(function_: RTableColumnResizedCallba
 	}, { args: ["u32", "i32", "f32", "ptr"], returns: "void", threadsafe }));
 }
 
+/**
+ * Called when the pointer comes to rest on another cell of the
+ * rows (not the header), with its row and column: the text returned (NULL
+ * or "" for none) is shown as the table's tooltip, with the window's own
+ * delay and look (a cell cut short, its full value). While a cell shows
+ * one, it replaces a tooltip set on the table with Rwidget_set_tooltip.
+ * The text must stay valid until the next call.
+ */
+export type RTableCellTooltipCallback = (table: Rid, row: number, column: number, user_data: Pointer | null) => string | null;
+
+function _adapt_RTableCellTooltipCallback(function_: RTableCellTooltipCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	let text: Buffer = Buffer.from([0]);
+	return _keep(new _JSCallback((table: number, row: number, column: number, user_data: Pointer | null): Pointer | null => {
+		try {
+			text = Buffer.from((function_(table, row, column, user_data) ?? "") + "\0");
+			return _ptr(text);
+		} catch (error) {
+			_report(error as Error);
+			return _ptr(text);
+		}
+	}, { args: ["u32", "i32", "i32", "ptr"], returns: "ptr", threadsafe }));
+}
+
 /** Called when the user clicks a header; `column` -1: not sorted. */
 export type RTableSortCallback = (table: Rid, column: number, descending: number, user_data: Pointer | null) => void;
 
@@ -14227,6 +14254,10 @@ export function Rtable_set_selection_changed_callback(table: Rid, callback: RTab
 
 export function Rtable_set_column_resized_callback(table: Rid, callback: RTableColumnResizedCallback | Pointer | null, user_data: RPointer = null): void {
 	_lib.Rtable_set_column_resized_callback(table, _adapt_RTableColumnResizedCallback(callback), user_data);
+}
+
+export function Rtable_set_cell_tooltip_callback(table: Rid, callback: RTableCellTooltipCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rtable_set_cell_tooltip_callback(table, _adapt_RTableCellTooltipCallback(callback), user_data);
 }
 
 /** Called on double click or Enter. This also fires the action of the widget. */

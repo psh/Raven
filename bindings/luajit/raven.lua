@@ -1112,6 +1112,7 @@ typedef const char* (*RTableCellTextCallback)(Rid table, int row, int column, vo
 typedef int (*RTableCellColorCallback)(Rid table, int row, int column, float* r, float* g, float* b, float* a, void* user_data);
 typedef void (*RTableEventCallback)(Rid table, int row, void* user_data);
 typedef void (*RTableColumnResizedCallback)(Rid table, int column, float width, void* user_data);
+typedef const char* (*RTableCellTooltipCallback)(Rid table, int row, int column, void* user_data);
 typedef void (*RTableSortCallback)(Rid table, int column, int descending, void* user_data);
 typedef int (*RTableCellEditedCallback)(Rid table, int row, int column, const char* text, void* user_data);
 typedef void (*RDateChangedCallback)(Rid date_picker, int year, int month, int day, void* user_data);
@@ -2276,6 +2277,7 @@ void Rtable_set_grid_lines(Rid table, int visible);
 void Rtable_set_striped(Rid table, int striped);
 void Rtable_set_selection_changed_callback(Rid table, RTableEventCallback callback, void* user_data);
 void Rtable_set_column_resized_callback(Rid table, RTableColumnResizedCallback callback, void* user_data);
+void Rtable_set_cell_tooltip_callback(Rid table, RTableCellTooltipCallback callback, void* user_data);
 void Rtable_set_activated_callback(Rid table, RTableEventCallback callback, void* user_data);
 void Rtable_set_sort_callback(Rid table, RTableSortCallback callback, void* user_data);
 void Rtable_set_column_editable(Rid table, int column, int editable);

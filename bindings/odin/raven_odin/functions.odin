@@ -14,8 +14,8 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1227 of the 1725 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 466 are raw only: call them through the package `raven`, imported as `raw`.
+// 1227 of the 1726 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 467 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
 //   a handle that is not known (219):
@@ -78,7 +78,7 @@
 //     Rtest_click_at Rtest_hover_at Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden
 //     Rtest_dump_tree Rtest_save_tree Rtest_save_png
 //
-//   a callback (123):
+//   a callback (124):
 //     Rset_app_event_callback Rtask_post Rtask_run_async Rparallel_for Raction_set_list_callback
 //     Raction_set_default_handler Raction_bind_with_parameters Rset_device_reset_callback
 //     Rwindow_set_keyboard_callback Rwindow_set_back_callback Rwindow_set_close_callback
@@ -98,18 +98,19 @@
 //     Rtile_view_set_drag_data_callback Rtile_view_set_drag_out_callback
 //     Rtile_view_set_selection_changed_callback Rtile_view_set_activated_callback
 //     Rtile_view_set_context_callback Rtable_set_virtual_rows Rtable_set_cell_color_callback
-//     Rtable_set_selection_changed_callback Rtable_set_column_resized_callback Rtable_set_activated_callback
-//     Rtable_set_sort_callback Rtable_set_cell_edited_callback Rdate_picker_set_changed_callback
-//     Rtime_picker_set_changed_callback Rtoast_set_action_callback Rtoast_set_message_ended_callback
-//     Rbreadcrumb_set_clicked_callback Rrating_set_changed_callback Rpagination_set_changed_callback
-//     Rplot_set_view_changed_callback Rplot_set_drag_line_callback Rplot_set_series_toggled_callback
-//     Rtext_editor_set_zoom_callback Rtext_editor_set_completion_callback Rtext_editor_set_hover_callback
-//     Rtext_editor_set_changed_callback Rdock_area_set_close_callback Rdock_area_set_float_window
-//     Rdock_area_set_changed_callback Risland_set_changed_callback Rtray_set_clicked_callback
-//     Rcolor_picker_set_changed_callback Rtimeline_set_time_callback Rtimeline_set_changed_callback
-//     Rtimeline_set_selection_callback Rtimeline_set_activated_callback Rtimeline_set_removed_callback
-//     Rnode_graph_set_connect_callback Rnode_graph_set_linked_callback Rnode_graph_set_unlinked_callback
-//     Rnode_graph_set_moved_callback Rnode_graph_set_selection_callback Rnode_graph_set_removed_callback
+//     Rtable_set_selection_changed_callback Rtable_set_column_resized_callback
+//     Rtable_set_cell_tooltip_callback Rtable_set_activated_callback Rtable_set_sort_callback
+//     Rtable_set_cell_edited_callback Rdate_picker_set_changed_callback Rtime_picker_set_changed_callback
+//     Rtoast_set_action_callback Rtoast_set_message_ended_callback Rbreadcrumb_set_clicked_callback
+//     Rrating_set_changed_callback Rpagination_set_changed_callback Rplot_set_view_changed_callback
+//     Rplot_set_drag_line_callback Rplot_set_series_toggled_callback Rtext_editor_set_zoom_callback
+//     Rtext_editor_set_completion_callback Rtext_editor_set_hover_callback Rtext_editor_set_changed_callback
+//     Rdock_area_set_close_callback Rdock_area_set_float_window Rdock_area_set_changed_callback
+//     Risland_set_changed_callback Rtray_set_clicked_callback Rcolor_picker_set_changed_callback
+//     Rtimeline_set_time_callback Rtimeline_set_changed_callback Rtimeline_set_selection_callback
+//     Rtimeline_set_activated_callback Rtimeline_set_removed_callback Rnode_graph_set_connect_callback
+//     Rnode_graph_set_linked_callback Rnode_graph_set_unlinked_callback Rnode_graph_set_moved_callback
+//     Rnode_graph_set_selection_callback Rnode_graph_set_removed_callback
 //     Rnode_graph_set_view_changed_callback Rnode_graph_set_activated_callback
 //     Rnode_graph_set_context_callback Rnode_graph_set_canvas_activated_callback
 //     Rnode_graph_set_wire_dropped_callback Rnode_graph_set_pin_clicked_callback

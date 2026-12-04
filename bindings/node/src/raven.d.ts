@@ -4076,6 +4076,16 @@ export type RTableEventCallback = (table: Rid, row: number, user_data: Pointer |
  */
 export type RTableColumnResizedCallback = (table: Rid, column: number, width: number, user_data: Pointer | null) => void;
 
+/**
+ * Called when the pointer comes to rest on another cell of the
+ * rows (not the header), with its row and column: the text returned (NULL
+ * or "" for none) is shown as the table's tooltip, with the window's own
+ * delay and look (a cell cut short, its full value). While a cell shows
+ * one, it replaces a tooltip set on the table with Rwidget_set_tooltip.
+ * The text must stay valid until the next call.
+ */
+export type RTableCellTooltipCallback = (table: Rid, row: number, column: number, user_data: Pointer | null) => string | null;
+
 /** Called when the user clicks a header; `column` -1: not sorted. */
 export type RTableSortCallback = (table: Rid, column: number, descending: number, user_data: Pointer | null) => void;
 
@@ -7267,6 +7277,8 @@ export function Rtable_set_striped(table: Rid, striped: number): void;
 export function Rtable_set_selection_changed_callback(table: Rid, callback: RTableEventCallback | Pointer | null, user_data?: RPointer): void;
 
 export function Rtable_set_column_resized_callback(table: Rid, callback: RTableColumnResizedCallback | Pointer | null, user_data?: RPointer): void;
+
+export function Rtable_set_cell_tooltip_callback(table: Rid, callback: RTableCellTooltipCallback | Pointer | null, user_data?: RPointer): void;
 
 /** Called on double click or Enter. This also fires the action of the widget. */
 export function Rtable_set_activated_callback(table: Rid, callback: RTableEventCallback | Pointer | null, user_data?: RPointer): void;

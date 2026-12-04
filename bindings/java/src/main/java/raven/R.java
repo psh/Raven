@@ -6771,6 +6771,37 @@ public final class R {
     }
 
     /**
+     * Called when the pointer comes to rest on another cell of the
+     * rows (not the header), with its row and column: the text returned (NULL
+     * or "" for none) is shown as the table's tooltip, with the window's own
+     * delay and look (a cell cut short, its full value). While a cell shows
+     * one, it replaces a tooltip set on the table with Rwidget_set_tooltip.
+     * The text must stay valid until the next call.
+     */
+    @FunctionalInterface
+    public interface RTableCellTooltipCallback {
+        String invoke(int table, int row, int column, MemorySegment user_data);
+    }
+
+    private static MemorySegment RTableCellTooltipCallback$raw(RTableCellTooltipCallback f, int table, int row, int column, MemorySegment user_data) {
+        try {
+            String text = f.invoke(table, row, column, user_data);
+            if (text == null) return MemorySegment.NULL;
+            MemorySegment segment = utf8(Arena.ofAuto(), text);
+            synchronized (RETURNED) { RETURNED.put(f, segment); }
+            return segment;
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+            return MemorySegment.NULL;
+        }
+    }
+
+    private static MemorySegment upcall(RTableCellTooltipCallback f) {
+        return stub(f, RTableCellTooltipCallback.class, "RTableCellTooltipCallback$raw", FunctionDescriptor.of(ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
+    /**
      * Called when the user clicks a header; `column` -1: not sorted.
      */
     @FunctionalInterface
@@ -19472,6 +19503,22 @@ public final class R {
 
     public static void Rtable_set_column_resized_callback(int table, RTableColumnResizedCallback callback) {
         Rtable_set_column_resized_callback(table, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rtable_set_cell_tooltip_callback$;
+
+    public static void Rtable_set_cell_tooltip_callback(int table, RTableCellTooltipCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rtable_set_cell_tooltip_callback$;
+        if ($h == null) Rtable_set_cell_tooltip_callback$ = $h = find("Rtable_set_cell_tooltip_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(table, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    public static void Rtable_set_cell_tooltip_callback(int table, RTableCellTooltipCallback callback) {
+        Rtable_set_cell_tooltip_callback(table, callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rtable_set_activated_callback$;

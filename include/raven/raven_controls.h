@@ -1141,6 +1141,16 @@ extern "C" {
 	 */
 	typedef void (*RTableColumnResizedCallback)(Rid table, int column, float width, void* user_data);
 	RAVEN_API void Rtable_set_column_resized_callback(Rid table, RTableColumnResizedCallback callback, void* user_data);
+	/**
+	 * @brief Called when the pointer comes to rest on another cell of the
+	 * rows (not the header), with its row and column: the text returned (NULL
+	 * or "" for none) is shown as the table's tooltip, with the window's own
+	 * delay and look (a cell cut short, its full value). While a cell shows
+	 * one, it replaces a tooltip set on the table with Rwidget_set_tooltip.
+	 * The text must stay valid until the next call.
+	 */
+	typedef const char* (*RTableCellTooltipCallback)(Rid table, int row, int column, void* user_data);
+	RAVEN_API void Rtable_set_cell_tooltip_callback(Rid table, RTableCellTooltipCallback callback, void* user_data);
 	/** @brief Called on double click or Enter. This also fires the action of the widget. */
 	RAVEN_API void Rtable_set_activated_callback(Rid table, RTableEventCallback callback, void* user_data);
 	/** @brief Called when the user clicks a header; `column` -1: not sorted. */

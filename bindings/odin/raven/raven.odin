@@ -1743,6 +1743,13 @@ RTableEventCallback :: #type proc "c" (table: Rid, row: i32, user_data: rawptr)
 // Called as the user drags a column's edge, with the column's new
 // width; not for Rtable_set_column_width.
 RTableColumnResizedCallback :: #type proc "c" (table: Rid, column: i32, width: f32, user_data: rawptr)
+// Called when the pointer comes to rest on another cell of the
+// rows (not the header), with its row and column: the text returned (NULL
+// or "" for none) is shown as the table's tooltip, with the window's own
+// delay and look (a cell cut short, its full value). While a cell shows
+// one, it replaces a tooltip set on the table with Rwidget_set_tooltip.
+// The text must stay valid until the next call.
+RTableCellTooltipCallback :: #type proc "c" (table: Rid, row: i32, column: i32, user_data: rawptr) -> cstring
 // Called when the user clicks a header; `column` -1: not sorted.
 RTableSortCallback :: #type proc "c" (table: Rid, column: i32, descending: i32, user_data: rawptr)
 // Called when the user keeps the text typed in a cell (Enter, Tab,
@@ -4523,6 +4530,7 @@ foreign lib {
 	Rtable_set_striped :: proc(table: Rid, striped: i32) ---
 	Rtable_set_selection_changed_callback :: proc(table: Rid, callback: RTableEventCallback, user_data: rawptr) ---
 	Rtable_set_column_resized_callback :: proc(table: Rid, callback: RTableColumnResizedCallback, user_data: rawptr) ---
+	Rtable_set_cell_tooltip_callback :: proc(table: Rid, callback: RTableCellTooltipCallback, user_data: rawptr) ---
 	// Called on double click or Enter. This also fires the action of the widget.
 	Rtable_set_activated_callback :: proc(table: Rid, callback: RTableEventCallback, user_data: rawptr) ---
 	Rtable_set_sort_callback :: proc(table: Rid, callback: RTableSortCallback, user_data: rawptr) ---

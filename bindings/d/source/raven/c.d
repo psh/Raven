@@ -2054,6 +2054,13 @@ alias RTableEventCallback = extern (C) void function(Rid table, int row, void* u
 /// Called as the user drags a column's edge, with the column's new
 /// width; not for Rtable_set_column_width.
 alias RTableColumnResizedCallback = extern (C) void function(Rid table, int column, float width, void* user_data);
+/// Called when the pointer comes to rest on another cell of the
+/// rows (not the header), with its row and column: the text returned (NULL
+/// or "" for none) is shown as the table's tooltip, with the window's own
+/// delay and look (a cell cut short, its full value). While a cell shows
+/// one, it replaces a tooltip set on the table with Rwidget_set_tooltip.
+/// The text must stay valid until the next call.
+alias RTableCellTooltipCallback = extern (C) const(char)* function(Rid table, int row, int column, void* user_data);
 /// Called when the user clicks a header; `column` -1: not sorted.
 alias RTableSortCallback = extern (C) void function(Rid table, int column, int descending, void* user_data);
 /// Called when the user keeps the text typed in a cell (Enter, Tab,
@@ -4869,6 +4876,7 @@ void Rtable_set_grid_lines(Rid table, int visible);
 void Rtable_set_striped(Rid table, int striped);
 void Rtable_set_selection_changed_callback(Rid table, RTableEventCallback callback, void* user_data);
 void Rtable_set_column_resized_callback(Rid table, RTableColumnResizedCallback callback, void* user_data);
+void Rtable_set_cell_tooltip_callback(Rid table, RTableCellTooltipCallback callback, void* user_data);
 /// Called on double click or Enter. This also fires the action of the widget.
 void Rtable_set_activated_callback(Rid table, RTableEventCallback callback, void* user_data);
 void Rtable_set_sort_callback(Rid table, RTableSortCallback callback, void* user_data);

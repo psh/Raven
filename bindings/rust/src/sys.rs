@@ -1717,6 +1717,13 @@ pub type RTableEventCallback = Option<unsafe extern "C" fn(table: Rid, row: c_in
 /// Called as the user drags a column's edge, with the column's new
 /// width; not for Rtable_set_column_width.
 pub type RTableColumnResizedCallback = Option<unsafe extern "C" fn(table: Rid, column: c_int, width: f32, user_data: *mut c_void)>;
+/// Called when the pointer comes to rest on another cell of the
+/// rows (not the header), with its row and column: the text returned (NULL
+/// or "" for none) is shown as the table's tooltip, with the window's own
+/// delay and look (a cell cut short, its full value). While a cell shows
+/// one, it replaces a tooltip set on the table with Rwidget_set_tooltip.
+/// The text must stay valid until the next call.
+pub type RTableCellTooltipCallback = Option<unsafe extern "C" fn(table: Rid, row: c_int, column: c_int, user_data: *mut c_void) -> *const c_char>;
 /// Called when the user clicks a header; `column` -1: not sorted.
 pub type RTableSortCallback = Option<unsafe extern "C" fn(table: Rid, column: c_int, descending: c_int, user_data: *mut c_void)>;
 /// Called when the user keeps the text typed in a cell (Enter, Tab,
@@ -4570,6 +4577,7 @@ extern "C" {
     pub fn Rtable_set_striped(table: Rid, striped: c_int);
     pub fn Rtable_set_selection_changed_callback(table: Rid, callback: RTableEventCallback, user_data: *mut c_void);
     pub fn Rtable_set_column_resized_callback(table: Rid, callback: RTableColumnResizedCallback, user_data: *mut c_void);
+    pub fn Rtable_set_cell_tooltip_callback(table: Rid, callback: RTableCellTooltipCallback, user_data: *mut c_void);
     /// Called on double click or Enter. This also fires the action of the widget.
     pub fn Rtable_set_activated_callback(table: Rid, callback: RTableEventCallback, user_data: *mut c_void);
     pub fn Rtable_set_sort_callback(table: Rid, callback: RTableSortCallback, user_data: *mut c_void);
