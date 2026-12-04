@@ -8,7 +8,7 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-03, after Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`); before it, 2026-12-02, after the navigation modules (0408 to 0411, which call no Raven function), with the rows of `raven_widget.h`, `raven_shell.h` and `raven_touch.h`, the widget types (UniformGrid no longer bound) and the localisation and touch areas brought up to date.*
+*Last updated 2026-12-03, with phase 5 done: every header's reasons checked against its unbound functions (`-u`), the totals row corrected, the widget table and the phase 5 section rewritten as what is left after it. Before it the same day, Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`).*
 
 ## Summary
 
@@ -17,11 +17,15 @@ the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 | Functions used | 370 of 1,157 (31%) | 993 of 1,765 (56%) |
 | Widget types bound | 36 of 51 | 54 of 58 |
 
-compose-raven covers everything the ported samples need, but not all of Raven. About 350 of the
-functions it doesn't call are deliberately unnecessary in a Compose binding. Of the everyday
-features the review found missing, all seven are now bound. Raven grew 65 functions on the fork,
-most of them in the UI driver (`raven_driver.h`) and the MCP library (`raven_mcp.h`), which
-compose-raven binds almost whole; the map widget was added and bound too.
+**Phase 5 is done** (2026-12-02): its eighteen batches are built, and with them every widget type
+but four has a composable; the four left (Canvas, SizeBox, Switcher, UniformGrid) have Compose
+idioms instead. compose-raven covers everything the ported samples need, but not all of Raven.
+About 350 of the functions it doesn't call are deliberately unnecessary in a Compose binding, and
+most of the rest are getters (Compose holds the state). Of the everyday features the review found
+missing, all seven are bound. Raven grew on the fork too, by the changes in
+[spec section 11](spec.md#11-required-raven-changes) (39 now), each bound by the ticket that
+needed it; the UI driver (`raven_driver.h`) and the MCP library (`raven_mcp.h`) are bound almost
+whole. What is left is listed under [After phase 5](#after-phase-5).
 
 Merging upstream's `main` (2026-11-26) added 478 functions and 6 widget types that compose-raven
 doesn't bind yet, so the percentage fell while what is bound stayed the same. Most of them are new
@@ -38,33 +42,33 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 |---|---:|---:|---:|---|
 | `raven_controls.h` | 383 | 599 | 64% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's cell colours; the tile view's sections and its drags out of the window; the pickers' time zones and instants; getters |
 | `raven_tools.h` | 155 | 232 | 67% | the block editor's blocks made, attached and moved one by one (the saved program stands for them), undeletable blocks and the getters; the timeline's track and item styles by name and the getters; NodeGraph's node and pin styles by name, user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row |
-| `raven_window.h` | 52 | 110 | 47% | window themes, shortcuts, the inspector, mobile insets and keyboard, getters |
-| `raven_text_editor.h` | 40 | 94 | 43% | find bar, folding, spell checking, several cursors, search, the language server; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
-| `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, vsync, actions with parameters |
-| `raven_widget.h` | 59 | 85 | 69% | getters, style classes, free-form slots, drop targets on widgets; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
+| `raven_window.h` | 52 | 110 | 47% | dragging out of the window (`Rdrag_begin_external`) and a drag's picture (`Rdrag_set_image`); window themes, shortcuts, tab navigation, topmost, the inspector; the platform text input and mobile insets, keyboard and back key; `set_continuous_redraw` (no continuous-redraw API, decided in phase 3); the drag, composition and back injections; getters |
+| `raven_text_editor.h` | 40 | 94 | 43% | the find bar, search and replace, folding, spell checking, several cursors, the hover callback, the app's own completions (`set_completion_words`, `add_completion_insert`) and the theme's token colours; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
+| `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, the event loop, vsync, actions with parameters; the clipboard beyond text (images, HTML, raw data) |
+| `raven_widget.h` | 59 | 85 | 69% | getters, style classes, free-form slots (`Rslot_*`), hit testing (`pick`, `hit_test`, `find`), a widget's own context menu (`ContextMenuArea` stands for it), `set_visibility`, `clear_children`; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
 | `raven_xml.h` | 15 | 64 | 23% | the XML loader, replaced by the composition; `compose-raven-xml` reads documents with Raven's parser |
-| `raven_layout.h` | 39 | 65 | 60% | Switcher, SizeBox, Spacer (Compose idioms) |
-| `raven_shell.h` | 39 | 60 | 65% | the jump list (with the Windows target), the tray's title and position, parts of the header bar and dock area; floating panels built in [Docking: floating panels](issues/archive/0356-docking-floating-panels.md): only the float window's flags and content are left |
-| `raven_dialogs.h` | 32 | 49 | 65% | notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`) |
-| `raven_resources.h` | 18 | 36 | 50% | SVG, async and URL textures, animated images, text measuring |
+| `raven_layout.h` | 39 | 65 | 60% | Switcher, SizeBox, Spacer and UniformGrid (Compose idioms; lazy grids lay out their own cells); TabView's tabs added one by one (`Tab` pages stand for them); `Rbackground_blur_create` (glass is applied to widgets), the border's padding and material; `Rscroll_box_set_offset` (`jump_to_offset` and the scroll hook stand for it); getters |
+| `raven_shell.h` | 39 | 60 | 65% | the jump list (with the Windows target), the tray's title and position, the island's notch, the header bar's title alignment and button side, and the dock area's panels added, moved and closed one by one (its saved layout stands for them) |
+| `raven_dialogs.h` | 32 | 49 | 65% | notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`); the file browser's directory, refresh and selection; `Rdialog_run` (dialogs are suspend calls) |
+| `raven_resources.h` | 18 | 36 | 50% | SVG in memory, async and URL textures, animated images, saving a PNG, text measuring, font fallbacks, the built-in icon set |
 | `raven_locale.h` | 9 | 33 | 27% | keyed widgets, dates, numbers and time zones (Kotlin formats them) |
 | `raven_testing.h` | 0 | 31 | 0% | C UI tests (the Kotlin harness replaces them) |
-| `raven_style.h` | 17 | 29 | 59% | per-style theme overrides, wallpaper |
-| `raven_accessibility.h` | 18 | 24 | 75% | colour filters, getters |
+| `raven_style.h` | 17 | 29 | 59% | per-style theme overrides, the wallpaper, theme colours one by one (`RavenTheme` sets them together) |
+| `raven_accessibility.h` | 18 | 24 | 75% | colour filters, a widget's custom accessible action and checked state, getters |
 | `raven_touch.h` | 6 | 25 | 24% | the touch and pen callbacks and settings (fingers and the pen reach Compose as typed `REvent`s); used: the gesture callback (`transformable`), the long press, and the test injection |
-| `raven_draw.h` | 20 | 25 | 80% | springs |
+| `raven_draw.h` | 20 | 25 | 80% | springs (compose-raven animates with its own), `Rdraw_shadow`, the measure callback alone (`Rcustom_set_layout_callbacks` stands for it) |
 | `raven_host.h` | 0 | 16 | 0% | host embedding and device services for embedders (not needed) |
 | `raven_device.h` | 0 | 15 | 0% | permissions, pickers, camera, haptics, sharing (mobile) |
-| `raven_driver.h` | 13 | 14 | 93% | |
+| `raven_driver.h` | 13 | 14 | 93% | `Raccessible_act` |
 | `raven_shader.h` | 6 | 14 | 43% | getters, effect lookup |
-| `raven_vulkan.h` | 11 | 14 | 79% | getters |
+| `raven_vulkan.h` | 11 | 14 | 79% | textures shared between devices, the simulated device loss (a test hook) |
 | `raven_mcp.h` | 13 | 13 | 100% | |
 | `raven_script.h` | 0 | 12 | 0% | Raven Script, for XML documents (not needed) |
-| `raven_viewport.h` | 8 | 9 | 89% | |
+| `raven_viewport.h` | 8 | 9 | 89% | `get_pixel_size` (`onSizeChanged` reports it) |
 | `raven_emscripten.h` | 0 | 8 | 0% | web build (not needed) |
 | `raven_backend.h` | 0 | 3 | 0% | backend registration (not needed) |
 | `raven_android.h` | 0 | 1 | 0% | Android app glue (not needed) |
-| **Total** | **638** | **1,708** | **37%** | |
+| **Total** | **993** | **1,765** | **56%** | |
 
 ## Not needed by design
 
@@ -80,7 +84,7 @@ About 350 functions have no use in a Compose binding, and leaving them unbound i
 - **Platform internals**: host embedding, Emscripten, Android glue, backend registration,
   allocator hooks, `Rpoll_event`. Coroutines cover `Rparallel_for` and `Rtask_run_async`.
 - **Raven Script** (`raven_script.h`, 12): scripts of XML documents; Kotlin is the app's language.
-- **The C testing API** (`raven_testing.h`, 30): compose-raven's tests drive the UI through its
+- **The C testing API** (`raven_testing.h`, 31): compose-raven's tests drive the UI through its
   Kotlin harness and the UI driver instead.
 - **`raven_test.h`**: header-only C test helpers, which the Kotlin harness replaces; it declares no
   library API, so it isn't counted.
@@ -135,7 +139,10 @@ Found while doing them:
 - **Toasts and jump lists**: the tray and plain system notifications are bound ([Small widgets: Tray and notifications](issues/archive/0231-small-widgets-tray-and-notifications.md)), and the taskbar's progress, badge and Dock menu ([Small widgets: taskbar progress, badge and Dock menu](issues/archive/0232-small-widgets-taskbar-progress-badge-and-dock-menu.md)); Toast is bound as `SnackbarHost` ([Overlays and pagers: SnackbarHost](issues/archive/0257-overlays-and-pagers-snackbarhost.md)), and the jump list waits for the Windows target.
 - **Raven popups** (`Rpopup_open`): built in batch twelve, [Popups: Popup](issues/archive/0337-popups-popup.md).
 
-### Widgets with no composable
+### Widgets bound in phase 5
+
+These had no composable when the review was made; phase 5 bound them all. What each leaves out is in
+its last column.
 
 | Widget | Functions | Note | Status |
 |---|---:|---|---|
@@ -158,12 +165,12 @@ Found while doing them:
 | Pagination | 6 | | built: [Small widgets: Rating, Pagination, Breadcrumb and VerticalSlider](issues/archive/0228-small-widgets-rating-pagination-breadcrumb-and-verticalslider.md) |
 | Breadcrumb | 6 | | built: [Small widgets: Rating, Pagination, Breadcrumb and VerticalSlider](issues/archive/0228-small-widgets-rating-pagination-breadcrumb-and-verticalslider.md) |
 
-Every widget here is designed, and those marked built have their composable now: seven by the [compose-raven phase 5 spec](issues/maps/0204-compose-raven-phase-5-spec.md)
+Seven were designed by the [compose-raven phase 5 spec](issues/maps/0204-compose-raven-phase-5-spec.md)
 map and the rest by [compose-raven phase 5 widgets](issues/maps/0241-compose-raven-phase-5-widgets.md);
-each waits on its implementation ticket.
+their extras by [compose-raven phase 5 remaining fog](issues/maps/0287-compose-raven-phase-5-remaining-fog.md).
 
-NodeGraph, Timeline and BlockEditor alone are 182 functions, about 11% of Raven's API. Switcher,
-SizeBox and Canvas are the other unbound widget types, which Compose idioms cover, and UniformGrid,
+NodeGraph, Timeline and BlockEditor alone are 182 functions, about 10% of Raven's API. Switcher,
+SizeBox and Canvas are the unbound widget types, which Compose idioms cover, and UniformGrid,
 which `LazyVerticalGrid` stopped using when it became lines of cells laid out by compose-raven
 ([Lazy grids: lines, cells, arrangements and spans](issues/archive/0346-lazy-grids-lines-cells-arrangements-and-spans.md)).
 
@@ -175,8 +182,8 @@ which `LazyVerticalGrid` stopped using when it became lines of cells laid out by
   ([Small widgets: CodeEditor extras](issues/archive/0230-small-widgets-codeeditor-extras.md)).
   Left unbound on purpose: the token at a position, the line count, a line and the length (the app
   has the text), `set_syntax` and `set_markdown` (`language` covers them) and `is_completing`.
-  Not yet bound: the find bar, folding, spell checking, several cursors, search and replace, and
-  the language server.
+  Not yet bound: the find bar, search and replace, folding, spell checking, several cursors, the
+  hover callback (a tooltip for the text under the pointer) and the app's own completions.
 - **TreeView, ListView**: item-level operations. `ListViewState.revealItem` covers scrolling a
   ListView row into view; `TreeViewState.revealItem` and controlled expansion, over Raven's new
   expand callback, are bound ([Lists at scale: TreeView expansion and revealItem](issues/archive/0238-lists-at-scale-treeview-expansion-and-revealitem.md)).
@@ -185,17 +192,27 @@ which `LazyVerticalGrid` stopped using when it became lines of cells laid out by
 - **Textures**: no SVG data in memory or async loading from bytes (`Rtexture_create_from_svg`,
   `_create_async`); `painterResource` reads SVG files, and `Icon` draws them as masks.
 
-## What this means for phase 5
+## After phase 5
 
-The roadmap's phase 5 list is mostly structural: custom `Layout {}`, lazy virtualisation, popups
-and gestures. This review adds:
+The review's plan for phase 5 is done: the everyday-features batch, Table and TileView with lazy
+virtualisation, localisation, touch and pen, Plot, and the specialist widgets with `studio`. What
+is left waits for an app or sample that needs it, or for another phase:
 
-1. **The everyday-features batch**: done, all seven (above).
-2. **Table and TileView**, designed together with lazy virtualisation, since both depend on it.
-3. **Decide first**: localisation with right-to-left, touch and pen, and Plot each need a design
-   decision (scope, API shape) before they become tickets.
-4. **Keep in the fog**: NodeGraph, Timeline, BlockEditor and the `studio` and `browser` samples
-   that need them.
+- **Waiting for an app**: dragging out of the window and a drag's picture (`Rdrag_begin_external`,
+  `Rdrag_set_image`); CodeEditor's find bar, folding, spell checking, several cursors, hover
+  callback and completions; notifications with buttons; the clipboard's images and HTML; SVG and
+  textures from memory or a URL; the raster map's RGBA tiles. The rest of the
+  [phase 5 remaining fog](issues/maps/0287-compose-raven-phase-5-remaining-fog.md#not-yet-specified)
+  (searching a large PDF incrementally, PDF thumbnails and a rotated view, writing links into a
+  PDF, Raven's drawing over a native viewport, Lottie clip specs and markers) needs Raven changes
+  first.
+- **Open tickets**: the maps ([The Map widget on Windows and Linux](issues/0141-map-widget-on-windows-and-linux.md),
+  [Vector map: XML](issues/0314-vector-map-xml.md), [Vector map: one tile source seam](issues/0315-vector-map-one-tile-source-seam.md),
+  [Maps: tiles over HTTP](issues/0316-maps-http-tile-source.md)).
+- **Phase 4, the release**: the jump list and `mingwX64` with the Windows target; GL contexts on
+  Linux (and zero-copy OpenGL textures) with the Linux build.
+- **No target yet**: the mobile headers (`raven_device.h`, `raven_host.h`, `raven_android.h`) and
+  the mobile parts of `raven_window.h` (insets, the keyboard, the back key).
 
 ## Corrections to the review
 

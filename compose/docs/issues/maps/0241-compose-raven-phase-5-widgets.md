@@ -7,7 +7,7 @@ wayfinder: map
 
 ## Destination
 
-The widgets [Raven API coverage](../../api-coverage.md#widgets-with-no-composable) lists with no
+The widgets [Raven API coverage](../../api-coverage.md#widgets-bound-in-phase-5) lists with no
 composable and no design yet, designed into `compose/docs/spec.md` as phase 5 **batches** five to
 nine, and printing with PDF writing as batch ten, each with its implementation tickets filed in the tracker, its sample port among them, ready
 to build in this order: overlays and pagers, charts, documents and the web, maps, specialist
