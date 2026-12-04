@@ -524,7 +524,7 @@ test runner. `examples/notes` is the worked example.
 ## The agent skill
 
 `skills/raven` is Raven's skill for coding agents: how to preview, drive and test a Raven UI, in C
-and in each binding's language. It works alongside skills written for the web, such as TDD and
+in each binding's language, and in Kotlin through compose-raven. It works alongside skills written for the web, such as TDD and
 debugging. It is a Claude Code plugin:
 
 ```
@@ -533,7 +533,7 @@ debugging. It is a Claude Code plugin:
 ```
 
 `tools/bindgen` writes its language files from the headers, the bindings and
-`tools/bindgen/skill/`.
+`tools/bindgen/skill/`, all but `compose.md`, which is written by hand.
 
 ## Previews
 

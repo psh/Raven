@@ -86,12 +86,19 @@ import kotlin.coroutines.resume
  * `RAVEN_LIVE_RELOAD` environment variable is set, which Raven reads instead. Relative resource
  * paths resolve against [resourceRoot], by default `resources/` beside the executable.
  *
+ * [headless] starts Raven with no window system, on the null backend, which draws nothing. With
+ * [headlessVulkan] too, it draws on Vulkan, so a window can be captured (`Rwindow_save_preview`),
+ * and [start] fails where there is no usable Vulkan driver. [uiScale] is Raven's UI scale from the
+ * start (`RInitDesc.ui_scale`); 0 leaves it to Raven.
+ *
  * Every function but [reportError] must be called on the thread that called [start], which becomes
  * Raven's UI thread.
  */
 @InternalComposeRavenApi
 public class RavenHost(
     private val headless: Boolean = false,
+    private val headlessVulkan: Boolean = false,
+    private val uiScale: Float = 0f,
     private val followSystemAccessibility: Boolean = true,
     private val animationTimeStep: Double = 0.0,
     private val liveReload: Boolean = false,
@@ -384,14 +391,14 @@ public class RavenHost(
         val ok = if (headless) {
             memScoped {
                 val desc = alloc<RInitDesc>().apply {
-                    backend = R_BACKEND_NULL
+                    backend = if (headlessVulkan) R_BACKEND_VULKAN else R_BACKEND_NULL
                     app_name = null
                     worker_threads = -1
                     disable_render_thread = R_FALSE
                     disable_vsync = R_FALSE
                     enable_validation = R_FALSE
                     headless = R_TRUE
-                    ui_scale = 0f
+                    ui_scale = uiScale
                 }
                 Rinit_ex(desc.ptr)
             }

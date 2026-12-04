@@ -119,7 +119,7 @@ def generate(api, files):
     for key, title, binding, spell, pattern, has_harness in LANGUAGES:
         result["skills/raven/languages/%s.md" % key] = language_file(api, files, key, title, binding, spell, pattern, has_harness)
     version = gen_rust.package_version()
-    description = "Preview, drive and test a Raven UI in C or any language Raven binds: the raven agent skill."
+    description = "Preview, drive and test a Raven UI in C, any language Raven binds, or Kotlin through compose-raven: the raven agent skill."
     result[".claude-plugin/plugin.json"] = json.dumps({
         "name": "raven",
         "version": version,

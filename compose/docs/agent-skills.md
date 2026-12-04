@@ -39,7 +39,8 @@ This document is the design, for people. The guidance is written from it, for ag
   `raven_driver.h`, `raven_test.h`, `raven_preview --help`.
 - **One file per language, disclosed**, loaded only for the language in use: C and each of main
   Raven's 12 bindings (C++, Python, Rust, Go, C#, Zig, LuaJIT, Java, Odin, Bun, Node.js, C3).
-  compose-raven is left out for now; a `compose.md` can join later ([0188](issues/0188-compose-raven-in-the-raven-skill.md)).
+  compose-raven has `compose.md`, written by hand since bindgen doesn't generate compose-raven
+  ([0188](issues/archive/0188-compose-raven-in-the-raven-skill.md)).
 
 ### Generated, like the bindings
 
@@ -529,9 +530,18 @@ joins three parts: waiting until nothing is pending (`Rwait_idle`, see
 }
 ```
 
-It needs `RavenHost` to offer headless Vulkan; today `headless = true` always takes the null backend,
-which can't capture. Without Vulkan it skips the preview with a message. A preview is for looking
-at, not a check, so it never fails a test for that reason.
+Built in [compose-raven in the raven skill](issues/archive/0188-compose-raven-in-the-raven-skill.md):
+
+- **`RavenHost(headless = true, headlessVulkan = true)`** starts Raven on Vulkan with no window
+  system, as `raven_preview` does, and `uiScale` starts it at the preview's scale
+  (`RInitDesc.ui_scale`), so `Rwindow_save_preview` has nothing to change.
+- **`renderPreview` starts a Raven of its own**, so it is called from a test, not inside
+  `runRavenTest`. The window is the content in a `Window` of the size given, under an
+  application-level `RavenTheme(dark = darkTheme)`. It returns whether it wrote the PNG.
+- **Without Vulkan it skips with a message** and returns false: Raven can't start on headless
+  Vulkan, or the capture is refused with `R_ERROR_BACKEND`. A preview is for looking at, not a
+  check, so it never fails a test for that reason. An exception from the content, an error from
+  Raven, or a file that can't be written does fail it.
 
 ### The logic branch
 

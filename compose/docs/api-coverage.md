@@ -8,13 +8,13 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-03, with phase 5 done: every header's reasons checked against its unbound functions (`-u`), the totals row corrected, the widget table and the phase 5 section rewritten as what is left after it. Before it the same day, Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`).*
+*Last updated 2026-12-03, with compose-raven in the raven skill ([0188](issues/archive/0188-compose-raven-in-the-raven-skill.md), `Rwindow_save_preview` through `renderPreview`). Before it the same day, phase 5 done: every header's reasons checked against its unbound functions (`-u`), the totals row corrected, the widget table and the phase 5 section rewritten as what is left after it. Before it the same day, Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`).*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 993 of 1,765 (56%) |
+| Functions used | 370 of 1,157 (31%) | 994 of 1,765 (56%) |
 | Widget types bound | 36 of 51 | 54 of 58 |
 
 **Phase 5 is done** (2026-12-02): its eighteen batches are built, and with them every widget type
@@ -42,7 +42,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 |---|---:|---:|---:|---|
 | `raven_controls.h` | 383 | 599 | 64% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's cell colours; the tile view's sections and its drags out of the window; the pickers' time zones and instants; getters |
 | `raven_tools.h` | 155 | 232 | 67% | the block editor's blocks made, attached and moved one by one (the saved program stands for them), undeletable blocks and the getters; the timeline's track and item styles by name and the getters; NodeGraph's node and pin styles by name, user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row |
-| `raven_window.h` | 52 | 110 | 47% | dragging out of the window (`Rdrag_begin_external`) and a drag's picture (`Rdrag_set_image`); window themes, shortcuts, tab navigation, topmost, the inspector; the platform text input and mobile insets, keyboard and back key; `set_continuous_redraw` (no continuous-redraw API, decided in phase 3); the drag, composition and back injections; getters |
+| `raven_window.h` | 53 | 110 | 48% | dragging out of the window (`Rdrag_begin_external`) and a drag's picture (`Rdrag_set_image`); window themes, shortcuts, tab navigation, topmost, the inspector; the platform text input and mobile insets, keyboard and back key; `set_continuous_redraw` (no continuous-redraw API, decided in phase 3); the drag, composition and back injections; getters |
 | `raven_text_editor.h` | 40 | 94 | 43% | the find bar, search and replace, folding, spell checking, several cursors, the hover callback, the app's own completions (`set_completion_words`, `add_completion_insert`) and the theme's token colours; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
 | `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, the event loop, vsync, actions with parameters; the clipboard beyond text (images, HTML, raw data) |
 | `raven_widget.h` | 59 | 85 | 69% | getters, style classes, free-form slots (`Rslot_*`), hit testing (`pick`, `hit_test`, `find`), a widget's own context menu (`ContextMenuArea` stands for it), `set_visibility`, `clear_children`; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
@@ -68,7 +68,7 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_emscripten.h` | 0 | 8 | 0% | web build (not needed) |
 | `raven_backend.h` | 0 | 3 | 0% | backend registration (not needed) |
 | `raven_android.h` | 0 | 1 | 0% | Android app glue (not needed) |
-| **Total** | **993** | **1,765** | **56%** | |
+| **Total** | **994** | **1,765** | **56%** | |
 
 ## Not needed by design
 

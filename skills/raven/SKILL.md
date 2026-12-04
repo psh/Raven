@@ -1,11 +1,12 @@
 ---
 name: raven
-description: "Raven apps: preview, drive and test a Raven UI in C or any language Raven binds."
+description: "Raven apps: preview, drive and test a Raven UI in C, any language Raven binds, or Kotlin through compose-raven."
 ---
 
 # Raven
 
-Raven is a C GUI library with bindings for twelve languages, its interfaces often written in XML.
+Raven is a C GUI library with bindings for twelve languages, and Compose for Kotlin/Native on
+top (compose-raven), its interfaces often written in XML.
 Skills written for the web (`tdd`, `diagnosing-bugs`, `prototype`, `triage`) name browser tools; on
 Raven each has an equivalent built on one **UI driver**: it finds an **accessible** (what a screen
 reader sees: a window, a button, a row of a list) by a **selector**, acts on it as a user would,
@@ -90,3 +91,6 @@ by `role=text-field` or by its `AccessibleName`; its placeholder is not its name
 Read the one file for the app's language, in `languages/`: `c.md`, `cpp.md`, `python.md`,
 `rust.md`, `go.md`, `csharp.md`, `zig.md`, `luajit.md`, `java.md`, `odin.md`, `bun.md`, `node.md`,
 `c3.md`. Each shows a headless test and the driver's calls as that binding spells them.
+A Kotlin/Native app built on compose-raven reads `compose.md`: its harness (`runRavenTest`), its
+previews (`renderPreview`), `raven-xml2compose` for an XML variant, and `tag=` in the `ui.*` tools'
+selectors.

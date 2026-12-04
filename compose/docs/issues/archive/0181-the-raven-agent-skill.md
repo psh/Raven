@@ -63,7 +63,7 @@ plugin has no icon. `bindgen.py --check` covers the generated files.
     `assert`s, because the binding declares its faults with a keyword I couldn't check.
 - **The README** has an agent skill section with a local install line (nothing is released).
 - **Kotlin/Native (compose-raven)** isn't covered, as designed. Asked about on 2026-11-24, and
-  kept apart as [0188](../0188-compose-raven-in-the-raven-skill.md): `compose.md` and
+  kept apart as [0188](0188-compose-raven-in-the-raven-skill.md): `compose.md` and
   `renderPreview`.
 - **Not here**: the skill isn't yet tried in a real session. That is
   [0182](0182-verify-the-skills-on-samples.md).
