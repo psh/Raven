@@ -173,6 +173,15 @@ fun cellText(text: String): String {
     }
 }
 
+/**
+ * A value in full for a cell's tooltip, which Raven doesn't wrap: its lines broken every 80
+ * characters, and at most 24 of them, the rest cut with an ellipsis.
+ */
+fun tooltipText(full: String): String {
+    val lines = full.lines().flatMap { line -> if (line.isEmpty()) listOf("") else line.chunked(80) }
+    return if (lines.size <= 24) lines.joinToString("\n") else lines.take(24).joinToString("\n") + "…"
+}
+
 /** A BLOB's size: `<BLOB 1.2 KB>`. */
 fun blobText(size: Int): String = when {
     size < 1024 -> "<BLOB $size B>"

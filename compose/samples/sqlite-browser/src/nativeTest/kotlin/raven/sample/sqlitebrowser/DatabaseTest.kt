@@ -98,4 +98,13 @@ class DatabaseTest {
             assertEquals("wal", assertIs<SqlResult.Query>(db.run("PRAGMA journal_mode")).rows[0].shown[0])
         }
     }
+
+    @Test
+    fun aTooltipIsWrappedAndCut() {
+        assertEquals("short", tooltipText("short"))
+        assertEquals("a".repeat(80) + "\n" + "a".repeat(20) + "\n\nnext", tooltipText("a".repeat(100) + "\n\nnext"))
+        val long = tooltipText((1..40).joinToString("\n") { "line $it" })
+        assertEquals(24, long.lines().size)
+        assertTrue(long.endsWith("line 24…"))
+    }
 }

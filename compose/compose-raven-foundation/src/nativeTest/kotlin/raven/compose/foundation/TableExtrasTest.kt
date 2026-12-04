@@ -15,6 +15,7 @@ import raven.cinterop.R_TRUE
 import raven.cinterop.Rtable_get_column_width
 import raven.cinterop.Rtable_get_selection_count
 import raven.cinterop.Rtheme_get_metric
+import raven.cinterop.Rwidget_get_tooltip
 import raven.cinterop.Rwidget_get_window
 import raven.cinterop.Rwindow_inject_key
 import raven.cinterop.Rwindow_inject_mouse_button
@@ -31,8 +32,9 @@ import raven.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.cinterop.toKString
 
-/** Table's several rows, context menu, row at a point and the widths the user sets. */
+/** Table's several rows, context menu, row at a point, the widths the user sets and cell tooltips. */
 class TableExtrasTest {
     private val items = (0 until 10).map { "row $it" }
 
@@ -145,5 +147,44 @@ class TableExtrasTest {
         waitForIdle()
         assertEquals(listOf(140.dp, 80.dp), state!!.columnWidths, "restored")
         assertEquals(140f, Rtable_get_column_width(onNodeWithTag("table").fetchWidget(), 0), "and applied to the new table")
+    }
+
+    @Test
+    fun aCellsTooltipIsAskedForTheCellUnderThePointer() = runRavenTest {
+        var asked = 0
+        var tooltips by mutableStateOf(true)
+        setContent {
+            Table(
+                items, -1, {}, Modifier.size(300.dp, 200.dp).testTag("table"),
+                cellTooltip = if (!tooltips) null else { row, column ->
+                    asked++
+                    if (column == 0) "all of ${items[row]}" else null
+                },
+            ) {
+                column("Name", width = 100.dp) { it }
+                column("Size", width = 80.dp) { it }
+            }
+        }
+        val table = onNodeWithTag("table").fetchWidget()
+        val rect = widgetRect(table)
+        val window = Rwidget_get_window(table)
+        fun moveTo(p: Offset): String {
+            Rwindow_inject_mouse_move(window, rect.x + p.x, rect.y + p.y)
+            waitForIdle()
+            return Rwidget_get_tooltip(table)?.toKString() ?: ""
+        }
+        assertEquals("", moveTo(Offset(40f, 4f)), "the header")
+        assertEquals(0, asked)
+        assertEquals("all of row 2", moveTo(rowPoint(2)))
+        assertEquals("all of row 2", moveTo(rowPoint(2) + Offset(3f, 1f)), "the same cell")
+        assertEquals(1, asked, "asked once for a cell")
+        assertEquals("", moveTo(rowPoint(2) + Offset(100f, 0f)), "the second column has none")
+        assertEquals("all of row 4", moveTo(rowPoint(4)))
+        tooltips = false
+        waitForIdle()
+        assertEquals("", Rwidget_get_tooltip(table)?.toKString() ?: "", "no handler: the tooltip goes")
+        val before = asked
+        moveTo(rowPoint(5))
+        assertEquals(before, asked, "and Raven's callback with it")
     }
 }

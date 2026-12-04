@@ -18,6 +18,8 @@ import raven.compose.ui.input.pointer.PointerEvent
 import raven.compose.ui.input.pointer.PointerButton
 import raven.compose.ui.geometry.Offset
 import raven.compose.ui.TableColumnResized
+import raven.compose.ui.TableCellTooltip
+import raven.compose.ui.bindRegistered
 import raven.compose.ui.TableSelectionSetChanged
 import raven.compose.ui.RavenNode
 import raven.cinterop.Rtable_set_multi_select
@@ -208,6 +210,9 @@ private val Striped = Property<Boolean> { widget, striped -> Rtable_set_striped(
  *   on it.
  * - **Columns** are matched by place. The user resizes one by dragging its header's edge, and
  *   keeps that width until the app's `width` changes.
+ * - **A cell's tooltip**: [cellTooltip] gives the text shown when the pointer rests on the cell at
+ *   a row and column (a value cut short, in full), null for none; it is asked again each time the
+ *   pointer moves to another cell. While it is set, it replaces a `Modifier.tooltip` on the table.
  * - [state] reveals rows; [headerVisible], [gridLines] and [striped] are Raven's.
  */
 @Composable
@@ -226,13 +231,14 @@ public fun <T> Table(
     contextMenu: ((rows: List<Int>) -> List<ContextMenuItem>)? = null,
     onCellEdit: ((row: Int, column: Int, text: String) -> Boolean)? = null,
     frozenColumns: Int = 0,
+    cellTooltip: ((row: Int, column: Int) -> String?)? = null,
     columns: TableScope<T>.() -> Unit,
 ) {
     require(selectedIndex in -1..items.lastIndex) { "selectedIndex $selectedIndex is not -1 or an index of the ${items.size} items" }
     val selection = if (selectedIndex >= 0) setOf(selectedIndex) else emptySet()
     TableImpl(
         items, selection, { rows -> onSelectedIndexChange(rows.firstOrNull() ?: -1) }, TableWidget, modifier, sort, onSortChange,
-        state, onActivate, headerVisible, gridLines, striped, contextMenu, onCellEdit, frozenColumns, columns,
+        state, onActivate, headerVisible, gridLines, striped, contextMenu, onCellEdit, frozenColumns, cellTooltip, columns,
     ) {
         bind(selectedIndex, TableSelected)
         bind(onSelectedIndexChange, TableSelectionChanged)
@@ -259,12 +265,13 @@ public fun <T> Table(
     contextMenu: ((rows: List<Int>) -> List<ContextMenuItem>)? = null,
     onCellEdit: ((row: Int, column: Int, text: String) -> Boolean)? = null,
     frozenColumns: Int = 0,
+    cellTooltip: ((row: Int, column: Int) -> String?)? = null,
     columns: TableScope<T>.() -> Unit,
 ) {
     require(selection.all { it in items.indices }) { "the selection ${selection.filterNot { it in items.indices }} isn't of the ${items.size} items" }
     TableImpl(
         items, selection, onSelectionChange, MultiTableWidget, modifier, sort, onSortChange,
-        state, onActivate, headerVisible, gridLines, striped, contextMenu, onCellEdit, frozenColumns, columns,
+        state, onActivate, headerVisible, gridLines, striped, contextMenu, onCellEdit, frozenColumns, cellTooltip, columns,
     ) {
         bind(selection, TableSelection)
         bind(onSelectionChange, TableSelectionSetChanged)
@@ -288,6 +295,7 @@ private fun <T> TableImpl(
     contextMenu: ((rows: List<Int>) -> List<ContextMenuItem>)?,
     onCellEdit: ((row: Int, column: Int, text: String) -> Boolean)?,
     frozenColumns: Int,
+    cellTooltip: ((row: Int, column: Int) -> String?)?,
     columns: TableScope<T>.() -> Unit,
     bindSelection: Updater<RavenNode>.() -> Unit,
 ) {
@@ -336,6 +344,7 @@ private fun <T> TableImpl(
         bind(striped, Striped)
         bind(onCellEdit, TableCellEdited)
         bind(frozenColumns, FrozenColumns)
+        bindRegistered(cellTooltip, TableCellTooltip)
     })
 }
 

@@ -13,6 +13,7 @@ import raven.cinterop.Rdock_area_set_float_window
 import kotlinx.cinterop.toKString
 import raven.cinterop.Rtable_set_cell_edited_callback
 import raven.cinterop.Rtable_set_column_resized_callback
+import raven.cinterop.Rtable_set_cell_tooltip_callback
 import raven.cinterop.Rtable_get_selection_range
 import raven.cinterop.Rtable_get_selection_range_count
 import raven.cinterop.Rtable_set_row_selected
@@ -1017,6 +1018,24 @@ private val onTableCellEdited = staticCFunction { _: Rid, row: Int, column: Int,
     var taken = true
     dispatchEvent(userData, TableCellEdited) { taken = it(row, column, text?.toKString() ?: "") }
     if (taken) R_TRUE else R_FALSE
+}
+
+/**
+ * The tooltip of the table's cell the pointer rests on, null for none. Registered only while there
+ * is a handler: Raven's callback takes the table's own tooltip over.
+ */
+@InternalComposeRavenApi
+public val TableCellTooltip: Event<(row: Int, column: Int) -> String?> = Event(
+    unregisterCallback = { Rtable_set_cell_tooltip_callback(it, null, null) },
+) { widget, userData ->
+    Rtable_set_cell_tooltip_callback(widget, onTableCellTooltip, userData)
+}
+
+private val onTableCellTooltip = staticCFunction { _: Rid, row: Int, column: Int, userData: COpaquePointer? ->
+    var text: String? = null
+    dispatchEvent(userData, TableCellTooltip) { text = it(row, column) }
+    // (copied last: the handler may read cells, whose texts share the copy)
+    text?.takeIf { it.isNotEmpty() }?.let { lastTextCopy(it) }
 }
 
 private val onTableColumnResized = staticCFunction { _: Rid, column: Int, width: Float, userData: COpaquePointer? ->

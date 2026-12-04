@@ -8,11 +8,17 @@ import raven.cinterop.Rnode_graph_get_link_count
 import raven.cinterop.Rnode_graph_get_node_count
 import raven.cinterop.Rtable_get_column_count
 import raven.cinterop.Rtable_get_column_header
+import raven.cinterop.R_METRIC_ROW_HEIGHT
+import raven.cinterop.Rtheme_get_metric
 import raven.cinterop.Rwidget_focus
+import raven.cinterop.Rwidget_get_tooltip
+import raven.cinterop.Rwidget_get_window
+import raven.cinterop.Rwindow_inject_mouse_move
 import raven.compose.foundation.TableSort
 import raven.compose.ui.input.key.Key
 import raven.compose.ui.test.RavenTestScope
 import raven.compose.ui.test.runRavenTest
+import raven.compose.ui.test.widgetRect
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -104,6 +110,18 @@ class SqliteBrowserTest {
         onNodeWithTag("sql status").assertTextEquals("0 rows changed.")
         assertTrue(state.schema.any { it.name == "playlist" })
         assertTrue("\n" !in state.sql, "Cmd+Enter ran the query, not a new line")
+    }
+
+    @Test
+    fun aCellsTooltipIsItsValueInFull() = runRavenTest {
+        show(tracks = 100)
+        val table = onNodeWithTag("rows").fetchWidget()
+        val rect = widgetRect(table)
+        val rowHeight = Rtheme_get_metric(R_METRIC_ROW_HEIGHT)
+        // The first row's title, the second column of 140.
+        Rwindow_inject_mouse_move(Rwidget_get_window(table), rect.x + 1f + 140f + 40f, rect.y + 1f + rowHeight + 4f + rowHeight / 2)
+        waitForIdle()
+        assertEquals(tooltipText(state.rows!![0].full[1]), Rwidget_get_tooltip(table)?.toKString())
     }
 
     @Test

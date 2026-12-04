@@ -53,6 +53,7 @@ import raven.compose.ui.unit.dp
 //   Table(PagedRows(...))      a List whose rows are read in pages of LIMIT/OFFSET as they're drawn
 //   CodeEditor(language)       SQL highlighting the sample registers
 //   NodeGraph(readOnly)        a node per table, a link per foreign key
+//   Table(cellTooltip)         a cell's value in full when the pointer rests on it
 
 fun main(args: Array<String>) {
     // A database file given opens in place of the demo, which is made only when none is.
@@ -128,7 +129,7 @@ private fun SchemaTree(state: BrowserState, modifier: Modifier) {
     )
 }
 
-/** A table's rows, sorted by a header, the selected row's values in full beneath. */
+/** A table's rows, sorted by a header, a cell's value in full as its tooltip and the selected row's beneath. */
 @Composable
 private fun RowsTab(state: BrowserState) {
     val shown = state.shown
@@ -142,10 +143,11 @@ private fun RowsTab(state: BrowserState) {
         Table(
             rows ?: emptyList(), state.selectedRow, { state.selectedRow = it }, Modifier.weight(1f).fillMaxWidth().testTag("rows"),
             sort = state.sort, onSortChange = state::sortBy, gridLines = true,
+            cellTooltip = { row, column -> rows?.getOrNull(row)?.full?.getOrNull(column)?.let(::tooltipText) },
         ) {
             columns.forEachIndexed { i, column -> column(column.name, width = 140.dp) { it.shown.getOrElse(i) { "" } } }
         }
-        // The full values of the row chosen (Raven's Table has no tooltips for its cells).
+        // The full values of the row chosen, to read several at once.
         val selected = rows?.takeIf { state.selectedRow in 0 until it.size }?.get(state.selectedRow)
         Text(
             selected?.let { row -> columns.indices.joinToString("\n") { "${columns[it].name}: ${row.full.getOrElse(it) { "" }}" } }
@@ -206,7 +208,10 @@ private fun SqlTab(state: BrowserState) {
                     "${count(result.rows.size)}${if (result.truncated) ", the first $SQL_ROW_LIMIT shown" else ""}.",
                     Modifier.testTag("sql status"),
                 )
-                Table(result.rows, -1, {}, Modifier.weight(1f).fillMaxWidth().testTag("sql rows"), gridLines = true) {
+                Table(
+                    result.rows, -1, {}, Modifier.weight(1f).fillMaxWidth().testTag("sql rows"), gridLines = true,
+                    cellTooltip = { row, column -> result.rows.getOrNull(row)?.full?.getOrNull(column)?.let(::tooltipText) },
+                ) {
                     result.headers.forEachIndexed { i, header -> column(header, width = 140.dp, sortable = false) { it.shown.getOrElse(i) { "" } } }
                 }
             }
