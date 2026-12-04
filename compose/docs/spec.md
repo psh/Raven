@@ -1577,6 +1577,12 @@ Compose has no data table, so the shape follows `ListView`'s.
   ranges). `columnWidths` is empty until the user resizes a column, then holds every column's
   width; it applies over `column(width)` while the number of columns matches, and
   `rememberTableState()` saves it (`TableState.Saver`). `rowAt` gives null where Raven gives -1.
+- **A cell's tooltip**: `Table(cellTooltip: ((row: Int, column: Int) -> String?)? = null)`, over
+  the cell tooltip callback ([change 39](#11-required-raven-changes)): the text shown when the
+  pointer rests on a cell, null for none, asked again as the pointer moves to another cell. Raven's
+  callback is registered only while there is a handler, since it takes the table's own tooltip
+  over: while it is set, it replaces a `Modifier.tooltip` on the table. Raven doesn't wrap a
+  tooltip, so a long value is the app's to break (as `samples/sqlite-browser` does).
 - **Editing, kinds and frozen columns**: `column(editable = false, kind = TableColumnKind.Text |
   Check | Progress)`, `Table(onCellEdit: (row, column, text) -> Boolean, frozenColumns = 0)` (false
   keeps the editor open after Enter or Tab; a check toggled arrives as "1" or "0"; the app keeps the
@@ -3641,6 +3647,15 @@ for change 6, which only a real macOS window reaches.
     for `PrintResult`): the last print's result, the functions' returns unchanged; macOS's print panel
     run apart from the operation so a cancel is known. With a C test. Made in `9487b42`. Planned in [Widget extras: printing's result](issues/archive/0307-widget-extras-printings-result.md).
     Built in [Raven: a print's result](issues/archive/0401-raven-a-prints-result.md); the dialogs' Cancel not checked by hand.
+
+39. **`Rtable_set_cell_tooltip_callback(Rid table, RTableCellTooltipCallback callback, void*
+    user_data)`**, `typedef const char* (*RTableCellTooltipCallback)(Rid table, int row, int column,
+    void* user_data)` (required for a table's cell tooltips): asked when the pointer comes to rest on
+    another cell of the rows, the text returned (NULL or "" for none) shown as the table's tooltip
+    with the window's own delay and look, replacing a tooltip set on the table while a cell shows
+    one. Lists and trees don't take it until something needs it. With a C test. Made in `94753c3`.
+    Built in [Raven: table cell tooltips](issues/archive/0413-raven-table-cell-tooltips.md), found by
+    `samples/sqlite-browser`.
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
