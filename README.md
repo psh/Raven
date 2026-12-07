@@ -532,6 +532,10 @@ debugging. It is a Claude Code plugin:
 /plugin install raven@raven
 ```
 
+An agent loads it by itself when a task touches the app's UI. In an app where it doesn't, one line
+in the app's `CLAUDE.md` does it: *"This is a Raven app: the `raven` skill covers its UI tests,
+driving it, and previews."*
+
 `tools/bindgen` writes its language files from the headers, the bindings and
 `tools/bindgen/skill/`, all but `compose.md`, which is written by hand.
 

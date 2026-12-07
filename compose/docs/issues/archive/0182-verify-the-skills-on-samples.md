@@ -23,7 +23,7 @@ The proof the skills map asked for: run every skill in mattpocock-skills' `engin
   with the wrappers is [0190](0190-verify-the-skills-with-the-mcp-wrappers.md).
 - The `raven` skill is read by hand (`skills/raven/SKILL.md` and the language file), not installed.
   Whether an agent finds it through its description with the plugin installed is
-  [0189](../0189-verify-the-skills-with-the-raven-plugin-installed.md).
+  [0189](0189-verify-the-skills-with-the-raven-plugin-installed.md).
 
 ## Deliverables
 

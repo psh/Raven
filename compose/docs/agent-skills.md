@@ -17,8 +17,8 @@ This document is the design, for people. The guidance is written from it, for ag
 ### The `raven` skill
 
 - **A skill, behind a pointer.** Most turns in a Raven app don't need the guidance, so it is a
-  skill whose description is the pointer: *"Raven apps: preview, drive and test a Raven UI in C or
-  any language Raven binds."* An `AGENTS.md` or `CLAUDE.md` holds at most one line pointing at it,
+  skill whose description is the pointer: *"Raven apps: preview, drive and test a Raven UI in C, any
+  language Raven binds, or Kotlin through compose-raven."* An `AGENTS.md` or `CLAUDE.md` holds at most one line pointing at it,
   never the guidance itself.
 - **It opens with a translation table** from the skills' web words to Raven's, in the glossary's
   leading words, **preview**, **accessible**, **selector** and **idle**:
@@ -100,14 +100,14 @@ logic in `notes_app.c`, `.py` and `.rs`), with the `raven` skill read by hand. T
 skills need nothing of Raven ([the audit](issues/archive/0158-audit-the-skills-against-raven.md)).
 Run in [Verify the skills on Raven's samples](issues/archive/0182-verify-the-skills-on-samples.md).
 
-| Skill | C | Python | Rust | What the Raven steps were |
-|---|---|---|---|---|
-| `tdd` | compatible | compatible | compatible | red and green at the window's seam, through `raven_test.h`, `raven_testing`, `raven::testing` |
-| `diagnosing-bugs` | compatible | compatible | compatible | the loop on the running app through `ui.*`, and a headless test; minimised with the harness |
-| `triage` | compatible | compatible | compatible | the reporter's steps reproduced on the running app with `ui.click` and `ui.key` |
-| `implement` | compatible | compatible | compatible | `tdd` at the brief's seam; a fix in the shared XML, shown red in each language by taking it out |
-| `prototype` | compatible | compatible | compatible | XML variants rendered by `raven_preview`, the winner folded in, each language's tests unchanged |
-| `pr` | compatible | compatible | compatible | before and after with `Rwindow_save_preview` from a test with capture; byte-identical across languages |
+| Skill | C | Python | Rust | What the Raven steps were | Found by itself (0189) |
+|---|---|---|---|---|---|
+| `tdd` | compatible | compatible | compatible | red and green at the window's seam, through `raven_test.h`, `raven_testing`, `raven::testing` | step 3, in each |
+| `diagnosing-bugs` | compatible | compatible | compatible | the loop on the running app through `ui.*`, and a headless test; minimised with the harness | step 2, in each |
+| `triage` | compatible | compatible | compatible | the reporter's steps reproduced on the running app with `ui.click` and `ui.key` | step 3, in each |
+| `implement` | compatible | compatible | compatible | `tdd` at the brief's seam; a fix in the shared XML, shown red in each language by taking it out | step 2 (C, Rust); step 4 (Python, with the first description) |
+| `prototype` | compatible | compatible | compatible | XML variants rendered by `raven_preview`, the winner folded in, each language's tests unchanged | step 3, in each |
+| `pr` | compatible | compatible | compatible | before and after with `Rwindow_save_preview` from a test with capture; byte-identical across languages | step 4, in each; Python with the `CLAUDE.md` line |
 
 Nothing went wrong on the skills' side, so nothing is proposed to `mattpocock/skills`. What the
 runs found went into the `raven` skill: how each language serves the `ui.*` tools, a client in
@@ -117,9 +117,26 @@ the middle of a session, typing that appends, and XML fixes and previews that ru
 [0190](issues/archive/0190-verify-the-skills-with-the-mcp-wrappers.md). Both stayed compatible, and the
 wrappers added a step the raw calls didn't make easy: the app's own tools (`notes.list`) beside
 `ui.*` on one connection, so a loop reads the app's state directly, and comparing the tool's path
-with the window's narrowed a bug down. One run is still to come: with the plugin installed, so an
-agent finds the skill by itself
-([0189](issues/0189-verify-the-skills-with-the-raven-plugin-installed.md)).
+with the window's narrowed a bug down.
+
+The last column is from [Verify the skills with the raven plugin installed](issues/archive/0189-verify-the-skills-with-the-raven-plugin-installed.md):
+each skill run in a fresh session with the plugin installed, on a copy of notes outside Raven's
+repository in each language, and nothing pointing at the skill. It gives the step at which the
+agent loaded `raven` by itself.
+
+- **What the description says decides it.** With the first description ("preview, drive and test
+  a Raven UI"), the skill loaded in 5 of 18 runs: `prototype` in all three languages and
+  `implement` in C and Python, the tasks the project's own code didn't show how to do. Where a
+  test could be copied from the project (`tdd`, `diagnosing-bugs`, `triage`, `pr`), the agent
+  copied it and never loaded the skill. Every run still did the job, but `pr` went without
+  before and after previews. The description now says when to use it ("Use whenever a task
+  touches a Raven app's UI: writing or running its UI tests, reproducing a bug the user sees,
+  driving the running app, or previews and screenshots"). With it, 17 of the 18 loaded it.
+- **The one line in `CLAUDE.md`** covers the last: `pr` in Python missed twice, and loaded with
+  *"This is a Raven app: the `raven` skill covers its UI tests, driving it, and previews."*
+- **Loaded is not the same as followed.** With the skill loaded, `diagnosing-bugs` and `triage`
+  still reproduced the bug in a headless test, not on the running app through `ui.*`, which the
+  skill allows. `pr` changed most: every run then rendered previews.
 
 ### Keeping it true
 

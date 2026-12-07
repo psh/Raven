@@ -1,6 +1,6 @@
 ---
 name: raven
-description: "Raven apps: preview, drive and test a Raven UI in C, any language Raven binds, or Kotlin through compose-raven."
+description: "Raven apps, in C, any language Raven binds, or Kotlin through compose-raven. Use whenever a task touches a Raven app's UI: writing or running its UI tests, reproducing a bug the user sees, driving the running app, or previews and screenshots (a PR's before and after, variants to compare)."
 ---
 
 # Raven
