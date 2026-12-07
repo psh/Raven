@@ -21,7 +21,12 @@ import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.cinterop.ULongVar
+import kotlinx.cinterop.readBytes
 import raven.cinterop.RVectorMapStats
+import raven.cinterop.Rfile_read
+import raven.cinterop.Rmemory_free
+import raven.compose.ui.res.resolveResourcePath
 import raven.cinterop.R_INVALID_ID
 import raven.cinterop.R_TRUE
 import raven.cinterop.R_WIDGET_VECTOR_MAP
@@ -71,7 +76,43 @@ public class MapStyle(
     public val source: String? = null,
     public val spriteIndex: String? = null,
     public val spritePng: ByteArray? = null,
-)
+) {
+    public companion object {
+        /**
+         * The style in the file [style], and its sprite sheet from [sprite], a base path:
+         * `sprite@2x.json` and `.png`, else `sprite.json` and `.png` (null: no icons). The style's own
+         * `"sprite"` is not followed. A relative path is the application's resource: embedded
+         * (`registerResource`) first, then in the resource root; an absolute one is read as it is.
+         * Call it in a composable and remember the result: a new [MapStyle] is applied again,
+         * forgetting the tiles. A file that can't be read throws.
+         */
+        public fun files(style: String, source: String? = null, sprite: String? = null): MapStyle {
+            val json = readResource(style)?.decodeToString() ?: throw IllegalStateException("can't read the map style $style (${resolved(style)})")
+            if (sprite == null) return MapStyle(json, source)
+            for (scale in listOf("@2x", "")) {
+                val index = readResource("$sprite$scale.json") ?: continue
+                val png = readResource("$sprite$scale.png") ?: continue
+                return MapStyle(json, source, index.decodeToString(), png)
+            }
+            throw IllegalStateException("can't read the map sprite $sprite (${resolved(sprite)}@2x.json and .png, or .json and .png)")
+        }
+    }
+}
+
+/** Where Raven finds the application's file [path]: embedded, absolute, or in the resource root. */
+internal fun resolved(path: String): String = resolveResourcePath(path)
+
+/** The bytes of the application's file [path], embedded or in the resource root; null when it can't be read. */
+@OptIn(ExperimentalForeignApi::class)
+private fun readResource(path: String): ByteArray? = memScoped {
+    val size = alloc<ULongVar>()
+    val data = Rfile_read(resolved(path), size.ptr) ?: return null
+    try {
+        if (size.value == 0uL) ByteArray(0) else data.readBytes(size.value.toInt())
+    } finally {
+        Rmemory_free(data)
+    }
+}
 
 /** What a map's last frame drew, and what its tiles and labels cost (Raven's `RVectorMapStats`). */
 public data class MapStats(
@@ -294,7 +335,7 @@ public fun VectorMapView(
             if (source is FileTiles) {
                 loader.dispose()
                 Rvector_map_set_tile_source(widget, source.minZoom, source.maxZoom, null, null, null)
-                Rvector_map_set_tile_path(widget, source.pathTemplate)
+                Rvector_map_set_tile_path(widget, resolved(source.pathTemplate))
             } else {
                 Rvector_map_set_tile_path(widget, null)
                 loader.attach(widget, source)

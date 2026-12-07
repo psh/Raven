@@ -411,6 +411,21 @@ static const rvn_schema_attribute_t g_map_view[] = {
 	T("Attribution", "The credit of the tiles, written in the bottom right corner."),
 	A("OnChanged", "Action fired when the user moves or zooms the map."),
 };
+static const rvn_schema_attribute_t g_vector_map[] = {
+	F("Style", "The MapLibre style JSON file the map is drawn as (its fonts and its sprite URL are not followed)."),
+	T("Source", "The vector source drawn, by its name in the style's sources (default: the first)."),
+	F("Sprite", "The sprite sheet of the style's icons, as a base path: base@2x.json and .png, else base.json and .png."),
+	N("Latitude", "Latitude of the center, in degrees."),
+	N("Longitude", "Longitude of the center, in degrees."),
+	N("Zoom", "The zoom, fractional: 0 shows the whole world in one tile, each step doubles the scale."),
+	N("MinZoom", "The smallest zoom the user can reach (default 2)."),
+	N("MaxZoom", "The largest zoom the user can reach (default 18, at most 30)."),
+	N("MinTileZoom", "The smallest zoom the tiles exist for (default 0)."),
+	N("MaxTileZoom", "The largest zoom the tiles exist for (default 14): deeper zooms are drawn from it."),
+	T("TilePath", "Reads the tiles from files: a path with {z}, {x} and {y} ({-y}: the row counted from the south, TMS)."),
+	T("Attribution", "The credit of the tiles and the style, written in the bottom right corner."),
+	A("OnChanged", "Action fired when the user moves or zooms the map."),
+};
 static const rvn_schema_attribute_t g_tree_view[] = {
 	A("OnChanged", "Action fired when the selection changes."),
 	A("OnActivated", "Action fired by a double click or Enter."),
@@ -661,6 +676,7 @@ static const rvn_schema_tag_t g_tags[] = {
 	TAG("Rating", g_rating, "A score shown and chosen with stars."),
 	TAG("Pagination", g_pagination, "Page numbers with previous and next."),
 	TAG("MapView", g_map_view, "A map of slippy-map tiles (Web Mercator z/x/y) given by the application or read from files: dragged, zoomed, with Marker elements (Latitude, Longitude, Label, Color)."),
+	TAG("VectorMap", g_vector_map, "Vector tiles drawn as a MapLibre style says, read from files or given by the application: dragged, zoomed, with Marker elements (Latitude, Longitude, Label, Color). Only in a library built with RAVEN_WITH_VECTOR_MAP."),
 	TAG("PdfView", g_pdf_view, "The pages of a PDF document, scrolled and zoomed (drawn by PDFium, loaded at run time)."),
 	TAG("Chart", g_chart, "The charts of dashboards: a pie or a donut of Slice elements (Label, Value, Color), a gauge with Band elements (From, To, Color), a heatmap of Row elements (Label, Values), a sparkline of Values."),
 	TAG("Plot", g_plot, "Curves of X / Y data: Series elements (Name, Color, Line, LineWidth, Marker, MarkerSize, MarkerFilled, Step, Fill, XAxis, Axis, MaxPoints, X and Y lists or Points \"x,y x,y\"), Scatter elements, and DragLine elements (Axis, Value, Label, Color)."),

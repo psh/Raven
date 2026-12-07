@@ -31,9 +31,12 @@
 #ifdef RAVEN_WITH_VECTOR_MAP
 
 #include "../map/map.h"
+#include "../xml/xml.h"
 #include "../core/thread.h"
 
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -128,6 +131,9 @@ typedef struct rvn_map_t {
 	char* attribution;
 	/** Where the tiles are read from ({z}, {x}, {y}, {-y}), or NULL: the tile source. */
 	char* tile_path;
+	/** From XML: the style's JSON as Style read it, kept so that Source can choose again, and Source. */
+	char* xml_style;
+	char* xml_source;
 	RVectorMapStats stats;
 	RVectorMapCameraCallback camera_callback;
 	void* camera_user;
@@ -307,12 +313,25 @@ static char* rvn_map_tile_file(const char* pattern, int z, int x, int y) {
 
 static void rvn_map_prepare_job(void* user_data);
 
+/* Tiles in Raven's own hands, from every map: being read, handed in and not landed, or being prepared. */
+static rvn_atomic_t g_map_in_flight;
+
+int rvn_vector_map_busy(void) {
+	return rvn_atomic_load(&g_map_in_flight) > 0;
+}
+
+/* A tile on its way: counted until rvn_map_arrival_free. */
+static rvn_map_arrival_t* rvn_map_arrival_new(void) {
+	rvn_atomic_add(&g_map_in_flight, 1);
+	return (rvn_map_arrival_t*)rvn_calloc(sizeof(rvn_map_arrival_t));
+}
+
 /* On the interface: a tile asked of the files is read and prepared on a worker, with the style of the moment. */
 static void rvn_map_read_tile(rvn_map_t* map, int z, int x, int y) {
 	rvn_map_arrival_t* a;
 	int index = rvn_map_entry_index(map, z, x, y);
 	if (!map->tile_path || !map->style || index < 0 || map->entries[index].state != RVN_MAP_TILE_PENDING) return;
-	a = (rvn_map_arrival_t*)rvn_calloc(sizeof(rvn_map_arrival_t));
+	a = rvn_map_arrival_new();
 	a->map = map->base.id;
 	a->z = z;
 	a->x = x;
@@ -473,6 +492,7 @@ static void rvn_map_arrival_free(rvn_map_arrival_t* a) {
 	rvn_free(a->bytes);
 	rvn_free(a->path);
 	rvn_free(a);
+	rvn_atomic_add(&g_map_in_flight, -1);
 }
 
 /* On the interface: a prepared tile lands, if its map, its style and its entry are still there. */
@@ -579,6 +599,8 @@ static void rvn_map_destroy(rvn_widget_t* widget) {
 	rvn_map_free_markers(map);
 	rvn_free(map->markers);
 	rvn_free(map->tile_path);
+	rvn_free(map->xml_style);
+	rvn_free(map->xml_source);
 }
 
 static rvn_vec2_t rvn_map_measure(rvn_widget_t* widget) {
@@ -1033,6 +1055,8 @@ static void rvn_map_camera_changed(rvn_widget_t* widget) {
 	rvn_map_t* map = (rvn_map_t*)widget;
 	rvn_map_moved(map);
 	if (map->camera_callback) map->camera_callback(widget->id, map->camera_user);
+	/* the XML's OnChanged */
+	if (rvn_widget_alive(widget)) rvn_widget_fire_action(widget);
 }
 
 static void rvn_map_pan_by(rvn_map_t* map, float dx, float dy) {
@@ -1194,6 +1218,153 @@ static int rvn_map_zoom(rvn_widget_t* widget, float factor, float x, float y) {
 	return R_TRUE;
 }
 
+/* ---------------------------------------------------------------------------
+ *  XML: <VectorMap Style Source Sprite ...> with <Marker> children
+ * ------------------------------------------------------------------------- */
+
+/* A number of the XML: all of it read, and finite. */
+static int rvn_map_xml_double(const char* text, double* value) {
+	char* end;
+	double number;
+	if (!text) return R_FALSE;
+	while (*text == ' ' || *text == '\t') text++;
+	number = strtod(text, &end);
+	if (end == text) return R_FALSE;
+	while (*end == ' ' || *end == '\t') end++;
+	if (*end || !rvn_map_finite(number)) return R_FALSE;
+	*value = number;
+	return R_TRUE;
+}
+
+/* The file a document names, read whole; NULL after reporting it. *resolved is freed by the caller. */
+static char* rvn_map_xml_read(const char* what, const char* path, char** resolved, size_t* size) {
+	char* data;
+	*resolved = rvn_xml_resolve_path(path);
+	data = rvn_read_file(*resolved ? *resolved : path, size);
+	if (!data) rvn_error(R_ERROR_FILE_NOT_FOUND, R_SEVERITY_WARNING, "<VectorMap>: can't read the %s %s (%s)", what, path, *resolved ? *resolved : path);
+	return data;
+}
+
+/* Style read from its file, with the Source given: the style the map had stays if it can't be read. */
+static int rvn_map_xml_apply_style(rvn_map_t* map) {
+	return !map->xml_style || Rvector_map_set_style_json(map->base.id, map->xml_style, -1, map->xml_source);
+}
+
+/* Sprite="base": base@2x.json and .png, else base.json and .png. */
+static int rvn_map_xml_sprite(rvn_widget_t* widget, const char* base) {
+	static const char* const scales[] = { "@2x", "" };
+	size_t i;
+	char path[1024];
+	if (!base || !base[0]) return Rvector_map_set_sprite(widget->id, NULL, 0, NULL, 0);
+	for (i = 0; i < RVN_COUNT_OF(scales); i++) {
+		char *index_path, *png_path, *index, *png;
+		size_t index_size = 0, png_size = 0;
+		int ok;
+		snprintf(path, sizeof(path), "%s%s.json", base, scales[i]);
+		index_path = rvn_xml_resolve_path(path);
+		index = rvn_read_file(index_path ? index_path : path, &index_size);
+		snprintf(path, sizeof(path), "%s%s.png", base, scales[i]);
+		png_path = rvn_xml_resolve_path(path);
+		png = index ? rvn_read_file(png_path ? png_path : path, &png_size) : NULL;
+		rvn_free(index_path);
+		rvn_free(png_path);
+		if (!index || !png) {
+			rvn_free(index);
+			rvn_free(png);
+			continue;
+		}
+		ok = Rvector_map_set_sprite(widget->id, index, (int)index_size, png, png_size);
+		rvn_free(index);
+		rvn_free(png);
+		return ok;
+	}
+	rvn_error(R_ERROR_FILE_NOT_FOUND, R_SEVERITY_WARNING, "<VectorMap>: can't read the sprite %s (%s@2x.json and .png, or %s.json and .png)", base, base, base);
+	return R_FALSE;
+}
+
+static int rvn_map_set_attribute(rvn_widget_t* widget, const char* name, const char* value) {
+	rvn_map_t* map = (rvn_map_t*)widget;
+	double number, latitude, longitude;
+	int whole;
+	if (RVN_ATTR("Style")) {
+		char* resolved = NULL;
+		char* json = NULL;
+		char* previous;
+		int ok;
+		if (value && value[0] && !(json = rvn_map_xml_read("style", value, &resolved, NULL))) {
+			rvn_free(resolved);
+			return R_FALSE;
+		}
+		rvn_free(resolved);
+		previous = map->xml_style;
+		map->xml_style = json;
+		ok = rvn_map_xml_apply_style(map);
+		if (!ok) {
+			/* (Rvector_map_set_style_json said why, and the map keeps its style) */
+			map->xml_style = previous;
+			rvn_free(json);
+			return R_FALSE;
+		}
+		rvn_free(previous);
+	} else if (RVN_ATTR("Source")) {
+		rvn_free(map->xml_source);
+		map->xml_source = value && value[0] ? rvn_strdup(value) : NULL;
+		return rvn_map_xml_apply_style(map);
+	} else if (RVN_ATTR("Sprite")) {
+		return rvn_map_xml_sprite(widget, value);
+	} else if (RVN_ATTR("Latitude") || RVN_ATTR("Lat")) {
+		if (!rvn_map_xml_double(value, &number)) return R_FALSE;
+		Rvector_map_get_center(widget->id, &latitude, &longitude);
+		Rvector_map_set_center(widget->id, number, longitude);
+	} else if (RVN_ATTR("Longitude") || RVN_ATTR("Lon") || RVN_ATTR("Lng")) {
+		if (!rvn_map_xml_double(value, &number)) return R_FALSE;
+		Rvector_map_get_center(widget->id, &latitude, &longitude);
+		Rvector_map_set_center(widget->id, latitude, number);
+	} else if (RVN_ATTR("Zoom")) {
+		if (!rvn_map_xml_double(value, &number)) return R_FALSE;
+		Rvector_map_set_zoom(widget->id, number);
+	} else if (RVN_ATTR("MinZoom")) {
+		if (!rvn_map_xml_double(value, &number) || number < 0.0 || number > map->max_zoom) return R_FALSE;
+		Rvector_map_set_zoom_range(widget->id, number, map->max_zoom);
+	} else if (RVN_ATTR("MaxZoom")) {
+		if (!rvn_map_xml_double(value, &number) || number < map->min_zoom || number > 30.0) return R_FALSE;
+		Rvector_map_set_zoom_range(widget->id, map->min_zoom, number);
+	} else if (RVN_ATTR("MinTileZoom")) {
+		if (!rvn_parse_int(value, &whole) || whole < 0 || whole > map->tile_max) return R_FALSE;
+		Rvector_map_set_tile_zoom_range(widget->id, whole, map->tile_max);
+	} else if (RVN_ATTR("MaxTileZoom")) {
+		if (!rvn_parse_int(value, &whole) || whole < map->tile_min || whole > 30) return R_FALSE;
+		Rvector_map_set_tile_zoom_range(widget->id, map->tile_min, whole);
+	} else if (RVN_ATTR("TilePath")) {
+		char* path = value && value[0] ? rvn_xml_resolve_path(value) : NULL;
+		Rvector_map_set_tile_path(widget->id, path ? path : (value && value[0] ? value : NULL));
+		rvn_free(path);
+	} else if (RVN_ATTR("Attribution")) {
+		Rvector_map_set_attribution(widget->id, value);
+	} else {
+		return R_FALSE;
+	}
+	return R_TRUE;
+}
+
+static int rvn_map_xml_child(rvn_widget_t* widget, const rvn_xml_node_t* node) {
+	rvn_map_t* map = (rvn_map_t*)widget;
+	const char* value;
+	double latitude, longitude;
+	int id, index;
+	if (rvn_stricmp(node->name, "Marker") != 0) return R_FALSE;
+	if (!(value = rvn_xml_attribute(node, "Latitude")) || !rvn_map_xml_double(value, &latitude)) return R_FALSE;
+	if (!(value = rvn_xml_attribute(node, "Longitude")) || !rvn_map_xml_double(value, &longitude)) return R_FALSE;
+	id = Rvector_map_add_marker(widget->id, latitude, longitude, rvn_xml_attribute(node, "Label"));
+	index = rvn_map_marker_index(map, id);
+	if (index < 0) return R_FALSE;
+	if ((value = rvn_xml_attribute(node, "Color"))) {
+		if (!rvn_parse_color(value, &map->markers[index].color)) return R_FALSE;
+		map->markers[index].has_color = R_TRUE;
+	}
+	return R_TRUE;
+}
+
 static int rvn_map_touch_drags(rvn_widget_t* widget, float x, float y) {
 	/* a finger on a marker clicks it */
 	return rvn_map_marker_at((rvn_map_t*)widget, x, y) >= 0;
@@ -1212,7 +1383,9 @@ const rvn_widget_class_t rvn_class_map = {
 	.event = rvn_map_event,
 	.pan = rvn_map_pan,
 	.zoom = rvn_map_zoom,
-	.touch_drags = rvn_map_touch_drags
+	.touch_drags = rvn_map_touch_drags,
+	.set_attribute = rvn_map_set_attribute,
+	.xml_child = rvn_map_xml_child
 };
 
 /* ---------------------------------------------------------------------------
@@ -1320,7 +1493,7 @@ static int rvn_map_post_arrival(const char* function, Rid id, int z, int x, int 
 		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "%s: invalid tile %d/%d/%d", function, z, x, y);
 		return R_FALSE;
 	}
-	a = (rvn_map_arrival_t*)rvn_calloc(sizeof(rvn_map_arrival_t));
+	a = rvn_map_arrival_new();
 	a->map = id;
 	a->z = z;
 	a->x = x;
@@ -1613,6 +1786,11 @@ void Rvector_map_set_camera_changed_callback(Rid id, RVectorMapCameraCallback ca
 }
 
 #else /* RAVEN_WITH_VECTOR_MAP */
+
+int rvn_vector_map_busy(void) {
+	return R_FALSE;
+}
+
 
 /* A library built without the map: the functions are there, and say so. */
 static void rvn_map_missing(const char* function) {

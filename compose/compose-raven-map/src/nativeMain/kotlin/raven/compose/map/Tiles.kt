@@ -47,7 +47,7 @@ public interface TileSource {
         /**
          * The tiles in files at [pathTemplate], where `{z}`, `{x}` and `{y}` are replaced (`{-y}`: the
          * row counted from the south, as in TMS and MBTiles); a missing file is a tile there is none
-         * of. Both maps have Raven read and decode them on its workers (`Rmap_view_set_tile_path`,
+         * of. A relative path is in the application's resource root, an absolute one as it is. Both maps have Raven read and decode them on its workers (`Rmap_view_set_tile_path`,
          * `Rvector_map_set_tile_path`); [tile] reads them too, for a caller of its own.
          */
         public fun files(pathTemplate: String, minZoom: Int = 0, maxZoom: Int = 14): TileSource = FileTiles(pathTemplate, minZoom, maxZoom)
@@ -59,7 +59,8 @@ internal class FileTiles(val pathTemplate: String, override val minZoom: Int, ov
     fun path(z: Int, x: Int, y: Int): String = pathTemplate.replace("{z}", "$z").replace("{x}", "$x")
         .replace("{-y}", "${(1 shl z) - 1 - y}").replace("{y}", "$y")
 
-    override suspend fun tile(z: Int, x: Int, y: Int): ByteArray? = readFile(path(z, x, y))
+    override suspend fun tile(z: Int, x: Int, y: Int): ByteArray? =
+        readFile(resolved(path(z, x, y)))
 
     override fun equals(other: Any?): Boolean =
         other is FileTiles && other.pathTemplate == pathTemplate && other.minZoom == minZoom && other.maxZoom == maxZoom

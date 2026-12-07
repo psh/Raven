@@ -247,7 +247,7 @@ public fun MapView(
         set(tiles) { source ->
             if (source is FileTiles) {
                 loader.dispose()
-                Rmap_view_set_tile_path(widget, source.pathTemplate)
+                Rmap_view_set_tile_path(widget, resolved(source.pathTemplate))
             } else {
                 Rmap_view_set_tile_path(widget, null)
                 loader.attach(widget, source)

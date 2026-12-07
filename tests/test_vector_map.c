@@ -13,6 +13,14 @@
 
 #include <stdlib.h>
 
+#if defined(_WIN32)
+#include <direct.h>
+#define test_mkdir(path) _mkdir(path)
+#else
+#include <sys/stat.h>
+#define test_mkdir(path) mkdir(path, 0777)
+#endif
+
 /* ---------------------------------------------------------------------------
  *  A protobuf writer, just enough to build a tile by hand
  * ------------------------------------------------------------------------- */
@@ -1594,6 +1602,132 @@ static void test_downloaded_tile(void) {
 	rvn_free(bytes);
 }
 
+static int g_xml_moved;
+
+static void on_xml_moved(Rid sender, const char* action, void* user_data) {
+	(void)sender, (void)action, (void)user_data;
+	g_xml_moved++;
+}
+
+/* A document of the folder: <Window> holding the map's XML; the window, or R_INVALID_ID. */
+static Rid xml_window(const char* folder, const char* name, const char* map_xml) {
+	char path[700], xml[2048];
+	snprintf(path, sizeof(path), "%s/%s", folder, name);
+	snprintf(xml, sizeof(xml), "<Window Title=\"map\" Width=\"500\" Height=\"400\">%s</Window>", map_xml);
+	write_file(path, xml, strlen(xml));
+	return Rwindow_create_from_xml_file(path);
+}
+
+static void test_xml(void) {
+	uint8_t bytes[1024], png[512];
+	size_t length = label_tile(bytes, sizeof(bytes));
+	const char* index = "{\"dot\": {\"x\": 0, \"y\": 0, \"width\": 4, \"height\": 4, \"pixelRatio\": 2}}";
+	const char* temp = getenv("TMPDIR");
+	char folder[512], path[700], map_xml[1400];
+	double latitude, longitude, lat, lon, low, high;
+	RVectorMapStats stats;
+	Rid window, map;
+	const char* tiles;
+
+	if (!temp || !temp[0]) temp = getenv("TEMP");
+	if (!temp || !temp[0]) temp = ".";
+	snprintf(folder, sizeof(folder), "%s/raven_vector_map_xml", temp);
+	test_mkdir(folder);
+	snprintf(path, sizeof(path), "%s/sprites", folder);
+	test_mkdir(path);
+	snprintf(path, sizeof(path), "%s/tiles", folder);
+	test_mkdir(path);
+	snprintf(path, sizeof(path), "%s/style.json", folder);
+	write_file(path, g_label_style, strlen(g_label_style));
+	snprintf(path, sizeof(path), "%s/broken.json", folder);
+	write_file(path, "{", 1);
+	snprintf(path, sizeof(path), "%s/tiles/14-4203-6089.pbf", folder);
+	write_file(path, bytes, length);
+#if !defined(RAVEN_TEST_NO_IMAGE_DECODER)
+	snprintf(path, sizeof(path), "%s/sprites/dots@2x.json", folder);
+	write_file(path, index, strlen(index));
+	snprintf(path, sizeof(path), "%s/sprites/dots@2x.png", folder);
+	write_file(path, png, red_png(png, sizeof(png)));
+#endif
+	tile_center(14, 4203, 6089, &latitude, &longitude);
+	Raction_bind("map.moved", on_xml_moved, NULL);
+
+	/* every attribute and two markers, the files named relative to the document */
+	snprintf(map_xml, sizeof(map_xml),
+		"<VectorMap Name=\"map\" Style=\"style.json\" Sprite=\"sprites/dots\" TilePath=\"tiles/{z}-{x}-{y}.pbf\""
+		" MinTileZoom=\"14\" MaxTileZoom=\"14\" Latitude=\"%.9f\" Longitude=\"%.9f\" Zoom=\"14\" MinZoom=\"3\" MaxZoom=\"17\""
+		" Attribution=\"\xc2\xa9 test\" OnChanged=\"map.moved\">"
+		"<Marker Latitude=\"41.88\" Longitude=\"-87.63\" Label=\"Here\" Color=\"#ff0000\"/>"
+		"<Marker Latitude=\"41.89\" Longitude=\"-87.62\"/>"
+		"</VectorMap>", latitude, longitude);
+	window = xml_window(folder, "map.xml", map_xml);
+	CHECK(window != R_INVALID_ID);
+	map = Rwidget_find(window, "map");
+	CHECK(map != R_INVALID_ID && Rwidget_get_type(map) == R_WIDGET_VECTOR_MAP);
+	Rvector_map_get_center(map, &lat, &lon);
+	CHECK(fabs(lat - latitude) < 1e-6 && fabs(lon - longitude) < 1e-6);
+	CHECK(Rvector_map_get_zoom(map) == 14.0);
+	Rvector_map_get_zoom_range(map, &low, &high);
+	CHECK(low == 3.0 && high == 17.0);
+	CHECK_STR(Rvector_map_get_attribution(map), "\xc2\xa9 test");
+	CHECK(Rvector_map_get_marker_count(map) == 2);
+	tiles = Rvector_map_get_tile_path(map);
+	snprintf(path, sizeof(path), "%s/tiles/{z}-{x}-{y}.pbf", folder);
+	CHECK(tiles && strstr(tiles, "tiles/{z}-{x}-{y}.pbf") != NULL);
+	/* the style drew the tile read from the files: Chicago and Evanston, the icon from the sprite.
+	   Idle waits for the tile Raven reads and prepares, so a preview shows it. */
+	CHECK(Rwait_idle(400));
+	Rvector_map_get_stats(map, &stats);
+	CHECK(stats.pending_tiles == 0);
+	CHECK(stats.tiles >= 1);
+	CHECK(stats.labels_placed == 2);
+#if !defined(RAVEN_TEST_NO_IMAGE_DECODER)
+	CHECK(stats.icons == 1);
+#endif
+	/* the user moves it: OnChanged */
+	g_xml_moved = 0;
+	Rwidget_focus(map);
+	Rwindow_inject_key(window, R_KEY_LEFT, 1, 0);
+	Rwindow_inject_key(window, R_KEY_LEFT, 0, 0);
+	Rdraw_frame();
+	CHECK(g_xml_moved >= 1);
+	Rwindow_destroy(window);
+
+	/* Source chooses, whichever comes first: a source with no layer draws no label */
+	snprintf(map_xml, sizeof(map_xml),
+		"<VectorMap Name=\"map\" Source=\"elsewhere\" Style=\"style.json\" TilePath=\"tiles/{z}-{x}-{y}.pbf\""
+		" MinTileZoom=\"14\" MaxTileZoom=\"14\" Latitude=\"%.9f\" Longitude=\"%.9f\" Zoom=\"14\"/>", latitude, longitude);
+	window = xml_window(folder, "source.xml", map_xml);
+	map = Rwidget_find(window, "map");
+	wait_for_tiles(map);
+	Rwidget_invalidate(map);
+	Rdraw_frame();
+	Rvector_map_get_stats(map, &stats);
+	CHECK(stats.labels_placed == 0);
+	/* and given again after the style, the first source again */
+	CHECK(Rwidget_set_attribute(map, "Source", ""));
+	wait_for_tiles(map);
+	Rwidget_invalidate(map);
+	Rdraw_frame();
+	Rvector_map_get_stats(map, &stats);
+	CHECK(stats.labels_placed == 2);
+	Rwindow_destroy(window);
+
+	/* files that can't be read or parsed: warned about, naming them, and the map made all the same */
+	EXPECT_ERRORS_BEGIN();
+	window = xml_window(folder, "missing.xml",
+		"<VectorMap Name=\"map\" Style=\"no-such-style.json\" Sprite=\"sprites/none\"/>");
+	EXPECT_ERRORS_END(2);
+	CHECK(Rwidget_find(window, "map") != R_INVALID_ID);
+	Rwindow_destroy(window);
+	EXPECT_ERRORS_BEGIN();
+	window = xml_window(folder, "broken.xml", "<VectorMap Name=\"map\" Style=\"broken.json\"/>");
+	EXPECT_ERRORS_END(1);
+	map = Rwidget_find(window, "map");
+	CHECK(map != R_INVALID_ID);
+	Rwindow_destroy(window);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("cannot initialize Raven\n");
@@ -1625,6 +1759,7 @@ int main(void) {
 	RUN(test_tile_states_and_getters);
 	RUN(test_labels);
 	RUN(test_downloaded_tile);
+	RUN(test_xml);
 
 	Rdraw_frame();
 	Rshutdown();

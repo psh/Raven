@@ -42,6 +42,10 @@ import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.sinh
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
+import kotlin.test.assertContentEquals
+import raven.compose.ui.res.resolveResourcePath
+import raven.compose.ui.res.registerResource
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -285,6 +289,45 @@ class VectorMapViewTest {
         tiles = source
         waitUntil("the source asked") { source.asked == 1 }
         assertEquals("", Rvector_map_get_tile_path(map)?.toKString().orEmpty(), "the source again")
+    }
+
+    @Test
+    fun aRelativeTilePathIsInTheResourceRoot() = runRavenTest {
+        val (lat, lon) = tileCenter(4203, 6089)
+        setContent {
+            VectorMapView(MapStyle(STYLE), TileSource.files("map-tiles/{z}/{x}/{y}.pbf", 14, 14), Modifier.size(500.dp, 400.dp).testTag("map"), VectorMapViewState(lat, lon, 14.0))
+        }
+        val path = Rvector_map_get_tile_path(onNodeWithTag("map").fetchWidget())?.toKString()
+        assertEquals(resolveResourcePath("map-tiles/{z}/{x}/{y}.pbf"), path)
+        assertTrue(path!!.startsWith(host.resourceRoot), path)
+    }
+
+    @Test
+    fun aStyleAndItsSpriteAreReadFromTheApplicationsFiles() = runRavenTest {
+        registerResource("map-style/style.json", STYLE.encodeToByteArray())
+        registerResource("map-style/hd@2x.json", "{}".encodeToByteArray())
+        registerResource("map-style/hd@2x.png", byteArrayOf(1, 2))
+        registerResource("map-style/hd.json", "{\"small\": 1}".encodeToByteArray())
+        registerResource("map-style/hd.png", byteArrayOf(3))
+        registerResource("map-style/sd.json", "{\"small\": 1}".encodeToByteArray())
+        registerResource("map-style/sd.png", byteArrayOf(3))
+        setContent { }
+        val plain = MapStyle.files("map-style/style.json", source = "openmaptiles")
+        assertEquals(STYLE, plain.json)
+        assertEquals("openmaptiles", plain.source)
+        assertEquals(null, plain.spriteIndex)
+        // @2x first, else the sheet at one pixel a unit
+        val hd = MapStyle.files("map-style/style.json", sprite = "map-style/hd")
+        assertEquals("{}", hd.spriteIndex)
+        assertContentEquals(byteArrayOf(1, 2), hd.spritePng)
+        val sd = MapStyle.files("map-style/style.json", sprite = "map-style/sd")
+        assertEquals("{\"small\": 1}", sd.spriteIndex)
+        assertContentEquals(byteArrayOf(3), sd.spritePng)
+        // what can't be read throws, naming it
+        val noStyle = assertFailsWith<IllegalStateException> { MapStyle.files("map-style/missing.json") }
+        assertTrue("map-style/missing.json" in noStyle.message.orEmpty(), noStyle.message)
+        val noSprite = assertFailsWith<IllegalStateException> { MapStyle.files("map-style/style.json", sprite = "map-style/none") }
+        assertTrue("map-style/none" in noSprite.message.orEmpty(), noSprite.message)
     }
 
     private companion object {

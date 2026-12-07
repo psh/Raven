@@ -624,6 +624,59 @@ class TranslatorTest {
     }
 
     @Test
+    fun vectorMapsFromFilesAndWithout() {
+        val Q = "\"\"\""
+        val translation = translate(
+            el(
+                "VBox",
+                children = listOf(
+                    el(
+                        "VectorMap", "Name" to "city", "Style" to "styles/liberty.json", "Source" to "openmaptiles", "Sprite" to "styles/sprite",
+                        "TilePath" to "tiles/{z}/{x}/{y}.pbf", "MinTileZoom" to "12", "MaxTileZoom" to "14",
+                        "Latitude" to "41.88", "Longitude" to "-87.63", "Zoom" to "13", "MinZoom" to "3", "MaxZoom" to "17",
+                        "Attribution" to "© OpenStreetMap", "Slot.Fill" to "1",
+                        children = listOf(el("Marker", "Latitude" to "41.8781", "Longitude" to "-87.6298", "Label" to "Chicago", "Color" to "#E04040")),
+                    ),
+                    el("VectorMap", "TilePath" to "tiles/{z}/{x}/{y}.pbf"),
+                ),
+            ),
+        )
+        assertEquals(
+            """
+            val cityState = rememberVectorMapViewState(41.88, -87.63, 13.0)
+            val cityStyle = remember { MapStyle.files("styles/liberty.json", source = "openmaptiles", sprite = "styles/sprite") }
+            val cityMarkers = remember {
+                listOf(
+                    MapMarker(0, 41.8781, -87.6298, "Chicago", color = Color(0xFFE04040)),
+                )
+            }
+            val mapState = rememberVectorMapViewState(0.0, 0.0, 2.0)
+            val mapStyle = remember { MapStyle(${Q}{"version": 8, "sources": {}, "layers": []}${Q}) }
+            Column {
+                VectorMapView(
+                    cityStyle,
+                    TileSource.files("tiles/{z}/{x}/{y}.pbf", 12, 14),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    state = cityState,
+                    markers = cityMarkers,
+                    attribution = "© OpenStreetMap",
+                    zoomRange = 3.0..17.0,
+                )
+                // TODO(raven-xml): the map's style: MapStyle.files("style.json") or MapStyle(json), as Style names it in Raven
+                VectorMapView(
+                    mapStyle,
+                    TileSource.files("tiles/{z}/{x}/{y}.pbf", 0, 14),
+                    modifier = Modifier.fillMaxWidth(),
+                    state = mapState,
+                )
+            }
+            """.trimIndent(),
+            body(translation),
+        )
+        assertEquals(listOf("a <VectorMap> without a Style draws nothing: its style is left to write"), translation.warnings.map { it.message })
+    }
+
+    @Test
     fun systemWebViewsFromAUrlAFileAndHtml() {
         val translation = translate(
             el(

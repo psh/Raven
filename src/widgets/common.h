@@ -293,6 +293,8 @@ void rvn_map_view_press_marker(rvn_widget_t* widget, int index);
 /* ---- widgets/map.c: the markers of a VectorMap, as those of a MapView above ---- */
 int  rvn_vector_map_marker_info(const rvn_widget_t* widget, int index, const char** label, rvn_rect_t* rect);
 void rvn_vector_map_press_marker(rvn_widget_t* widget, int index);
+/** R_TRUE while a VectorMap has tiles in Raven's own hands (read from files, handed in, prepared): Ris_idle waits for them. */
+int  rvn_vector_map_busy(void);
 /* ---- widgets/text_input.c: a TextInput held by another widget (the editor of a cell, the field of a combo box) ---- */
 /** Selects from `start` to `end` (bytes; the caret at `end`). */
 void rvn_text_input_set_selection(rvn_widget_t* input, int start, int end);

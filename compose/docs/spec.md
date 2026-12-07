@@ -2020,6 +2020,13 @@ vector map ([Maps: raster tiles beside the vector map](issues/archive/0250-maps-
   where there is none, a throw to be asked again later. Called on `Dispatchers.Default` and
   cancelled when the map no longer needs the tile. **`TileSource.files(pathTemplate)`** has Raven
   read the tiles from files (`Rmap_view_set_tile_path`, `Rvector_map_set_tile_path`), for either map.
+  A relative template is in the application's resource root, as `painterResource`'s paths are, and
+  an absolute one is used as written.
+- **`MapStyle.files(style, source = null, sprite = null)`** reads a style from the application's
+  files: embedded first (`registerResource`), then in the resource root. `sprite` is a base path,
+  `sprite@2x.json` and `.png` read first, else `.json` and `.png`; the style's own `"sprite"` URL
+  is not followed. A file that can't be read throws. Remembered by the caller, since a new
+  `MapStyle` is applied again and forgets the tiles.
 - **`MapView(tiles: TileSource, modifier = Modifier, state = rememberMapViewState(latitude,
   longitude, zoom), markers: List<MapMarker> = emptyList(), onMarkerClick: (key: Any) -> Unit = {},
   attribution: String? = null, zoomRange = 0.0..19.0, tileSize = 256, cacheSize)`** over
@@ -2040,7 +2047,11 @@ vector map ([Maps: raster tiles beside the vector map](issues/archive/0250-maps-
 - Tests are headless: tiles from a Kotlin `TileSource`, marker clicks and view changes sent as
   Raven's callbacks; no new harness API.
 - The XML translator turns `<MapView>` (`<Map>`, `<TileMap>`) and its `<Marker>` children into
-  `MapView(...)` and a list of markers keyed by their order.
+  `MapView(...)` and a list of markers keyed by their order. `<VectorMap>` becomes
+  `VectorMapView(...)`: `Style`, `Source` and `Sprite` a remembered `MapStyle.files(...)`, `TilePath`
+  with `MinTileZoom` and `MaxTileZoom` a `TileSource.files(...)`, and the camera, markers,
+  attribution and zoom range as for `<MapView>`. Without a `Style` it writes a TODO and an empty
+  style, and warns ([Vector map: XML](issues/archive/0314-vector-map-xml.md)).
 - **Built (MapView)**: in `compose-raven-map`'s `MapView.kt`, over ui's `MapViewChanged` and
   `MapMarkerClicked`, with `TileSource` and the loader both maps share in `Tiles.kt`.
   `animateTo` waits for Raven's view callback, which comes as a flight lands (at once with

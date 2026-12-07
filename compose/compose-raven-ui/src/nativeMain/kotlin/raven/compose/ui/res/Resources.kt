@@ -73,6 +73,14 @@ private fun registerInRaven(path: String, bytes: ByteArray) {
 public fun RavenHost.resolveResource(path: String): String =
     if (isAbsolutePath(path) || Rfile_is_memory(path) == R_TRUE) path else "${resourceRoot.trimEnd('/')}/$path"
 
+/**
+ * Where Raven finds the application's file [path] now: as [resolveResource] says while an application
+ * runs, and in `resources/` beside the executable before one does, as [readResourceBytes] reads.
+ */
+@InternalComposeRavenApi
+public fun resolveResourcePath(path: String): String =
+    RavenHost.running?.resolveResource(path) ?: if (isAbsolutePath(path)) path else "${defaultResourceRoot()}/$path"
+
 private fun isAbsolutePath(path: String): Boolean =
     path.startsWith("/") || path.startsWith("\\") || (path.length > 2 && path[1] == ':' && (path[2] == '/' || path[2] == '\\'))
 

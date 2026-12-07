@@ -207,7 +207,7 @@ is left waits for an app or sample that needs it, or for another phase:
   PDF, Raven's drawing over a native viewport, Lottie clip specs and markers) needs Raven changes
   first.
 - **Open tickets**: the maps ([The Map widget on Windows and Linux](issues/0141-map-widget-on-windows-and-linux.md),
-  [Vector map: XML](issues/0314-vector-map-xml.md), [Vector map: one tile source seam](issues/0315-vector-map-one-tile-source-seam.md),
+  [Vector map: one tile source seam](issues/0315-vector-map-one-tile-source-seam.md),
   [Maps: tiles over HTTP](issues/0316-maps-http-tile-source.md)).
 - **Phase 4, the release**: the jump list and `mingwX64` with the Windows target; GL contexts on
   Linux (and zero-copy OpenGL textures) with the Linux build.

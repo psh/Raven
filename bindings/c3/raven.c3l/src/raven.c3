@@ -9045,7 +9045,10 @@ alias wait_events = c::r_wait_events;
  Whether the app has nothing pending: no posted task, no window to
  lay out or paint, nothing animating. What Rwait_frame would wait for.
  A continuous window (Rwindow_set_continuous_redraw) does not count, nor
- does work on worker threads until it posts a task.
+ does work on worker threads until it posts a task, except a VectorMap's
+ tiles: those read from files or handed in count until they are prepared
+ and drawn. A tile the map has asked the application for and not yet had
+ does not count.
 *>
 fn bool is_idle(CInt count_timers) @inline => c::r_is_idle(count_timers) != 0;
 

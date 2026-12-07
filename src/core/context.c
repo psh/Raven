@@ -969,6 +969,8 @@ int Ris_idle(int count_timers) {
 	uint32_t i;
 	RVN_API_GUARD(R_TRUE);
 	if (rvn_tasks_pending() || rvn_atomic_load(&g_rvn.redraw_all)) return R_FALSE;
+	/* a vector map's tiles being read or prepared on the workers: not those it waits for from the application */
+	if (rvn_vector_map_busy()) return R_FALSE;
 	if (count_timers && rvn_timers_next_delay() >= 0.0) return R_FALSE;
 	for (i = 0; i < g_rvn.windows.used; i++) {
 		rvn_window_t* window = (rvn_window_t*)rvn_pool_at(&g_rvn.windows, i);

@@ -7,7 +7,7 @@ status: closed
 Upstream's raster MapView (`Rmap_view_*`) has features the fork's vector map widget lacks. Compare
 the two, and add to the vector map, in Raven's C and in compose-raven's vector map composable,
 those that port over easily, so the two maps offer the same things where their tiles allow.
-Found while deciding [Maps: raster tiles beside the vector map](archive/0250-maps-raster-tiles-beside-the-vector-map.md).
+Found while deciding [Maps: raster tiles beside the vector map](0250-maps-raster-tiles-beside-the-vector-map.md).
 
 ## The comparison to start from
 
@@ -71,7 +71,7 @@ and `TileSource.files` read by Raven.
 ## Resolution
 
 Built on 2026-11-28, with the user's two rulings on the comparison: the interaction comes in this
-ticket, and XML goes to a ticket of its own, [Vector map: XML](../0314-vector-map-xml.md).
+ticket, and XML goes to a ticket of its own, [Vector map: XML](0314-vector-map-xml.md).
 
 - **In Raven's C**, a commit each on `compose-raven`, each with its documentation, a test in
   `tests/test_vector_map.c`, the bindings regenerated and the reference's vector map section (new

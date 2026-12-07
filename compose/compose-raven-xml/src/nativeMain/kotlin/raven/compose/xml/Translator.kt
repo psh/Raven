@@ -59,7 +59,8 @@ private enum class Tag(vararg val names: String) {
     PdfView("PdfView", "PdfViewer"),
     DiffView("DiffView"),
     WebView("SystemWebView"),
-    RasterMap("MapView", "Map", "TileMap");
+    RasterMap("MapView", "Map", "TileMap"),
+    VectorMap("VectorMap");
 
     companion object {
         // (SizeBox's alias Box is Raven's SizeBox, not Overlay: it isn't in the vocabulary)
@@ -178,6 +179,9 @@ private val imports = mapOf(
     "MapMarker" to "raven.compose.map",
     "TileSource" to "raven.compose.map",
     "rememberMapViewState" to "raven.compose.map",
+    "VectorMapView" to "raven.compose.map",
+    "MapStyle" to "raven.compose.map",
+    "rememberVectorMapViewState" to "raven.compose.map",
     "WebViewState" to "raven.compose.foundation",
     "rememberWebViewState" to "raven.compose.foundation",
     "rememberWebViewStateWithHtml" to "raven.compose.foundation",
@@ -673,6 +677,7 @@ internal class Translator(private val context: FileContext? = null) {
             Tag.DiffView -> diffView(element, attrs, modifier)
             Tag.WebView -> webView(element, attrs, modifier)
             Tag.RasterMap -> mapView(element, attrs, modifier)
+            Tag.VectorMap -> vectorMap(element, attrs, modifier)
             Tag.Window -> error("handled by the caller")
         }
     }
@@ -1774,9 +1779,28 @@ internal class Translator(private val context: FileContext? = null) {
             "remember { object : TileSource { override suspend fun tile(z: Int, x: Int, y: Int): ByteArray? = null } }".also { use("remember") }
         }
         use("TileSource")
+        val args = mutableListOf(tiles)
+        modifier?.let { args += "modifier = $it" }
+        args += "state = $stateName"
+        mapMarkers(element, base)?.let { args += "markers = $it" }
+        attrs.str("Attribution")?.let { args += "attribution = $it" }
+        val min = chartNumber(attrs, "MinZoom")
+        val max = chartNumber(attrs, "MaxZoom")
+        if (min != null || max != null) args += "zoomRange = ${min ?: "0.0"}..${max ?: "19.0"}"
+        attrs.num("TileSize")?.let { size -> if (size.constant != 256f) args += "tileSize = ${size.constant?.toInt() ?: size.expr.to(KType.Int).code}" }
+        action(attrs)?.let { attrs.note("OnChanged", "the camera is $stateName's latitude, longitude and zoom, which the composition can follow") }
+        use("MapView")
+        out.line(call("MapView", args), attrs.reportUnused("MapView"))
+    }
+
+    /**
+     * A map's `<Marker>` children (`Latitude`, `Longitude`, `Label`, `Color`) as a remembered list of
+     * `MapMarker`s keyed by their order, named after [base]; null without any.
+     */
+    private fun mapMarkers(element: XmlElement, base: String): String? {
         val markers = element.children.filter { !it.isComment }.mapIndexedNotNull { index, child ->
             if (!child.tag.equals("Marker", ignoreCase = true)) {
-                warn(child, "<${child.tag}> in a <MapView> has no equivalent and is left out")
+                warn(child, "<${child.tag}> in a <${element.tag}> has no equivalent and is left out")
                 return@mapIndexedNotNull null
             }
             val childAttrs = Attrs(child)
@@ -1792,23 +1816,61 @@ internal class Translator(private val context: FileContext? = null) {
             childAttrs.reportUnused("MapMarker")
             "MapMarker(${call.joinToString(", ")})"
         }
-        val args = mutableListOf(tiles)
+        if (markers.isEmpty()) return null
+        val markersName = unique("${base}Markers", names)
+        holder.state += "val $markersName = remember {\n    listOf(\n${markers.joinToString("") { "        $it,\n" }}    )\n}"
+        use("MapMarker", "remember")
+        return markersName
+    }
+
+    /**
+     * `<VectorMap>` with `<Marker>` children: compose-raven-map's `VectorMapView`, its style the
+     * remembered `MapStyle.files` of `Style`, `Source` and `Sprite`, its camera a remembered
+     * `VectorMapViewState`, its tiles Raven's files (`TilePath`, between `MinTileZoom` and
+     * `MaxTileZoom`) or, without one, a source the app writes.
+     */
+    private fun vectorMap(element: XmlElement, attrs: Attrs, modifier: String?) {
+        val written = attrs.raw("Name", "Id")
+        val base = written?.let(::identifier) ?: "map"
+        val latitude = chartNumber(attrs, "Latitude") ?: chartNumber(attrs, "Lat") ?: "0.0"
+        val longitude = chartNumber(attrs, "Longitude") ?: chartNumber(attrs, "Lon") ?: chartNumber(attrs, "Lng") ?: "0.0"
+        val zoom = chartNumber(attrs, "Zoom") ?: "2.0"
+        val stateName = unique("${base}State", names)
+        holder.state += "val $stateName = rememberVectorMapViewState($latitude, $longitude, $zoom)"
+        use("rememberVectorMapViewState")
+        val styleName = unique("${base}Style", names)
+        val styleFile = attrs.str("Style")
+        if (styleFile != null) {
+            val call = mutableListOf(styleFile)
+            attrs.str("Source")?.let { call += "source = $it" }
+            attrs.str("Sprite")?.let { call += "sprite = $it" }
+            holder.state += "val $styleName = remember { MapStyle.files(${call.joinToString(", ")}) }"
+        } else {
+            attrs.str("Source")
+            attrs.str("Sprite")
+            out.line("// TODO(raven-xml): the map's style: MapStyle.files(\"style.json\") or MapStyle(json), as Style names it in Raven")
+            warn(element, "a <VectorMap> without a Style draws nothing: its style is left to write")
+            holder.state += "val $styleName = remember { MapStyle(\"\"\"{\"version\": 8, \"sources\": {}, \"layers\": []}\"\"\") }"
+        }
+        use("MapStyle", "remember")
+        val minTile = attrs.num("MinTileZoom")?.let { it.constant?.toInt()?.toString() ?: it.expr.to(KType.Int).code }
+        val maxTile = attrs.num("MaxTileZoom")?.let { it.constant?.toInt()?.toString() ?: it.expr.to(KType.Int).code }
+        val tiles = attrs.str("TilePath")?.let { "TileSource.files($it, ${minTile ?: "0"}, ${maxTile ?: "14"})" } ?: run {
+            out.line("// TODO(raven-xml): the map's tiles: a TileSource giving each z/x/y tile's Mapbox Vector Tile bytes")
+            "remember { object : TileSource { override suspend fun tile(z: Int, x: Int, y: Int): ByteArray? = null } }".also { use("remember") }
+        }
+        use("TileSource")
+        val args = mutableListOf(styleName, tiles)
         modifier?.let { args += "modifier = $it" }
         args += "state = $stateName"
-        if (markers.isNotEmpty()) {
-            val markersName = unique("${base}Markers", names)
-            holder.state += "val $markersName = remember {\n    listOf(\n${markers.joinToString("") { "        $it,\n" }}    )\n}"
-            use("MapMarker", "remember")
-            args += "markers = $markersName"
-        }
+        mapMarkers(element, base)?.let { args += "markers = $it" }
         attrs.str("Attribution")?.let { args += "attribution = $it" }
         val min = chartNumber(attrs, "MinZoom")
         val max = chartNumber(attrs, "MaxZoom")
-        if (min != null || max != null) args += "zoomRange = ${min ?: "0.0"}..${max ?: "19.0"}"
-        attrs.num("TileSize")?.let { size -> if (size.constant != 256f) args += "tileSize = ${size.constant?.toInt() ?: size.expr.to(KType.Int).code}" }
+        if (min != null || max != null) args += "zoomRange = ${min ?: "2.0"}..${max ?: "18.0"}"
         action(attrs)?.let { attrs.note("OnChanged", "the camera is $stateName's latitude, longitude and zoom, which the composition can follow") }
-        use("MapView")
-        out.line(call("MapView", args), attrs.reportUnused("MapView"))
+        use("VectorMapView")
+        out.line(call("VectorMapView", args), attrs.reportUnused("VectorMapView"))
     }
 
     /** A number of a chart, as written when it is a constant (no float rounding), or computed. */

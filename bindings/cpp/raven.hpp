@@ -3163,7 +3163,10 @@ inline void wait_events(double timeout_seconds) { Rwait_events(timeout_seconds);
 /// Whether the app has nothing pending: no posted task, no window to
 /// lay out or paint, nothing animating. What Rwait_frame would wait for.
 /// A continuous window (Rwindow_set_continuous_redraw) does not count, nor
-/// does work on worker threads until it posts a task.
+/// does work on worker threads until it posts a task, except a VectorMap's
+/// tiles: those read from files or handed in count until they are prepared
+/// and drawn. A tile the map has asked the application for and not yet had
+/// does not count.
 /// count_timers R_TRUE counts timers too: any timer, repeating or not,
 /// keeps the app from being idle.
 inline int is_idle(int count_timers) { return Ris_idle(count_timers); }
