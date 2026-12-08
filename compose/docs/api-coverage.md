@@ -271,8 +271,14 @@ is left waits for an app or sample that needs it, or for another phase:
 ## How this is measured
 
 [`tools/api-coverage.sh`](../tools/api-coverage.sh) prints the totals, the table above without its
-last column, and the widget types; give it a commit to count that one instead of the working tree.
-`-u raven_window.h` lists one header's unbound functions, for the table's last column.
+last column (sorted as it is), and the widget types; give it a commit to count that one instead of
+the working tree. `-u raven_window.h` lists one header's unbound functions, for the table's last
+column; `-g raven_window.h` only those not never mapped, the gaps a ticket takes on.
+
+- **Never mapped**: [`tools/never-mapped.txt`](../tools/never-mapped.txt) lists them, by the
+  categories of [Ceiling](#ceiling): a header there is all it declares that is unused. A function a
+  coverage ticket writes off is added under its ticket; one that becomes used is named on stderr, to
+  be taken out. **Adjusted** is used / (declared - never mapped).
 
 - **Declared**: every function declared `RAVEN_API` (or `RAVEN_MCP_API`) in `include/raven/*.h`
   and `include/Raven.h`, under its header.
