@@ -8,13 +8,14 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-03, with compose-raven in the raven skill ([0188](issues/archive/0188-compose-raven-in-the-raven-skill.md), `Rwindow_save_preview` through `renderPreview`). Before it the same day, phase 5 done: every header's reasons checked against its unbound functions (`-u`), the totals row corrected, the widget table and the phase 5 section rewritten as what is left after it. Before it the same day, Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`).*
+*Last updated 2026-12-07, with the ceiling counted ([Ceiling](#ceiling)) and the 159 functions left filed as twelve tickets. Before it the same day, Vector map: XML ([0314](issues/archive/0314-vector-map-xml.md): `<VectorMap>` in Raven's XML and the translator, `MapStyle.files`; no count moved). Before it, on 2026-12-03, compose-raven in the raven skill ([0188](issues/archive/0188-compose-raven-in-the-raven-skill.md), `Rwindow_save_preview` through `renderPreview`). Before it the same day, phase 5 done: every header's reasons checked against its unbound functions (`-u`), the totals row corrected, the widget table and the phase 5 section rewritten as what is left after it. Before it the same day, Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`).*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
 | Functions used | 370 of 1,157 (31%) | 994 of 1,765 (56%) |
+| Of the functions a Compose binding can use ([Ceiling](#ceiling)) | | 994 of 1,153 (86%) |
 | Widget types bound | 36 of 51 | 54 of 58 |
 
 **Phase 5 is done** (2026-12-02): its eighteen batches are built, and with them every widget type
@@ -70,9 +71,47 @@ getters, and whole headers (XML, host embedding, Emscripten) have no place in a 
 | `raven_android.h` | 0 | 1 | 0% | Android app glue (not needed) |
 | **Total** | **994** | **1,765** | **56%** | |
 
+## Ceiling
+
+Counted on 2026-12-07, from `tools/api-coverage.sh -u` for every header: 612 of the 771 unbound
+functions have no use in a Compose binding, so 1,153 can be used, and 994 of them are (86%).
+Binding all the rest would bring the raw figure to about 65%, a little more where a feature brings a
+getter with it.
+
+| Not needed | Functions |
+|---|---:|
+| Getters: Compose holds the state, writes it to Raven and rarely reads it back. One is bound when a feature needs it (a find bar's match count) | 303 |
+| Whole headers: the XML loader, the C test API, Raven Script, host embedding, Emscripten, backend registration, Android glue, the mobile device services | 135 |
+| One by one, where Compose gives the whole list or state: `Rlist_view_add_item`, `Rtable_add_row`, `Rmenu_add_separator`, `Rtoast_show`, the dock area's panels, the text of a button | 52 |
+| A Compose idiom or Kotlin does it: slots, Spacer, SizeBox and UniformGrid, springs, locale formatting and time zones, colour conversion, `Rdialog_run`, hit testing | 41 |
+| Platform and event-loop internals: the allocator, `Rpoll_events`, vsync, async tasks, user handles | 28 |
+| XML's named actions and lookups: `Raction_return_*`, `Rwidget_find`, `Rtr_*`, the locale's string tables | 20 |
+| Per-type `R*_create`: every widget is made with `Rwidget_create` | 19 |
+| The mobile app's lifecycle and soft keyboard: the back key, app events, input types | 14 |
+
+The 159 that remain are features nobody has bound yet, filed as one ticket each:
+
+| Ticket | Functions |
+|---|---:|
+| [Widget details](issues/0416-coverage-widget-details.md) | 50 |
+| [CodeEditor: find, folding, cursors, completions, hover](issues/0417-coverage-codeeditor.md) | 25 |
+| [Spell checking](issues/0418-coverage-spell-checking.md) | 9 |
+| [Images and textures](issues/0419-coverage-images-and-textures.md) | 15 |
+| [Window](issues/0420-coverage-window.md) | 11 |
+| [Theming](issues/0421-coverage-theming.md) | 9 |
+| [Accessibility](issues/0422-coverage-accessibility.md) | 4 |
+| [Shell](issues/0423-coverage-shell.md) | 11 |
+| [Notifications](issues/0424-coverage-notifications.md) | 8 |
+| [Drag out of the window](issues/0425-coverage-drag-out-of-the-window.md) | 7 |
+| [Clipboard](issues/0426-coverage-clipboard.md) | 3 |
+| [Touch, pen and trackpad](issues/0427-coverage-touch-pen-and-trackpad.md) | 7 |
+
+They're worked in that order. Each is built with tests, and a sample shows it only where one
+already fits. What [After phase 5](#after-phase-5) said was waiting for an app is among them.
+
 ## Not needed by design
 
-About 350 functions have no use in a Compose binding, and leaving them unbound is correct:
+The reasons, for the 612 counted in [Ceiling](#ceiling):
 
 - **The XML loader** (64): the composition replaces the XML. Named actions are bound only as far as
   MCP needs them ([Raven's actions as tools](issues/archive/0177-ravens-actions-as-tools.md));
@@ -172,7 +211,7 @@ their extras by [compose-raven phase 5 remaining fog](issues/maps/0287-compose-r
 NodeGraph, Timeline and BlockEditor alone are 182 functions, about 10% of Raven's API. Switcher,
 SizeBox and Canvas are the unbound widget types, which Compose idioms cover, and UniformGrid,
 which `LazyVerticalGrid` stopped using when it became lines of cells laid out by compose-raven
-([Lazy grids: lines, cells, arrangements and spans](issues/archive/0346-lazy-grids-lines-cells-arrangements-and-spans.md)).
+([Lazy grids: lines, cells, arrangements and spans](issues/archive/0346-lazy-grids-lines-cells-and-spans.md)).
 
 ### Partial bindings
 
@@ -198,7 +237,7 @@ The review's plan for phase 5 is done: the everyday-features batch, Table and Ti
 virtualisation, localisation, touch and pen, Plot, and the specialist widgets with `studio`. What
 is left waits for an app or sample that needs it, or for another phase:
 
-- **Waiting for an app**: dragging out of the window and a drag's picture (`Rdrag_begin_external`,
+- **Waiting for an app until 2026-12-07, now filed in [Ceiling](#ceiling)**: dragging out of the window and a drag's picture (`Rdrag_begin_external`,
   `Rdrag_set_image`); CodeEditor's find bar, folding, spell checking, several cursors, hover
   callback and completions; notifications with buttons; the clipboard's images and HTML; SVG and
   textures from memory or a URL; the raster map's RGBA tiles. The rest of the
