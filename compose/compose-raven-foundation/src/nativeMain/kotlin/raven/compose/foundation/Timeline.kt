@@ -2,6 +2,8 @@
 
 package raven.compose.foundation
 
+import raven.cinterop.Rtimeline_set_track_style
+import raven.cinterop.Rtimeline_set_item_style
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -96,7 +98,11 @@ private val TimelineWidget = WidgetDescriptor(
 public sealed interface TimelineItem {
     public val key: Any
 
-    /** Something that lasts: from [start], for [length] seconds. An unspecified [color] is its track's. */
+    /**
+     * Something that lasts: from [start], for [length] seconds. An unspecified [color] is its
+     * track's. [style] sets properties of its look by Raven's names (`"Style" to "Outline"`,
+     * `"Glow" to "0.4"`, see `Rtimeline_set_item_style`), as a key's and a marker's do.
+     */
     @Immutable
     public data class Clip(
         override val key: Any,
@@ -104,11 +110,18 @@ public sealed interface TimelineItem {
         val length: Double,
         val label: String = "",
         val color: Color = Color.Unspecified,
+        val style: Map<String, String> = emptyMap(),
     ) : TimelineItem
 
     /** A moment, at [time] seconds, with a [label] beside it. An unspecified [color] is its track's. */
     @Immutable
-    public data class Key(override val key: Any, val time: Double, val label: String = "", val color: Color = Color.Unspecified) : TimelineItem
+    public data class Key(
+        override val key: Any,
+        val time: Double,
+        val label: String = "",
+        val color: Color = Color.Unspecified,
+        val style: Map<String, String> = emptyMap(),
+    ) : TimelineItem
 }
 
 /**
@@ -116,6 +129,8 @@ public sealed interface TimelineItem {
  * items without one of their own, its [height] in dp (0: the timeline's), and its [items]. A
  * [locked] track shows its items but lets the user change none; a [muted] one is drawn dimmed,
  * what it means being the app's. The user's own toggles of the two in the header stay Raven's.
+ * [style] sets properties of the track's look by Raven's names (`"ClipStyle" to "Gradient"`,
+ * `"Clip.Glow" to "0.5"`, see `Rtimeline_set_track_style`); one taken out goes back to the timeline's.
  */
 @Immutable
 public data class TimelineTrack(
@@ -126,11 +141,18 @@ public data class TimelineTrack(
     val locked: Boolean = false,
     val muted: Boolean = false,
     val items: List<TimelineItem> = emptyList(),
+    val style: Map<String, String> = emptyMap(),
 )
 
 /** A named moment of the whole sequence, on the ruler and across the tracks, known by its [key] among the items. An unspecified [color] is the look's. */
 @Immutable
-public data class TimelineMarker(val key: Any, val time: Double, val label: String = "", val color: Color = Color.Unspecified)
+public data class TimelineMarker(
+    val key: Any,
+    val time: Double,
+    val label: String = "",
+    val color: Color = Color.Unspecified,
+    val style: Map<String, String> = emptyMap(),
+)
 
 /** The look a [Timeline] starts from; the finer parts are the theme's (`<Style Widget="Timeline" Part=...>`). */
 public enum class TimelinePreset(internal val raven: RVisualPreset) {
@@ -286,7 +308,7 @@ internal data class ItemPlace(val trackKey: Any?, val start: Double, val length:
 internal class TimelineMirror {
     private class Track(val key: Any, val id: Int, var track: TimelineTrack)
 
-    private class Item(val key: Any, val id: Int, val kind: Int, var label: String, var color: Color)
+    private class Item(val key: Any, val id: Int, val kind: Int, var label: String, var color: Color, var style: Map<String, String> = emptyMap())
 
     private val tracks = ArrayList<Track>()
     private val items = LinkedHashMap<Any, Item>()
@@ -370,12 +392,13 @@ internal class TimelineMirror {
             // Set when the app's value changes: the user's toggles in the header stay Raven's.
             if (track.locked != before.locked) Rtimeline_set_track_locked(timeline, id, if (track.locked) R_TRUE else R_FALSE)
             if (track.muted != before.muted) Rtimeline_set_track_muted(timeline, id, if (track.muted) R_TRUE else R_FALSE)
+            syncStyle(before.style, track.style) { property, value -> Rtimeline_set_track_style(timeline, id, property, value) }
             mirrored.track = track
         }
     }
 
     private fun syncItems(timeline: Rid, model: TimelineModel) {
-        class Wanted(val key: Any, val kind: Int, val track: Track?, val start: Double, val length: Double, val label: String, val color: Color)
+        class Wanted(val key: Any, val kind: Int, val track: Track?, val start: Double, val length: Double, val label: String, val color: Color, val style: Map<String, String>)
         val wanted = LinkedHashMap<Any, Wanted>()
         fun want(item: Wanted) {
             require(item.key !in wanted) { "two items or markers of a Timeline have the key ${item.key}: keys must be unique" }
@@ -383,11 +406,11 @@ internal class TimelineMirror {
         }
         for ((i, track) in model.tracks.withIndex()) {
             for (item in track.items) when (item) {
-                is TimelineItem.Clip -> want(Wanted(item.key, R_TIMELINE_CLIP.toInt(), tracks[i], item.start, item.length, item.label, item.color))
-                is TimelineItem.Key -> want(Wanted(item.key, R_TIMELINE_KEY.toInt(), tracks[i], item.time, 0.0, item.label, item.color))
+                is TimelineItem.Clip -> want(Wanted(item.key, R_TIMELINE_CLIP.toInt(), tracks[i], item.start, item.length, item.label, item.color, item.style))
+                is TimelineItem.Key -> want(Wanted(item.key, R_TIMELINE_KEY.toInt(), tracks[i], item.time, 0.0, item.label, item.color, item.style))
             }
         }
-        for (marker in model.markers) want(Wanted(marker.key, MARKER, null, marker.time, 0.0, marker.label, marker.color))
+        for (marker in model.markers) want(Wanted(marker.key, MARKER, null, marker.time, 0.0, marker.label, marker.color, marker.style))
 
         for (item in items.values.toList()) {
             val want = wanted[item.key]
@@ -409,7 +432,8 @@ internal class TimelineMirror {
                     continue
                 }
                 if (want.color.isSpecified) Rtimeline_set_item_color(timeline, id, want.color.red, want.color.green, want.color.blue)
-                val item = Item(want.key, id, want.kind, want.label, want.color)
+                syncStyle(emptyMap(), want.style) { property, value -> Rtimeline_set_item_style(timeline, id, property, value) }
+                val item = Item(want.key, id, want.kind, want.label, want.color, want.style)
                 items[want.key] = item
                 itemKeys[id] = want.key
                 continue
@@ -427,6 +451,10 @@ internal class TimelineMirror {
             if (want.color.isSpecified && want.color != mirrored.color) {
                 Rtimeline_set_item_color(timeline, id, want.color.red, want.color.green, want.color.blue)
                 mirrored.color = want.color
+            }
+            if (want.style != mirrored.style) {
+                syncStyle(mirrored.style, want.style) { property, value -> Rtimeline_set_item_style(timeline, id, property, value) }
+                mirrored.style = want.style
             }
         }
     }

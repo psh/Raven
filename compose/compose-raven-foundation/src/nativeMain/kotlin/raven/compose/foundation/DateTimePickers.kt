@@ -1,22 +1,32 @@
 package raven.compose.foundation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
 import raven.cinterop.R_CLOCK_24_HOUR
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_TRUE
 import raven.cinterop.R_WIDGET_DATE_PICKER
 import raven.cinterop.R_WIDGET_TIME_PICKER
+import raven.cinterop.Rdate_picker_is_open
 import raven.cinterop.Rdate_picker_set_first_day_of_week
+import raven.cinterop.Rdate_picker_set_open
 import raven.cinterop.Rdate_picker_set_format
 import raven.cinterop.Rdate_picker_set_range
 import raven.cinterop.Rtime_picker_set_clock
 import raven.cinterop.Rtime_picker_set_minute_step
+import raven.cinterop.Rid
+import raven.cinterop.Rtime_picker_set_date
 import raven.cinterop.Rtime_picker_set_seconds_visible
+import raven.cinterop.Rtime_picker_set_time_zone
+import raven.cinterop.Rtime_picker_set_time_zone_visible
+import raven.cinterop.Rtimezone_is_valid
+import raven.cinterop.Rwidget_is_valid
 import raven.compose.ui.DatePickerChanged
 import raven.compose.ui.DatePickerDate
 import raven.compose.ui.Modifier
@@ -44,6 +54,47 @@ private val SecondsVisible = Property<Boolean> { widget, visible -> Rtime_picker
 /** compose-raven's TimePicker is 24-hour, whatever the locale's clock. */
 private val TwentyFourHours = Property<Unit> { widget, _ -> Rtime_picker_set_clock(widget, R_CLOCK_24_HOUR) }
 private val MinuteStep = Property<Int> { widget, step -> Rtime_picker_set_minute_step(widget, step) }
+private val TimeZoneProperty = Property<String?> { widget, zone -> Rtime_picker_set_time_zone(widget, zone) }
+private val TimeZoneVisible = Property<Boolean> { widget, visible -> Rtime_picker_set_time_zone_visible(widget, if (visible) R_TRUE else R_FALSE) }
+private val TimeDate = Property<LocalDate?> { widget, date ->
+    if (date == null) Rtime_picker_set_date(widget, 0, 0, 0) else Rtime_picker_set_date(widget, date.year, date.month.number(), date.day)
+}
+
+/** Raven's name for [zone]: kotlinx-datetime's UTC is "Z". Fails for a zone Raven doesn't know. */
+private fun ravenZone(zone: TimeZone): String {
+    val id = if (zone == TimeZone.UTC || zone.id == "Z") "UTC" else zone.id
+    require(Rtimezone_is_valid(id) == R_TRUE) { "Raven doesn't know the time zone $id" }
+    return id
+}
+
+/**
+ * What an app can do to a [DatePicker]'s calendar: [open] and [close] it, as the user does by
+ * clicking the field, and read [isOpen]. Raven doesn't say when the user opens or closes it, so it
+ * is read, not observed. On a state not given to a picker, nothing happens and [isOpen] is false.
+ */
+@Stable
+public class DatePickerState {
+    internal var picker: Rid? = null
+
+    private fun live(): Rid? = picker?.takeIf { Rwidget_is_valid(it) == R_TRUE }
+
+    /** Drops the calendar down from the field. */
+    public fun open() {
+        live()?.let { Rdate_picker_set_open(it, R_TRUE) }
+    }
+
+    /** Closes the calendar, the date as it was. */
+    public fun close() {
+        live()?.let { Rdate_picker_set_open(it, R_FALSE) }
+    }
+
+    /** Whether the calendar is open now. */
+    public val isOpen: Boolean get() = live()?.let { Rdate_picker_is_open(it) == R_TRUE } ?: false
+}
+
+/** A [DatePickerState] kept across recompositions. */
+@Composable
+public fun rememberDatePickerState(): DatePickerState = remember { DatePickerState() }
 
 /** Raven's number for [this]: 0 for Sunday, 1 for Monday, ... 6 for Saturday. */
 internal fun DayOfWeek.ravenDay(): Int = isoDayNumber % 7
@@ -69,6 +120,7 @@ public fun DatePicker(
     range: ClosedRange<LocalDate>? = null,
     firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
     format: String = "YYYY-MM-DD",
+    state: DatePickerState = rememberDatePickerState(),
 ) {
     require(date.year in 1..9999) { "Raven's DatePicker shows the years 1 to 9999, not ${date.year}" }
     if (range != null) {
@@ -80,6 +132,7 @@ public fun DatePicker(
         { packed -> onDateChange(LocalDate(packed / 10000, packed / 100 % 100, packed % 100)) }
     }
     RavenWidget(DatePickerWidget, modifier, {
+        set(state) { it.picker = widget }
         bind(enabled, Enabled)
         bind(firstDayOfWeek, FirstDayOfWeek)
         bind(format, DateFormat)
@@ -95,6 +148,10 @@ public fun DatePicker(
  * changed by the arrows, the wheel or typing; controlled as [TextField] is. The seconds of [time]
  * are kept when they aren't shown, and its fraction of a second is left out. [minuteStep] is what
  * the arrows and the wheel add to the minutes.
+ *
+ * [timeZone] is the zone of the time, null for the system's; with [showTimeZone], its short name is
+ * written after the time ("EST", "CET", "UTC+3"), as it is on [date], the day of the time (null:
+ * today), so a summer date shows summer time. A zone Raven doesn't know fails.
  */
 @Composable
 public fun TimePicker(
@@ -104,8 +161,12 @@ public fun TimePicker(
     enabled: Boolean = true,
     showSeconds: Boolean = false,
     minuteStep: Int = 1,
+    timeZone: TimeZone? = null,
+    showTimeZone: Boolean = false,
+    date: LocalDate? = null,
 ) {
     require(minuteStep in 1..59) { "minuteStep must be 1 to 59, not $minuteStep" }
+    val zone = timeZone?.let(::ravenZone)
     val changed: (Int) -> Unit = remember(onTimeChange) {
         { second -> onTimeChange(LocalTime.fromSecondOfDay(second)) }
     }
@@ -114,6 +175,10 @@ public fun TimePicker(
         bind(Unit, TwentyFourHours)
         bind(showSeconds, SecondsVisible)
         bind(minuteStep, MinuteStep)
+        // The day and the zone before the time: the zone's name depends on them.
+        bind(date, TimeDate)
+        bind(zone, TimeZoneProperty)
+        bind(showTimeZone, TimeZoneVisible)
         bind(time.toSecondOfDay(), TimePickerTime)
         bind(changed, TimePickerChanged)
     })

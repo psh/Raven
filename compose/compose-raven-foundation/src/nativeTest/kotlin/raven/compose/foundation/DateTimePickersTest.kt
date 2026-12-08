@@ -29,6 +29,9 @@ import raven.compose.ui.test.runRavenTest
 import raven.compose.ui.testTag
 import raven.native.toRavenString
 import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.test.assertFalse
+import kotlinx.datetime.TimeZone
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -196,5 +199,54 @@ class DateTimePickersTest {
         enabled = true
         waitForIdle()
         assertEquals(R_TRUE, Rwidget_is_enabled(onNodeWithTag("time").fetchWidget()))
+    }
+
+    @Test
+    fun theTimesZoneIsWrittenAfterItAsItIsOnItsDay() = runRavenTest {
+        var date by mutableStateOf(LocalDate(2026, 7, 1))
+        var shown by mutableStateOf(true)
+        setContent {
+            TimePicker(
+                LocalTime(15, 30), {}, Modifier.testTag("time"),
+                timeZone = TimeZone.of("America/New_York"), showTimeZone = shown, date = date,
+            )
+        }
+        assertEquals("15:30 EDT", Rtime_picker_get_text(onNodeWithTag("time").fetchWidget()).toRavenString())
+        date = LocalDate(2026, 1, 15)
+        waitForIdle()
+        assertEquals("15:30 EST", Rtime_picker_get_text(onNodeWithTag("time").fetchWidget()).toRavenString())
+        shown = false
+        waitForIdle()
+        assertEquals("15:30", Rtime_picker_get_text(onNodeWithTag("time").fetchWidget()).toRavenString())
+    }
+
+    @Test
+    fun utcIsRavensUtc() = runRavenTest {
+        setContent { TimePicker(LocalTime(9, 0), {}, Modifier.testTag("time"), timeZone = TimeZone.UTC, showTimeZone = true) }
+        assertEquals("09:00 UTC", Rtime_picker_get_text(onNodeWithTag("time").fetchWidget()).toRavenString())
+    }
+
+    @Test
+    fun aZoneRavenDoesntKnowFails() = runRavenTest {
+        // kotlinx-datetime's fixed offsets have no name in Raven's zones
+        val failure = assertFailsWith<IllegalArgumentException> {
+            setContent { TimePicker(LocalTime(9, 0), {}, timeZone = TimeZone.of("+03:00")) }
+        }
+        assertEquals("Raven doesn't know the time zone +03:00", failure.message)
+    }
+
+    @Test
+    fun theCalendarOpensAndClosesFromTheState() = runRavenTest {
+        val state = DatePickerState()
+        assertFalse(state.isOpen, "no picker yet")
+        state.open()
+        setContent { DatePicker(LocalDate(2026, 11, 3), {}, Modifier.testTag("date"), state = state) }
+        assertFalse(state.isOpen)
+        state.open()
+        waitForIdle()
+        assertTrue(state.isOpen)
+        state.close()
+        waitForIdle()
+        assertFalse(state.isOpen)
     }
 }

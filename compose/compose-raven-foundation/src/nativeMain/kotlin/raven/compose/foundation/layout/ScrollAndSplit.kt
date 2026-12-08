@@ -1,5 +1,8 @@
 package raven.compose.foundation.layout
 
+import raven.compose.ui.unit.dp
+import raven.compose.ui.unit.Dp
+import raven.cinterop.Rsplitter_set_min_pane_size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import raven.cinterop.ROrientation
@@ -41,6 +44,8 @@ private val HorizontalSplitterWidget = WidgetDescriptor("HorizontalSplitter", R_
 private val VerticalSplitterWidget = WidgetDescriptor("VerticalSplitter", R_WIDGET_SPLITTER, ChildKind.Many)
 
 private val ScrollOrientation = Property<ROrientation> { widget, orientation -> Rscroll_box_set_orientation(widget, orientation) }
+/** How small the user can drag a pane (24 by default), at most half the splitter. */
+private val MinPaneSize = Property<Dp> { widget, size -> Rsplitter_set_min_pane_size(widget, size.value) }
 private val SplitterOrientation = Property<ROrientation> { widget, orientation -> Rsplitter_set_orientation(widget, orientation) }
 
 /**
@@ -108,20 +113,25 @@ internal fun HorizontalScroll(
     }) { RowScopeInstance.content() }
 }
 
-/** Panes side by side, with handles between them that the user drags. Each child is a pane it fills. */
+/**
+ * Panes side by side, with handles between them that the user drags. Each child is a pane it fills;
+ * the user can't drag one smaller than [minPaneSize].
+ */
 @Composable
-public fun HorizontalSplitter(modifier: Modifier = Modifier, content: @Composable SplitterScope.() -> Unit) {
+public fun HorizontalSplitter(modifier: Modifier = Modifier, minPaneSize: Dp = 24.dp, content: @Composable SplitterScope.() -> Unit) {
     RavenWidget(HorizontalSplitterWidget, modifier, {
         bind(R_HORIZONTAL, SplitterOrientation)
+        bind(minPaneSize, MinPaneSize)
         bind(PanelLayout(LayoutAxis.Horizontal, mainAxis = MainAxis.Panes))
     }) { SplitterScopeInstance.content() }
 }
 
 /** Panes stacked top to bottom, as [HorizontalSplitter] places them side by side. */
 @Composable
-public fun VerticalSplitter(modifier: Modifier = Modifier, content: @Composable SplitterScope.() -> Unit) {
+public fun VerticalSplitter(modifier: Modifier = Modifier, minPaneSize: Dp = 24.dp, content: @Composable SplitterScope.() -> Unit) {
     RavenWidget(VerticalSplitterWidget, modifier, {
         bind(R_VERTICAL, SplitterOrientation)
+        bind(minPaneSize, MinPaneSize)
         bind(PanelLayout(LayoutAxis.Vertical, mainAxis = MainAxis.Panes))
     }) { SplitterScopeInstance.content() }
 }

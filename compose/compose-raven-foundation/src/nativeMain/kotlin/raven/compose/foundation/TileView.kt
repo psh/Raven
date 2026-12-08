@@ -1,5 +1,12 @@
 package raven.compose.foundation
 
+import raven.cinterop.Rtile_view_set_section_folded
+import raven.compose.ui.setTileViewSections
+import raven.compose.ui.TileViewSectionToggled
+import raven.compose.ui.TileViewSection
+import raven.compose.ui.TileViewFoldedSections
+import raven.compose.ui.TileSectionValue
+import raven.cinterop.Rtile_view_set_icon_width
 import raven.cinterop.R_TOUCH_LONG_PRESS_CLICK
 import raven.cinterop.R_TOUCH_LONG_PRESS_DRAG
 import raven.cinterop.Rwidget_set_touch_long_press
@@ -49,7 +56,7 @@ import raven.compose.ui.unit.DpSize
 import raven.compose.ui.unit.dp
 
 private val TileViewWidget = WidgetDescriptor(
-    "TileView", R_WIDGET_TILE_VIEW, events = listOf(TileViewItem, TileViewSelectionChanged, TileViewActivated, TileViewContext),
+    "TileView", R_WIDGET_TILE_VIEW, events = listOf(TileViewItem, TileViewSection, TileViewSelectionChanged, TileViewSectionToggled, TileViewActivated, TileViewContext),
 )
 
 /**
@@ -101,6 +108,10 @@ public fun <T> TileView(
     contextMenuItems: ((T?) -> List<ContextMenuItem>)? = null,
     draggable: Boolean = false,
     state: TileViewState = rememberTileViewState(),
+    sections: List<TileSection> = emptyList(),
+    foldedSections: Set<Int> = emptySet(),
+    onFoldedSectionsChange: (Set<Int>) -> Unit = {},
+    iconWidth: Dp? = null,
     tile: (T) -> TileContent,
 ) {
     val keys = items.map(key)
@@ -108,6 +119,15 @@ public fun <T> TileView(
     keys.forEachIndexed { index, k -> require(indexOfKey.put(k, index) == null) { "the key $k is used by two items: keys must be unique" } }
     // A key the items haven't is left out.
     val selected = selection.mapNotNullTo(LinkedHashSet()) { indexOfKey[it] }
+    // The sections whose first item is there, in the items' order; Raven's index of each, and back.
+    val placed = sections.withIndex()
+        .mapNotNull { (i, section) -> indexOfKey[section.firstKey]?.let { first -> Triple(i, first, section) } }
+        .sortedBy { it.second }
+        .distinctBy { it.second }
+    val shownSections = placed.map { (_, first, section) -> TileSectionValue(first, section.title, section.detail) }
+    val ravenOfSection = placed.withIndex().associate { (raven, entry) -> entry.first to raven }
+    val sectionOfRaven = placed.map { it.first }
+    val folded = foldedSections.mapNotNullTo(LinkedHashSet()) { ravenOfSection[it] }
     val mirror = remember { TileMirror() }
     mirror.keys = keys
     state.keyOf = { index -> mirror.keys.getOrNull(index) }
@@ -134,8 +154,12 @@ public fun <T> TileView(
         bind(describe, TileViewItem)
         // The tiles before the selection, which is of their indices; a copy, so a list changed in
         // place is seen to change.
-        set(TileItems(items.toList(), selected)) { mirror.sync(widget, it) }
+        bind({ index: Int -> shownSections.getOrNull(index) }, TileViewSection)
+        set(TileItems(items.toList(), selected, shownSections, folded)) { mirror.sync(widget, it) }
         bind(selected, TileViewSelection)
+        bind(folded, TileViewFoldedSections)
+        bind({ ravenFolded: Set<Int> -> onFoldedSectionsChange(ravenFolded.mapNotNullTo(LinkedHashSet()) { sectionOfRaven.getOrNull(it) }) }, TileViewSectionToggled)
+        bind(iconWidth, IconWidthProperty)
         bind({ indices: Set<Int> -> onSelectionChange(indices.mapNotNullTo(LinkedHashSet()) { keys.getOrNull(it) }) }, TileViewSelectionChanged)
         bind({ index: Int -> items.getOrNull(index)?.let(onActivate) ?: Unit }, TileViewActivated)
         bind(if (contextMenuItems != null) onContext else null, TileViewContext)
@@ -167,8 +191,17 @@ private val TileDraggable = Property<TileDrag> { widget, (draggable, mirror) ->
     }
 }
 
-/** The items a composition gives, with the indices it selects. */
-private data class TileItems(val items: List<Any?>, val selected: Set<Int>)
+/** The items a composition gives, with the indices it selects and its sections. */
+private data class TileItems(val items: List<Any?>, val selected: Set<Int>, val sections: List<TileSectionValue>, val folded: Set<Int>)
+
+private val IconWidthProperty = Property<Dp?> { widget, width -> Rtile_view_set_icon_width(widget, width?.value ?: 0f) }
+
+/**
+ * A section of a [TileView]: a header with [title], and [detail] dimmer after it ("12 items"), over
+ * the tiles from the item whose key is [firstKey] to the next section. A section whose item isn't
+ * among the items is left out.
+ */
+public data class TileSection(val firstKey: Any, val title: String, val detail: String? = null)
 
 /**
  * Gives Raven the tiles: the same number redraws them (`Rtile_view_refresh`), a new number gives
@@ -181,10 +214,12 @@ private class TileMirror {
     /** The keys of the items, as the last composition gave them. */
     var keys: List<Any> = emptyList()
     private var count = -1
+    private var sections: List<TileSectionValue> = emptyList()
 
     fun sync(widget: Rid, data: TileItems) {
         tileView = widget
         if (data.items.size == count) {
+            if (data.sections != sections) giveSections(widget, data.sections, data.folded)
             Rtile_view_refresh(widget)
             return
         }
@@ -192,6 +227,15 @@ private class TileMirror {
         setTileViewItems(widget, count)
         Rtile_view_clear_selection(widget)
         data.selected.forEach { Rtile_view_set_selected(widget, it, R_TRUE) }
+        // Giving the tiles removes the sections: they are given again, after them.
+        giveSections(widget, data.sections, data.folded)
+    }
+
+    /** The sections, which Raven gives unfolded, then those folded folded again. */
+    private fun giveSections(widget: Rid, given: List<TileSectionValue>, folded: Set<Int>) {
+        sections = given
+        setTileViewSections(widget, given.size)
+        folded.forEach { if (it in given.indices) Rtile_view_set_section_folded(widget, it, R_TRUE) }
     }
 }
 

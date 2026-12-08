@@ -1,5 +1,10 @@
 package raven.compose.foundation
 
+import kotlinx.cinterop.FloatVar
+import raven.compose.ui.geometry.Offset
+import raven.cinterop.Rplot_point_to_data
+import raven.cinterop.Rplot_data_to_point
+import raven.cinterop.Rplot_set_axis_visible
 import androidx.compose.runtime.mutableIntStateOf
 import raven.compose.ui.PlotSeriesToggled
 import raven.cinterop.Rplot_set_series_visible
@@ -250,7 +255,8 @@ public enum class PlotLegend(internal val raven: RPlotLegend) {
  * An axis of a [Plot]: its [label], [scale] ([linearThreshold] for [PlotScale.Symlog]), the printf
  * [format] of its values, its [range] (null: it fits the data and follows it; a range is applied
  * when it changes), its [grid] lines, whether it runs [inverted], and whether it is [locked]
- * against the user's moves and zooms.
+ * against the user's moves and zooms. [visible] shows or hides it; null is Raven's default: X and Y
+ * always, X2 and Y2 when a series or a line is on them.
  */
 @Immutable
 public data class PlotAxis(
@@ -262,6 +268,7 @@ public data class PlotAxis(
     val grid: Boolean = true,
     val inverted: Boolean = false,
     val locked: Boolean = false,
+    val visible: Boolean? = null,
 )
 
 /** What a [Plot]'s block declares: its series and drag lines, each known by its key. */
@@ -435,6 +442,7 @@ private class PlotMirror {
         if (axis.grid != before.grid) Rplot_set_axis_grid(plot, a, axis.grid.toRaven())
         if (axis.inverted != before.inverted) Rplot_set_axis_inverted(plot, a, axis.inverted.toRaven())
         if (axis.locked != before.locked) Rplot_set_axis_locked(plot, a, axis.locked.toRaven())
+        if (axis.visible != before.visible) Rplot_set_axis_visible(plot, a, when (axis.visible) { null -> -1; true -> 1; false -> 0 })
         if (axis.range != before.range) {
             val range = axis.range
             if (range == null) Rplot_set_axis_auto_fit(plot, a, R_TRUE) else Rplot_set_axis_range(plot, a, range.start, range.endInclusive)
@@ -602,6 +610,31 @@ public class PlotState {
     /** Shows [range] on [axis], which stops following the data (`Rplot_set_axis_range`). */
     public fun setRange(axis: PlotAxisId, range: ClosedFloatingPointRange<Double>): Unit =
         run { Rplot_set_axis_range(it, axis.raven, range.start, range.endInclusive) }
+
+    /**
+     * Where the data point ([x], [y]) on the X and Y axes is in the plot, from its top left corner,
+     * as the view is now; null before the plot is shown.
+     */
+    public fun dataToPoint(x: Double, y: Double): Offset? {
+        val plot = plot?.takeIf { Rwidget_is_valid(it) == R_TRUE } ?: return null
+        return memScoped {
+            val px = alloc<FloatVar>()
+            val py = alloc<FloatVar>()
+            Rplot_data_to_point(plot, x, y, px.ptr, py.ptr)
+            Offset(px.value, py.value)
+        }
+    }
+
+    /** The data (x, y) on the X and Y axes at [point] in the plot, as the view is now; null before the plot is shown. */
+    public fun pointToData(point: Offset): Pair<Double, Double>? {
+        val plot = plot?.takeIf { Rwidget_is_valid(it) == R_TRUE } ?: return null
+        return memScoped {
+            val x = alloc<DoubleVar>()
+            val y = alloc<DoubleVar>()
+            Rplot_point_to_data(plot, point.x, point.y, x.ptr, y.ptr)
+            x.value to y.value
+        }
+    }
 
     private fun run(move: (Rid) -> Unit) {
         val plot = plot?.takeIf { Rwidget_is_valid(it) == R_TRUE }

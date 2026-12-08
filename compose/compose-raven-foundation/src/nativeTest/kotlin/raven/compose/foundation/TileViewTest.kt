@@ -1,5 +1,9 @@
 package raven.compose.foundation
 
+import raven.cinterop.Rtile_view_is_section_folded
+import raven.cinterop.Rtile_view_get_section_of
+import raven.cinterop.Rtile_view_get_section_count
+import raven.cinterop.Rtile_view_get_section_at
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -167,5 +171,61 @@ class TileViewTest {
         // Raven has no getter for the position: the call reaches it without an error.
         runBlocking { state.revealItem(9_000) }
         assertEquals("tile 9000", tile(9_000).text)
+    }
+
+    private fun folded(view: Rid) = (0 until Rtile_view_get_section_count(view)).filter { Rtile_view_is_section_folded(view, it) == R_TRUE }.toSet()
+
+    /** Clicks the header of Raven's section [section], found by scanning the view for it. */
+    private fun RavenTestScope.clickHeader(section: Int) {
+        val view = view()
+        val rect = widgetRect(view)
+        val window = Rwidget_get_window(view)
+        val y = (0 until rect.height.toInt()).first { Rtile_view_get_section_at(view, 40f, it.toFloat()) == section }.toFloat() + 2f
+        Rwindow_inject_mouse_move(window, rect.x + 40f, rect.y + y)
+        Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_TRUE)
+        Rwindow_inject_mouse_button(window, R_MOUSE_LEFT, R_FALSE)
+        waitForIdle()
+    }
+
+    @Test
+    fun sectionsStartAtTheirItemsAndFoldAsTheAppSays() = runRavenTest {
+        var shown by mutableStateOf(files)
+        var folded by mutableStateOf(setOf<Int>())
+        var take by mutableStateOf(true)
+        val reported = mutableListOf<Set<Int>>()
+        setContent {
+            TileView(
+                shown, { it.path }, emptySet(), {}, Modifier.size(400.dp, 600.dp).testTag("tiles"),
+                // given out of order, and one whose item isn't there
+                sections = listOf(TileSection("file3.txt", "Big", "3 files"), TileSection("file0.txt", "Small"), TileSection("gone.txt", "Gone")),
+                foldedSections = folded,
+                onFoldedSectionsChange = { reported += it; if (take) folded = it },
+                iconWidth = 96.dp,
+            ) { TileContent(it.path) }
+        }
+        val view = view()
+        assertEquals(2, Rtile_view_get_section_count(view))
+        assertEquals(listOf(0, 0, 0, 1, 1, 1), (0 until 6).map { Rtile_view_get_section_of(view, it) })
+        // the app folds "Big", the first of its sections, Raven's second
+        folded = setOf(0)
+        waitForIdle()
+        assertEquals(setOf(1), folded(view))
+        // the user unfolds it: reported as the app's index
+        clickHeader(1)
+        assertEquals(listOf(emptySet()), reported)
+        assertEquals(emptySet(), folded(view))
+        // a fold the app doesn't take is undone
+        take = false
+        clickHeader(0)
+        assertEquals(setOf(1), reported.last(), "\"Small\" is the app's second section")
+        assertEquals(emptySet(), folded(view), "not taken")
+        // new tiles give the sections again, folded as they were
+        take = true
+        folded = setOf(1)
+        waitForIdle()
+        shown = files + File("file6.txt", 600)
+        waitForIdle()
+        assertEquals(2, Rtile_view_get_section_count(view))
+        assertEquals(setOf(0), folded(view))
     }
 }

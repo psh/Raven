@@ -2,6 +2,10 @@
 
 package raven.compose.ui
 
+import raven.cinterop.Rlist_view_set_item_color_callback
+import raven.cinterop.Rcombo_box_set_text_changed_callback
+import raven.cinterop.Rcombo_box_set_text
+import raven.cinterop.Rcombo_box_get_text
 import raven.cinterop.R_DIRECTION_RTL
 import raven.cinterop.Rwidget_get_direction
 import androidx.compose.runtime.CompositionLocalProvider
@@ -13,6 +17,7 @@ import raven.cinterop.Rdock_area_set_float_window
 import kotlinx.cinterop.toKString
 import raven.cinterop.Rtable_set_cell_edited_callback
 import raven.cinterop.Rtable_set_column_resized_callback
+import raven.cinterop.Rtable_set_cell_color_callback
 import raven.cinterop.Rtable_set_cell_tooltip_callback
 import raven.cinterop.Rtable_get_selection_range
 import raven.cinterop.Rtable_get_selection_range_count
@@ -28,6 +33,9 @@ import cnames.structs.RPainter
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
+import raven.compose.ui.graphics.isSpecified
+import kotlinx.cinterop.pointed
+import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.alloc
@@ -458,6 +466,35 @@ public val ComboBoxSelected: ControlledValue<Int> = ControlledValue(
     read = { Rcombo_box_get_selected(it) },
     write = { widget, index -> Rcombo_box_set_selected(widget, index) },
 )
+
+/** An editable combo box's text: what was typed, or the text of the item chosen. */
+@InternalComposeRavenApi
+public val ComboBoxText: ControlledValue<String> = ControlledValue(
+    read = { Rcombo_box_get_text(it).toRavenString() },
+    write = { widget, text -> Rcombo_box_set_text(widget, text) },
+)
+
+/** The user typed in an editable combo box: its text now. */
+@InternalComposeRavenApi
+public val ComboBoxTextChanged: Event<(String) -> Unit> = Event(marks = ComboBoxText) { widget, userData ->
+    Rcombo_box_set_text_changed_callback(widget, onComboBoxTextChanged, userData)
+}
+
+/** The user chose an item of an editable combo box's list: its text now, the item's. */
+@InternalComposeRavenApi
+public val ComboBoxItemChosen: Event<(String) -> Unit> = Event(marks = ComboBoxText) { widget, userData ->
+    Rcombo_box_set_changed_callback(widget, onComboBoxItemChosen, userData)
+}
+
+private val onComboBoxTextChanged = staticCFunction { _: Rid, text: CPointer<ByteVar>?, userData: COpaquePointer? ->
+    val typed = text?.toKString().orEmpty()
+    dispatchEvent(userData, ComboBoxTextChanged) { it(typed) }
+}
+
+private val onComboBoxItemChosen = staticCFunction { widget: Rid, _: Int, userData: COpaquePointer? ->
+    val text = Rcombo_box_get_text(widget).toRavenString()
+    dispatchEvent(userData, ComboBoxItemChosen) { it(text) }
+}
 
 /**
  * A spin box's value. Raven clamps what is written to the spin box's range. The `Int` spin box
@@ -1029,6 +1066,50 @@ public val TableCellTooltip: Event<(row: Int, column: Int) -> String?> = Event(
     unregisterCallback = { Rtable_set_cell_tooltip_callback(it, null, null) },
 ) { widget, userData ->
     Rtable_set_cell_tooltip_callback(widget, onTableCellTooltip, userData)
+}
+
+/**
+ * The colour of a cell's text, asked for each cell the table draws (a verdict, a state): null keeps
+ * the theme's. While there is a handler, Raven asks; without one, the callback is removed.
+ */
+@InternalComposeRavenApi
+public val TableCellColor: Event<(row: Int, column: Int) -> Color?> = Event(
+    unregisterCallback = { Rtable_set_cell_color_callback(it, null, null) },
+) { widget, userData ->
+    Rtable_set_cell_color_callback(widget, onTableCellColor, userData)
+}
+
+/** The colour of a list row's text, asked for each row the list draws: null keeps the theme's. */
+@InternalComposeRavenApi
+public val ListViewItemColor: Event<(index: Int) -> Color?> = Event(
+    unregisterCallback = { Rlist_view_set_item_color_callback(it, null, null) },
+) { widget, userData ->
+    Rlist_view_set_item_color_callback(widget, onListViewItemColor, userData)
+}
+
+private val onListViewItemColor = staticCFunction {
+        _: Rid, index: Int, r: CPointer<FloatVar>?, g: CPointer<FloatVar>?, b: CPointer<FloatVar>?, a: CPointer<FloatVar>?, userData: COpaquePointer? ->
+    var color: Color? = null
+    dispatchEvent(userData, ListViewItemColor) { color = it(index) }
+    writeColor(color, r, g, b, a)
+}
+
+/** Writes [color] through Raven's four channel pointers: R_TRUE, or R_FALSE (the theme's) for none. */
+private fun writeColor(color: Color?, r: CPointer<FloatVar>?, g: CPointer<FloatVar>?, b: CPointer<FloatVar>?, a: CPointer<FloatVar>?): Int {
+    val chosen = color?.takeIf { it.isSpecified }
+    if (chosen == null || r == null || g == null || b == null || a == null) return R_FALSE
+    r.pointed.value = chosen.red
+    g.pointed.value = chosen.green
+    b.pointed.value = chosen.blue
+    a.pointed.value = chosen.alpha
+    return R_TRUE
+}
+
+private val onTableCellColor = staticCFunction {
+        _: Rid, row: Int, column: Int, r: CPointer<FloatVar>?, g: CPointer<FloatVar>?, b: CPointer<FloatVar>?, a: CPointer<FloatVar>?, userData: COpaquePointer? ->
+    var color: Color? = null
+    dispatchEvent(userData, TableCellColor) { color = it(row, column) }
+    writeColor(color, r, g, b, a)
 }
 
 private val onTableCellTooltip = staticCFunction { _: Rid, row: Int, column: Int, userData: COpaquePointer? ->

@@ -30,6 +30,16 @@ import raven.compose.ui.test.widgetRect
 import raven.compose.ui.testTag
 import raven.compose.ui.unit.dp
 import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.test.assertFalse
+import raven.compose.ui.input.key.Key
+import raven.compose.ui.graphics.Color
+import raven.cinterop.Rwindow_inject_text
+import raven.cinterop.Rwidget_invalidate
+import raven.cinterop.Rtable_is_editing
+import raven.cinterop.Rtable_get_selection_mode
+import raven.cinterop.R_TABLE_SELECTION_NONE
+import androidx.compose.runtime.mutableStateListOf
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.cinterop.toKString
@@ -186,5 +196,80 @@ class TableExtrasTest {
         val before = asked
         moveTo(rowPoint(5))
         assertEquals(before, asked, "and Raven's callback with it")
+    }
+
+    @Test
+    fun aCellsColourIsAskedForAsItIsDrawn() = runRavenTest {
+        val items = List(5) { "row $it" }
+        val asked = mutableSetOf<Pair<Int, Int>>()
+        var colours by mutableStateOf(true)
+        setContent {
+            Table(
+                items, -1, {}, Modifier.size(400.dp, 200.dp).testTag("table"),
+                cellColor = if (!colours) null else { row, column ->
+                    asked += row to column
+                    if (row == 1) Color.Red else null
+                },
+            ) {
+                column("Name", width = 100.dp) { it }
+                column("Size", width = 80.dp) { it }
+            }
+        }
+        assertTrue(0 to 0 in asked && 4 to 1 in asked, "every cell drawn: $asked")
+        colours = false
+        waitForIdle()
+        asked.clear()
+        Rwidget_invalidate(onNodeWithTag("table").fetchWidget())
+        waitForIdle()
+        assertEquals(emptySet(), asked, "no callback once cellColor is null")
+    }
+
+    @Test
+    fun aTableWithoutASelectionSelectsNothing() = runRavenTest {
+        val activated = mutableListOf<Int>()
+        setContent {
+            Table(List(5) { "row $it" }, Modifier.size(400.dp, 200.dp).testTag("table"), onActivate = { activated += it }) {
+                column("Name", width = 100.dp) { it }
+            }
+        }
+        val table = onNodeWithTag("table").fetchWidget()
+        assertEquals(R_TABLE_SELECTION_NONE, Rtable_get_selection_mode(table))
+        clickRow(2)
+        pressKey(Key.DirectionDown)
+        assertEquals(0, Rtable_get_selection_count(table))
+    }
+
+    @Test
+    fun anEditIsEndedFromTheState() = runRavenTest {
+        val names = mutableStateListOf("Write", "Test")
+        val state = TableState()
+        setContent {
+            Table(
+                names, -1, {}, Modifier.size(400.dp, 200.dp).testTag("table"), state = state,
+                onCellEdit = { row, _, text -> text.isNotBlank().also { if (it) names[row] = text } },
+            ) {
+                column("Name", width = 100.dp, editable = true) { it }
+            }
+        }
+        val table = onNodeWithTag("table").fetchWidget()
+        val window = Rwidget_get_window(table)
+        assertTrue(state.endEdit(), "nothing to end")
+        // kept
+        assertTrue(state.editCell(0, 0))
+        Rwindow_inject_text(window, "Plan")
+        assertTrue(state.endEdit(commit = true))
+        waitForIdle()
+        assertEquals("Plan", names[0])
+        assertEquals(R_FALSE, Rtable_is_editing(table))
+        // refused: the editor stays open
+        assertTrue(state.editCell(1, 0))
+        Rwindow_inject_text(window, " ")
+        assertFalse(state.endEdit(commit = true))
+        assertEquals(R_TRUE, Rtable_is_editing(table))
+        // forgotten
+        assertTrue(state.endEdit(commit = false))
+        waitForIdle()
+        assertEquals("Test", names[1])
+        assertEquals(R_FALSE, Rtable_is_editing(table))
     }
 }

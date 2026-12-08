@@ -1,5 +1,10 @@
 package raven.compose.foundation
 
+import raven.compose.ui.graphics.Color
+import raven.compose.ui.TableCellColor
+import raven.cinterop.R_TABLE_SELECTION_NONE
+import raven.cinterop.Rtable_set_selection_mode
+import raven.cinterop.Rtable_end_edit
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import raven.cinterop.Rtable_get_row_count
 import raven.compose.ui.TableCellEdited
@@ -82,6 +87,11 @@ private val TableWidget = WidgetDescriptor(
 // Raven has one selection callback: a table of several rows reports its whole selection instead.
 private val MultiTableWidget = WidgetDescriptor(
     "Table", R_WIDGET_TABLE, events = listOf(TableCellText, TableSelectionSetChanged, TableActivated, TableSortChanged, TableColumnResized, TableCellEdited),
+)
+
+// A table nothing is selected in: no selection callback.
+private val UnselectableTableWidget = WidgetDescriptor(
+    "Table", R_WIDGET_TABLE, events = listOf(TableCellText, TableActivated, TableSortChanged, TableColumnResized, TableCellEdited),
 )
 
 /** A [Table]'s sort: by the column at [column], down when [descending]. The app sorts its items. */
@@ -213,6 +223,8 @@ private val Striped = Property<Boolean> { widget, striped -> Rtable_set_striped(
  * - **A cell's tooltip**: [cellTooltip] gives the text shown when the pointer rests on the cell at
  *   a row and column (a value cut short, in full), null for none; it is asked again each time the
  *   pointer moves to another cell. While it is set, it replaces a `Modifier.tooltip` on the table.
+ * - **A cell's colour**: [cellColor] gives the colour of the text of the cell at a row and column
+ *   (a verdict, a state), null for the theme's; asked for each cell drawn, so it should be quick.
  * - [state] reveals rows; [headerVisible], [gridLines] and [striped] are Raven's.
  */
 @Composable
@@ -232,17 +244,47 @@ public fun <T> Table(
     onCellEdit: ((row: Int, column: Int, text: String) -> Boolean)? = null,
     frozenColumns: Int = 0,
     cellTooltip: ((row: Int, column: Int) -> String?)? = null,
+    cellColor: ((row: Int, column: Int) -> Color?)? = null,
     columns: TableScope<T>.() -> Unit,
 ) {
     require(selectedIndex in -1..items.lastIndex) { "selectedIndex $selectedIndex is not -1 or an index of the ${items.size} items" }
     val selection = if (selectedIndex >= 0) setOf(selectedIndex) else emptySet()
     TableImpl(
         items, selection, { rows -> onSelectedIndexChange(rows.firstOrNull() ?: -1) }, TableWidget, modifier, sort, onSortChange,
-        state, onActivate, headerVisible, gridLines, striped, contextMenu, onCellEdit, frozenColumns, cellTooltip, columns,
+        state, onActivate, headerVisible, gridLines, striped, contextMenu, onCellEdit, frozenColumns, cellTooltip, cellColor, columns,
     ) {
         bind(selectedIndex, TableSelected)
         bind(onSelectedIndexChange, TableSelectionChanged)
     }
+}
+
+/**
+ * A [Table] in which nothing is selected: a click or the keys select no row (Raven's selection mode
+ * none), for a table that only shows. [onActivate] still gets a row double-clicked; the rest is as
+ * for a table of one selected row.
+ */
+@Composable
+public fun <T> Table(
+    items: List<T>,
+    modifier: Modifier = Modifier,
+    sort: TableSort? = null,
+    onSortChange: (TableSort?) -> Unit = {},
+    state: TableState = rememberTableState(),
+    onActivate: (Int) -> Unit = {},
+    headerVisible: Boolean = true,
+    gridLines: Boolean = false,
+    striped: Boolean = false,
+    contextMenu: ((rows: List<Int>) -> List<ContextMenuItem>)? = null,
+    onCellEdit: ((row: Int, column: Int, text: String) -> Boolean)? = null,
+    frozenColumns: Int = 0,
+    cellTooltip: ((row: Int, column: Int) -> String?)? = null,
+    cellColor: ((row: Int, column: Int) -> Color?)? = null,
+    columns: TableScope<T>.() -> Unit,
+) {
+    TableImpl(
+        items, emptySet(), {}, UnselectableTableWidget, modifier, sort, onSortChange,
+        state, onActivate, headerVisible, gridLines, striped, contextMenu, onCellEdit, frozenColumns, cellTooltip, cellColor, columns,
+    ) {}
 }
 
 /**
@@ -266,12 +308,13 @@ public fun <T> Table(
     onCellEdit: ((row: Int, column: Int, text: String) -> Boolean)? = null,
     frozenColumns: Int = 0,
     cellTooltip: ((row: Int, column: Int) -> String?)? = null,
+    cellColor: ((row: Int, column: Int) -> Color?)? = null,
     columns: TableScope<T>.() -> Unit,
 ) {
     require(selection.all { it in items.indices }) { "the selection ${selection.filterNot { it in items.indices }} isn't of the ${items.size} items" }
     TableImpl(
         items, selection, onSelectionChange, MultiTableWidget, modifier, sort, onSortChange,
-        state, onActivate, headerVisible, gridLines, striped, contextMenu, onCellEdit, frozenColumns, cellTooltip, columns,
+        state, onActivate, headerVisible, gridLines, striped, contextMenu, onCellEdit, frozenColumns, cellTooltip, cellColor, columns,
     ) {
         bind(selection, TableSelection)
         bind(onSelectionChange, TableSelectionSetChanged)
@@ -296,6 +339,7 @@ private fun <T> TableImpl(
     onCellEdit: ((row: Int, column: Int, text: String) -> Boolean)?,
     frozenColumns: Int,
     cellTooltip: ((row: Int, column: Int) -> String?)?,
+    cellColor: ((row: Int, column: Int) -> Color?)?,
     columns: TableScope<T>.() -> Unit,
     bindSelection: Updater<RavenNode>.() -> Unit,
 ) {
@@ -345,10 +389,17 @@ private fun <T> TableImpl(
         bind(onCellEdit, TableCellEdited)
         bind(frozenColumns, FrozenColumns)
         bindRegistered(cellTooltip, TableCellTooltip)
+        bindRegistered(cellColor, TableCellColor)
+        bind(descriptor === UnselectableTableWidget, NoSelection)
     })
 }
 
 private val FrozenColumns = Property<Int> { widget, count -> Rtable_set_frozen_columns(widget, count) }
+
+/** Raven's selection mode none: no row can be selected. */
+private val NoSelection = Property<Boolean> { widget, none ->
+    if (none) Rtable_set_selection_mode(widget, R_TABLE_SELECTION_NONE)
+}
 
 private val MultiSelect = Property<Boolean> { widget, multiple -> Rtable_set_multi_select(widget, multiple.toRaven()) }
 
@@ -392,6 +443,14 @@ public class TableState internal constructor(columnWidths: List<Dp> = emptyList(
         table?.takeIf { Rwidget_is_valid(it) == R_TRUE }
             ?.takeIf { row in 0 until Rtable_get_row_count(it) && column in 0 until Rtable_get_column_count(it) }
             ?.let { Rtable_edit_cell(it, row, column) == R_TRUE } ?: false
+
+    /**
+     * Closes the cell editor [editCell] or the user opened: [commit] keeps its text, through
+     * `onCellEdit`, and false forgets it. False when `onCellEdit` refused the text, and the editor
+     * stays open; true otherwise, an editor open or not.
+     */
+    public fun endEdit(commit: Boolean = true): Boolean =
+        table?.takeIf { Rwidget_is_valid(it) == R_TRUE }?.let { Rtable_end_edit(it, commit.toRaven()) == R_TRUE } ?: true
 
     /** The row at [position] in the table (a drop event's), scrolled as it is; null over the header or the empty space. */
     public fun rowAt(position: Offset): Int? =

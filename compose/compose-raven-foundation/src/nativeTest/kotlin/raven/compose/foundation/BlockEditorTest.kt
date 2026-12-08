@@ -176,4 +176,34 @@ class BlockEditorTest {
         assertEquals(BlockEditorView(Offset(-20f, -10f), 1.5f), state.view())
         assertNotEquals(0, Rblock_editor_get_script(editor, 0))
     }
+
+    @Test
+    fun anUndeletableBlockStays() = runRavenTest {
+        var text by mutableStateOf(program())
+        val state = BlockEditorState()
+        var undeletable by mutableStateOf(setOf<Int>())
+        setContent {
+            BlockEditor(text, { text = it }, kinds, Modifier.size(800.dp, 500.dp).testTag("blocks"), state = state, palette = false, undeletable = undeletable)
+        }
+        val editor = editor()
+        frame()
+        val lone = state.scripts().first { it.kind == "move" }
+        undeletable = setOf(lone.id)
+        waitForIdle()
+        state.select(lone.id)
+        Rwidget_focus(editor)
+        pressKey(Key.Delete)
+        waitForIdle()
+        frame()
+        assertEquals(2, Rblock_editor_get_script_count(editor), "the block stays")
+        // deletable again once it is taken out of the set
+        undeletable = emptySet()
+        waitForIdle()
+        state.select(lone.id)
+        Rwidget_focus(editor)
+        pressKey(Key.Delete)
+        waitForIdle()
+        frame()
+        assertEquals(1, Rblock_editor_get_script_count(editor))
+    }
 }

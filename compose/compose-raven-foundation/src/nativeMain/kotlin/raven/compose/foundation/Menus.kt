@@ -1,5 +1,10 @@
 package raven.compose.foundation
 
+import raven.compose.ui.graphics.toRaven
+import raven.compose.ui.graphics.isSpecified
+import raven.compose.ui.graphics.Color
+import raven.cinterop.Rmenu_item_set_shortcut_text
+import raven.cinterop.Rmenu_set_title_color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import raven.cinterop.R_FALSE
@@ -85,26 +90,38 @@ public fun MenuBar(
     RavenWidget(MenuBarWidget, modifier, { bind(native, Native) }) { MenuBarScopeInstance.content() }
 }
 
-/** A menu of the bar, titled [text]. */
+/**
+ * A menu of the bar, titled [text], in [titleColor] (unspecified: the theme's). The colour is for a
+ * bar drawn in the window: a native macOS menu bar keeps its own.
+ */
 @Composable
-public fun MenuBarScope.Menu(text: String, content: @Composable MenuScope.() -> Unit) {
-    RavenMenu(text, content)
+public fun MenuBarScope.Menu(text: String, titleColor: Color = Color.Unspecified, content: @Composable MenuScope.() -> Unit) {
+    RavenMenu(text, titleColor, content)
 }
 
 /** A sub-menu, titled [text], opened from its entry in this menu. */
 @Composable
 public fun MenuScope.Menu(text: String, content: @Composable MenuScope.() -> Unit) {
-    RavenMenu(text, content)
+    RavenMenu(text, Color.Unspecified, content)
 }
 
 @Composable
-private fun RavenMenu(text: String, content: @Composable MenuScope.() -> Unit) {
-    RavenWidget(MenuWidget, Modifier, { bind(text, MenuTitle) }) { MenuScopeInstance.content() }
+private fun RavenMenu(text: String, titleColor: Color, content: @Composable MenuScope.() -> Unit) {
+    RavenWidget(MenuWidget, Modifier, {
+        bind(text, MenuTitle)
+        bind(titleColor, MenuTitleColor)
+    }) { MenuScopeInstance.content() }
 }
+
+private val MenuTitleColor = Property<Color> { widget, color -> menuCalls.setTitleColor(widget, color) }
+
+/** A menu item's shortcut as shown, over the one [MenuItemShortcut] formats; null: that one, "": none. */
+private val ShortcutText = Property<String?> { widget, text -> menuCalls.setShortcutText(widget, text) }
 
 /**
  * An entry showing [text], which calls [onClick] when chosen, or when [shortcut] is pressed in its
- * window. [icon] is drawn before the text, as it is.
+ * window. [icon] is drawn before the text, as it is. [shortcutText] is shown in place of the
+ * shortcut, binding no key: a hint for a key handled elsewhere ("Space"), or "" to hide it.
  */
 @Composable
 public fun MenuScope.Item(
@@ -113,10 +130,12 @@ public fun MenuScope.Item(
     shortcut: KeyShortcut? = null,
     enabled: Boolean = true,
     icon: Painter? = null,
+    shortcutText: String? = null,
 ) {
     RavenWidget(ItemWidget, Modifier, {
         bind(text, ItemText)
         bind(shortcut, MenuItemShortcut)
+        bind(shortcutText, ShortcutText)
         bind(enabled, Enabled)
         bind(icon, ItemIcon)
         bind(onClick, MenuItemClicked)
@@ -133,8 +152,15 @@ private val ItemIcon = Property<Painter?> { widget, icon ->
     }
 }
 
-/** The menu item's icon call. Raven has no getter for it, so the tests replace [menuCalls] to see it. */
+/** The menus' calls Raven has no getter for: the tests replace [menuCalls] to see them. */
 internal open class MenuCalls {
+    open fun setShortcutText(item: Rid, text: String?) = Rmenu_item_set_shortcut_text(item, text)
+
+    /** Unspecified: the theme's (alpha 0). */
+    open fun setTitleColor(menu: Rid, color: Color) {
+        if (color.isSpecified) color.toRaven { r, g, b, a -> Rmenu_set_title_color(menu, r, g, b, a) } else Rmenu_set_title_color(menu, 0f, 0f, 0f, 0f)
+    }
+
     open fun setIcon(item: Rid, texture: Rid, region: TextureRegion) =
         Rmenu_item_set_icon(item, texture, region.minU, region.minV, region.maxU, region.maxV, R_FALSE)
 }
@@ -153,11 +179,13 @@ public fun MenuScope.CheckboxItem(
     onCheckedChange: (Boolean) -> Unit,
     shortcut: KeyShortcut? = null,
     enabled: Boolean = true,
+    shortcutText: String? = null,
 ) {
     RavenWidget(CheckboxItemWidget, Modifier, {
         bind(text, ItemText)
         bind(true, Checkable)
         bind(shortcut, MenuItemShortcut)
+        bind(shortcutText, ShortcutText)
         bind(enabled, Enabled)
         bind(checked, MenuItemChecked)
         bind(onCheckedChange, MenuItemCheckedChanged)

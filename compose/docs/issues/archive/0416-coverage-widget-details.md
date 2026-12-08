@@ -1,12 +1,12 @@
 ---
-status: open
+status: closed
 ---
 
 # Coverage: widget details
 
 Fifty small setters and callbacks on widgets compose-raven already binds. None needs a new
 widget, and most are a parameter or a state property in the shape the widget already has.
-This is the biggest group the [ceiling count](../api-coverage.md#ceiling) left, and it may split
+This is the biggest group the [ceiling count](../../api-coverage.md#ceiling) left, and it may split
 once started (the pickers and Table are the largest parts).
 
 50 functions, in `compose/tools/api-coverage.sh -u`'s lists. The Compose shapes under each part are
@@ -104,9 +104,100 @@ Proposed: Each where its composable lives: a material and padding on the border'
 
 ## Deliverables
 
-- [ ] Each function above bound, or written off in this ticket with its reason (then counted in
-      [Ceiling](../api-coverage.md#ceiling) as not needed).
-- [ ] Tests for what each binding does, headless where it can be.
-- [ ] A sample shows it only where an existing sample already fits.
-- [ ] [`api-coverage.md`](../api-coverage.md) updated when it closes: the header rows, the totals
+- [x] Each function above bound, or written off in this ticket with its reason (then counted in
+      [Ceiling](../../api-coverage.md#ceiling) as not needed).
+- [x] Tests for what each binding does, headless where it can be.
+- [x] A sample shows it only where an existing sample already fits.
+- [x] [`api-coverage.md`](../../api-coverage.md) updated when it closes: the header rows, the totals
       and this ticket's row in Ceiling.
+
+## Resolution
+
+Done on 2026-12-07, part by part, each grilled with Paul before it was built. 33 functions bound, 17
+written off, and 7 more used that the ceiling had counted as not needed (`Rcombo_box_set_text`,
+`_get_text`, `_is_open`, `Rdate_picker_is_open`, `Rtile_view_get_section_count`,
+`_is_section_folded`, `Rtimezone_is_valid`). Raw coverage 994 to 1,034 (58%); of the usable API,
+90%.
+
+**Bound** (compose-raven-foundation, and the binding layer in compose-raven-ui):
+
+- **Pickers**:
+  - **TimePicker**: `timeZone: TimeZone?`, `showTimeZone` and `date`, the day the zone's name is
+    on ("15:30 EDT" in July, "EST" in January). kotlinx-datetime's UTC is Raven's "UTC", and a
+    zone Raven doesn't know (a fixed offset, "+03:00") fails with its name.
+  - **DatePickerState**: `open()`, `close()` and `isOpen`. Raven reports no opening, so it is
+    read, not observed.
+- **Table**:
+  - an overload with no selection (`R_TABLE_SELECTION_NONE`);
+  - `cellColor`, over Raven's callback, as `cellTooltip`;
+  - `TableState.endEdit(commit)`.
+- **TileView**:
+  - `sections: List<TileSection>`, each starting at an item's key, so sections follow the items;
+  - `foldedSections` with `onFoldedSectionsChange`, controlled: a fold the app doesn't take is
+    undone, and folds are given again after the tiles, which unfold them;
+  - `iconWidth`.
+- **Plot**: `PlotState.dataToPoint` and `pointToData`, null before the plot is shown;
+  `PlotAxis.visible`, where null is Raven's default.
+- **ComboBox**:
+  - **Editable overload**: `ComboBox(items, text, onTextChange)`, controlled. Raven calls both
+    callbacks for a typed text equal to an item (the choice, then the text), and the text is
+    reported once. The test shows it twice without that.
+  - **ComboBoxState**: `open()`, `close()` and `isOpen`.
+- **SpinBox**: `showButtons`.
+- **Pager**: `animateScrollToNextPage()` and `animateScrollToPreviousPage()`, round a looping
+  pager.
+- **Menus**: `shortcutText` on `Item` and `CheckboxItem`; `titleColor` on a bar's `Menu`, which
+  native macOS bars ignore.
+- **ListView, TreeView**: `itemColor`, over Raven's callback for the list and a colour per item for
+  the tree, as its icons are.
+- **NodeGraph, Timeline**:
+  - **Styles**: `style: Map<String, String>` on nodes, pins, tracks, clips, keys and markers, by
+    Raven's property names. A property Raven refuses is reported by Raven, naming it, and one
+    taken out goes back to the default ("").
+  - **The active ring**: `GraphNode.activeColor`. Raven can't go back to its default ring, so an
+    unspecified colour sets the theme's success colour, which is Raven's default.
+- **The rest**:
+  - **BlockEditor**: `undeletable: Set<Int>`, by `Block.id`, set again with each program, since
+    Raven doesn't save it.
+  - **ColorPicker**: `previousColor`, set only when the app's changes; unspecified leaves Raven's
+    own.
+  - **Splitters**: `minPaneSize` (24 by default, Raven's).
+  - **DrawScope**: `drawShadow`.
+
+**Written off**, each counted in [Ceiling](../../api-coverage.md#ceiling):
+
+- **The pickers' instants and the date picker's zone** (`Rdate_picker_set_instant`,
+  `_set_time_zone`, `Rtime_picker_set_instant`): kotlinx-datetime converts an instant to a date
+  or time in a zone.
+- **Table**: `select_all` and `select_range` (the `Set` is the selection); `set_cell_checked` and
+  `set_cell_text_color` (stored rows only; compose-raven's are virtual).
+- **Label selection** (`Rlabel_select_all`, `_clear_selection`): Compose's `SelectionContainer`
+  has no such API, and the user's keys do it.
+- **DiffView** (`expand`, `scroll_to_row`): Raven's display rows, which the app hasn't; it
+  navigates by change.
+- **Layout**:
+  - **Padding** (`Rborder_set_padding`, `Rbackground_blur_set_padding`): `Modifier.padding` on the
+    content.
+  - **Scrolling both ways** (`Rscroll_box_set_scroll_both`): `verticalScroll` with
+    `horizontalScroll`.
+  - **`Rborder_set_material`**: it only calls `Rwidget_set_material`, which `Modifier.material`
+    binds, on a `Surface` too. It was settled as a `Surface(material)` parameter, then written off
+    when building showed it would duplicate the modifier.
+- **The rest**:
+  - **`Rshader_look_init`**: the binding fills the look itself.
+  - **`Rpdf_document_print`**: `buildPdf`'s bytes print through `Rpdf_print`.
+
+**Tests**:
+
+- **New tests**:
+  - **Pickers** (`DateTimePickersTest`): 4.
+  - **Table** (`TableExtrasTest`): 3. The cell colour is checked as asked for, since Raven has no
+    getter for it.
+  - **TileView** (`TileViewTest`): 1, with folds from a click on a header.
+  - **`WidgetDetailsTest`**: 8, for the rest.
+  - **`BlockEditorTest`**: 1.
+- **Where Raven has no getter**: menus and trees go through `menuCalls` and `treeCalls`, which a
+  test replaces to see the calls. A hidden axis is seen by its effect on `dataToPoint`, and a
+  refused style by Raven's error. ColorPicker's previous colour, a splitter's minimum and
+  `drawShadow` are checked only to run without error.
+- **Suites**: compose-raven-foundation 576, ui 158, test 16, xml 77 and map 18, all passing.

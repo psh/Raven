@@ -1,5 +1,11 @@
 package raven.compose.foundation
 
+import raven.compose.ui.graphics.toRaven
+import raven.compose.ui.graphics.isSpecified
+import raven.compose.ui.graphics.Color
+import raven.compose.ui.bindRegistered
+import raven.compose.ui.ListViewItemColor
+import raven.cinterop.Rtree_item_set_text_color
 import raven.cinterop.R_TOUCH_LONG_PRESS_CLICK
 import raven.cinterop.R_TOUCH_LONG_PRESS_DRAG
 import raven.cinterop.Rwidget_set_touch_long_press
@@ -64,7 +70,8 @@ private val TreeViewWidget = WidgetDescriptor(
  * lists, as only the rows shown are asked for. Its selection, the row at [selectedIndex] or none at
  * -1, is controlled as [Slider]'s value is: the user's choice calls [onSelectedIndexChange], and a
  * choice the app doesn't take reverts. [state] reveals rows; [onActivate] gets a row double-clicked,
- * or Enter pressed on it.
+ * or Enter pressed on it. [itemColor] gives a row's text a colour (a level, a verdict), null for the
+ * theme's, asked for each row drawn.
  * For rows of composables, see `LazyColumn`.
  */
 @Composable
@@ -76,6 +83,7 @@ public fun <T> ListView(
     modifier: Modifier = Modifier,
     state: ListViewState = rememberListViewState(),
     onActivate: (Int) -> Unit = {},
+    itemColor: ((T) -> Color?)? = null,
 ) {
     val follower = remember { ListViewFollower() }
     require(selectedIndex in -1..items.lastIndex) { "selectedIndex $selectedIndex is not -1 or an index of the ${items.size} items" }
@@ -90,6 +98,7 @@ public fun <T> ListView(
         bind(selectedIndex, ListViewSelected)
         bind(onSelectedIndexChange, ListViewSelectionChanged)
         bind(onActivate, ListViewActivated)
+        bindRegistered(itemColor?.let { color -> { index: Int -> items.getOrNull(index)?.let(color) } }, ListViewItemColor)
     })
 }
 
@@ -111,6 +120,7 @@ public fun <T> ListView(
  *   so their arrows show: a file tree lists a folder once its parent is open. Items Raven has stay
  *   when their branch closes.
  * - [onActivate] gets an item double-clicked, or Enter pressed on it.
+ * - [itemColor] gives an item's text a colour (a state, a verdict), null for the theme's.
  * - [contextMenuItems], given the item right-clicked (selected first) or null for the empty space,
  *   lists the menu opened at the pointer; none opens when it is null or the list is empty.
  * - [state] reveals an item by key, opening the branches above it, and tells which item lies under a
@@ -135,13 +145,14 @@ public fun <T> TreeView(
     draggable: Boolean = false,
     modifier: Modifier = Modifier,
     state: TreeViewState = rememberTreeViewState(),
+    itemColor: ((T) -> Color?)? = null,
 ) {
     require(multiSelect || selection.size <= 1) { "a TreeView without multiSelect selects one item at most, not ${selection.size}" }
     val mirror = remember { TreeMirror<T>() }
     val reportError = rememberErrorReporter()
     val menu = remember(reportError) { ContextMenu(reportError) }
     DisposableEffect(menu) { onDispose { menu.discard() } }
-    val data = TreeData(mirror, roots, children, itemText, key, expanded, itemIcon, selection)
+    val data = TreeData(mirror, roots, children, itemText, key, expanded, itemIcon, selection, itemColor)
     state.reveal = { target -> mirror.reveal(target, data, onExpandedChange) }
     state.itemAt = { position -> mirror.keyOf(Rtree_view_get_item_at(mirror.tree, position.x, position.y)) }
     state.highlight = { target, wholeTree -> treeCalls.setDropHighlight(mirror.tree, target?.let(mirror::handleOf) ?: R_INVALID_ID, wholeTree) }
@@ -238,6 +249,7 @@ private class TreeData<T>(
     val expanded: Set<Any>,
     val itemIcon: ((T) -> Painter?)?,
     val selection: Set<Any>,
+    val itemColor: ((T) -> Color?)?,
 ) {
     fun sync(tree: Rid) = mirror.sync(tree, this)
 
@@ -245,10 +257,15 @@ private class TreeData<T>(
     fun selectedHandles(keys: Set<Any>): Set<Rid> = keys.mapNotNullTo(LinkedHashSet()) { mirror.handleOf(it) }
 }
 
-/** The tree view's icon call. Raven has no getter for it, so the tests replace [treeCalls] to see it. */
+/** The tree view's icon and text colour calls. Raven has no getters for them, so the tests replace [treeCalls] to see them. */
 internal open class TreeCalls {
     open fun setIcon(item: Rid, texture: Rid, region: TextureRegion) =
         Rtree_item_set_icon(item, texture, region.minU, region.minV, region.maxU, region.maxV)
+
+    /** The text colour of [item]; unspecified: the theme's (alpha 0). */
+    open fun setTextColor(item: Rid, color: Color) {
+        if (color.isSpecified) color.toRaven { r, g, b, a -> Rtree_item_set_text_color(item, r, g, b, a) } else Rtree_item_set_text_color(item, 0f, 0f, 0f, 0f)
+    }
 
     open fun setDropHighlight(tree: Rid, item: Rid, wholeTree: Boolean) =
         Rtree_view_set_drop_highlight(tree, item, if (wholeTree) R_TRUE else R_FALSE)
@@ -258,7 +275,7 @@ internal var treeCalls: TreeCalls = TreeCalls()
 
 /** The Raven items of a TreeView, by key and by handle, as the last composition left them. */
 private class TreeMirror<T> {
-    class Item<T>(val key: Any, var value: T, val handle: Rid, var text: String, var icon: Painter?) {
+    class Item<T>(val key: Any, var value: T, val handle: Rid, var text: String, var icon: Painter?, var color: Color = Color.Unspecified) {
         val children = mutableListOf<Item<T>>()
     }
 
@@ -370,6 +387,11 @@ private class TreeMirror<T> {
             if (icon == null) treeCalls.setIcon(item.handle, R_INVALID_ID, TextureRegion.Whole) else treeCalls.setIcon(item.handle, icon.texture, icon.region)
         }
         icon?.addViewer(tree)
+        val color = data.itemColor?.invoke(item.value) ?: Color.Unspecified
+        if (color != item.color) {
+            item.color = color
+            treeCalls.setTextColor(item.handle, color)
+        }
     }
 
     /** Drops [item] and its descendants from the maps; Raven destroys them with it. */

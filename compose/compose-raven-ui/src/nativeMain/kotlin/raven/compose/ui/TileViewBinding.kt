@@ -2,6 +2,12 @@
 
 package raven.compose.ui
 
+import raven.cinterop.Rtile_view_set_sections
+import raven.cinterop.Rtile_view_set_section_toggled_callback
+import raven.cinterop.Rtile_view_set_section_folded
+import raven.cinterop.Rtile_view_is_section_folded
+import raven.cinterop.Rtile_view_get_section_count
+import raven.cinterop.RTileSection
 import kotlinx.cinterop.Arena
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
@@ -50,6 +56,59 @@ public val TileViewSelection: ControlledValue<Set<Int>> = ControlledValue(
         indices.forEach { Rtile_view_set_selected(widget, it, 1) }
     },
 )
+
+/** A section of a tile view: its first tile, its title and the dimmer text after it. */
+@InternalComposeRavenApi
+public data class TileSectionValue(val first: Int, val text: String, val detail: String? = null)
+
+/** What section `index` is, asked as Raven is given the sections ([setTileViewSections]). */
+@InternalComposeRavenApi
+public val TileViewSection: Event<(index: Int) -> TileSectionValue?> = Event { _, _ -> }
+
+/** The sections folded, by index. Raven calls no callback when it is written. */
+@InternalComposeRavenApi
+public val TileViewFoldedSections: ControlledValue<Set<Int>> = ControlledValue(
+    read = { foldedSections(it) },
+    write = { widget, sections ->
+        for (i in 0 until Rtile_view_get_section_count(widget)) Rtile_view_set_section_folded(widget, i, if (i in sections) 1 else 0)
+    },
+)
+
+/** The user folded or unfolded a section: the sections folded now. */
+@InternalComposeRavenApi
+public val TileViewSectionToggled: Event<(Set<Int>) -> Unit> = Event(marks = TileViewFoldedSections) { widget, userData ->
+    Rtile_view_set_section_toggled_callback(widget, onTileViewSectionToggled, userData)
+}
+
+/** Gives [widget] [count] sections, each asked of its [TileViewSection] handler, all unfolded. After the tiles: giving them removes the sections. */
+@InternalComposeRavenApi
+public fun setTileViewSections(widget: Rid, count: Int) {
+    Rtile_view_set_sections(widget, count, onTileViewSection, Rwidget_get_user_handle(widget))
+}
+
+private fun foldedSections(widget: Rid): Set<Int> =
+    (0 until Rtile_view_get_section_count(widget)).filterTo(LinkedHashSet()) { Rtile_view_is_section_folded(widget, it) != 0 }
+
+// The texts of the section described last: Raven copies them before it asks for the next.
+private var sectionTexts: Arena? = null
+
+private val onTileViewSection = staticCFunction { _: Rid, index: Int, out: CPointer<RTileSection>?, userData: COpaquePointer? ->
+    var value: TileSectionValue? = null
+    dispatchEvent(userData, TileViewSection) { value = it(index) }
+    sectionTexts?.clear()
+    val texts = Arena().also { sectionTexts = it }
+    val section = value
+    val o = out?.pointed
+    if (section != null && o != null) {
+        o.first = section.first
+        o.text = section.text.cstr.getPointer(texts)
+        o.detail = section.detail?.cstr?.getPointer(texts)
+    }
+}
+
+private val onTileViewSectionToggled = staticCFunction { widget: Rid, _: Int, userData: COpaquePointer? ->
+    dispatchEvent(userData, TileViewSectionToggled) { it(foldedSections(widget)) }
+}
 
 /** What tile `index` shows, asked as Raven paints the tiles in view; null shows an empty tile. */
 @InternalComposeRavenApi

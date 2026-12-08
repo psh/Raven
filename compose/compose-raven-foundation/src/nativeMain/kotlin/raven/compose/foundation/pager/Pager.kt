@@ -26,6 +26,8 @@ import raven.cinterop.R_ROLE_NONE
 import raven.cinterop.R_TRUE
 import raven.cinterop.R_VERTICAL
 import raven.cinterop.R_WIDGET_CAROUSEL
+import raven.cinterop.Rcarousel_prev
+import raven.cinterop.Rcarousel_next
 import raven.cinterop.R_WIDGET_OVERLAY
 import raven.cinterop.ROrientation
 import raven.cinterop.Rcarousel_get_page
@@ -92,6 +94,26 @@ public class PagerState(currentPage: Int = 0, pageCount: () -> Int) {
 
     /** Glides to [page] (`Rcarousel_set_page` animated), clamped to the pages. */
     public suspend fun animateScrollToPage(page: Int): Unit = move(page, animated = true)
+
+    /**
+     * Glides to the next page (`Rcarousel_next`); from the last, to the first in a pager that loops,
+     * else nowhere. Before the pager is shown, as [animateScrollToPage] to the next page.
+     */
+    public suspend fun animateScrollToNextPage(): Unit = step(forward = true)
+
+    /** Glides to the previous page (`Rcarousel_prev`); from the first, to the last in a pager that loops. */
+    public suspend fun animateScrollToPreviousPage(): Unit = step(forward = false)
+
+    private fun step(forward: Boolean) {
+        val box = carousel?.takeIf { Rwidget_is_valid(it) == R_TRUE && pending == null }
+        if (box == null) {
+            move(currentPage + if (forward) 1 else -1, animated = true)
+            return
+        }
+        if (forward) Rcarousel_next(box) else Rcarousel_prev(box)
+        // (the page changed callback follows the glide's start: currentPage is read back now)
+        shown(Rcarousel_get_page(box))
+    }
 
     internal fun move(page: Int, animated: Boolean) {
         val target = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))

@@ -1,5 +1,7 @@
 package raven.compose.foundation
 
+import androidx.compose.runtime.remember
+import raven.cinterop.Rcolor_picker_set_previous_color
 import androidx.compose.runtime.Composable
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_TRUE
@@ -47,10 +49,13 @@ public fun ColorPicker(
     compact: Boolean = false,
     swatches: List<Color> = emptyList(),
     enabled: Boolean = true,
+    previousColor: Color = Color.Unspecified,
 ) {
     require(color.isSpecified) { "a ColorPicker needs a colour, not Color.Unspecified" }
     // Without alpha, Raven shows the colour opaque: the composed one is too, so the two agree.
     val shown = if (alpha) color else Color(color.red, color.green, color.blue)
+    // whether the app gave a previous colour last: plain, written as the change is applied
+    val given = remember { BooleanArray(1) }
     RavenWidget(ColorPickerWidget, modifier, {
         bind(enabled, Enabled)
         bind(popup, Popup)
@@ -58,6 +63,13 @@ public fun ColorPicker(
         bind(alpha, AlphaEnabled)
         bind(swatches, Swatches)
         bind(shown, ColorPickerColor)
+        // Set when the app's changes. Unspecified leaves Raven's own, which a popup takes as it opens;
+        // after a given one, the colour shown is the closest to it.
+        set(previousColor) { previous ->
+            val color = if (previous.isSpecified) previous else shown
+            if (previous.isSpecified || given[0]) color.toRaven { r, g, b, a -> Rcolor_picker_set_previous_color(widget, r, g, b, a) }
+            given[0] = previous.isSpecified
+        }
         bind(onColorChange, ColorPickerChanged)
     })
 }

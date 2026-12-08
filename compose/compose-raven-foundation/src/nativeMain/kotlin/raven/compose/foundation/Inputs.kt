@@ -1,5 +1,13 @@
 package raven.compose.foundation
 
+import raven.compose.ui.ComboBoxItemChosen
+import raven.compose.ui.ComboBoxTextChanged
+import raven.compose.ui.ComboBoxText
+import raven.cinterop.Rspin_box_set_buttons
+import raven.cinterop.Rcombo_box_is_open
+import raven.cinterop.Rcombo_box_set_open
+import raven.cinterop.Rcombo_box_set_editable
+import androidx.compose.runtime.Stable
 import raven.cinterop.Rcombo_box_set_searchable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -92,6 +100,7 @@ private val TextFieldDescriptor = WidgetDescriptor("TextField", R_WIDGET_TEXT_IN
 private val SliderWidget = WidgetDescriptor("Slider", R_WIDGET_SLIDER, events = listOf(SliderChanged))
 private val SliderOrientation = Property<ROrientation> { widget, orientation -> Rslider_set_orientation(widget, orientation) }
 private val ComboBoxWidget = WidgetDescriptor("ComboBox", R_WIDGET_COMBO_BOX, events = listOf(ComboBoxChanged))
+private val EditableComboBoxWidget = WidgetDescriptor("ComboBox", R_WIDGET_COMBO_BOX, events = listOf(ComboBoxTextChanged, ComboBoxItemChosen))
 private val SpinBoxWidget = WidgetDescriptor("SpinBox", R_WIDGET_SPIN_BOX, events = listOf(SpinBoxChanged))
 private val IntSpinBoxWidget = WidgetDescriptor("SpinBox", R_WIDGET_SPIN_BOX, events = listOf(IntSpinBoxChanged))
 
@@ -440,9 +449,11 @@ public fun ComboBox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     searchable: Boolean = false,
+    state: ComboBoxState = rememberComboBoxState(),
 ) {
     require(selectedIndex in -1..items.lastIndex) { "selectedIndex $selectedIndex is not -1 or an index of the ${items.size} items" }
     RavenWidget(ComboBoxWidget, modifier, {
+        set(state) { it.comboBox = widget }
         bind(enabled, Enabled)
         bind(searchable, ComboBoxSearchable)
         // The items before the selection: Raven selects nothing for an index it doesn't have.
@@ -451,6 +462,91 @@ public fun ComboBox(
         bind(onSelectedIndexChange, ComboBoxChanged)
     })
 }
+
+/**
+ * A combo box the user may also type in: [text] is shown, controlled as [TextField]'s is, and both
+ * typing and choosing one of [items] call [onTextChange] with the text it would show (the item's,
+ * for a choice). A text equal to an item selects it in the list. With [searchable], typing filters
+ * the list as the other [ComboBox] does.
+ */
+@Composable
+public fun ComboBox(
+    items: List<String>,
+    text: String,
+    onTextChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    searchable: Boolean = false,
+    state: ComboBoxState = rememberComboBoxState(),
+) {
+    // A typed text equal to an item is reported twice by Raven, as typed and as chosen: once here.
+    val report = remember { EditableReport() }
+    report.onTextChange = onTextChange
+    RavenWidget(EditableComboBoxWidget, modifier, {
+        set(state) { it.comboBox = widget }
+        bind(enabled, Enabled)
+        bind(true, ComboBoxEditable)
+        bind(searchable, ComboBoxSearchable)
+        bind(items, ComboBoxItems)
+        bind(text, ComboBoxText)
+        bind(report::typed, ComboBoxTextChanged)
+        bind(report::chosen, ComboBoxItemChosen)
+    })
+}
+
+/**
+ * Reports an editable combo box's text once per change. Typing a text equal to an item makes Raven
+ * call both callbacks, the choice first, then the text: the text that follows a choice of the same
+ * text isn't reported again. A choice from the list calls only the first.
+ */
+private class EditableReport {
+    var onTextChange: (String) -> Unit = {}
+    private var chosen: String? = null
+
+    fun chosen(text: String) {
+        chosen = text
+        onTextChange(text)
+    }
+
+    fun typed(text: String) {
+        val repeated = text == chosen
+        chosen = null
+        if (!repeated) onTextChange(text)
+    }
+}
+
+private val ComboBoxEditable = Property<Boolean> { widget, editable -> Rcombo_box_set_editable(widget, if (editable) R_TRUE else R_FALSE) }
+
+/**
+ * What an app can do to a [ComboBox]'s list: [open] and [close] it, as the user does by clicking
+ * it, and read [isOpen]. Raven doesn't say when the user opens or closes it, so it is read, not
+ * observed. On a state not given to a combo box, nothing happens and [isOpen] is false.
+ */
+@Stable
+public class ComboBoxState {
+    internal var comboBox: Rid? = null
+
+    private fun live(): Rid? = comboBox?.takeIf { Rwidget_is_valid(it) == R_TRUE }
+
+    /** Drops the list down. */
+    public fun open() {
+        live()?.let { Rcombo_box_set_open(it, R_TRUE) }
+    }
+
+    /** Closes the list, choosing nothing. */
+    public fun close() {
+        live()?.let { Rcombo_box_set_open(it, R_FALSE) }
+    }
+
+    /** Whether the list is open now. */
+    public val isOpen: Boolean get() = live()?.let { Rcombo_box_is_open(it) == R_TRUE } ?: false
+}
+
+/** A [ComboBoxState] kept across recompositions. */
+@Composable
+public fun rememberComboBoxState(): ComboBoxState = remember { ComboBoxState() }
+
+private val SpinBoxButtons = Property<Boolean> { widget, buttons -> Rspin_box_set_buttons(widget, if (buttons) R_TRUE else R_FALSE) }
 
 private val ComboBoxSearchable = Property<Boolean> { widget, searchable -> Rcombo_box_set_searchable(widget, if (searchable) R_TRUE else R_FALSE) }
 
@@ -468,9 +564,11 @@ public fun SpinBox(
     step: Double = 1.0,
     decimals: Int = 2,
     enabled: Boolean = true,
+    showButtons: Boolean = false,
 ) {
     RavenWidget(SpinBoxWidget, modifier, {
         bind(enabled, Enabled)
+        bind(showButtons, SpinBoxButtons)
         // The range before the value: Raven clamps the value to it.
         bind(valueRange, SpinBoxRange)
         bind(step, SpinBoxStep)
@@ -492,9 +590,11 @@ public fun SpinBox(
     valueRange: IntRange = 0..100,
     step: Int = 1,
     enabled: Boolean = true,
+    showButtons: Boolean = false,
 ) {
     RavenWidget(IntSpinBoxWidget, modifier, {
         bind(enabled, Enabled)
+        bind(showButtons, SpinBoxButtons)
         bind(valueRange.first.toDouble()..valueRange.last.toDouble(), SpinBoxRange)
         bind(step.toDouble(), SpinBoxStep)
         bind(0, Decimals)

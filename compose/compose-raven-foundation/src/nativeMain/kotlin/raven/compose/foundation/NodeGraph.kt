@@ -2,6 +2,12 @@
 
 package raven.compose.foundation
 
+import raven.compose.ui.graphics.ravenColor
+import raven.cinterop.R_COLOR_SUCCESS
+import raven.cinterop.Rtheme_get_color
+import raven.cinterop.Rnode_graph_set_pin_style
+import raven.cinterop.Rnode_graph_set_node_style
+import raven.cinterop.Rnode_graph_set_node_active_color
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -138,6 +144,7 @@ public data class GraphPin(
     val tag: String? = null,
     val tagLit: Boolean = false,
     val emphasis: PinEmphasis = PinEmphasis.Normal,
+    val style: Map<String, String> = emptyMap(),
 )
 
 /** How much a pin stands out: [Highlighted] as a pin to go to while a wire is pulled, [Dimmed] stepped back. */
@@ -166,7 +173,10 @@ public data class GraphLink(val from: PinRef, val to: PinRef, val hidden: Boolea
  * takes the theme's accent; [icon] is shown before the title and [badge] in a pill on its corner.
  * An [active] node breathes a ring (running, in a live debug); one not [deletable] stays when the
  * user presses Delete. An unspecified [badgeColor] is the look's. Without [animateIn], a new node
- * shows at once rather than popping in (an app that rebuilds its graph).
+ * shows at once rather than popping in (an app that rebuilds its graph). [activeColor] is the ring's
+ * colour (unspecified: the theme's success colour). [style] sets properties of the node's look by
+ * Raven's names, `"HeaderStyle" to "Gradient"`, `"Glow" to "0.5"` (see `Rnode_graph_set_node_style`);
+ * one Raven doesn't know is reported as an error, and one taken out goes back to the graph's.
  */
 @Immutable
 public data class GraphNode(
@@ -182,6 +192,8 @@ public data class GraphNode(
     val deletable: Boolean = true,
     val badgeColor: Color = Color.Unspecified,
     val animateIn: Boolean = true,
+    val activeColor: Color = Color.Unspecified,
+    val style: Map<String, String> = emptyMap(),
 )
 
 /** The shape of a type's pins. */
@@ -483,6 +495,8 @@ internal class NodeGraphMirror : ChildPlacer {
         if (!node.deletable) Rnode_graph_set_node_deletable(graph, id, R_FALSE)
         if (node.badgeColor.isSpecified) setBadgeColor(graph, id, node.badgeColor)
         if (!node.animateIn) Rnode_graph_set_node_shown(graph, id)
+        if (node.activeColor.isSpecified) setActiveColor(graph, id, node.activeColor)
+        syncStyle(emptyMap(), node.style) { property, value -> Rnode_graph_set_node_style(graph, id, property, value) }
         syncPins(graph, mirrored, node.inputs, mirrored.inputs, output = false)
         syncPins(graph, mirrored, node.outputs, mirrored.outputs, output = true)
         contents[node.key]?.let { Rnode_graph_set_node_content(graph, id, it.widget) }
@@ -498,6 +512,8 @@ internal class NodeGraphMirror : ChildPlacer {
         if (node.active != before.active) Rnode_graph_set_node_active(graph, id, if (node.active) R_TRUE else R_FALSE)
         if (node.deletable != before.deletable) Rnode_graph_set_node_deletable(graph, id, if (node.deletable) R_TRUE else R_FALSE)
         if (node.badgeColor != before.badgeColor) setBadgeColor(graph, id, node.badgeColor)
+        if (node.activeColor != before.activeColor) setActiveColor(graph, id, node.activeColor)
+        syncStyle(before.style, node.style) { property, value -> Rnode_graph_set_node_style(graph, id, property, value) }
         // The user moves nodes: Raven's position is read back.
         if (position(graph, id) != node.position) Rnode_graph_set_node_position(graph, id, node.position.x, node.position.y)
         syncPins(graph, mirrored, node.inputs, mirrored.inputs, output = false)
@@ -508,6 +524,12 @@ internal class NodeGraphMirror : ChildPlacer {
     /** An unspecified colour gives back the look's: Raven takes a negative component for it. */
     private fun setBadgeColor(graph: Rid, node: Int, color: Color) =
         if (color.isSpecified) Rnode_graph_set_node_badge_color(graph, node, color.red, color.green, color.blue) else Rnode_graph_set_node_badge_color(graph, node, -1f, -1f, -1f)
+
+    /** Raven can't go back to its default ring: an unspecified colour is the theme's success colour, which it is. */
+    private fun setActiveColor(graph: Rid, node: Int, color: Color) {
+        val shown = if (color.isSpecified) color else ravenColor { r, g, b, a -> Rtheme_get_color(R_COLOR_SUCCESS, r, g, b, a) }
+        Rnode_graph_set_node_active_color(graph, node, shown.red, shown.green, shown.blue)
+    }
 
     private fun setIcon(graph: Rid, node: Int, icon: Painter) {
         Rnode_graph_set_node_icon(graph, node, icon.texture)
@@ -543,6 +565,7 @@ internal class NodeGraphMirror : ChildPlacer {
         if (pin.tag != before.tag) Rnode_graph_set_pin_tag(graph, id, pin.tag)
         if (pin.tagLit != before.tagLit) Rnode_graph_set_pin_tag_lit(graph, id, if (pin.tagLit) R_TRUE else R_FALSE)
         if (pin.emphasis != before.emphasis) Rnode_graph_set_pin_emphasis(graph, id, pin.emphasis.raven)
+        syncStyle(before.style, pin.style) { property, value -> Rnode_graph_set_pin_style(graph, id, property, value) }
     }
 
     private fun pinId(ref: PinRef, output: Boolean): Int? {
@@ -716,4 +739,13 @@ public fun NodeGraph(
             for (node in nodes) key(node.key) { RavenPlacedContentNode(ContentKind.Box, node.key) { content(node) } }
         }
     }
+}
+
+/**
+ * Sets the style properties of [after] that [before] hadn't, or had otherwise, by Raven's names, and
+ * gives back the default ("") of those [after] dropped. Raven reports a name or value it refuses.
+ */
+internal fun syncStyle(before: Map<String, String>, after: Map<String, String>, set: (property: String, value: String) -> Unit) {
+    for ((property, value) in after) if (before[property] != value) set(property, value)
+    for (property in before.keys) if (property !in after) set(property, "")
 }

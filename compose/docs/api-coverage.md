@@ -8,14 +8,14 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-07, with the ceiling counted ([Ceiling](#ceiling)) and the 159 functions left filed as twelve tickets. Before it the same day, Vector map: XML ([0314](issues/archive/0314-vector-map-xml.md): `<VectorMap>` in Raven's XML and the translator, `MapStyle.files`; no count moved). Before it, on 2026-12-03, compose-raven in the raven skill ([0188](issues/archive/0188-compose-raven-in-the-raven-skill.md), `Rwindow_save_preview` through `renderPreview`). Before it the same day, phase 5 done: every header's reasons checked against its unbound functions (`-u`), the totals row corrected, the widget table and the phase 5 section rewritten as what is left after it. Before it the same day, Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`).*
+*Last updated 2026-12-07, with [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) done (1,034 used, 90% of the usable API). Before it the same day, the ceiling counted ([Ceiling](#ceiling)) and the 159 functions left filed as twelve tickets. Before it the same day, Vector map: XML ([0314](issues/archive/0314-vector-map-xml.md): `<VectorMap>` in Raven's XML and the translator, `MapStyle.files`; no count moved). Before it, on 2026-12-03, compose-raven in the raven skill ([0188](issues/archive/0188-compose-raven-in-the-raven-skill.md), `Rwindow_save_preview` through `renderPreview`). Before it the same day, phase 5 done: every header's reasons checked against its unbound functions (`-u`), the totals row corrected, the widget table and the phase 5 section rewritten as what is left after it. Before it the same day, Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`).*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 994 of 1,765 (56%) |
-| Of the functions a Compose binding can use ([Ceiling](#ceiling)) | | 994 of 1,153 (86%) |
+| Functions used | 370 of 1,157 (31%) | 1,034 of 1,765 (58%) |
+| Of the functions a Compose binding can use ([Ceiling](#ceiling)) | | 1,034 of 1,143 (90%) |
 | Widget types bound | 36 of 51 | 54 of 58 |
 
 **Phase 5 is done** (2026-12-02): its eighteen batches are built, and with them every widget type
@@ -37,63 +37,67 @@ widgets (MapView, Chart, PdfView, Carousel, SystemWebView, DiffView), the C test
 ## Coverage by header
 
 The raw percentages understate coverage: Compose holds state itself, so it rarely needs Raven's
-getters, and whole headers (XML, host embedding, Emscripten) have no place in a Compose binding.
+getters, and whole headers (XML, host embedding, Emscripten) have no place in a Compose binding. **Adjusted** leaves out what a Compose binding will never map, as counted in [Ceiling](#ceiling):
+used ÷ (declared − never mapped). A header with nothing it could map shows —.
 
-| Header | Used | Declared | Coverage | Main reason for the rest |
-|---|---:|---:|---:|---|
-| `raven_controls.h` | 383 | 599 | 64% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's cell colours; the tile view's sections and its drags out of the window; the pickers' time zones and instants; getters |
-| `raven_tools.h` | 155 | 232 | 67% | the block editor's blocks made, attached and moved one by one (the saved program stands for them), undeletable blocks and the getters; the timeline's track and item styles by name and the getters; NodeGraph's node and pin styles by name, user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row |
-| `raven_window.h` | 53 | 110 | 48% | dragging out of the window (`Rdrag_begin_external`) and a drag's picture (`Rdrag_set_image`); window themes, shortcuts, tab navigation, topmost, the inspector; the platform text input and mobile insets, keyboard and back key; `set_continuous_redraw` (no continuous-redraw API, decided in phase 3); the drag, composition and back injections; getters |
-| `raven_text_editor.h` | 40 | 94 | 43% | the find bar, search and replace, folding, spell checking, several cursors, the hover callback, the app's own completions (`set_completion_words`, `add_completion_insert`) and the theme's token colours; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
-| `raven_core.h` | 40 | 85 | 47% | allocator and memory, async tasks, the event loop, vsync, actions with parameters; the clipboard beyond text (images, HTML, raw data) |
-| `raven_widget.h` | 59 | 85 | 69% | getters, style classes, free-form slots (`Rslot_*`), hit testing (`pick`, `hit_test`, `find`), a widget's own context menu (`ContextMenuArea` stands for it), `set_visibility`, `clear_children`; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
-| `raven_xml.h` | 15 | 64 | 23% | the XML loader, replaced by the composition; `compose-raven-xml` reads documents with Raven's parser |
-| `raven_layout.h` | 39 | 65 | 60% | Switcher, SizeBox, Spacer and UniformGrid (Compose idioms; lazy grids lay out their own cells); TabView's tabs added one by one (`Tab` pages stand for them); `Rbackground_blur_create` (glass is applied to widgets), the border's padding and material; `Rscroll_box_set_offset` (`jump_to_offset` and the scroll hook stand for it); getters |
-| `raven_shell.h` | 39 | 60 | 65% | the jump list (with the Windows target), the tray's title and position, the island's notch, the header bar's title alignment and button side, and the dock area's panels added, moved and closed one by one (its saved layout stands for them) |
-| `raven_dialogs.h` | 32 | 49 | 65% | notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`); the file browser's directory, refresh and selection; `Rdialog_run` (dialogs are suspend calls) |
-| `raven_resources.h` | 18 | 36 | 50% | SVG in memory, async and URL textures, animated images, saving a PNG, text measuring, font fallbacks, the built-in icon set |
-| `raven_locale.h` | 9 | 33 | 27% | keyed widgets, dates, numbers and time zones (Kotlin formats them) |
-| `raven_testing.h` | 0 | 31 | 0% | C UI tests (the Kotlin harness replaces them) |
-| `raven_style.h` | 17 | 29 | 59% | per-style theme overrides, the wallpaper, theme colours one by one (`RavenTheme` sets them together) |
-| `raven_accessibility.h` | 18 | 24 | 75% | colour filters, a widget's custom accessible action and checked state, getters |
-| `raven_touch.h` | 6 | 25 | 24% | the touch and pen callbacks and settings (fingers and the pen reach Compose as typed `REvent`s); used: the gesture callback (`transformable`), the long press, and the test injection |
-| `raven_draw.h` | 20 | 25 | 80% | springs (compose-raven animates with its own), `Rdraw_shadow`, the measure callback alone (`Rcustom_set_layout_callbacks` stands for it) |
-| `raven_host.h` | 0 | 16 | 0% | host embedding and device services for embedders (not needed) |
-| `raven_device.h` | 0 | 15 | 0% | permissions, pickers, camera, haptics, sharing (mobile) |
-| `raven_driver.h` | 13 | 14 | 93% | `Raccessible_act` |
-| `raven_shader.h` | 6 | 14 | 43% | getters, effect lookup |
-| `raven_vulkan.h` | 11 | 14 | 79% | textures shared between devices, the simulated device loss (a test hook) |
-| `raven_mcp.h` | 13 | 13 | 100% | |
-| `raven_script.h` | 0 | 12 | 0% | Raven Script, for XML documents (not needed) |
-| `raven_viewport.h` | 8 | 9 | 89% | `get_pixel_size` (`onSizeChanged` reports it) |
-| `raven_emscripten.h` | 0 | 8 | 0% | web build (not needed) |
-| `raven_backend.h` | 0 | 3 | 0% | backend registration (not needed) |
-| `raven_android.h` | 0 | 1 | 0% | Android app glue (not needed) |
-| **Total** | **994** | **1,765** | **56%** | |
+| Header | Used | Declared | Coverage | Adjusted | Main reason for the rest |
+|---|---:|---:|---:|---:|---|
+| `raven_tools.h` | 162 | 232 | 70% | 100% | the block editor's blocks made, attached and moved one by one (the saved program stands for them) and the getters; the timeline's getters; NodeGraph's user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row (Raven's display rows, which the app hasn't) |
+| `raven_layout.h` | 40 | 65 | 62% | 100% | Switcher, SizeBox, Spacer and UniformGrid (Compose idioms; lazy grids lay out their own cells); TabView's tabs added one by one (`Tab` pages stand for them); `Rbackground_blur_create` (glass is applied to widgets), the border's padding and material; `Rscroll_box_set_offset` (`jump_to_offset` and the scroll hook stand for it); getters |
+| `raven_draw.h` | 21 | 25 | 84% | 100% | springs (compose-raven animates with its own), the measure callback alone (`Rcustom_set_layout_callbacks` stands for it) |
+| `raven_xml.h` | 15 | 64 | 23% | 100% | the XML loader, replaced by the composition; `compose-raven-xml` reads documents with Raven's parser |
+| `raven_mcp.h` | 13 | 13 | 100% | 100% | |
+| `raven_vulkan.h` | 11 | 14 | 79% | 100% | textures shared between devices, the simulated device loss (a test hook) |
+| `raven_locale.h` | 10 | 33 | 30% | 100% | keyed widgets, dates, numbers and time zones (Kotlin formats them) |
+| `raven_viewport.h` | 8 | 9 | 89% | 100% | `get_pixel_size` (`onSizeChanged` reports it) |
+| `raven_shader.h` | 6 | 14 | 43% | 100% | getters, effect lookup |
+| `raven_controls.h` | 413 | 599 | 69% | 97% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's stored rows' checks and colours (its rows are virtual); the tile view's drags out of the window; the pickers' instants (kotlinx-datetime converts them); getters |
+| `raven_widget.h` | 59 | 85 | 69% | 95% | getters, style classes, free-form slots (`Rslot_*`), hit testing (`pick`, `hit_test`, `find`), a widget's own context menu (`ContextMenuArea` stands for it), `set_visibility`, `clear_children`; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
+| `raven_core.h` | 40 | 85 | 47% | 93% | allocator and memory, async tasks, the event loop, vsync, actions with parameters; the clipboard beyond text (images, HTML, raw data) |
+| `raven_driver.h` | 13 | 14 | 93% | 93% | `Raccessible_act` |
+| `raven_accessibility.h` | 18 | 24 | 75% | 86% | colour filters, a widget's custom accessible action and checked state, getters |
+| `raven_shell.h` | 39 | 60 | 65% | 81% | the jump list (with the Windows target), the tray's title and position, the island's notch, the header bar's title alignment and button side, and the dock area's panels added, moved and closed one by one (its saved layout stands for them) |
+| `raven_window.h` | 53 | 110 | 48% | 77% | dragging out of the window (`Rdrag_begin_external`) and a drag's picture (`Rdrag_set_image`); window themes, shortcuts, tab navigation, topmost, the inspector; the platform text input and mobile insets, keyboard and back key; `set_continuous_redraw` (no continuous-redraw API, decided in phase 3); the drag, composition and back injections; getters |
+| `raven_dialogs.h` | 32 | 49 | 65% | 76% | notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`); the file browser's directory, refresh and selection; `Rdialog_run` (dialogs are suspend calls) |
+| `raven_style.h` | 17 | 29 | 59% | 74% | per-style theme overrides, the wallpaper, theme colours one by one (`RavenTheme` sets them together) |
+| `raven_resources.h` | 18 | 36 | 50% | 64% | SVG in memory, async and URL textures, animated images, saving a PNG, text measuring, font fallbacks, the built-in icon set |
+| `raven_text_editor.h` | 40 | 94 | 43% | 60% | the find bar, search and replace, folding, spell checking, several cursors, the hover callback, the app's own completions (`set_completion_words`, `add_completion_insert`) and the theme's token colours; the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing` (not needed) |
+| `raven_touch.h` | 6 | 25 | 24% | 46% | the touch and pen callbacks and settings (fingers and the pen reach Compose as typed `REvent`s); used: the gesture callback (`transformable`), the long press, and the test injection |
+| `raven_testing.h` | 0 | 31 | 0% | — | C UI tests (the Kotlin harness replaces them) |
+| `raven_host.h` | 0 | 16 | 0% | — | host embedding and device services for embedders (not needed) |
+| `raven_device.h` | 0 | 15 | 0% | — | permissions, pickers, camera, haptics, sharing (mobile) |
+| `raven_script.h` | 0 | 12 | 0% | — | Raven Script, for XML documents (not needed) |
+| `raven_emscripten.h` | 0 | 8 | 0% | — | web build (not needed) |
+| `raven_backend.h` | 0 | 3 | 0% | — | backend registration (not needed) |
+| `raven_android.h` | 0 | 1 | 0% | — | Android app glue (not needed) |
+| **Total** | **1,034** | **1,765** | **58%** | **90%** | |
 
 ## Ceiling
 
-Counted on 2026-12-07, from `tools/api-coverage.sh -u` for every header: 612 of the 771 unbound
-functions have no use in a Compose binding, so 1,153 can be used, and 994 of them are (86%).
-Binding all the rest would bring the raw figure to about 65%, a little more where a feature brings a
-getter with it.
+Counted on 2026-12-07, from `tools/api-coverage.sh -u` for every header, and kept as the coverage
+tickets close: 622 of the 731 unbound functions have no use in a Compose binding, so 1,143 can be
+used, and 1,034 of them are (90%). Binding all the rest would bring the raw figure to about 65%, a
+little more where a feature brings a getter with it. (First counted at 612 of 771, 994 of 1,153
+used; [0416](issues/archive/0416-coverage-widget-details.md) bound 33 of its 50, wrote 17 off, and
+used 7 that were counted as not needed.)
 
 | Not needed | Functions |
 |---|---:|
-| Getters: Compose holds the state, writes it to Raven and rarely reads it back. One is bound when a feature needs it (a find bar's match count) | 303 |
+| Getters: Compose holds the state, writes it to Raven and rarely reads it back. One is bound when a feature needs it (a find bar's match count) | 297 |
 | Whole headers: the XML loader, the C test API, Raven Script, host embedding, Emscripten, backend registration, Android glue, the mobile device services | 135 |
-| One by one, where Compose gives the whole list or state: `Rlist_view_add_item`, `Rtable_add_row`, `Rmenu_add_separator`, `Rtoast_show`, the dock area's panels, the text of a button | 52 |
+| One by one, where Compose gives the whole list or state: `Rlist_view_add_item`, `Rtable_add_row`, `Rmenu_add_separator`, `Rtoast_show`, the dock area's panels, the text of a button | 51 |
+| Written off in a coverage ticket, each with its reason there ([0416](issues/archive/0416-coverage-widget-details.md): instants kotlinx-datetime converts, stored rows, Raven's display rows, padding, a material `Modifier.material` sets, a look the binding fills) | 17 |
 | A Compose idiom or Kotlin does it: slots, Spacer, SizeBox and UniformGrid, springs, locale formatting and time zones, colour conversion, `Rdialog_run`, hit testing | 41 |
 | Platform and event-loop internals: the allocator, `Rpoll_events`, vsync, async tasks, user handles | 28 |
 | XML's named actions and lookups: `Raction_return_*`, `Rwidget_find`, `Rtr_*`, the locale's string tables | 20 |
 | Per-type `R*_create`: every widget is made with `Rwidget_create` | 19 |
 | The mobile app's lifecycle and soft keyboard: the back key, app events, input types | 14 |
 
-The 159 that remain are features nobody has bound yet, filed as one ticket each:
+The 159 that were left are filed as one ticket each, 109 of them still open:
 
 | Ticket | Functions |
 |---|---:|
-| [Widget details](issues/0416-coverage-widget-details.md) | 50 |
+| ~~[Widget details](issues/archive/0416-coverage-widget-details.md)~~: done, 33 bound, 17 written off | 50 |
 | [CodeEditor: find, folding, cursors, completions, hover](issues/0417-coverage-codeeditor.md) | 25 |
 | [Spell checking](issues/0418-coverage-spell-checking.md) | 9 |
 | [Images and textures](issues/0419-coverage-images-and-textures.md) | 15 |
@@ -185,20 +189,20 @@ its last column.
 
 | Widget | Functions | Note | Status |
 |---|---:|---|---|
-| NodeGraph | 87 | specialist (`studio`) | built: [Specialist widgets: NodeGraph, the composable](issues/archive/0281-specialist-widgets-nodegraph-the-composable.md) and [Specialist widgets: NodeGraph extras](issues/archive/0282-specialist-widgets-nodegraph-extras.md), shown in [samples/studio](issues/archive/0284-samples-studio.md); node styles by name, user data, `get_*_at` and the getters left out; the view observed (`NodeGraphState.view`, over `Rnode_graph_set_view_changed_callback`) built in [NodeGraph: view observed](issues/archive/0400-nodegraph-view-observed.md) |
-| Timeline | 59 | specialist (`studio`) | built: [Specialist widgets: Timeline, the composable](issues/archive/0283-specialist-widgets-timeline-the-composable.md), shown in [samples/studio](issues/archive/0284-samples-studio.md); track and item styles by name and the getters left out |
-| Table | 59 | sortable data grid; the one apps reach for first. With lazy virtualisation | built: [Lists at scale: Table](issues/archive/0235-lists-at-scale-table.md); several rows, a context menu, the row at a point and widths kept built in [Table: several rows, a context menu and column widths](issues/archive/0352-table-several-rows-a-context-menu-and-column-widths.md); editing, check and progress columns and frozen columns built in [Table: editing, column kinds and frozen columns](issues/archive/0353-table-editing-column-kinds-and-frozen-columns.md); cell tooltips built in [Raven: table cell tooltips](issues/archive/0413-raven-table-cell-tooltips.md) |
-| Plot | 55 | charts; `examples/plot`. Needs a design decision first | built: [Charts: Plot and PlotState](issues/archive/0259-charts-plot-and-plotstate.md), shown in [samples/plot](issues/archive/0260-samples-plot.md); appending points, max points and series toggles built in [Plot: PlotSeriesData and controlled series visibility](issues/archive/0384-plot-plotseriesdata-and-controlled-series-visibility.md) (the toggled callback already Raven's); the mouse position left out |
+| NodeGraph | 87 | specialist (`studio`) | built: [Specialist widgets: NodeGraph, the composable](issues/archive/0281-specialist-widgets-nodegraph-the-composable.md) and [Specialist widgets: NodeGraph extras](issues/archive/0282-specialist-widgets-nodegraph-extras.md), shown in [samples/studio](issues/archive/0284-samples-studio.md); node and pin styles by name and the active ring's colour in [Coverage: widget details](issues/archive/0416-coverage-widget-details.md); user data, `get_*_at` and the getters left out; the view observed (`NodeGraphState.view`, over `Rnode_graph_set_view_changed_callback`) built in [NodeGraph: view observed](issues/archive/0400-nodegraph-view-observed.md) |
+| Timeline | 59 | specialist (`studio`) | built: [Specialist widgets: Timeline, the composable](issues/archive/0283-specialist-widgets-timeline-the-composable.md), shown in [samples/studio](issues/archive/0284-samples-studio.md); track and item styles by name in [Coverage: widget details](issues/archive/0416-coverage-widget-details.md); the getters left out |
+| Table | 59 | sortable data grid; the one apps reach for first. With lazy virtualisation | built: [Lists at scale: Table](issues/archive/0235-lists-at-scale-table.md); several rows, a context menu, the row at a point and widths kept built in [Table: several rows, a context menu and column widths](issues/archive/0352-table-several-rows-a-context-menu-and-column-widths.md); editing, check and progress columns and frozen columns built in [Table: editing, column kinds and frozen columns](issues/archive/0353-table-editing-column-kinds-and-frozen-columns.md); cell tooltips built in [Raven: table cell tooltips](issues/archive/0413-raven-table-cell-tooltips.md); more in [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) |
+| Plot | 55 | charts; `examples/plot`. Needs a design decision first | built: [Charts: Plot and PlotState](issues/archive/0259-charts-plot-and-plotstate.md), shown in [samples/plot](issues/archive/0260-samples-plot.md); appending points, max points and series toggles built in [Plot: PlotSeriesData and controlled series visibility](issues/archive/0384-plot-plotseriesdata-and-controlled-series-visibility.md) (the toggled callback already Raven's); the mouse position left out; more in [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) |
 | Chart | 48 | dashboard charts: pie, donut, gauge, heatmap, sparkline. With Plot's design decision | built: [Charts: PieChart, Gauge, Heatmap and Sparkline](issues/archive/0261-charts-piechart-gauge-heatmap-and-sparkline.md), shown in [samples/charts](issues/archive/0262-samples-charts.md); `push_value`, `clear` and the hovered item left out, as are the getters |
 | PdfView | 44 | PDF pages shown (PDFium at run time) and PDF documents written | built: [Documents: PdfView](issues/archive/0265-documents-pdfview.md), with the zoom callback of [Raven: PDF view zoom callback](issues/archive/0263-raven-pdf-view-zoom-callback.md); `Rpdf_is_available` is read only by the tests (the status says it); written and printed: [Printing and PDF documents: buildPdf and printPdf](issues/archive/0279-printing-and-pdf-documents-buildpdf-and-printpdf.md), shown in [samples/pdf](issues/archive/0280-samples-pdf.md); find built in [PdfView: find](issues/archive/0387-pdfview-find.md); links, the outline, page labels and metadata built in [PdfView: links, outline, page labels and metadata](issues/archive/0390-pdfview-links-outline-page-labels-and-metadata.md); a print's result (`PrintResult`, over `Rpdf_print_get_last_result`) built in [Printing: PrintResult](issues/archive/0403-printing-printresult.md) |
-| BlockEditor | 36 | specialist, no example | built: [Specialist widgets: BlockEditor, the composable](issues/archive/0285-specialist-widgets-blockeditor-the-composable.md), shown in [samples/blocks](issues/archive/0286-samples-blocks.md); the blocks made, attached and moved one by one, undeletable blocks and the getters left out |
+| BlockEditor | 36 | specialist, no example | built: [Specialist widgets: BlockEditor, the composable](issues/archive/0285-specialist-widgets-blockeditor-the-composable.md), shown in [samples/blocks](issues/archive/0286-samples-blocks.md); the blocks made, attached and moved one by one, and the getters left out; undeletable blocks in [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) |
 | MapView | 34 | raster slippy-map tiles with markers; compose-raven's vector map is `VectorMapView` ([Maps: VectorMapView](issues/archive/0273-maps-vectormapview.md)), which has the same flights, markers, coordinates and file tiles since [Vector map: features from upstream's MapView](issues/archive/0271-vector-map-features-from-upstreams-mapview.md) | built: [Maps: MapView over upstream's raster map](issues/archive/0274-maps-mapview-over-upstreams-raster-map.md), shown in [samples/map](issues/archive/0275-samples-map.md); `set_tile` (RGBA pixels), `clear_tiles`, the tile states and the getters left out |
 | DiffView | 32 | two texts or a patch compared | built: [Documents: DiffView](issues/archive/0266-documents-diffview.md), shown in [samples/diff-view](issues/archive/0267-samples-diff-view.md); its rows (`get_row`, `get_row_text`, `expand`, the first visible row, `scroll_to_row`) and `get_change` left out, as are the getters |
-| TileView | 29 | virtualised grid of items. With lazy virtualisation | built: [Lists at scale: TileView](issues/archive/0236-lists-at-scale-tileview.md); sections left out; drags and `get_item_at` built in [Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md) |
+| TileView | 29 | virtualised grid of items. With lazy virtualisation | built: [Lists at scale: TileView](issues/archive/0236-lists-at-scale-tileview.md); sections and the icon width in [Coverage: widget details](issues/archive/0416-coverage-widget-details.md); drags and `get_item_at` built in [Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md) |
 | SystemWebView | 19 | the system's web engine in a view | built: [The web: WebView and WebViewState](issues/archive/0269-the-web-webview-and-webviewstate.md), shown in [samples/web-view](issues/archive/0270-samples-web-view.md); the native handle, calls with replies, navigation interception and drawing over the view built in [WebView: bridge, onNavigate and nativeHandle](issues/archive/0397-webview-bridge-onnavigate-and-nativehandle.md), over changes 34 to 36 |
-| Carousel | 17 | pages swiped one at a time | built: [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md); lazy pages built in [Pagers: lazy pages](issues/archive/0345-pagers-lazy-pages.md) |
-| TimePicker | 15 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md) |
-| DatePicker | 13 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md) |
+| Carousel | 17 | pages swiped one at a time | built: [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md); lazy pages built in [Pagers: lazy pages](issues/archive/0345-pagers-lazy-pages.md); more in [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) |
+| TimePicker | 15 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md); more in [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) |
+| DatePicker | 13 | | built: [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md); more in [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) |
 | Toast | 13 | transient messages | built: [Overlays and pagers: SnackbarHost](issues/archive/0257-overlays-and-pagers-snackbarhost.md), over Raven change 15 |
 | Rating | 8 | | built: [Small widgets: Rating, Pagination, Breadcrumb and VerticalSlider](issues/archive/0228-small-widgets-rating-pagination-breadcrumb-and-verticalslider.md) |
 | Pagination | 6 | | built: [Small widgets: Rating, Pagination, Breadcrumb and VerticalSlider](issues/archive/0228-small-widgets-rating-pagination-breadcrumb-and-verticalslider.md) |

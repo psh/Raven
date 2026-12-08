@@ -2,6 +2,7 @@
 
 package raven.compose.foundation
 
+import raven.cinterop.Rblock_editor_set_block_deletable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -270,6 +271,15 @@ private class KindMirror {
         }
     }
 
+    private var undeletable: Set<Int> = emptySet()
+
+    /** Makes [ids] undeletable, and the blocks no longer among them deletable again. */
+    fun syncUndeletable(editor: Rid, ids: Set<Int>) {
+        for (id in undeletable) if (id !in ids) Rblock_editor_set_block_deletable(editor, id, R_TRUE)
+        for (id in ids) Rblock_editor_set_block_deletable(editor, id, R_FALSE)
+        undeletable = ids
+    }
+
     fun syncColors(editor: Rid, wanted: Map<String, Color>) {
         // (Raven can't take a category's colour back: one left out keeps it)
         for ((category, color) in wanted) if (color.isSpecified && colors[category] != color) Rblock_editor_set_category_color(editor, category, color.red, color.green, color.blue)
@@ -289,7 +299,9 @@ private val Palette = Property<Boolean> { widget, shown -> Rblock_editor_set_pal
  * new text, and a [program] different from the one shown is loaded, so a change the app doesn't
  * take goes back. A click on a script calls [onScriptClick] with its top block (to run it);
  * [onContextMenu] is a right click on a block, or the canvas (null), at a point of the widget.
- * [state] reads the tree, makes running blocks glow and moves the view.
+ * [state] reads the tree, makes running blocks glow and moves the view. The blocks of [undeletable],
+ * by their ids as [Block.id] gives them, can't be deleted by the user (a function's entry); Raven
+ * doesn't save that, so it is set again each time the program is.
  */
 @Composable
 public fun BlockEditor(
@@ -302,6 +314,7 @@ public fun BlockEditor(
     palette: Boolean = true,
     onScriptClick: (topBlock: Int) -> Unit = {},
     onContextMenu: (block: Int?, position: Offset) -> Unit = { _, _ -> },
+    undeletable: Set<Int> = emptySet(),
 ) {
     val mirror = remember { KindMirror() }
     val follower = remember { BlockEditorFollower() }
@@ -311,6 +324,8 @@ public fun BlockEditor(
         set(categoryColors) { mirror.syncColors(widget, it) }
         bind(palette, Palette)
         bind(program, BlockEditorProgram)
+        // After the program, whose blocks they are; again when it changes, as a program loaded forgets them.
+        set(program to undeletable) { (_, ids) -> mirror.syncUndeletable(widget, ids) }
         bind(onProgramChange, BlockEditorChanged)
         bind(onScriptClick, BlockEditorScriptClicked)
         bind({ block: Int, x: Float, y: Float -> onContextMenu(block.takeIf { it != 0 }, Offset(x, y)) }, BlockEditorContext)

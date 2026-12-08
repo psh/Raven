@@ -2,6 +2,7 @@
 
 package raven.compose.ui.graphics.drawscope
 
+import raven.cinterop.Rdraw_shadow
 import raven.compose.ui.unit.LayoutDirection
 import cnames.structs.RPainter
 import kotlinx.cinterop.CPointer
@@ -106,6 +107,19 @@ public class DrawScope internal constructor(
             is Stroke -> Rdraw_rect_outline(painter, topLeft.x, topLeft.y, size.width, size.height, cornerRadius, style.width, r, g, b, a)
         }
     }
+
+    /**
+     * A soft shadow or glow: a rectangle at [topLeft] of [size], with corners of [cornerRadius],
+     * blurred by [blur]. Offset it for a drop shadow, or draw it under a shape for a glow (Raven's
+     * `Rdraw_shadow`). A zero or negative size or blur draws nothing.
+     */
+    public fun drawShadow(
+        color: Color,
+        topLeft: Offset = Offset.Zero,
+        size: Size = this.size,
+        cornerRadius: Float = 0f,
+        blur: Float = 8f,
+    ): Unit = color.toRaven { r, g, b, a -> Rdraw_shadow(painter, topLeft.x, topLeft.y, size.width, size.height, cornerRadius, blur, r, g, b, a) }
 
     /** A circle of [radius] around [center]; its outline is drawn inside it. */
     public fun drawCircle(color: Color, radius: Float = size.minDimension / 2, center: Offset = this.center, style: DrawStyle = Fill): Unit =
