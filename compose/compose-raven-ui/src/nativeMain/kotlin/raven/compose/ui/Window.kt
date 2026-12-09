@@ -100,6 +100,8 @@ import raven.cinterop.Rwindow_set_picture_in_picture_layout
 import raven.cinterop.Rwindow_set_inspector
 import raven.cinterop.Rwindow_is_inspector_shown
 import raven.cinterop.Rdrag_cancel
+import raven.compose.ui.input.pointer.TouchSettings
+import raven.compose.ui.input.pointer.setWindowTouchSettings
 import raven.cinterop.Rwindow_set_clear_color
 import raven.cinterop.Rwindow_set_close_callback
 import raven.cinterop.Rwindow_set_content
@@ -204,7 +206,9 @@ import kotlin.math.roundToInt
  * that uses it as a key. A window composed inside another's content and [ownedByParent] belongs to
  * it: it stays above it, has no taskbar button of its own and is minimised with it, where the
  * window system does that. [pictureInPictureLayout] is the size and corner the window takes in
- * [WindowPlacement.PictureInPicture]. Refusals of the window system are warnings.
+ * [WindowPlacement.PictureInPicture]. [touchSettings] are the window's own for fingers, pens and
+ * the trackpad; null follows the app's (`setTouchSettings`). Refusals of the window system are
+ * warnings.
  */
 @Composable
 public fun Window(
@@ -231,6 +235,7 @@ public fun Window(
     tabMovesFocus: Boolean = true,
     ownedByParent: Boolean = false,
     pictureInPictureLayout: PictureInPictureLayout = PictureInPictureLayout.Default,
+    touchSettings: TouchSettings? = null,
     content: @Composable () -> Unit,
 ) {
     val host = LocalRavenHost.current
@@ -263,7 +268,7 @@ public fun Window(
         opened.window?.backKeys = backKeys
         opened.window?.setTaskbarProgress(taskbarProgress)
         opened.window?.setExtras(
-            WindowExtras(alwaysOnTop, theme, backgroundImage, tabMovesFocus, if (ownedByParent) parentWindow else null, ownedByParent, pictureInPictureLayout),
+            WindowExtras(alwaysOnTop, theme, backgroundImage, tabMovesFocus, if (ownedByParent) parentWindow else null, ownedByParent, pictureInPictureLayout, touchSettings),
         )
     }
 }
@@ -300,6 +305,7 @@ internal data class WindowExtras(
     val owner: RavenWindow?,
     val ownedByParent: Boolean,
     val pictureInPictureLayout: PictureInPictureLayout,
+    val touchSettings: TouchSettings? = null,
 )
 
 /** The window the content is in, for a window composed in it with `ownedByParent`; null outside one. */
@@ -719,6 +725,7 @@ internal class RavenWindow(
             windowCalls.setBackground(window, new.backgroundImage?.texture ?: R_INVALID_ID)
         }
         if (new.tabMovesFocus != old.tabMovesFocus) windowCalls.setTabNavigation(window, new.tabMovesFocus)
+        if (new.touchSettings != old.touchSettings) setWindowTouchSettings(window, new.touchSettings)
         if (new.ownedByParent && new.owner == null && !old.ownedByParent) {
             warn("Window: ownedByParent needs the Window composed inside another window's content")
         }

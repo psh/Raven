@@ -8,7 +8,7 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-08, with [Coverage: clipboard](issues/archive/0426-coverage-clipboard.md) done (1,150 used, 99% of the usable API). Before it the same day, [Coverage: drag out of the window](issues/archive/0425-coverage-drag-out-of-the-window.md) (1,142 used, 99%). Before it the same day, [Coverage: notifications](issues/archive/0424-coverage-notifications.md) (1,136 used, 99%). Before it the same day, [Coverage: shell](issues/archive/0423-coverage-shell.md) (1,129 used, 98%). Before it the same day, [Coverage: accessibility](issues/archive/0422-coverage-accessibility.md) (1,120 used, 97%). Before it the same day, [Coverage: theming](issues/archive/0421-coverage-theming.md) (1,115 used, 97%). Before it the same day, [Coverage: window](issues/archive/0420-coverage-window.md) (1,108 used, 96%). Before it the same day, [Coverage: images and textures](issues/archive/0419-coverage-images-and-textures.md) (1,098 used, 95%). Before it the same day, [Coverage: spell checking](issues/archive/0418-coverage-spell-checking.md) (1,081 used, 94%). Before it the same day, [Coverage: CodeEditor](issues/archive/0417-coverage-codeeditor.md) (1,066 used, 93%). Before it, on 2026-12-07, [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) (1,034 used, 90%). Before it the same day, the ceiling counted ([Ceiling](#ceiling)) and the 159 functions left filed as twelve tickets. Before it the same day, Vector map: XML ([0314](issues/archive/0314-vector-map-xml.md): `<VectorMap>` in Raven's XML and the translator, `MapStyle.files`; no count moved). Before it, on 2026-12-03, compose-raven in the raven skill ([0188](issues/archive/0188-compose-raven-in-the-raven-skill.md), `Rwindow_save_preview` through `renderPreview`). Before it the same day, phase 5 done: every header's reasons checked against its unbound functions (`-u`), the totals row corrected, the widget table and the phase 5 section rewritten as what is left after it. Before it the same day, Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`).*
+*Last updated 2026-12-08, with [Coverage: touch, pen and trackpad](issues/archive/0427-coverage-touch-pen-and-trackpad.md) done, the last of the coverage tickets (1,158 used, all of the usable API). Before it the same day, [Coverage: clipboard](issues/archive/0426-coverage-clipboard.md) (1,150 used, 99%). Before it the same day, [Coverage: drag out of the window](issues/archive/0425-coverage-drag-out-of-the-window.md) (1,142 used, 99%). Before it the same day, [Coverage: notifications](issues/archive/0424-coverage-notifications.md) (1,136 used, 99%). Before it the same day, [Coverage: shell](issues/archive/0423-coverage-shell.md) (1,129 used, 98%). Before it the same day, [Coverage: accessibility](issues/archive/0422-coverage-accessibility.md) (1,120 used, 97%). Before it the same day, [Coverage: theming](issues/archive/0421-coverage-theming.md) (1,115 used, 97%). Before it the same day, [Coverage: window](issues/archive/0420-coverage-window.md) (1,108 used, 96%). Before it the same day, [Coverage: images and textures](issues/archive/0419-coverage-images-and-textures.md) (1,098 used, 95%). Before it the same day, [Coverage: spell checking](issues/archive/0418-coverage-spell-checking.md) (1,081 used, 94%). Before it the same day, [Coverage: CodeEditor](issues/archive/0417-coverage-codeeditor.md) (1,066 used, 93%). Before it, on 2026-12-07, [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) (1,034 used, 90%). Before it the same day, the ceiling counted ([Ceiling](#ceiling)) and the 159 functions left filed as twelve tickets. Before it the same day, Vector map: XML ([0314](issues/archive/0314-vector-map-xml.md): `<VectorMap>` in Raven's XML and the translator, `MapStyle.files`; no count moved). Before it, on 2026-12-03, compose-raven in the raven skill ([0188](issues/archive/0188-compose-raven-in-the-raven-skill.md), `Rwindow_save_preview` through `renderPreview`). Before it the same day, phase 5 done: every header's reasons checked against its unbound functions (`-u`), the totals row corrected, the widget table and the phase 5 section rewritten as what is left after it. Before it the same day, Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`).*
 
 ## Summary
 
@@ -62,7 +62,7 @@ used ÷ (declared − never mapped). A header with nothing it could map shows �
 | `raven_window.h` | 68 | 110 | 62% | 100% | registered shortcuts (they fire XML's named actions; menu shortcuts and `onKeyEvent` stand for them); the platform text input and mobile insets, keyboard and back key; `set_continuous_redraw` (no continuous-redraw API, decided in phase 3); the drag, composition and back injections; getters |
 | `raven_shell.h` | 45 | 60 | 75% | 100% | the dock area's panels added, moved and closed one by one (its saved layout stands for them), and their titles and close buttons set through the area (the panel's slot sets them) and closing that hides (a panel's `open` does it); the tray's position, the island's notch and other getters |
 | `raven_dialogs.h` | 42 | 49 | 86% | 100% | `Rnotification_show` and the clicked callback (`Rnotification_show_desc` and the events callback stand for them); `Rdialog_run` (dialogs are suspend calls); files held in memory unregistered, and written |
-| `raven_touch.h` | 6 | 25 | 24% | 46% | the touch and pen callbacks and settings (fingers and the pen reach Compose as typed `REvent`s); used: the gesture callback (`transformable`), the long press, and the test injection |
+| `raven_touch.h` | 14 | 25 | 56% | 100% | the touch and pen callbacks (fingers and the pen reach Compose as typed `REvent`s); getters |
 | `raven_testing.h` | 0 | 31 | 0% | — | C UI tests (the Kotlin harness replaces them) |
 | `raven_host.h` | 0 | 16 | 0% | — | host embedding and device services for embedders (not needed) |
 | `raven_device.h` | 0 | 15 | 0% | — | permissions, pickers, camera, haptics, sharing (mobile) |
@@ -70,25 +70,24 @@ used ÷ (declared − never mapped). A header with nothing it could map shows �
 | `raven_emscripten.h` | 0 | 8 | 0% | — | web build (not needed) |
 | `raven_backend.h` | 0 | 3 | 0% | — | backend registration (not needed) |
 | `raven_android.h` | 0 | 1 | 0% | — | Android app glue (not needed) |
-| **Total** | **1,150** | **1,765** | **65%** | **99%** | |
+| **Total** | **1,158** | **1,765** | **65%** | **100%** | |
 
 ## Ceiling
 
 Counted on 2026-12-07, from `tools/api-coverage.sh -u` for every header, and kept as the coverage
-tickets close: 608 of the 615 unbound functions have no use in a Compose binding, so 1,157 can be
-used, and 1,150 of them are (99%). Binding all the rest would bring the raw figure to about 65%, a
-little more where a feature brings a getter with it. (First counted at 612 of 771, 994 of 1,153
+tickets close: the 607 unbound functions have no use in a Compose binding, so 1,158 can be used,
+and all of them are: the raw figure is 65%. (First counted at 612 of 771, 994 of 1,153
 used; [0416](issues/archive/0416-coverage-widget-details.md) bound 33 of its 50, wrote 17 off, and
 used 7 that were counted as not needed; [0417](issues/archive/0417-coverage-codeeditor.md) bound 23
 of its 25, wrote 2 off, and used 9 getters counted as not needed;
 [0418](issues/archive/0418-coverage-spell-checking.md) bound its 9 and used 6 getters;
 [0419](issues/archive/0419-coverage-images-and-textures.md) bound 13 of its 15, wrote 2 off, and used 4
 counted as getters; [0420](issues/archive/0420-coverage-window.md) bound 9 of its 11, wrote 2 off, and used
-1 getter; [0421](issues/archive/0421-coverage-theming.md) bound 7 of its 9 and wrote 2 off; [0422](issues/archive/0422-coverage-accessibility.md) bound its 4 and used 1 getter; [0423](issues/archive/0423-coverage-shell.md) bound 8 of its 11, wrote 3 off, and used 1 getter; [0424](issues/archive/0424-coverage-notifications.md) bound 7 of its 8, wrote 1 off with `Rnotification_show`, which it stopped using, and used 1 getter; [0425](issues/archive/0425-coverage-drag-out-of-the-window.md) bound 6 of its 7 and wrote 1 off; [0426](issues/archive/0426-coverage-clipboard.md) bound its 3 and used 5 getters.)
+1 getter; [0421](issues/archive/0421-coverage-theming.md) bound 7 of its 9 and wrote 2 off; [0422](issues/archive/0422-coverage-accessibility.md) bound its 4 and used 1 getter; [0423](issues/archive/0423-coverage-shell.md) bound 8 of its 11, wrote 3 off, and used 1 getter; [0424](issues/archive/0424-coverage-notifications.md) bound 7 of its 8, wrote 1 off with `Rnotification_show`, which it stopped using, and used 1 getter; [0425](issues/archive/0425-coverage-drag-out-of-the-window.md) bound 6 of its 7 and wrote 1 off; [0426](issues/archive/0426-coverage-clipboard.md) bound its 3 and used 5 getters; [0427](issues/archive/0427-coverage-touch-pen-and-trackpad.md) bound its 7 and used 1 getter.)
 
 | Not needed | Functions |
 |---|---:|
-| Getters: Compose holds the state, writes it to Raven and rarely reads it back. One is bound when a feature needs it (a find bar's match count) | 269 |
+| Getters: Compose holds the state, writes it to Raven and rarely reads it back. One is bound when a feature needs it (a find bar's match count) | 268 |
 | Whole headers: the XML loader, the C test API, Raven Script, host embedding, Emscripten, backend registration, Android glue, the mobile device services | 135 |
 | One by one, where Compose gives the whole list or state: `Rlist_view_add_item`, `Rtable_add_row`, `Rmenu_add_separator`, `Rtoast_show`, the dock area's panels, the text of a button | 51 |
 | Written off in a coverage ticket, each with its reason there ([0416](issues/archive/0416-coverage-widget-details.md): instants kotlinx-datetime converts, stored rows, Raven's display rows, padding, a material `Modifier.material` sets, a look the binding fills; [0417](issues/archive/0417-coverage-codeeditor.md): the theme's token colours, which `LocalSyntaxTheme` gives; [0419](issues/archive/0419-coverage-images-and-textures.md): textures from a URL, an SVG's `currentColor` that Raven's widgets act on; [0420](issues/archive/0420-coverage-window.md): registered shortcuts, which fire XML's named actions; [0421](issues/archive/0421-coverage-theming.md): following the system's dark mode, a widget's classes set at once; [0423](issues/archive/0423-coverage-shell.md): a dock panel's title and close button set through the area, which its slot sets, and closing that hides, which a panel's `open` does; [0424](issues/archive/0424-coverage-notifications.md): `Rnotification_show` and the clicked callback, which the described notification and the events callback stand for; [0425](issues/archive/0425-coverage-drag-out-of-the-window.md): a tile view's drag data from the app, which its indices turned into keys stand for) | 31 |
@@ -98,7 +97,7 @@ counted as getters; [0420](issues/archive/0420-coverage-window.md) bound 9 of it
 | Per-type `R*_create`: every widget is made with `Rwidget_create` | 19 |
 | The mobile app's lifecycle and soft keyboard: the back key, app events, input types | 14 |
 
-The 159 that were left are filed as one ticket each, 7 of them still open:
+The 159 that were left were filed as one ticket each, and all of them are done:
 
 | Ticket | Functions |
 |---|---:|
@@ -113,10 +112,10 @@ The 159 that were left are filed as one ticket each, 7 of them still open:
 | ~~[Notifications](issues/archive/0424-coverage-notifications.md)~~: done, 7 bound, 1 written off | 8 |
 | ~~[Drag out of the window](issues/archive/0425-coverage-drag-out-of-the-window.md)~~: done, 6 bound, 1 written off | 7 |
 | ~~[Clipboard](issues/archive/0426-coverage-clipboard.md)~~: done, 3 bound | 3 |
-| [Touch, pen and trackpad](issues/0427-coverage-touch-pen-and-trackpad.md) | 7 |
+| ~~[Touch, pen and trackpad](issues/archive/0427-coverage-touch-pen-and-trackpad.md)~~: done, 7 bound | 7 |
 
-They're worked in that order. Each is built with tests, and a sample shows it only where one
-already fits. What [After phase 5](#after-phase-5) said was waiting for an app is among them.
+They were worked in that order. Each was built with tests, and a sample shows it only where one
+already fitted. What [After phase 5](#after-phase-5) said was waiting for an app was among them.
 
 ## Not needed by design
 

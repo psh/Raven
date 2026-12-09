@@ -245,7 +245,6 @@ Rtoast_get_count
 Rtoast_get_queue
 Rtoast_get_text
 Rtoast_is_shown
-Rtouch_get_default_settings
 Rtouch_get_settings
 Rtray_get_rect
 Rtray_is_valid

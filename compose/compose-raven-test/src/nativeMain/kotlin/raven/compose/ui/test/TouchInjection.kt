@@ -7,7 +7,11 @@ import raven.cinterop.R_GESTURE_BEGIN
 import raven.cinterop.R_GESTURE_END
 import raven.cinterop.R_GESTURE_PINCH
 import raven.cinterop.R_GESTURE_UPDATE
+import raven.cinterop.Rwindow_inject_mouse_move
 import raven.cinterop.Rwindow_inject_trackpad_gesture
+import raven.cinterop.Rwindow_inject_trackpad_scroll
+import raven.cinterop.Rwindow_advance_touch
+import raven.cinterop.Rwindow_inject_trackpad_scroll_end
 import raven.cinterop.R_PEN_BUTTON_BARREL
 import raven.cinterop.R_PEN_DOWN
 import raven.cinterop.R_PEN_HOVER
@@ -21,7 +25,6 @@ import raven.cinterop.R_TRUE
 import raven.cinterop.RPenPhase
 import raven.cinterop.Rid
 import raven.cinterop.Rwidget_get_window
-import raven.cinterop.Rwindow_advance_touch
 import raven.cinterop.Rwindow_inject_pen
 import raven.cinterop.Rwindow_inject_touch
 import raven.compose.ui.InternalComposeRavenApi
@@ -258,6 +261,26 @@ public class TrackpadInjectionScope internal constructor(private val scope: Rave
 
     /** Moves the fingers together by [offset] in all, in [steps]. */
     public fun pan(offset: Offset, at: Offset = center, steps: Int = 4): Unit = gesture(at, steps) { Triple(1f, 0f, offset * (1f / steps)) }
+
+    /**
+     * Two fingers scrolling by [delta] in all, in [steps] over [durationMillis] of Raven's touch
+     * clock (which sets a flick's speed), with the pointer at [at]
+     * (`Rwindow_inject_trackpad_scroll`): the content follows the fingers, so a negative y shows
+     * what is further down. Raven sends it as a precise wheel. With [lift], the fingers then leave
+     * the trackpad (`Rwindow_inject_trackpad_scroll_end`), as on a system that leaves the inertia
+     * to the app (Wayland): flicked content keeps going, where the touch settings have inertia.
+     */
+    public fun scroll(delta: Offset, at: Offset = center, steps: Int = 4, durationMillis: Long = 100, lift: Boolean = true) {
+        require(steps > 0 && durationMillis >= 0) { "scroll: at least one step, and a duration not negative" }
+        val r = rect
+        Rwindow_inject_mouse_move(window, r.x + at.x, r.y + at.y)
+        repeat(steps) {
+            // Raven's touch clock, which a flick's speed is measured on, advanced between the steps.
+            if (it > 0) Rwindow_advance_touch(window, durationMillis / 1000.0 / steps)
+            Rwindow_inject_trackpad_scroll(window, delta.x / steps, delta.y / steps)
+        }
+        if (lift) Rwindow_inject_trackpad_scroll_end(window)
+    }
 }
 
 private const val FRAME_MILLIS = 16L

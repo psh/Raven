@@ -912,6 +912,22 @@ Fingers and pens ride on Raven's mouse emulation, so `pointerInput` keeps one po
   `performPenInput { down(position, pressure, tilt), moveTo, up, hover, eraser }` and
   `performTrackpadInput { pinch, rotate, pan }`. Proved by `samples/sketch`.
 
+- **Settings** ([Coverage: touch, pen and trackpad](issues/archive/0427-coverage-touch-pen-and-trackpad.md)),
+  in `raven.compose.ui.input.pointer`:
+  - `Modifier.touchBehavior(mode: TouchMode = Auto, twoFingerGestures = true, penAsMouse = true)`
+    (`Rwidget_set_touch_mode`, `Rwidget_set_touch_gestures`, `Rwidget_set_pen_mouse`), whose
+    widget goes back to Raven's defaults when it leaves the chain. `TouchMode` is `Auto`,
+    `Scroll`, `Mouse` or `None`; `None` with `penAsMouse = false` makes a drawing surface whose
+    `pointerInput` alone sees fingers and the pen.
+  - `TouchSettings(...)`, Raven's `RTouchSettings` with its defaults, `minTouchSize = null` being
+    the system's (`Rtouch_get_default_settings` fills what isn't given). `setTouchSettings(settings)`
+    for the app (`Rtouch_set_settings`, null Raven's defaults, on the UI thread) and
+    `Window(touchSettings)` for one window (`Rwindow_set_touch_settings`, null following the
+    app's).
+  - The harness: `TrackpadInjectionScope.scroll(delta, at, steps, durationMillis, lift)`
+    (`Rwindow_inject_trackpad_scroll`, `_scroll_end`), its steps spaced on Raven's touch clock
+    (`Rwindow_advance_touch`), on which a flick's speed is measured.
+
 Decided in: [Touch and pen: pointers from Raven's fingers](issues/archive/0368-touch-and-pen-pointers-from-ravens-fingers.md), [Touch and pen: transform gestures](issues/archive/0369-touch-and-pen-transform-gestures.md), [Touch and pen: long press](issues/archive/0370-touch-and-pen-long-press.md), [Touch and pen: the pen](issues/archive/0371-touch-and-pen-the-pen.md).
 
 ## 8. Component vocabulary
