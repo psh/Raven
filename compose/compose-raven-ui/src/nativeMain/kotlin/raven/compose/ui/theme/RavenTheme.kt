@@ -2,6 +2,7 @@
 
 package raven.compose.ui.theme
 
+import raven.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -58,6 +59,12 @@ public enum class Look {
  * change resets Raven's accent, material and metrics, so they and the font are applied again after
  * one. A changed [ThemeMetric.FontSize] resizes [Typography.fromTheme]'s roles.
  *
+ * Also app-wide: [styles], colours, metrics and materials for the widgets of a Raven type or of a
+ * class (`Modifier.styleClass`), in place of a theme file's `<Style>`s once given; and
+ * [wallpaper], drawn behind the content of every window that has no background of its own, where
+ * null keeps the look's. Taking the wallpaper away again sets the look again, so the look's comes
+ * back, and the rest is applied again after it.
+ *
  * Inside a window, [theme] gives the content its own theme. As `MaterialTheme`, it emits no node,
  * so the content is laid out as if it were not there: every node of the content gives its own
  * widget the theme, and Raven passes it on to the widgets inside. [fontFamily] goes to the content
@@ -84,6 +91,8 @@ public fun RavenTheme(
     fontFamily: FontFamily? = null,
     typography: Typography? = null,
     metrics: Map<ThemeMetric, Float> = emptyMap(),
+    styles: List<ThemeStyle> = emptyList(),
+    wallpaper: Painter? = null,
     content: @Composable () -> Unit,
 ) {
     // Bold and italic text without a family of its own follows the innermost family given.
@@ -94,19 +103,19 @@ public fun RavenTheme(
     )
     when (LocalThemePlacement.current) {
         ThemePlacement.Application -> {
-            ApplyAppTheme(look, dark, theme, accent, material, fontFamily, metrics)
+            ApplyAppTheme(look, dark, theme, accent, material, fontFamily, metrics, styles, wallpaper)
             CompositionLocalProvider(LocalFontFamily provides family, *typographyLocals, content = content)
         }
         ThemePlacement.TopOfSingleWindow -> {
-            ApplyAppTheme(look, dark, theme, accent, material, fontFamily, metrics)
+            ApplyAppTheme(look, dark, theme, accent, material, fontFamily, metrics, styles, wallpaper)
             CompositionLocalProvider(
                 LocalThemePlacement provides ThemePlacement.Window, LocalFontFamily provides family, *typographyLocals, content = content,
             )
         }
         ThemePlacement.Window -> {
-            if (look != null || dark != null || accent != null || material != null || metrics.isNotEmpty()) {
-                DisposableEffect(look, dark, accent, material, metrics) {
-                    themeErrorSink("RavenTheme: look, dark, accent, material and metrics are app-wide, and only an application-level RavenTheme may set them")
+            if (look != null || dark != null || accent != null || material != null || metrics.isNotEmpty() || styles.isNotEmpty() || wallpaper != null) {
+                DisposableEffect(look, dark, accent, material, metrics, styles, wallpaper) {
+                    themeErrorSink("RavenTheme: look, dark, accent, material, metrics, styles and wallpaper are app-wide, and only an application-level RavenTheme may set them")
                     onDispose { }
                 }
             }
@@ -127,11 +136,13 @@ private fun ApplyAppTheme(
     material: Material?,
     fontFamily: FontFamily?,
     metrics: Map<ThemeMetric, Float>,
+    styles: List<ThemeStyle>,
+    wallpaper: Painter?,
 ) {
     val host = LocalRavenHost.current
     // An effect, not a SideEffect: it runs before the windows' own effects create and fill them.
-    DisposableEffect(look, dark, theme, accent, material, fontFamily, metrics) {
-        host.theme.apply(look, dark, theme, accent, material, fontFamily?.let { host.font(it) }, metrics)
+    DisposableEffect(look, dark, theme, accent, material, fontFamily, metrics, styles, wallpaper) {
+        host.theme.apply(look, dark, theme, accent, material, fontFamily?.let { host.font(it) }, metrics, styles, wallpaper)
         onDispose { }
     }
 }

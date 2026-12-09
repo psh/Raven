@@ -509,3 +509,7 @@ Rtexture_uses_current_color
 # Written off in 0420, Coverage: window (its Resolution gives each reason)
 Rwindow_register_shortcut
 Rwindow_unregister_shortcut
+
+# Written off in 0421, Coverage: theming (its Resolution gives each reason)
+Rtheme_follow_system
+Rwidget_set_class

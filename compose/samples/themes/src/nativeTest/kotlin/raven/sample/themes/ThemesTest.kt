@@ -18,7 +18,6 @@ import platform.posix.rmdir
 import platform.posix.usleep
 import raven.cinterop.RColorRole
 import raven.cinterop.R_COLOR_ACCENT
-import raven.cinterop.R_COLOR_DANGER
 import raven.cinterop.R_COLOR_TEXT
 import raven.cinterop.R_LOOK_RAVEN_DARK
 import raven.cinterop.R_LOOK_WINDOWS_LIGHT
@@ -72,11 +71,17 @@ class ThemesTest {
 
     private fun themeName(): String = Rtheme_get_name().toRavenString()
 
-    /** What `RavenTheme.colors` gives the sample's widgets: the muted status line and the danger button. */
-    private fun RavenTestScope.assertColorsFollowTheAppTheme() {
+    /**
+     * What `RavenTheme.colors` gives the sample's widgets, the muted status line, and what the theme
+     * gives the class "danger": [danger] as the accent of the Delete button and the Danger switch,
+     * null for a theme with no such style, where they keep the theme's accent.
+     */
+    private fun RavenTestScope.assertColorsFollowTheAppTheme(danger: Color? = null) {
         val text = themeColor(R_COLOR_TEXT)
         assertEquals(Color(text.red, text.green, text.blue, 0.65f), color(onNodeWithTag("status").fetchWidget(), R_COLOR_TEXT))
-        assertEquals(themeColor(R_COLOR_DANGER), color(onNodeWithTag("delete").fetchWidget(), R_COLOR_ACCENT))
+        val accent = danger ?: themeColor(R_COLOR_ACCENT)
+        assertEquals(accent, color(onNodeWithTag("delete").fetchWidget(), R_COLOR_ACCENT))
+        assertEquals(accent, color(onNodeWithTag("danger-switch").fetchWidget(), R_COLOR_ACCENT))
     }
 
     @Test
@@ -89,7 +94,7 @@ class ThemesTest {
         onNodeWithTag("looks").assertSelectedIndex(0)
         onNodeWithTag("themes").assertSelectedIndex(RavenTheme.themeNames.indexOf("Ocean"))
         assertEquals(Color(0xFFDCE7F5), themeColor(R_COLOR_TEXT))
-        assertColorsFollowTheAppTheme()
+        assertColorsFollowTheAppTheme(danger = Color(0xFFFB7185))
 
         // A look: Ocean names its look, so it gives way to the look's own theme.
         onNodeWithTag("looks").performSelection(7)
@@ -104,7 +109,7 @@ class ThemesTest {
         waitForIdle()
         assertEquals("Paper", themeName())
         assertEquals(Color(0xFF2B2620), themeColor(R_COLOR_TEXT))
-        assertColorsFollowTheAppTheme()
+        assertColorsFollowTheAppTheme(danger = Color(0xFFB91C1C))
 
         // Tweaks names no look: it stays over the next one.
         onNodeWithTag("themes").performSelection(RavenTheme.themeNames.indexOf("Tweaks"))

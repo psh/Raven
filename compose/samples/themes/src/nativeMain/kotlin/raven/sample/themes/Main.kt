@@ -23,7 +23,6 @@ import raven.compose.foundation.Slider
 import raven.compose.foundation.SpinBox
 import raven.compose.foundation.Surface
 import raven.compose.foundation.Switch
-import raven.compose.foundation.SwitchDefaults
 import raven.compose.foundation.Text
 import raven.compose.foundation.TextButton
 import raven.compose.foundation.TextField
@@ -57,6 +56,7 @@ import raven.compose.ui.theme.Look
 import raven.compose.ui.theme.RavenTheme
 import raven.compose.ui.theme.loadTheme
 import raven.compose.ui.theme.saveTheme
+import raven.compose.ui.styleClass
 import raven.compose.ui.tooltip
 import raven.compose.ui.unit.DpSize
 import raven.compose.ui.unit.dp
@@ -74,7 +74,7 @@ import kotlin.time.Duration.Companion.milliseconds
 //   RavenTheme(accent)          one colour, and the shades that follow from it, from a
 //                               ColorPicker in its popup form
 //   saveTheme(path, name)       writes the theme in use as a theme file
-//   colors = ...                the C example's Class="danger"
+//   Modifier.styleClass("danger") the C example's Class="danger": the theme files' <Style Class="danger">
 //   MarkdownText, CodeEditor(language = "Markdown")   Markdown rendered, and styled as you type
 //
 // A theme file that names no look (tweaks.xml) is laid over the look in use and follows it; one
@@ -289,7 +289,6 @@ private fun ControlsCard() {
     var choice by remember { mutableIntStateOf(0) }
     var number by remember { mutableIntStateOf(42) }
     var listed by remember { mutableIntStateOf(-1) }
-    val danger = RavenTheme.colors.danger
 
     Card(corner = 18) {
         Eyebrow("THE THEME IN USE")
@@ -298,16 +297,12 @@ private fun ControlsCard() {
             Button(onClick = {}) { Text("Primary") }
             OutlinedButton(onClick = {}) { Text("Default") }
             TextButton(onClick = {}) { Text("Flat") }
-            Button(
-                onClick = {},
-                modifier = Modifier.tooltip("colors = ButtonDefaults.buttonColors(containerColor = RavenTheme.colors.danger)").testTag("delete"),
-                colors = ButtonDefaults.buttonColors(containerColor = danger),
-            ) { Text("Delete") }
+            Button(onClick = {}, Modifier.styleClass("danger").tooltip("Modifier.styleClass(\"danger\")").testTag("delete")) { Text("Delete") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Labelled("Checkbox") { Checkbox(checkbox, { checkbox = it }) }
             Labelled("Switch") { Switch(switch, { switch = it }) }
-            Labelled("Danger") { Switch(dangerSwitch, { dangerSwitch = it }, colors = SwitchDefaults.colors(checkedTrackColor = danger)) }
+            Labelled("Danger") { Switch(dangerSwitch, { dangerSwitch = it }, Modifier.styleClass("danger").testTag("danger-switch")) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Labelled("Radio") { RadioButton(radio == 0, { radio = 0 }) }

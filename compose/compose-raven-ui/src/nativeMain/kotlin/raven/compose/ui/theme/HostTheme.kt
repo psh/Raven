@@ -26,6 +26,13 @@ import raven.cinterop.Rtheme_set_font
 import raven.cinterop.Rtheme_set_material
 import raven.cinterop.Rtheme_set_metric
 import raven.cinterop.Rtheme_use
+import raven.cinterop.Rtheme_clear_styles
+import raven.cinterop.Rtheme_set_style_color
+import raven.cinterop.Rtheme_set_style_material
+import raven.cinterop.Rtheme_set_style_metric
+import raven.cinterop.Rtheme_set_wallpaper
+import raven.cinterop.R_MATERIAL_DEFAULT
+import raven.compose.ui.graphics.painter.Painter
 import raven.cinterop.Rwidget_set_theme
 import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.RavenHost
@@ -60,6 +67,8 @@ internal class HostTheme {
     private var material: Material? = null
     private var font: Rid? = null
     private var metrics: Map<ThemeMetric, Float> = emptyMap()
+    private var styles: List<ThemeStyle> = emptyList()
+    private var wallpaper: Painter? = null
 
     // Raven's own value of each metric the app has set, read before it was first set over it, which
     // a metric the app leaves out again goes back to. Forgotten on a look or theme change, which
@@ -88,8 +97,13 @@ internal class HostTheme {
         material: Material?,
         font: Rid? = null,
         metrics: Map<ThemeMetric, Float> = emptyMap(),
+        styles: List<ThemeStyle> = emptyList(),
+        wallpaper: Painter? = null,
     ) {
-        val lookChanged = (look != null || dark != null) && (look != this.look || dark != this.dark)
+        // Raven can't give the look's wallpaper back but by setting the look again, which resets
+        // the rest: everything the app set is then applied again.
+        val wallpaperRemoved = wallpaper == null && this.wallpaper != null
+        val lookChanged = ((look != null || dark != null) && (look != this.look || dark != this.dark)) || wallpaperRemoved
         val themeChanged = theme != null && (theme != this.theme || lookChanged)
         this.look = look
         this.dark = dark
@@ -103,6 +117,11 @@ internal class HostTheme {
         val previousMetrics = if (lookChanged || themeChanged) emptyMap() else this.metrics
         val metricsChanged = metrics != previousMetrics
         this.metrics = metrics
+        // A look or theme change clears the styles and gives the look's wallpaper: they are set again.
+        val stylesChanged = styles != this.styles || ((lookChanged || themeChanged) && styles.isNotEmpty())
+        this.styles = styles
+        val wallpaperChanged = wallpaper != this.wallpaper || ((lookChanged || themeChanged) && wallpaper != null)
+        this.wallpaper = wallpaper
         if (lookChanged) Rlook_set(resolve(look, dark))
         // A look change lays a theme file over the new look, or replaces a theme that names its own.
         if (themeChanged) Rtheme_use(theme)
@@ -114,7 +133,9 @@ internal class HostTheme {
         if (materialChanged) setMaterial()
         if (accentChanged) setAccent()
         if (fontChanged) Rtheme_set_font(font!!)
-        if (lookChanged || themeChanged || accentChanged || materialChanged || fontChanged || metricsChanged) refresh(restoreAccent = false)
+        if (stylesChanged) setStyles()
+        if (wallpaperChanged) setWallpaper()
+        if (lookChanged || themeChanged || accentChanged || materialChanged || fontChanged || metricsChanged || stylesChanged) refresh(restoreAccent = false)
     }
 
     /**
@@ -129,6 +150,8 @@ internal class HostTheme {
             themeMaterial = null
             setMaterial()
             setAccent()
+            if (styles.isNotEmpty()) setStyles()
+            if (wallpaper != null) setWallpaper()
             read = readColors()
         }
         if (read != colors) colors = read
@@ -167,6 +190,24 @@ internal class HostTheme {
         for (metric in previous.keys - metrics.keys) {
             ownMetrics.remove(metric)?.let { Rtheme_set_metric(metric.raven, it) }
         }
+    }
+
+    /** Replaces Raven's styles with [styles], in their order: later ones win between equals. */
+    private fun setStyles() {
+        Rtheme_clear_styles()
+        for (style in styles) {
+            for ((role, color) in style.colors) {
+                color.toRaven { r, g, b, a -> Rtheme_set_style_color(style.widgetType, style.styleClass, role.raven, r, g, b, a) }
+            }
+            for ((metric, value) in style.metrics) Rtheme_set_style_metric(style.widgetType, style.styleClass, metric.raven, value)
+            style.material?.let {
+                Rtheme_set_style_material(style.widgetType, style.styleClass, if (it == Material.Default) R_MATERIAL_DEFAULT else it.toRaven())
+            }
+        }
+    }
+
+    private fun setWallpaper() {
+        wallpaper?.let { Rtheme_set_wallpaper(it.texture) }
     }
 
     private fun setAccent() {
