@@ -12,6 +12,12 @@ import raven.cinterop.R_TOUCH_LONG_PRESS_DRAG
 import raven.cinterop.Rwidget_set_touch_long_press
 import raven.cinterop.Rtile_view_get_item_at
 import raven.cinterop.Rtile_view_set_drag_type
+import raven.cinterop.Rtile_view_get_selection
+import raven.cinterop.Rtile_view_get_selection_count
+import raven.compose.ui.TileViewDragOut
+import raven.compose.ui.bindRegistered
+import raven.compose.ui.draganddrop.ExternalDragData
+import raven.compose.ui.draganddrop.startExternalDrag
 import raven.cinterop.Rtile_view_set_drop_highlight
 import raven.compose.ui.draganddrop.DragContent
 import raven.compose.ui.draganddrop.registerDragSource
@@ -91,6 +97,10 @@ public enum class TileLayout {
  *   reveals items, tells which item lies under a point and highlights where a drop would go.
  * - With [draggable], the selected tiles can be dragged (Raven's own drag): drop targets receive
  *   `DragContent.App` of a list of their keys, of the type [TileViewDragType].
+ * - With [dragOut], they can be dragged out of the window, to other applications: given the
+ *   selected items, it returns their data there (the files they stand for, a picture), or null to
+ *   keep them in. With [draggable] too, the drag goes to the app's drop targets first and leaves
+ *   with the pointer. Where the window system can't drag out of its windows, it isn't asked.
  */
 @Composable
 public fun <T> TileView(
@@ -112,6 +122,7 @@ public fun <T> TileView(
     foldedSections: Set<Int> = emptySet(),
     onFoldedSectionsChange: (Set<Int>) -> Unit = {},
     iconWidth: Dp? = null,
+    dragOut: ((List<T>) -> ExternalDragData?)? = null,
     tile: (T) -> TileContent,
 ) {
     val keys = items.map(key)
@@ -168,6 +179,16 @@ public fun <T> TileView(
         bind(layout, LayoutProperty)
         bind(emptyText, EmptyTextProperty)
         bind(TileDrag(draggable, mirror), TileDraggable)
+        bindRegistered(
+            if (dragOut == null) null else { _: Int ->
+                val tileView = mirror.tileView
+                if (tileView != null) {
+                    val dragged = List(Rtile_view_get_selection_count(tileView)) { Rtile_view_get_selection(tileView, it) }.mapNotNull(items::getOrNull)
+                    dragOut(dragged)?.let { startExternalDrag(tileView, it) }
+                }
+            },
+            TileViewDragOut,
+        )
     })
 }
 

@@ -519,3 +519,6 @@ Rdock_area_set_panel_title
 # Written off in 0424, Coverage: notifications (its Resolution gives each reason)
 Rnotification_set_clicked_callback
 Rnotification_show
+
+# Written off in 0425, Coverage: drag out of the window (its Resolution gives each reason)
+Rtile_view_set_drag_data_callback

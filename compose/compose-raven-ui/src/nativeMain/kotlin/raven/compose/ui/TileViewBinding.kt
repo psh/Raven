@@ -27,6 +27,7 @@ import raven.cinterop.Rid
 import raven.cinterop.Rtile_view_get_selection
 import raven.cinterop.Rtile_view_get_selection_count
 import raven.cinterop.Rtile_view_set_activated_callback
+import raven.cinterop.Rtile_view_set_drag_out_callback
 import raven.cinterop.Rtile_view_set_context_callback
 import raven.cinterop.Rtile_view_set_items
 import raven.cinterop.Rtile_view_set_selected
@@ -124,6 +125,20 @@ public val TileViewSelectionChanged: Event<(Set<Int>) -> Unit> = Event(marks = T
 @InternalComposeRavenApi
 public val TileViewActivated: Event<(Int) -> Unit> = Event { widget, userData ->
     Rtile_view_set_activated_callback(widget, onTileViewActivated, userData)
+}
+
+/**
+ * The user starts dragging the selected tiles out of the window: the tile under the pointer. Raven
+ * lets them leave only while it is registered, so it is registered only with a handler, which
+ * gives their data (`Rdrag_begin_external`) at once.
+ */
+@InternalComposeRavenApi
+public val TileViewDragOut: Event<(Int) -> Unit> = Event(unregisterCallback = { Rtile_view_set_drag_out_callback(it, null, null) }) { widget, userData ->
+    Rtile_view_set_drag_out_callback(widget, onTileViewDragOut, userData)
+}
+
+private val onTileViewDragOut = staticCFunction { _: Rid, index: Int, userData: COpaquePointer? ->
+    dispatchEvent(userData, TileViewDragOut) { it(index) }
 }
 
 /** A right click: the tile under the pointer (selected first), or -1 in the empty space, and where in the window. */

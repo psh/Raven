@@ -41,6 +41,14 @@ public interface WindowController {
      * it hides it; nothing else opens it.
      */
     public var isInspectorShown: Boolean
+
+    /**
+     * Ends the drag and drop under way in the window without a drop (`Rdrag_cancel`), as Escape
+     * does: the target under the pointer is told it left, and the source's
+     * `onTransferCompleted` gets null. For data that went stale while it was dragged. Nothing
+     * happens when there is none.
+     */
+    public fun cancelDragAndDrop()
 }
 
 /** An edge or corner of a window, for [WindowController.beginResize]. */

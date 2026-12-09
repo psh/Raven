@@ -5,7 +5,14 @@ package raven.compose.ui.draganddrop
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.StableRef
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.asStableRef
+import kotlinx.cinterop.cstr
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.pin
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.refTo
 import kotlinx.cinterop.get
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.staticCFunction
@@ -22,6 +29,11 @@ import raven.cinterop.R_DROP_MOVE
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_TRUE
 import raven.cinterop.Rdrag_begin
+import raven.cinterop.Rdrag_begin_external
+import raven.cinterop.Rdrag_external_supported
+import raven.cinterop.Rdrag_set_image
+import raven.cinterop.Rdrop_set_highlight_rect
+import raven.cinterop.RDataItem
 import raven.cinterop.Rdrag_set_finished_callback
 import raven.cinterop.Rdrag_set_operations
 import raven.cinterop.Rid
@@ -31,6 +43,8 @@ import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.RavenHost
 import raven.compose.ui.WidgetAttachedElement
 import raven.compose.ui.geometry.Offset
+import raven.compose.ui.geometry.Rect
+import raven.compose.ui.platform.MimeData
 
 // Drag and drop (section 7): transfers inside the app over Rdrag_begin, and drops on widgets from
 // it and from other applications, over Rwidget_set_drop_callback.
@@ -58,13 +72,60 @@ public sealed interface DragContent {
  * the [label] that follows the pointer (by default made from the content), the [allowedActions],
  * and [onTransferCompleted], called once with what was done, or null when nothing took it or the
  * transfer was cancelled (Escape).
+ *
+ * It can also leave the window, to other applications: [externalData] is the content as they take
+ * it, in one format or several, the target choosing. By default text goes out as text and files as
+ * files, and an app's value stays in the app; an empty list keeps any transfer in. The transfer
+ * stays with the app's drop targets until the pointer leaves the window, and comes back to them
+ * with its [content] if it returns. Outside, [dragImage] follows the pointer (the system's
+ * picture without it), and [onTransferCompleted] is told what the other application did. Where
+ * the window system can't drag out of its windows ([isExternalDragSupported]), it stays in.
  */
 public class DragAndDropTransferData(
     public val content: DragContent,
     public val label: String? = null,
     public val allowedActions: Set<DragAndDropTransferAction> = setOf(DragAndDropTransferAction.Move, DragAndDropTransferAction.Copy),
     public val onTransferCompleted: (DragAndDropTransferAction?) -> Unit = { },
+    public val externalData: List<MimeData> = defaultExternalData(content),
+    public val dragImage: DragImage? = null,
 )
+
+/**
+ * The picture that follows the pointer out of the window: [width] by [height] pixels of straight
+ * RGBA, row by row from the top. Up to 4096 pixels a side.
+ */
+public class DragImage(public val width: Int, public val height: Int, public val rgba: ByteArray) {
+    init {
+        require(width in 1..4096 && height in 1..4096) { "DragImage: $width x $height is not 1 to 4096 pixels a side" }
+        require(rgba.size == width * height * 4) { "DragImage: ${rgba.size} bytes for $width x $height pixels" }
+    }
+}
+
+/** What [content] gives other applications by default: text as `text/plain`, files as a `text/uri-list`, an app's value nothing. */
+public fun defaultExternalData(content: DragContent): List<MimeData> = when (content) {
+    is DragContent.Text -> listOf(MimeData.text(content.text))
+    is DragContent.Files -> if (content.paths.isEmpty()) emptyList() else listOf(MimeData.files(content.paths))
+    is DragContent.App -> emptyList()
+}
+
+/**
+ * Data dragged out to other applications by a `TileView` and the
+ * like: [data] in one format or several, [image] following the pointer, the [allowedActions] the
+ * target may do, and [onCompleted] told once what it did, null when nothing took it.
+ */
+public class ExternalDragData(
+    public val data: List<MimeData>,
+    public val image: DragImage? = null,
+    public val allowedActions: Set<DragAndDropTransferAction> = setOf(DragAndDropTransferAction.Copy),
+    public val onCompleted: (DragAndDropTransferAction?) -> Unit = { },
+) {
+    init {
+        require(data.isNotEmpty()) { "ExternalDragData: no data" }
+    }
+}
+
+/** Whether the window system lets the app drag data out of its windows (`Rdrag_external_supported`): macOS, Windows, and headless. */
+public val isExternalDragSupported: Boolean get() = Rdrag_external_supported() == R_TRUE
 
 /**
  * A transfer over a drop target, as Compose's `DragAndDropEvent`: the pointer's [position] in the
@@ -90,6 +151,14 @@ public interface DragAndDropTarget {
 
     /** It left the target without being dropped. */
     public fun onExited(event: DragAndDropEvent) {}
+
+    /**
+     * Where Raven highlights the target while an accepted transfer is over it, asked as it enters
+     * and each time it moves: a part of the target, in its own coordinates as [DragAndDropEvent.position]
+     * (the slot between two rows a drop would go to), clipped to it. Null, the default, is the
+     * whole target; an empty rect shows none, and the drop is still accepted.
+     */
+    public fun highlightOf(event: DragAndDropEvent): Rect? = null
 }
 
 /** Raven's drag type of files a transfer carries. */
@@ -124,13 +193,68 @@ public fun startTransfer(widget: Rid, data: DragAndDropTransferData): Boolean {
         token?.let { appValues -= it }
         return false
     }
-    var operations = 0u
-    if (DragAndDropTransferAction.Copy in data.allowedActions) operations = operations or R_DRAG_OPERATION_COPY
-    if (DragAndDropTransferAction.Move in data.allowedActions) operations = operations or R_DRAG_OPERATION_MOVE
-    if (DragAndDropTransferAction.Link in data.allowedActions) operations = operations or R_DRAG_OPERATION_LINK
+    val operations = data.allowedActions.toOperations()
     Rdrag_set_operations(operations)
     Rdrag_set_finished_callback(onTransferFinished, StableRef.create(Transfer(data, token)).asCPointer())
+    // Its source is told how it ended through the drag inside, whatever the other application did.
+    if (data.externalData.isNotEmpty() && isExternalDragSupported) {
+        beginExternal(widget, data.externalData, operations, data.dragImage, null)
+    }
     return true
+}
+
+private fun Set<DragAndDropTransferAction>.toOperations(): UInt {
+    var operations = 0u
+    if (DragAndDropTransferAction.Copy in this) operations = operations or R_DRAG_OPERATION_COPY
+    if (DragAndDropTransferAction.Move in this) operations = operations or R_DRAG_OPERATION_MOVE
+    if (DragAndDropTransferAction.Link in this) operations = operations or R_DRAG_OPERATION_LINK
+    return operations
+}
+
+/** Raven copies the items and the picture, so they live only for the call. */
+@OptIn(ExperimentalUnsignedTypes::class)
+private fun beginExternal(widget: Rid, data: List<MimeData>, operations: UInt, image: DragImage?, finished: ExternalDragData?): Boolean {
+    val pinned = data.map { it.bytes.pin() }
+    try {
+        return memScoped {
+            val items = allocArray<RDataItem>(data.size)
+            data.forEachIndexed { i, item ->
+                items[i].mime = item.mimeType.cstr.ptr
+                items[i].data = if (item.bytes.isEmpty()) null else pinned[i].addressOf(0)
+                items[i].size = item.bytes.size.toULong()
+            }
+            val ref = finished?.let { StableRef.create(it) }
+            val started = Rdrag_begin_external(widget, items, data.size, operations, if (ref == null) null else onExternalFinished, ref?.asCPointer()) == R_TRUE
+            if (!started) {
+                ref?.dispose()
+            } else if (image != null) {
+                Rdrag_set_image(image.rgba.asUByteArray().refTo(0), image.width, image.height)
+            }
+            started
+        }
+    } finally {
+        pinned.forEach { it.unpin() }
+    }
+}
+
+/**
+ * Starts [data] out of the window from [widget], for a widget that starts its own drags (a
+ * TileView's tiles): while the button is held, as Raven asks. Returns whether Raven took it.
+ */
+@InternalComposeRavenApi
+public fun startExternalDrag(widget: Rid, data: ExternalDragData): Boolean =
+    isExternalDragSupported && beginExternal(widget, data.data, data.allowedActions.toOperations(), data.image, data)
+
+private val onExternalFinished = staticCFunction { _: Rid, operation: RDragOperation, userData: COpaquePointer? ->
+    val ref = userData!!.asStableRef<ExternalDragData>()
+    val data = ref.get()
+    ref.dispose()
+    try {
+        data.onCompleted(operation.toAction())
+    } catch (t: Throwable) {
+        RavenHost.running?.reportError(t)
+    }
+    Unit
 }
 
 private fun defaultLabel(content: DragContent): String = when (content) {
@@ -230,11 +354,17 @@ private class DropTargetState(val shouldStart: (DragAndDropEvent) -> Boolean, va
         return when (raw.phase) {
             R_DROP_ENTER -> {
                 accepted = shouldStart(event)
-                if (accepted) target.onEntered(event)
+                if (accepted) {
+                    target.onEntered(event)
+                    highlight(event)
+                }
                 accepted
             }
             R_DROP_MOVE -> {
-                if (accepted) target.onMoved(event)
+                if (accepted) {
+                    target.onMoved(event)
+                    highlight(event)
+                }
                 accepted
             }
             R_DROP_LEAVE -> {
@@ -250,6 +380,12 @@ private class DropTargetState(val shouldStart: (DragAndDropEvent) -> Boolean, va
             }
         }
     }
+}
+
+/** Raven starts each callback with the whole target highlighted: only a part is set. */
+private fun DropTargetState.highlight(event: DragAndDropEvent) {
+    val rect = target.highlightOf(event) ?: return
+    Rdrop_set_highlight_rect(rect.left, rect.top, rect.width.coerceAtLeast(0f), rect.height.coerceAtLeast(0f))
 }
 
 private val onWidgetDrop = staticCFunction { _: Rid, event: CPointer<RDropEvent>?, userData: COpaquePointer? ->

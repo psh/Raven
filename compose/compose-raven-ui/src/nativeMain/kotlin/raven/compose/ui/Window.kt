@@ -99,6 +99,7 @@ import raven.cinterop.Rwindow_set_theme
 import raven.cinterop.Rwindow_set_picture_in_picture_layout
 import raven.cinterop.Rwindow_set_inspector
 import raven.cinterop.Rwindow_is_inspector_shown
+import raven.cinterop.Rdrag_cancel
 import raven.cinterop.Rwindow_set_clear_color
 import raven.cinterop.Rwindow_set_close_callback
 import raven.cinterop.Rwindow_set_content
@@ -456,6 +457,8 @@ internal class RavenWindow(
         override var isInspectorShown: Boolean
             get() = Rwindow_is_inspector_shown(window) == R_TRUE
             set(value) = windowCalls.setInspector(window, value)
+
+        override fun cancelDragAndDrop() = Rdrag_cancel(window)
     }
 
     // The island's composition, while the Window has one.

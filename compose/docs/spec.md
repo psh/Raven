@@ -823,6 +823,31 @@ apps on any widget.
   a `LazyColumn` can be dragged quickly. A text widget that refuses what another application drops
   (files) lets the window's `onExternalDrop` take it (`fee505f`).
 
+- **Out of the window** ([Coverage: drag out of the window](issues/archive/0425-coverage-drag-out-of-the-window.md)):
+  - `DragAndDropTransferData(..., externalData: List<MimeData> = defaultExternalData(content),
+    dragImage: DragImage? = null)`. After `Rdrag_begin`, a transfer with external data is given it
+    with `Rdrag_begin_external`, so it stays with the app's targets until the pointer leaves the
+    window. `onTransferCompleted` is told what the other application did, through the drag's own
+    finished callback. By default text goes out as `text/plain` and files as a `text/uri-list`,
+    and an `App` value stays in; an empty list keeps any transfer in. `dragImage` is
+    `Rdrag_set_image`'s picture: `DragImage(width, height, rgba)`, since an `ImageBitmap` can't
+    be read back.
+  - `MimeData(mimeType, bytes)`, with `MimeData.text` and `MimeData.files`, is in
+    `raven.compose.ui.platform`, for the clipboard too. `isExternalDragSupported`
+    (`Rdrag_external_supported`): macOS, Windows, and the headless window system, which holds a
+    drag until the test ends it with `Rwindow_inject_drag_end`.
+  - `TileView(dragOut: ((List<T>) -> ExternalDragData?)?)`: the selected items' data out of the
+    window (`Rtile_view_set_drag_out_callback`, registered only with a handler, since its presence
+    lets the tiles leave). `ExternalDragData(data, image, allowedActions = setOf(Copy),
+    onCompleted)`; with `draggable` too, the drag goes to the app's targets first. The app's own
+    drag data (`Rtile_view_set_drag_data_callback`) isn't bound: the indices turned into keys
+    stand for it.
+- **The drop highlight**: `DragAndDropTarget.highlightOf(event): Rect?`, asked as an accepted
+  transfer enters and moves (`Rdrop_set_highlight_rect`), in the target's coordinates. Null is the
+  whole target, Raven's default; an empty rect shows none and still accepts. `Rect` was added to
+  `raven.compose.ui.geometry` for it.
+- **Cancel**: `WindowController.cancelDragAndDrop()` (`Rdrag_cancel`), as Escape does.
+
 Decided in: [Gestures and drag: drag and drop inside the app](issues/archive/0289-gestures-and-drag-drag-and-drop-inside-the-app.md).
 Built in [Drag and drop: dragAndDropSource and dragAndDropTarget](issues/archive/0325-drag-and-drop-dragandropsource-and-draganddroptarget.md).
 
