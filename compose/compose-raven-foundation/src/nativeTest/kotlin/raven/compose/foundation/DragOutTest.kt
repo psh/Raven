@@ -25,7 +25,7 @@ import raven.compose.ui.draganddrop.ExternalDragData
 import raven.compose.ui.draganddrop.isExternalDragSupported
 import raven.compose.ui.geometry.Offset
 import raven.compose.ui.geometry.Rect
-import raven.compose.ui.draganddrop.DragImage
+import raven.compose.ui.graphics.RgbaImage
 import raven.compose.ui.platform.LocalWindowController
 import raven.compose.ui.platform.MimeData
 import raven.compose.ui.platform.WindowController
@@ -95,7 +95,7 @@ class DragOutTest {
     fun textLeavesTheWindowAndItsSourceIsToldWhatTheOtherApplicationDid() = runRavenTest {
         val completed = mutableListOf<DragAndDropTransferAction?>()
         sourceAndTarget({
-            DragAndDropTransferData(DragContent.Text("hello"), onTransferCompleted = { completed += it }, dragImage = DragImage(2, 2, ByteArray(16) { -1 }))
+            DragAndDropTransferData(DragContent.Text("hello"), onTransferCompleted = { completed += it }, dragImage = RgbaImage(2, 2, ByteArray(16) { -1 }))
         })
         assertTrue(isExternalDragSupported, "headless holds it")
         dragOntoTheTarget()
@@ -221,7 +221,8 @@ class DragOutTest {
 
     @Test
     fun filesGoOutAsAUriList() {
-        assertFailsWith<IllegalArgumentException> { DragImage(2, 2, ByteArray(15)) }
+        assertFailsWith<IllegalArgumentException> { RgbaImage(2, 2, ByteArray(15)) }
+        assertFailsWith<IllegalArgumentException> { DragAndDropTransferData(DragContent.Text("x"), dragImage = RgbaImage(5000, 1, ByteArray(20000))) }
         assertEquals("file:///tmp/a%20b/%C3%A9.txt\r\n", MimeData.files(listOf("/tmp/a b/é.txt")).bytes.decodeToString())
         assertEquals(listOf(MimeData.text("hi")), raven.compose.ui.draganddrop.defaultExternalData(DragContent.Text("hi")))
     }

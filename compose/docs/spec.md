@@ -194,9 +194,18 @@ fun main() = singleWindowApplication(title = "Hello", width = 800, height = 600)
     Compose's three members: `setText(text)`, `getText()` (null when the clipboard holds no text)
     and `hasText()`. They take a `String`, since compose-raven has no `AnnotatedString`. The host's
     uses `Rclipboard_set_text` and `Rclipboard_get_text`, the clipboard Raven's own fields and
-    editors copy to and paste from; an app or a test provides its own. Raven's HTML copy
-    (`Rclipboard_set_html`) has no counterpart in Compose's interface and isn't bound
-    ([Clipboard](issues/archive/0193-clipboard.md)).
+    editors copy to and paste from; an app or a test provides its own
+    ([Clipboard](issues/archive/0193-clipboard.md)). `hasText()` is `Rclipboard_has_text`, which
+    doesn't read the clipboard (iOS asks the user before a read).
+    - Raven's formats are members of their own, each with a default through the text, so an app's
+      or a test's own manager need only give the text
+      ([Coverage: clipboard](issues/archive/0426-coverage-clipboard.md)):
+      `setHtml(text, html)` (`Rclipboard_set_html`), `setData(List<MimeData>): Boolean`,
+      `getData(mimeType): ByteArray?` and `hasData(mimeType)` (`Rclipboard_*_data`), and
+      `setImage(RgbaImage): Boolean`, `getImage(): RgbaImage?` and `hasImage()`
+      (`Rclipboard_*_image`, a picture going as `image/png`). `MimeData` and `RgbaImage` are those
+      of a drag out of the window. Compose's newer suspending `Clipboard` and `ClipEntry` aren't
+      followed: Raven's clipboard calls return at once.
   - **`minimumSize`** uses `Rwindow_set_min_size`; `null` keeps Raven's default, and a change calls
     it again (phase 2, on `singleWindowApplication` too).
   - **`WindowState`** (phase 2) holds `size: DpSize` (as Compose Desktop's, replacing phase 1's
@@ -825,12 +834,12 @@ apps on any widget.
 
 - **Out of the window** ([Coverage: drag out of the window](issues/archive/0425-coverage-drag-out-of-the-window.md)):
   - `DragAndDropTransferData(..., externalData: List<MimeData> = defaultExternalData(content),
-    dragImage: DragImage? = null)`. After `Rdrag_begin`, a transfer with external data is given it
+    dragImage: RgbaImage? = null)`. After `Rdrag_begin`, a transfer with external data is given it
     with `Rdrag_begin_external`, so it stays with the app's targets until the pointer leaves the
     window. `onTransferCompleted` is told what the other application did, through the drag's own
     finished callback. By default text goes out as `text/plain` and files as a `text/uri-list`,
     and an `App` value stays in; an empty list keeps any transfer in. `dragImage` is
-    `Rdrag_set_image`'s picture: `DragImage(width, height, rgba)`, since an `ImageBitmap` can't
+    `Rdrag_set_image`'s picture: `RgbaImage(width, height, rgba)` (`raven.compose.ui.graphics`, shared with the clipboard), since an `ImageBitmap` can't
     be read back.
   - `MimeData(mimeType, bytes)`, with `MimeData.text` and `MimeData.files`, is in
     `raven.compose.ui.platform`, for the clipboard too. `isExternalDragSupported`

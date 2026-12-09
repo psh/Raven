@@ -45,6 +45,8 @@ import raven.compose.ui.WidgetAttachedElement
 import raven.compose.ui.geometry.Offset
 import raven.compose.ui.geometry.Rect
 import raven.compose.ui.platform.MimeData
+import raven.compose.ui.platform.withDataItems
+import raven.compose.ui.graphics.RgbaImage
 
 // Drag and drop (section 7): transfers inside the app over Rdrag_begin, and drops on widgets from
 // it and from other applications, over Rwidget_set_drop_callback.
@@ -87,17 +89,10 @@ public class DragAndDropTransferData(
     public val allowedActions: Set<DragAndDropTransferAction> = setOf(DragAndDropTransferAction.Move, DragAndDropTransferAction.Copy),
     public val onTransferCompleted: (DragAndDropTransferAction?) -> Unit = { },
     public val externalData: List<MimeData> = defaultExternalData(content),
-    public val dragImage: DragImage? = null,
-)
-
-/**
- * The picture that follows the pointer out of the window: [width] by [height] pixels of straight
- * RGBA, row by row from the top. Up to 4096 pixels a side.
- */
-public class DragImage(public val width: Int, public val height: Int, public val rgba: ByteArray) {
+    public val dragImage: RgbaImage? = null,
+) {
     init {
-        require(width in 1..4096 && height in 1..4096) { "DragImage: $width x $height is not 1 to 4096 pixels a side" }
-        require(rgba.size == width * height * 4) { "DragImage: ${rgba.size} bytes for $width x $height pixels" }
+        dragImage?.let(::checkDragImage)
     }
 }
 
@@ -115,14 +110,19 @@ public fun defaultExternalData(content: DragContent): List<MimeData> = when (con
  */
 public class ExternalDragData(
     public val data: List<MimeData>,
-    public val image: DragImage? = null,
+    public val image: RgbaImage? = null,
     public val allowedActions: Set<DragAndDropTransferAction> = setOf(DragAndDropTransferAction.Copy),
     public val onCompleted: (DragAndDropTransferAction?) -> Unit = { },
 ) {
     init {
         require(data.isNotEmpty()) { "ExternalDragData: no data" }
+        image?.let(::checkDragImage)
     }
 }
+
+/** Raven takes a drag's picture up to 4096 pixels a side. */
+private fun checkDragImage(image: RgbaImage) =
+    require(image.width <= 4096 && image.height <= 4096) { "a drag's image is up to 4096 pixels a side, not ${image.width} x ${image.height}" }
 
 /** Whether the window system lets the app drag data out of its windows (`Rdrag_external_supported`): macOS, Windows, and headless. */
 public val isExternalDragSupported: Boolean get() = Rdrag_external_supported() == R_TRUE
@@ -213,29 +213,17 @@ private fun Set<DragAndDropTransferAction>.toOperations(): UInt {
 
 /** Raven copies the items and the picture, so they live only for the call. */
 @OptIn(ExperimentalUnsignedTypes::class)
-private fun beginExternal(widget: Rid, data: List<MimeData>, operations: UInt, image: DragImage?, finished: ExternalDragData?): Boolean {
-    val pinned = data.map { it.bytes.pin() }
-    try {
-        return memScoped {
-            val items = allocArray<RDataItem>(data.size)
-            data.forEachIndexed { i, item ->
-                items[i].mime = item.mimeType.cstr.ptr
-                items[i].data = if (item.bytes.isEmpty()) null else pinned[i].addressOf(0)
-                items[i].size = item.bytes.size.toULong()
-            }
-            val ref = finished?.let { StableRef.create(it) }
-            val started = Rdrag_begin_external(widget, items, data.size, operations, if (ref == null) null else onExternalFinished, ref?.asCPointer()) == R_TRUE
-            if (!started) {
-                ref?.dispose()
-            } else if (image != null) {
-                Rdrag_set_image(image.rgba.asUByteArray().refTo(0), image.width, image.height)
-            }
-            started
+private fun beginExternal(widget: Rid, data: List<MimeData>, operations: UInt, image: RgbaImage?, finished: ExternalDragData?): Boolean =
+    withDataItems(data) { items, count ->
+        val ref = finished?.let { StableRef.create(it) }
+        val started = Rdrag_begin_external(widget, items, count, operations, if (ref == null) null else onExternalFinished, ref?.asCPointer()) == R_TRUE
+        if (!started) {
+            ref?.dispose()
+        } else if (image != null) {
+            Rdrag_set_image(image.rgba.asUByteArray().refTo(0), image.width, image.height)
         }
-    } finally {
-        pinned.forEach { it.unpin() }
+        started
     }
-}
 
 /**
  * Starts [data] out of the window from [widget], for a widget that starts its own drags (a

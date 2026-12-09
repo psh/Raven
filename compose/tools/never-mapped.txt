@@ -81,11 +81,6 @@ Rchart_get_value
 Rchart_get_value_at
 Rchart_get_value_count
 Rcheckbox_get_text
-Rclipboard_get_data
-Rclipboard_get_image
-Rclipboard_has_data
-Rclipboard_has_image
-Rclipboard_has_text
 Rcolor_picker_get_hex
 Rcolor_picker_get_hsv
 Rcolor_picker_get_swatch_count

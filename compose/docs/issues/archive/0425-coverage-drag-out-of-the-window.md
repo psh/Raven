@@ -49,7 +49,7 @@ Done on 2026-12-08. 6 of the 7 functions bound and 1 written off. Raw coverage 1
       the window, and comes back to them with its content.
     - `onTransferCompleted` is told what the other application did, through the drag's own
       finished callback.
-  - `dragImage: DragImage?` (`Rdrag_set_image`): straight RGBA pixels. An `ImageBitmap` can't be
+  - `dragImage: RgbaImage?` (named `DragImage` at first, renamed in 0426 to serve the clipboard too) (`Rdrag_set_image`): straight RGBA pixels. An `ImageBitmap` can't be
     read back, and `Pixels` is internal API.
   - `isExternalDragSupported` (`Rdrag_external_supported`).
   - `MimeData(mimeType, bytes)`, with `MimeData.text(…)` and `MimeData.files(…)`, is in
