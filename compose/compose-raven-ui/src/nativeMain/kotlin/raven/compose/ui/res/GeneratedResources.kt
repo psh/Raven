@@ -13,6 +13,7 @@ import raven.cinterop.Rfile_read
 import raven.cinterop.Rmemory_free
 import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.RavenHost
+import raven.compose.ui.graphics.ImageBitmap
 import raven.compose.ui.graphics.painter.Painter
 import raven.compose.ui.text.font.Font
 import raven.compose.ui.text.font.FontStyle
@@ -43,6 +44,10 @@ public class FontResource(public val path: String) {
 /** The image of [resource], as `painterResource(path)` gives it: decoded on a worker, kept by the host. */
 @Composable
 public fun painterResource(resource: DrawableResource): Painter = painterResource(resource.path)
+
+/** The image of [resource], as `imageResource(path)` gives it: decoded now, into a bitmap. */
+@Composable
+public fun imageResource(resource: DrawableResource): ImageBitmap = imageResource(resource.path)
 
 /** The font of [resource] drawing [weight] and [style], for a `FontFamily`. */
 @Composable

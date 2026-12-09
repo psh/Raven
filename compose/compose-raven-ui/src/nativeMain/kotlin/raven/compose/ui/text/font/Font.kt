@@ -19,6 +19,7 @@ import raven.cinterop.Rfont_get_default
 import raven.cinterop.Rfont_get_monospace
 import raven.cinterop.Rfont_get_variant
 import raven.cinterop.Rfont_is_valid
+import raven.cinterop.Rfont_set_fallback
 import raven.cinterop.Rfont_set_variant
 import raven.cinterop.Rid
 import raven.cinterop.Rtheme_get_font
@@ -138,8 +139,8 @@ public sealed class FontFamily {
     }
 }
 
-/** A family made of [fonts] ([FontFamily] of fonts). */
-internal data class FontListFontFamily(val fonts: List<Font>) : FontFamily()
+/** A family made of [fonts] ([FontFamily] of fonts), with the family its missing characters come from. */
+internal data class FontListFontFamily(val fonts: List<Font>, val fallback: FontFamily? = null) : FontFamily()
 
 internal class SystemFontFamily private constructor(private val name: String, val font: () -> Rid) : FontFamily() {
     override fun toString(): String = "FontFamily.$name"
@@ -158,6 +159,16 @@ internal class SystemFontFamily private constructor(private val name: String, va
 public fun FontFamily(vararg fonts: Font): FontFamily {
     require(fonts.isNotEmpty()) { "a FontFamily needs a font" }
     return FontListFontFamily(fonts.toList())
+}
+
+/**
+ * A family of [fonts], as `FontFamily(vararg fonts)`, whose characters missing from its regular
+ * font (symbols, icons, other scripts) are drawn in [fallback]'s (`Rfont_set_fallback`). A
+ * fallback can have its own, so they chain.
+ */
+public fun FontFamily(vararg fonts: Font, fallback: FontFamily): FontFamily {
+    require(fonts.isNotEmpty()) { "a FontFamily needs a font" }
+    return FontListFontFamily(fonts.toList(), fallback)
 }
 
 /**
@@ -182,6 +193,7 @@ private fun RavenHost.loadFamily(family: FontListFontFamily): Rid {
         val variant = other.load(this)
         if (Rfont_is_valid(variant) == R_TRUE) Rfont_set_variant(font, other.ravenStyle, variant)
     }
+    family.fallback?.let { Rfont_set_fallback(font, font(it)) }
     return font
 }
 
@@ -217,6 +229,20 @@ public fun rememberRavenFont(family: FontFamily?, weight: FontWeight?, style: Fo
             inherited != null -> host.font(inherited).styled(ravenStyle)
             else -> Rtheme_get_font().takeIf { Rfont_is_valid(it) == R_TRUE }.let { it ?: Rfont_get_default() }.styled(ravenStyle)
         }
+    }
+}
+
+/**
+ * The Raven font to draw or measure text in: [family]'s face for [weight] and [style], else the
+ * theme's; [R_INVALID_ID], Raven's theme font, for the theme's regular face.
+ */
+@InternalComposeRavenApi
+public fun RavenHost.textFont(family: FontFamily?, weight: FontWeight?, style: FontStyle?): Rid {
+    val ravenStyle = ravenStyle(weight, style)
+    return when {
+        family != null -> font(family).styled(ravenStyle)
+        ravenStyle == R_FONT_REGULAR -> R_INVALID_ID
+        else -> (Rtheme_get_font().takeIf { Rfont_is_valid(it) == R_TRUE } ?: Rfont_get_default()).styled(ravenStyle)
     }
 }
 

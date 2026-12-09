@@ -8,14 +8,14 @@ on 2026-11-14 at `fdfca11`; this file replaces it and is kept in step with the w
 change, and rerun [`tools/api-coverage.sh`](../tools/api-coverage.sh) to refresh the numbers and
 the table. A gap found later gets a row and a ticket, or a line on the roadmap.
 
-*Last updated 2026-12-08, with [Coverage: spell checking](issues/archive/0418-coverage-spell-checking.md) done (1,081 used, 94% of the usable API). Before it the same day, [Coverage: CodeEditor](issues/archive/0417-coverage-codeeditor.md) (1,066 used, 93%). Before it, on 2026-12-07, [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) (1,034 used, 90%). Before it the same day, the ceiling counted ([Ceiling](#ceiling)) and the 159 functions left filed as twelve tickets. Before it the same day, Vector map: XML ([0314](issues/archive/0314-vector-map-xml.md): `<VectorMap>` in Raven's XML and the translator, `MapStyle.files`; no count moved). Before it, on 2026-12-03, compose-raven in the raven skill ([0188](issues/archive/0188-compose-raven-in-the-raven-skill.md), `Rwindow_save_preview` through `renderPreview`). Before it the same day, phase 5 done: every header's reasons checked against its unbound functions (`-u`), the totals row corrected, the widget table and the phase 5 section rewritten as what is left after it. Before it the same day, Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`).*
+*Last updated 2026-12-08, with [Coverage: images and textures](issues/archive/0419-coverage-images-and-textures.md) done (1,098 used, 95% of the usable API). Before it the same day, [Coverage: spell checking](issues/archive/0418-coverage-spell-checking.md) (1,081 used, 94%). Before it the same day, [Coverage: CodeEditor](issues/archive/0417-coverage-codeeditor.md) (1,066 used, 93%). Before it, on 2026-12-07, [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) (1,034 used, 90%). Before it the same day, the ceiling counted ([Ceiling](#ceiling)) and the 159 functions left filed as twelve tickets. Before it the same day, Vector map: XML ([0314](issues/archive/0314-vector-map-xml.md): `<VectorMap>` in Raven's XML and the translator, `MapStyle.files`; no count moved). Before it, on 2026-12-03, compose-raven in the raven skill ([0188](issues/archive/0188-compose-raven-in-the-raven-skill.md), `Rwindow_save_preview` through `renderPreview`). Before it the same day, phase 5 done: every header's reasons checked against its unbound functions (`-u`), the totals row corrected, the widget table and the phase 5 section rewritten as what is left after it. Before it the same day, Raven: table cell tooltips (0413, `Rtable_set_cell_tooltip_callback`).*
 
 ## Summary
 
 | | 2026-11-14 (`fdfca11`) | Now |
 |---|---:|---:|
-| Functions used | 370 of 1,157 (31%) | 1,081 of 1,765 (61%) |
-| Of the functions a Compose binding can use ([Ceiling](#ceiling)) | | 1,081 of 1,156 (94%) |
+| Functions used | 370 of 1,157 (31%) | 1,098 of 1,765 (62%) |
+| Of the functions a Compose binding can use ([Ceiling](#ceiling)) | | 1,098 of 1,158 (95%) |
 | Widget types bound | 36 of 51 | 54 of 58 |
 
 **Phase 5 is done** (2026-12-02): its eighteen batches are built, and with them every widget type
@@ -45,6 +45,7 @@ used ÷ (declared − never mapped). A header with nothing it could map shows �
 | `raven_tools.h` | 162 | 232 | 70% | 100% | the block editor's blocks made, attached and moved one by one (the saved program stands for them) and the getters; the timeline's getters; NodeGraph's user data, `get_tag_at` (no click on a tag to report) and the getters; the diff view's rows, folds and scrolling to a row (Raven's display rows, which the app hasn't) |
 | `raven_text_editor.h` | 74 | 94 | 79% | 100% | the theme's token colours (`LocalSyntaxTheme` around the app stands for them); the token at a position, lines and length, `set_syntax`, `set_markdown`, `is_completing`, the fold end and hidden lines, a match by index, getters (not needed) |
 | `raven_layout.h` | 40 | 65 | 62% | 100% | Switcher, SizeBox, Spacer and UniformGrid (Compose idioms; lazy grids lay out their own cells); TabView's tabs added one by one (`Tab` pages stand for them); `Rbackground_blur_create` (glass is applied to widgets), the border's padding and material; `Rscroll_box_set_offset` (`jump_to_offset` and the scroll hook stand for it); getters |
+| `raven_resources.h` | 26 | 36 | 72% | 100% | textures from a URL (the app fetches the bytes) and whether an SVG is painted in `currentColor` (Raven's widgets tint it themselves); the built-in icon set, `Rfont_destroy` and the texture getters (not needed) |
 | `raven_draw.h` | 21 | 25 | 84% | 100% | springs (compose-raven animates with its own), the measure callback alone (`Rcustom_set_layout_callbacks` stands for it) |
 | `raven_xml.h` | 15 | 64 | 23% | 100% | the XML loader, replaced by the composition; `compose-raven-xml` reads documents with Raven's parser |
 | `raven_mcp.h` | 13 | 13 | 100% | 100% | |
@@ -52,7 +53,7 @@ used ÷ (declared − never mapped). A header with nothing it could map shows �
 | `raven_locale.h` | 10 | 33 | 30% | 100% | keyed widgets, dates, numbers and time zones (Kotlin formats them) |
 | `raven_viewport.h` | 8 | 9 | 89% | 100% | `get_pixel_size` (`onSizeChanged` reports it) |
 | `raven_shader.h` | 6 | 14 | 43% | 100% | getters, effect lookup |
-| `raven_controls.h` | 426 | 599 | 71% | 98% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's stored rows' checks and colours (its rows are virtual); the tile view's drags out of the window; the pickers' instants (kotlinx-datetime converts them); getters |
+| `raven_controls.h` | 435 | 599 | 73% | 100% | the raster map's pixels given as RGBA (`set_tile`, PNG and JPEG bytes stand for it); both maps' `clear_tiles`, `clear_markers` (the list of markers stands for it), tile states and getters, and the vector map's `set_tile_zoom_range` (the source's zooms stand for it); the web view's native handle; a PDF document saved to a file (`buildPdf`'s bytes stand for it) and fonts added from a file; the chart's `push_value` (a new array stands for it) and hovered item; the toast's `get_count`, `get_text` and replace mode (`showSnackbar` stands for them); the Table's stored rows' checks and colours (its rows are virtual); the tile view's drags out of the window; the pickers' instants (kotlinx-datetime converts them); getters |
 | `raven_widget.h` | 59 | 85 | 69% | 95% | getters, style classes, free-form slots (`Rslot_*`), hit testing (`pick`, `hit_test`, `find`), a widget's own context menu (`ContextMenuArea` stands for it), `set_visibility`, `clear_children`; `Rwidget_release_pointer` and `Rwidget_has_pointer_capture` (a gesture's capture ends with the release) |
 | `raven_core.h` | 40 | 85 | 47% | 93% | allocator and memory, async tasks, the event loop, vsync, actions with parameters; the clipboard beyond text (images, HTML, raw data) |
 | `raven_driver.h` | 13 | 14 | 93% | 93% | `Raccessible_act` |
@@ -61,7 +62,6 @@ used ÷ (declared − never mapped). A header with nothing it could map shows �
 | `raven_window.h` | 53 | 110 | 48% | 77% | dragging out of the window (`Rdrag_begin_external`) and a drag's picture (`Rdrag_set_image`); window themes, shortcuts, tab navigation, topmost, the inspector; the platform text input and mobile insets, keyboard and back key; `set_continuous_redraw` (no continuous-redraw API, decided in phase 3); the drag, composition and back injections; getters |
 | `raven_dialogs.h` | 32 | 49 | 65% | 76% | notifications with buttons, tags, icons and callbacks (`Rnotification_show_desc`); the file browser's directory, refresh and selection; `Rdialog_run` (dialogs are suspend calls) |
 | `raven_style.h` | 17 | 29 | 59% | 74% | per-style theme overrides, the wallpaper, theme colours one by one (`RavenTheme` sets them together) |
-| `raven_resources.h` | 18 | 36 | 50% | 64% | SVG in memory, async and URL textures, animated images, saving a PNG, text measuring, font fallbacks, the built-in icon set |
 | `raven_touch.h` | 6 | 25 | 24% | 46% | the touch and pen callbacks and settings (fingers and the pen reach Compose as typed `REvent`s); used: the gesture callback (`transformable`), the long press, and the test injection |
 | `raven_testing.h` | 0 | 31 | 0% | — | C UI tests (the Kotlin harness replaces them) |
 | `raven_host.h` | 0 | 16 | 0% | — | host embedding and device services for embedders (not needed) |
@@ -70,39 +70,41 @@ used ÷ (declared − never mapped). A header with nothing it could map shows �
 | `raven_emscripten.h` | 0 | 8 | 0% | — | web build (not needed) |
 | `raven_backend.h` | 0 | 3 | 0% | — | backend registration (not needed) |
 | `raven_android.h` | 0 | 1 | 0% | — | Android app glue (not needed) |
-| **Total** | **1,081** | **1,765** | **61%** | **94%** | |
+| **Total** | **1,098** | **1,765** | **62%** | **95%** | |
 
 ## Ceiling
 
 Counted on 2026-12-07, from `tools/api-coverage.sh -u` for every header, and kept as the coverage
-tickets close: 609 of the 684 unbound functions have no use in a Compose binding, so 1,156 can be
-used, and 1,081 of them are (94%). Binding all the rest would bring the raw figure to about 65%, a
+tickets close: 607 of the 667 unbound functions have no use in a Compose binding, so 1,158 can be
+used, and 1,098 of them are (95%). Binding all the rest would bring the raw figure to about 65%, a
 little more where a feature brings a getter with it. (First counted at 612 of 771, 994 of 1,153
 used; [0416](issues/archive/0416-coverage-widget-details.md) bound 33 of its 50, wrote 17 off, and
 used 7 that were counted as not needed; [0417](issues/archive/0417-coverage-codeeditor.md) bound 23
 of its 25, wrote 2 off, and used 9 getters counted as not needed;
-[0418](issues/archive/0418-coverage-spell-checking.md) bound its 9 and used 6 getters.)
+[0418](issues/archive/0418-coverage-spell-checking.md) bound its 9 and used 6 getters;
+[0419](issues/archive/0419-coverage-images-and-textures.md) bound 13 of its 15, wrote 2 off, and used 4
+counted as getters.)
 
 | Not needed | Functions |
 |---|---:|
-| Getters: Compose holds the state, writes it to Raven and rarely reads it back. One is bound when a feature needs it (a find bar's match count) | 282 |
+| Getters: Compose holds the state, writes it to Raven and rarely reads it back. One is bound when a feature needs it (a find bar's match count) | 278 |
 | Whole headers: the XML loader, the C test API, Raven Script, host embedding, Emscripten, backend registration, Android glue, the mobile device services | 135 |
 | One by one, where Compose gives the whole list or state: `Rlist_view_add_item`, `Rtable_add_row`, `Rmenu_add_separator`, `Rtoast_show`, the dock area's panels, the text of a button | 51 |
-| Written off in a coverage ticket, each with its reason there ([0416](issues/archive/0416-coverage-widget-details.md): instants kotlinx-datetime converts, stored rows, Raven's display rows, padding, a material `Modifier.material` sets, a look the binding fills; [0417](issues/archive/0417-coverage-codeeditor.md): the theme's token colours, which `LocalSyntaxTheme` gives) | 19 |
+| Written off in a coverage ticket, each with its reason there ([0416](issues/archive/0416-coverage-widget-details.md): instants kotlinx-datetime converts, stored rows, Raven's display rows, padding, a material `Modifier.material` sets, a look the binding fills; [0417](issues/archive/0417-coverage-codeeditor.md): the theme's token colours, which `LocalSyntaxTheme` gives; [0419](issues/archive/0419-coverage-images-and-textures.md): textures from a URL, an SVG's `currentColor` that Raven's widgets act on) | 21 |
 | A Compose idiom or Kotlin does it: slots, Spacer, SizeBox and UniformGrid, springs, locale formatting and time zones, colour conversion, `Rdialog_run`, hit testing | 41 |
 | Platform and event-loop internals: the allocator, `Rpoll_events`, vsync, async tasks, user handles | 28 |
 | XML's named actions and lookups: `Raction_return_*`, `Rwidget_find`, `Rtr_*`, the locale's string tables | 20 |
 | Per-type `R*_create`: every widget is made with `Rwidget_create` | 19 |
 | The mobile app's lifecycle and soft keyboard: the back key, app events, input types | 14 |
 
-The 159 that were left are filed as one ticket each, 75 of them still open:
+The 159 that were left are filed as one ticket each, 60 of them still open:
 
 | Ticket | Functions |
 |---|---:|
 | ~~[Widget details](issues/archive/0416-coverage-widget-details.md)~~: done, 33 bound, 17 written off | 50 |
 | ~~[CodeEditor: find, folding, cursors, completions, hover](issues/archive/0417-coverage-codeeditor.md)~~: done, 23 bound, 2 written off | 25 |
 | ~~[Spell checking](issues/archive/0418-coverage-spell-checking.md)~~: done, 9 bound | 9 |
-| [Images and textures](issues/0419-coverage-images-and-textures.md) | 15 |
+| ~~[Images and textures](issues/archive/0419-coverage-images-and-textures.md)~~: done, 13 bound, 2 written off | 15 |
 | [Window](issues/0420-coverage-window.md) | 11 |
 | [Theming](issues/0421-coverage-theming.md) | 9 |
 | [Accessibility](issues/0422-coverage-accessibility.md) | 4 |
@@ -235,8 +237,10 @@ which `LazyVerticalGrid` stopped using when it became lines of cells laid out by
   expand callback, are bound ([Lists at scale: TreeView expansion and revealItem](issues/archive/0238-lists-at-scale-treeview-expansion-and-revealitem.md)).
   The selected item is controlled state already; the item at a point and dragging items are built
   as [Drag and drop: TreeView and TileView](issues/archive/0326-drag-and-drop-treeview-and-tileview.md).
-- **Textures**: no SVG data in memory or async loading from bytes (`Rtexture_create_from_svg`,
-  `_create_async`); `painterResource` reads SVG files, and `Icon` draws them as masks.
+- **Textures**: SVG in memory (`decodeToSvgPainter`), bytes decoded on a worker
+  (`rememberImagePainter`), a file decoded at once (`imageResource`) and animated images played
+  under control in [Coverage: images and textures](issues/archive/0419-coverage-images-and-textures.md);
+  a texture from a URL is left to the app, which fetches the bytes.
 
 ## After phase 5
 

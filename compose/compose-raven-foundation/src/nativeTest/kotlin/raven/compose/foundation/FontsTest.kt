@@ -246,7 +246,7 @@ class FontsTest {
 }
 
 /** The path of [name] in the repository's `tools/designer/fonts`, found from the working directory up. */
-private fun fontFile(name: String): String {
+internal fun fontFile(name: String): String {
     var dir = memScoped { allocArray<ByteVar>(PATH_MAX).let { getcwd(it, PATH_MAX.toULong())!!.toKString() } }
     while (true) {
         val path = "$dir/tools/designer/fonts/$name"

@@ -12,7 +12,6 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.usePinned
 import raven.cinterop.RShaderLook
-import raven.cinterop.R_FONT_REGULAR
 import raven.cinterop.R_INVALID_ID
 import raven.cinterop.R_LINE_CAP_BUTT
 import raven.cinterop.R_LINE_CAP_ROUND
@@ -35,9 +34,6 @@ import raven.cinterop.Rdraw_text
 import raven.cinterop.Rdraw_text_rotated
 import raven.cinterop.Rdraw_triangle
 import raven.cinterop.Rdraw_triangles
-import raven.cinterop.Rfont_get_default
-import raven.cinterop.Rfont_is_valid
-import raven.cinterop.Rtheme_get_font
 import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.RavenHost
 import raven.compose.ui.geometry.Offset
@@ -52,9 +48,8 @@ import raven.compose.ui.graphics.toRaven
 import raven.compose.ui.text.font.FontFamily
 import raven.compose.ui.text.font.FontStyle
 import raven.compose.ui.text.font.FontWeight
+import raven.compose.ui.text.font.textFont
 import raven.compose.ui.text.font.font
-import raven.compose.ui.text.font.ravenStyle
-import raven.compose.ui.text.font.styled
 import raven.compose.ui.unit.IntOffset
 import raven.compose.ui.unit.IntSize
 import raven.compose.ui.unit.TextUnit
@@ -197,12 +192,7 @@ public class DrawScope internal constructor(
         fontWeight: FontWeight? = null,
         fontStyle: FontStyle? = null,
     ) {
-        val style = ravenStyle(fontWeight, fontStyle)
-        val font = when {
-            fontFamily != null -> host.font(fontFamily).styled(style)
-            style == R_FONT_REGULAR -> R_INVALID_ID
-            else -> (Rtheme_get_font().takeIf { Rfont_is_valid(it) == R_TRUE } ?: Rfont_get_default()).styled(style)
-        }
+        val font = host.textFont(fontFamily, fontWeight, fontStyle)
         val size = if (fontSize.isSpecified) fontSize.value else 0f
         color.toRaven { r, g, b, a ->
             if (rotation == 0f) {

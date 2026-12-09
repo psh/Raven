@@ -109,6 +109,7 @@ import raven.cinterop.Rtime_picker_set_time
 import raven.cinterop.Rtext_editor_set_changed_callback
 import raven.cinterop.Rtext_editor_set_completion_callback
 import raven.cinterop.Rtext_editor_set_hover_callback
+import raven.cinterop.Rimage_set_finished_callback
 import raven.cinterop.Rtext_editor_set_zoom_callback
 import raven.cinterop.Rtext_editor_set_text
 import raven.cinterop.Rtext_input_get_text
@@ -764,6 +765,18 @@ public val TextEditorHover: Event<(line: Int, column: Int) -> String?> = Event(
     unregisterCallback = { Rtext_editor_set_hover_callback(it, null, null) },
 ) { widget, userData ->
     Rtext_editor_set_hover_callback(widget, onTextEditorHover, userData)
+}
+
+/** An image's animation stopped after its last play. Registered only while there is a handler. */
+@InternalComposeRavenApi
+public val ImageFinished: Event<() -> Unit> = Event(
+    unregisterCallback = { Rimage_set_finished_callback(it, null, null) },
+) { widget, userData ->
+    Rimage_set_finished_callback(widget, onImageFinished, userData)
+}
+
+private val onImageFinished = staticCFunction { _: Rid, userData: COpaquePointer? ->
+    dispatchEvent(userData, ImageFinished) { it() }
 }
 
 private val onTextEditorHover = staticCFunction { _: Rid, line: Int, column: Int, userData: COpaquePointer? ->

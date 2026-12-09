@@ -9,7 +9,12 @@ import raven.cinterop.R_TRUE
 import raven.cinterop.Rfile_is_memory
 import raven.cinterop.Rfile_register_memory
 import raven.cinterop.Ris_ui_thread
+import raven.cinterop.R_INVALID_ID
+import raven.cinterop.Rtexture_create_from_file
 import raven.cinterop.Rtexture_create_from_file_async
+import raven.compose.ui.graphics.FilterQuality
+import raven.compose.ui.graphics.ImageBitmap
+import raven.compose.ui.graphics.imageBitmapOf
 import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.LocalRavenHost
 import raven.compose.ui.RavenHost
@@ -35,6 +40,24 @@ public fun painterResource(path: String): Painter {
 }
 
 private data class ResourceImageKey(val path: String)
+
+/**
+ * The image file at [path], found as [painterResource] finds it, decoded now on the UI thread into
+ * a bitmap: for a `Canvas`'s `drawImage`, or a size to read at once. It is mipmapped, as Raven makes
+ * textures from files. Remembered while it is composed, for each path; prefer [painterResource]
+ * for an `Image`, which doesn't make the UI wait. Throws [IllegalArgumentException] for a file Raven
+ * can't read or decode.
+ */
+@Composable
+public fun imageResource(path: String): ImageBitmap {
+    val host = LocalRavenHost.current
+    return remember(host, path) {
+        val resolved = host.resolveResource(path)
+        val texture = Rtexture_create_from_file(resolved)
+        require(texture != R_INVALID_ID) { "Raven can't read or decode the image $resolved" }
+        imageBitmapOf(texture, FilterQuality.Medium)
+    }
+}
 
 /**
  * Embeds a file under [path] (`Rfile_register_memory`): Raven finds it there before looking on

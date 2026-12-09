@@ -38,6 +38,11 @@ class ResourcesTest {
         // The images are ready, sized by their SVGs: the icon at Icon's 24 dp, the badge at its 32.
         assertEquals(24f, widgetRect(onNodeWithTag("icon").fetchWidget()).width)
         assertEquals(32f, widgetRect(onNodeWithTag("badge").fetchWidget()).width)
+        // Decoded at once, its SVG drawn at the display's density: 32 x 32 at 1x, 64 x 64 at 2x.
+        val pixels = Regex("The badge as a bitmap: (\\d+) x (\\d+) pixels").matchEntire(onNodeWithTag("bitmap").fetchText())
+        val (width, height) = pixels!!.destructured
+        assertEquals(width, height)
+        assertTrue(width.toInt() >= 32 && width.toInt() % 32 == 0, "$width pixels")
     }
 
     @Test

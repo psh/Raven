@@ -14,10 +14,20 @@ import raven.cinterop.Rid
 import raven.cinterop.Rimage_decode
 import raven.cinterop.Rmemory_free
 import raven.cinterop.Rpixels_free
+import kotlinx.cinterop.refTo
+import raven.cinterop.R_INVALID_ID
+import raven.cinterop.Rtexture_create_async
+import raven.cinterop.Rtexture_create_from_svg
 import raven.cinterop.Rtexture_create_mask_from_file_async
+import raven.cinterop.Rtexture_destroy
 import raven.compose.ui.HostEpoch
 import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.graphics.ImageBitmap
+import raven.compose.ui.graphics.imageBitmapOf
+import raven.compose.ui.theme.runningHost
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import raven.compose.ui.unit.IntOffset
 import raven.compose.ui.unit.IntSize
 
@@ -104,6 +114,60 @@ public class BitmapPainter(
     override fun hashCode(): Int = (image.hashCode() * 31 + srcOffset.hashCode()) * 31 + srcSize.hashCode()
 
     override fun toString(): String = "BitmapPainter(${image.width} x ${image.height}, $srcOffset, $srcSize)"
+}
+
+/**
+ * Draws the SVG image in these bytes into a painter, at [scale] pixels per unit of the SVG; 0 or
+ * less draws it again at the size it is shown, so it stays sharp. It is shown at the size the SVG
+ * gives, whatever the scale. An SVG painted only in `currentColor` takes the colour of the text of
+ * the widget showing it, as icons in a theme should. Throws [IllegalArgumentException] for bytes
+ * that are no SVG Raven can draw.
+ */
+public fun ByteArray.decodeToSvgPainter(scale: Float = 0f): Painter {
+    runningHost("decodeToSvgPainter")
+    require(isNotEmpty()) { "no SVG to draw" }
+    val texture = Rtexture_create_from_svg(refTo(0), size.toULong(), scale)
+    require(texture != R_INVALID_ID) { "the bytes are no SVG Raven can draw" }
+    return BitmapPainter(imageBitmapOf(texture))
+}
+
+/**
+ * The image file in [bytes] (PNG, JPEG, BMP, TGA, GIF, PSD or SVG), decoded on a worker thread as
+ * `painterResource` decodes files: the image shows nothing until it is ready, and the UI thread
+ * doesn't wait. The bytes are copied. The texture is freed when the painter leaves the composition
+ * or [bytes] change (another array, not other contents).
+ */
+@Composable
+public fun rememberImagePainter(bytes: ByteArray): Painter {
+    val painter = remember(bytes) {
+        runningHost("rememberImagePainter")
+        require(bytes.isNotEmpty()) { "no bytes to decode" }
+        AsyncBytesPainter(Rtexture_create_async(bytes.refTo(0), bytes.size.toULong()), HostEpoch.current)
+    }
+    DisposableEffect(painter) { onDispose { painter.destroy() } }
+    return painter
+}
+
+/** An image file's bytes decoded on a worker, for [rememberImagePainter], freed by [destroy]. */
+internal class AsyncBytesPainter(private val ravenTexture: Rid, private val epoch: Int) : Painter() {
+    private var destroyed = false
+
+    override val texture: Rid
+        get() {
+            HostEpoch.checkCurrent(epoch)
+            check(!destroyed) { "the painter left the composition" }
+            return ravenTexture
+        }
+
+    override val region: TextureRegion get() = TextureRegion.Whole
+
+    fun destroy() {
+        if (destroyed || epoch != HostEpoch.current) return
+        destroyed = true
+        Rtexture_destroy(ravenTexture)
+    }
+
+    override fun toString(): String = "rememberImagePainter(texture $ravenTexture)"
 }
 
 /**

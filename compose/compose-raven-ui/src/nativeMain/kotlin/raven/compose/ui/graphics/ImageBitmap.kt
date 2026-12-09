@@ -2,10 +2,12 @@
 
 package raven.compose.ui.graphics
 
+import kotlinx.cinterop.DoubleVar
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.refTo
 import kotlinx.cinterop.value
 import kotlinx.coroutines.Runnable
@@ -16,6 +18,10 @@ import raven.cinterop.R_FILTER_NEAREST
 import raven.cinterop.R_INVALID_ID
 import raven.cinterop.R_TRUE
 import raven.cinterop.Rid
+import raven.cinterop.Rimage_decode_frame
+import raven.cinterop.Rimage_decode_info
+import raven.cinterop.Rimage_save_png
+import raven.cinterop.Rpixels_free
 import raven.cinterop.Rtexture_create
 import raven.cinterop.Rtexture_create_from_pixels
 import raven.cinterop.Rtexture_destroy
@@ -183,6 +189,68 @@ public fun ByteArray.decodeToImageBitmap(): ImageBitmap {
     val texture = Rtexture_create(refTo(0), size.toULong())
     require(texture != R_INVALID_ID) { "the bytes are no image Raven can decode" }
     return ImageBitmap(texture, FilterQuality.Medium)
+}
+
+/**
+ * What the bytes of an image file hold, read without decoding its pixels: its size in pixels, its
+ * [frameCount] (1 for a still image, more for an animated GIF or APNG) and how many times it plays
+ * ([loopCount], 0 for ever).
+ */
+public data class ImageInfo(val width: Int, val height: Int, val frameCount: Int, val loopCount: Int) {
+    /** Whether the image has two frames or more. */
+    val isAnimated: Boolean get() = frameCount > 1
+}
+
+/**
+ * What these bytes of an image file hold ([ImageInfo]), null when they are no image Raven can
+ * read. It needs no running Raven, and any thread can call it.
+ */
+public fun ByteArray.decodeImageInfo(): ImageInfo? {
+    if (isEmpty()) return null
+    return memScoped {
+        val width = alloc<IntVar>()
+        val height = alloc<IntVar>()
+        val frames = alloc<IntVar>()
+        val loops = alloc<IntVar>()
+        if (Rimage_decode_info(refTo(0), size.toULong(), width.ptr, height.ptr, frames.ptr, loops.ptr) != R_TRUE) {
+            null
+        } else {
+            ImageInfo(width.value, height.value, frames.value, loops.value)
+        }
+    }
+}
+
+/**
+ * Decodes [frame] (from 0) of an animated GIF or APNG into a bitmap, as it is shown: the frames
+ * before it drawn and disposed of. Frame 0 of a still image is the image. Throws
+ * [IllegalArgumentException] when there is no such frame or the bytes are no image.
+ */
+public fun ByteArray.decodeToImageBitmap(frame: Int): ImageBitmap {
+    runningHost("decodeToImageBitmap")
+    require(isNotEmpty()) { "no bytes to decode" }
+    val (width, height, rgba) = memScoped {
+        val width = alloc<IntVar>()
+        val height = alloc<IntVar>()
+        val delay = alloc<DoubleVar>()
+        val pixels = Rimage_decode_frame(refTo(0), size.toULong(), frame, width.ptr, height.ptr, delay.ptr)
+        requireNotNull(pixels) { "the bytes have no frame $frame Raven can decode" }
+        try {
+            Triple(width.value, height.value, pixels.readBytes(width.value * height.value * 4))
+        } finally {
+            Rpixels_free(pixels)
+        }
+    }
+    return ImageBitmap(width, height, rgba, FilterQuality.Medium)
+}
+
+/**
+ * Writes [width] by [height] pixels of straight RGBA ([rgba], row by row from the top, as
+ * `ImageBitmap(width, height, rgba)` takes them) to a PNG file at [path]: a picture the app made.
+ * It needs no running Raven, and any thread can call it. False when the file can't be written.
+ */
+public fun savePng(path: String, width: Int, height: Int, rgba: ByteArray): Boolean {
+    requirePixels(width, height, rgba)
+    return Rimage_save_png(path, rgba.asUByteArray().refTo(0), width, height) == R_TRUE
 }
 
 private fun requirePixels(width: Int, height: Int, rgba: ByteArray) {

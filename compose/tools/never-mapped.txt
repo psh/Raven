@@ -116,13 +116,9 @@ Ricon_get
 Ricon_get_count
 Ricon_get_name
 Rimage_get_duration
-Rimage_get_frame
-Rimage_get_frame_count
 Rimage_get_frame_delay
 Rimage_get_loop_count
 Rimage_is_animated
-Rimage_is_playing
-Rimage_set_loop_count
 Risland_get_notch
 Risland_is_in_notch
 Rlabel_get_markdown
@@ -506,3 +502,7 @@ Rtime_picker_set_instant
 # Written off in 0417, Coverage: CodeEditor (its Resolution gives each reason)
 Rtheme_clear_token_colors
 Rtheme_set_token_color
+
+# Written off in 0419, Coverage: images and textures (its Resolution gives each reason)
+Rtexture_create_from_url_async
+Rtexture_uses_current_color
