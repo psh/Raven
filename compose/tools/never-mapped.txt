@@ -109,7 +109,6 @@ Rdrag_is_active
 Reffect_get_defaults
 Reffect_get_name
 Rexpander_get_title
-Rfile_browser_get_directory
 Rget_worker_thread_count
 Ricon_get
 Ricon_get_count
@@ -512,3 +511,8 @@ Rwindow_unregister_shortcut
 # Written off in 0421, Coverage: theming (its Resolution gives each reason)
 Rtheme_follow_system
 Rwidget_set_class
+
+# Written off in 0423, Coverage: shell (its Resolution gives each reason)
+Rdock_area_set_close_hides
+Rdock_area_set_panel_closable
+Rdock_area_set_panel_title

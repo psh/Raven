@@ -914,7 +914,7 @@ Added for the `notepad` port:
 | `Item(text, onClick, shortcut: KeyShortcut? = null, enabled = true)` | MenuItem | no children |
 | `CheckboxItem(text, checked, onCheckedChange, shortcut, enabled)` | MenuItem, checkable | controlled |
 | `Separator()` (in `MenuScope`) | MenuItem with `Separator = true` | a plain Separator widget is not a menu separator in Raven, but a MenuItem with the `Separator` attribute (`Rwidget_set_attribute`) is, and can be inserted at an index (verified, [spikes](../spikes/README.md)) |
-| `HeaderBar(modifier, title: String? = null, buttons: Set<WindowButton> = WindowButton.all(), background: Boolean = true) { }` | HeaderBar | needs `Window(customHeader = true)`, otherwise a warning is logged; in `HeaderBarScope`, `Modifier.align(Alignment.End)` places a child on the right. `background = false` (phase 3, `Rheader_bar_set_background`) removes the bar's own background, for a header over the window's content or in a glass panel ([DockArea and HeaderBar extras](issues/archive/0105-dockarea-and-headerbar-extras.md)) |
+| `HeaderBar(modifier, title: String? = null, buttons: Set<WindowButton> = WindowButton.all(), background: Boolean = true) { }` | HeaderBar | needs `Window(customHeader = true)`, otherwise a warning is logged; in `HeaderBarScope`, `Modifier.align(Alignment.End)` places a child on the right. `background = false` (phase 3, `Rheader_bar_set_background`) removes the bar's own background, for a header over the window's content or in a glass panel ([DockArea and HeaderBar extras](issues/archive/0105-dockarea-and-headerbar-extras.md)). `titleAlignment: HeaderTitleAlignment` (`Center`, `Start`), `titleNotch` and `buttonSide: WindowButtonSide?` (`Left`, round as on macOS; `Right`, as on Windows; null the system's, set as such since Raven has no way back to it) ([Coverage: shell](issues/archive/0423-coverage-shell.md)) |
 
 `KeyShortcut(key: Key, ctrl, shift, alt, meta)` uses `Rmenu_item_set_shortcut`, where `meta` is
 Super (Cmd on macOS). `Key` mirrors `RKey`: letters, digits, F1 to F12, and the named keys.
@@ -1035,14 +1035,16 @@ they take no icons. Each is controlled.
 
 ### Tray, notifications and taskbar (phase 5)
 
-- **`ApplicationScope.Tray(icon: Painter, state = rememberTrayState(), tooltip: String? = null, onAction = {}, menu: @Composable MenuScope.() -> Unit = {})`**,
+- **`ApplicationScope.Tray(icon: Painter, state = rememberTrayState(), tooltip: String? = null, title: String? = null, onAction = {}, menu: @Composable MenuScope.() -> Unit = {})`**,
   Compose Desktop's shape over `Rtray_*`: the menu is made of the menu composables (`Item`,
   `CheckboxItem`, `Menu`, `Separator`); the icon is pixels, so only a `painterResource` can be one,
   as for `Window(icon)`, and another painter leaves it empty, with a warning. `onAction` is
   Raven's clicked callback for the left button (the system shows the menu for the right one).
   While a tray is in the composition the app keeps running after its last window closes, Raven's
   own rule (the null window system takes a tray too, so the tests see it). Where the system shows
-  none (`Rtray_is_supported`), or refuses one, it does nothing, with a warning.
+  none (`Rtray_is_supported`), or refuses one, it does nothing, with a warning. `title` is the
+  text beside the icon in the macOS menu bar (`Rtray_set_title`), sent only when it changes, so
+  none is no call; empty is none ([Coverage: shell](issues/archive/0423-coverage-shell.md)).
   - The menu is a Raven Menu with no parent, composed in a composition of its own
     (`rememberDetachedMenu`, internal API in compose-raven-ui) with the locals of where the tray
     is; the Dock menu is made the same way.
@@ -1059,7 +1061,10 @@ they take no icons. Each is controlled.
   when it leaves the composition, the last composed winning (an earlier one's change doesn't take
   over), an empty text showing none; `ApplicationScope.DockMenu { }`, the Dock icon's menu on macOS
   (`Rtaskbar_set_menu`), nothing elsewhere, the last composed winning in the same way, made as
-  the tray's menu is. Windows' jump list goes with the Windows target.
+  the tray's menu is. `ApplicationScope.JumpList(tasks: List<JumpTask>)`, Windows' jump list
+  (`Rtaskbar_set_jump_list`; `JumpTask(title, arguments, description)`, a title required), the
+  last composed winning in the same way and the list emptied once none is left; the headless
+  window system takes it, macOS and Linux don't.
 - **Tests** record Raven's calls through a seam (`ShellCalls` in foundation, `WindowCalls` for the
   progress), as for the window operations, since the headless window system shows none of it
   ([Small widgets: notifications and tray](issues/archive/0213-small-widgets-notifications-and-tray.md)).
@@ -2417,7 +2422,11 @@ not how, so the program is Raven's saved form rather than lists the app keys.
   as Compose's `MotionDurationScale` does, and `enabled = false` makes them snap.
 - **`Island(expanded, onExpandedChange, modifier, expandOnHover, expandOnClick, attached, notch,
   folded, unfolded)`** is controlled. `Window(island = { Island(...) })` floats it at the top of
-  the window (`Rwindow_set_island`), in its own composition.
+  the window (`Rwindow_set_island`), in its own composition. `controller: IslandController?`
+  (`rememberIslandController()`) unfolds it for a while with `expandFor(duration)`
+  (`Risland_expand_for`): `expanded` stays the app's, since Raven unfolds it without calling
+  `onExpandedChange` and calls it with false when it folds back. The music sample unfolds its
+  island for a moment when a new song starts.
 
 ### Enter and exit transitions (phase 5)
 
@@ -2487,8 +2496,11 @@ Decided in: [Popups and motion: exit transitions](issues/archive/0292-popups-and
     the new window. In tests, `onWindow(title)` finds a floating window by the panel's title, and a
     window's finders take only the nodes whose widgets are in it.
 - **`FileBrowser(modifier, mode, initialDirectory, filters, multiple, showHidden, controls, places,
-  fileName, defaultExtension, onAccept, onCancel, onSelectionChange)`**: the directory is
-  Raven's, and `FileFilter` is shared with the file dialogs.
+  fileName, defaultExtension, state, onAccept, onCancel, onSelectionChange)`**: the directory is
+  Raven's, and `FileFilter` is shared with the file dialogs. `FileBrowserState`
+  (`rememberFileBrowserState()`) follows it as `directory`, reads it again with `refresh()`
+  (`Rfile_browser_refresh`) and selects an entry by name with `select(name)`
+  (`Rfile_browser_select`), which calls `onSelectionChange` and returns whether the folder has it.
 
 ### Toolbar (phase 3)
 

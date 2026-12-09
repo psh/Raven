@@ -100,3 +100,63 @@ private class DockMenus {
 }
 
 private object DockMenusKey
+
+/**
+ * A task of the app's jump list on Windows: [title] shown in the list, [arguments] the command line
+ * the app is started again with when the user chooses it, and [description] its tooltip.
+ */
+public data class JumpTask(val title: String, val arguments: String, val description: String? = null) {
+    init {
+        require(title.isNotEmpty()) { "JumpTask: a task needs a title" }
+    }
+}
+
+/**
+ * The tasks of the app's jump list on Windows: a right click on its taskbar button, or on its tile
+ * in the Start menu. Choosing one starts the app again with the task's arguments, which it reads
+ * as any other command line. Elsewhere it shows nothing. It is there while this is in the
+ * composition; with several, the last composed wins, and the list empties once every one has left.
+ */
+@Composable
+public fun ApplicationScope.JumpList(tasks: List<JumpTask>) {
+    val lists = rememberPerHost(JumpListsKey) { JumpLists() }
+    val list = remember { JumpListEntry(tasks) }
+    DisposableEffect(lists, list) {
+        lists.add(list)
+        onDispose { lists.remove(list) }
+    }
+    SideEffect { lists.update(list, tasks) }
+}
+
+/** The app's jump lists, in the order they were composed: the last one is the taskbar's. */
+private class JumpLists {
+    private val shown = mutableListOf<JumpListEntry>()
+    private var current: List<JumpTask> = emptyList()
+
+    fun add(list: JumpListEntry) {
+        shown += list
+        show()
+    }
+
+    fun remove(list: JumpListEntry) {
+        shown -= list
+        show()
+    }
+
+    fun update(list: JumpListEntry, tasks: List<JumpTask>) {
+        if (list.tasks == tasks) return
+        list.tasks = tasks
+        show()
+    }
+
+    private fun show() {
+        val tasks = shown.lastOrNull()?.tasks ?: emptyList()
+        if (tasks == current) return
+        current = tasks
+        shellCalls.setJumpList(tasks)
+    }
+}
+
+private class JumpListEntry(var tasks: List<JumpTask>)
+
+private object JumpListsKey

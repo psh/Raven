@@ -9,7 +9,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.StableRef
+import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.asStableRef
+import kotlinx.cinterop.cstr
+import kotlinx.cinterop.get
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
 import kotlinx.cinterop.refTo
 import kotlinx.cinterop.staticCFunction
 import raven.cinterop.RMouseButton
@@ -23,6 +28,8 @@ import raven.cinterop.R_TRUE
 import raven.cinterop.Rid
 import raven.cinterop.Rnotification_show
 import raven.cinterop.Rtaskbar_set_badge
+import raven.cinterop.Rtaskbar_set_jump_list
+import raven.cinterop.RJumpTask
 import raven.cinterop.Rtaskbar_set_menu
 import raven.cinterop.Rtray_create
 import raven.cinterop.Rtray_destroy
@@ -30,6 +37,7 @@ import raven.cinterop.Rtray_is_supported
 import raven.cinterop.Rtray_set_clicked_callback
 import raven.cinterop.Rtray_set_icon
 import raven.cinterop.Rtray_set_menu
+import raven.cinterop.Rtray_set_title
 import raven.cinterop.Rtray_set_tooltip
 import raven.compose.ui.ApplicationScope
 import raven.compose.ui.LocalRavenHost
@@ -56,6 +64,8 @@ internal open class ShellCalls {
 
     open fun setTrayMenu(tray: Rid, menu: Rid) = Rtray_set_menu(tray, menu)
 
+    open fun setTrayTitle(tray: Rid, title: String?) = Rtray_set_title(tray, title)
+
     open fun setTrayClicked(tray: Rid, userData: COpaquePointer?) =
         Rtray_set_clicked_callback(tray, if (userData == null) null else onTrayClicked, userData)
 
@@ -65,6 +75,17 @@ internal open class ShellCalls {
     open fun setBadge(text: String?): Boolean = Rtaskbar_set_badge(text) == R_TRUE
 
     open fun setDockMenu(menu: Rid): Boolean = Rtaskbar_set_menu(menu) == R_TRUE
+
+    /** Raven copies the strings, so they live only for the call. */
+    open fun setJumpList(tasks: List<JumpTask>): Boolean = memScoped {
+        val ravenTasks = allocArray<RJumpTask>(tasks.size.coerceAtLeast(1))
+        tasks.forEachIndexed { i, task ->
+            ravenTasks[i].title = task.title.cstr.ptr
+            ravenTasks[i].arguments = task.arguments.cstr.ptr
+            ravenTasks[i].description = task.description?.cstr?.ptr
+        }
+        Rtaskbar_set_jump_list(if (tasks.isEmpty()) null else ravenTasks, tasks.size) == R_TRUE
+    }
 }
 
 internal var shellCalls: ShellCalls = ShellCalls()
@@ -144,13 +165,16 @@ public fun ApplicationScope.sendNotification(notification: Notification): Boolea
  * is called on a left click, and [menu], of [Item]s, [CheckboxItem]s, [Separator]s and sub-[Menu]s,
  * is the menu the system shows for it (a right click; a click on macOS, where it then takes the
  * left click from [onAction]). Where the system shows no tray icon, it shows nothing, with a warning.
- * [state] sends notifications, which in Raven need no tray.
+ * [title] is a short text beside the icon, drawn by the system, where it shows one (the macOS menu
+ * bar; elsewhere the tooltip is the place for it). [state] sends notifications, which in Raven
+ * need no tray.
  */
 @Composable
 public fun ApplicationScope.Tray(
     icon: Painter,
     state: TrayState = rememberTrayState(),
     tooltip: String? = null,
+    title: String? = null,
     onAction: () -> Unit = {},
     menu: @Composable MenuScope.() -> Unit = {},
 ) {
@@ -196,6 +220,14 @@ public fun ApplicationScope.Tray(
             shellCalls.setTrayTooltip(tray, tooltip)
         }
     }
+    SideEffect {
+        // No title is Raven's default, so a tray without one makes no call.
+        val shownTitle = title?.ifEmpty { null }
+        if (shown.title != shownTitle) {
+            shown.title = shownTitle
+            shellCalls.setTrayTitle(tray, shownTitle)
+        }
+    }
     DisposableEffect(tray, menuWidget) {
         shellCalls.setTrayMenu(tray, menuWidget)
         onDispose { }
@@ -208,4 +240,5 @@ private class TrayShown {
     var icon: Painter? = null
     var hasTooltip = false
     var tooltip: String? = null
+    var title: String? = null
 }

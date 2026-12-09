@@ -1,11 +1,16 @@
 package raven.sample.music
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import raven.compose.foundation.ColorPicker
 import raven.compose.foundation.ComboBox
 import raven.compose.foundation.HorizontalDivider
 import raven.compose.foundation.Island
+import raven.compose.foundation.rememberIslandController
 import raven.compose.foundation.OutlinedButton
 import raven.compose.foundation.Slider
 import raven.compose.foundation.SliderDefaults
@@ -51,6 +56,7 @@ import raven.compose.ui.theme.RavenTheme
 import raven.compose.ui.unit.dp
 import raven.compose.ui.unit.sp
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -621,17 +627,28 @@ fun PlayerBar(state: MusicState) {
     }
 }
 
-/** The island at the top of the window: what plays, folded; a small player, unfolded. */
+/**
+ * The island at the top of the window: what plays, folded; a small player, unfolded. A new song
+ * unfolds it for a moment, to say what it is.
+ */
 @Composable
 fun MusicIsland(state: MusicState) {
     val library = state.library
     val player = state.player
     val track = player.currentTrack
     val album = player.currentAlbum
+    val peek = rememberIslandController()
+    var announced by remember { mutableStateOf(track) }
+    LaunchedEffect(track) {
+        if (track != null && track != announced) peek.expandFor(3.seconds)
+        announced = track
+    }
     Island(
         state.islandExpanded, { state.islandExpanded = it },
+        Modifier.testTag("island"),
         attached = true,
         notch = true,
+        controller = peek,
         folded = {
             Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (album != null) Cover(album.cover, 20.dp, 5.dp)

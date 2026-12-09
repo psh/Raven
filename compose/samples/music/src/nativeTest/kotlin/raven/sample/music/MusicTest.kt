@@ -5,6 +5,9 @@ package raven.sample.music
 import raven.compose.ui.unit.dp
 import raven.compose.ui.unit.DpSize
 import androidx.compose.runtime.remember
+import raven.cinterop.Risland_is_expanded
+import raven.cinterop.R_TRUE
+import raven.cinterop.R_FALSE
 import raven.cinterop.R_COLOR_ACCENT
 import raven.cinterop.R_COLOR_WINDOW
 import raven.cinterop.Rtheme_get_color
@@ -183,6 +186,17 @@ class MusicTest {
         // The notice lasts a moment, then the island shows the song again.
         mainClock.advanceTimeBy(3000)
         assertEquals(track.title, text("island.title"))
+    }
+
+    @Test
+    fun aNewSongUnfoldsTheIslandForAMoment() = runRavenTest {
+        show()
+        val island = onNodeWithTag("island").fetchWidget()
+        assertEquals(R_FALSE, Risland_is_expanded(island), "not for the song playing at launch")
+        player.next()
+        waitForIdle()
+        assertEquals(R_TRUE, Risland_is_expanded(island))
+        assertEquals(false, state.islandExpanded, "a peek: the app's state stays folded")
     }
 
     @Test
