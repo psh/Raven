@@ -650,6 +650,8 @@ internal class Translator(private val context: FileContext? = null) {
                 }
                 attrs.truth("ReadOnly")?.let { flag("readOnly", it, unless = false)?.let { args += it } }
                 attrs.truth("LineNumbers")?.let { flag("lineNumbers", it, unless = true)?.let { args += it } }
+                attrs.truth("FindBar")?.let { flag("findBar", it, unless = true)?.let { args += it } }
+                attrs.truth("Folding")?.let { flag("folding", it, unless = true)?.let { args += it } }
                 leaf(element, attrs, "CodeEditor", args)
             }
             Tag.Slider -> slider(element, attrs, modifier)

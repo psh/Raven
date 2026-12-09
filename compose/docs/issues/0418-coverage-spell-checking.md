@@ -6,7 +6,7 @@ status: open
 
 Raven checks spelling in text fields and the code editor and offers suggestions (`Rspell_*`);
 compose-raven binds none of it. Filed from the [ceiling count](../api-coverage.md#ceiling); the code
-editor's other features are [0417](0417-coverage-codeeditor.md).
+editor's other features are [0417](archive/0417-coverage-codeeditor.md).
 
 9 functions, in `compose/tools/api-coverage.sh -u`'s lists. The Compose shapes under each part are
 proposals, settled when the ticket starts.

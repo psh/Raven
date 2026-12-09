@@ -209,10 +209,15 @@ fun Notepad(initialPath: String? = null, onExit: () -> Unit) {
                             Separator()
                             Item("Propose words", onClick = { editorFocus.requestFocus(); editor.showCompletions() })
                             Item("Select all", onClick = { editor.selectAll(); editorFocus.requestFocus() })
+                            Separator()
+                            Item("Find...", onClick = { editor.showFind() })
+                            Item("Replace...", onClick = { editor.showFind(replace = true) })
                         }
                         Menu("View") {
                             CheckboxItem("Line numbers", lineNumbers, { lineNumbers = it })
                             CheckboxItem("Word wrap", wordWrap, { wordWrap = it })
+                            Item("Fold all", onClick = { editor.foldAll(); editorFocus.requestFocus() })
+                            Item("Unfold all", onClick = { editor.unfoldAll(); editorFocus.requestFocus() })
                             Separator()
                             ViewLook.entries.forEach { choice -> Item(choice.text, onClick = { look = choice }) }
                         }

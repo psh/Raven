@@ -1,5 +1,5 @@
 ---
-status: open
+status: closed
 ---
 
 # Coverage: CodeEditor find, folding, cursors, completions and hover
@@ -7,8 +7,8 @@ status: open
 `CodeEditor` binds its text, markers, undo, selection, zoom and token colours, but not what makes
 it an editor for code: find and replace, folding, several cursors, completions the app gives, the
 hover callback. The api-coverage review parked these as "waiting for an app"; the
-[ceiling count](../api-coverage.md#ceiling) files them. Spell checking is
-[0418](0418-coverage-spell-checking.md).
+[ceiling count](../../api-coverage.md#ceiling) files them. Spell checking is
+[0418](../0418-coverage-spell-checking.md).
 
 25 functions, in `compose/tools/api-coverage.sh -u`'s lists. The Compose shapes under each part are
 proposals, settled when the ticket starts.
@@ -60,9 +60,60 @@ Proposed: A `completions: (prefix) -> List<Completion>` parameter; an `onHover: 
 
 ## Deliverables
 
-- [ ] Each function above bound, or written off in this ticket with its reason (then counted in
-      [Ceiling](../api-coverage.md#ceiling) as not needed).
-- [ ] Tests for what each binding does, headless where it can be.
-- [ ] A sample shows it only where an existing sample already fits.
-- [ ] [`api-coverage.md`](../api-coverage.md) updated when it closes: the header rows, the totals
+- [x] Each function above bound, or written off in this ticket with its reason (then counted in
+      [Ceiling](../../api-coverage.md#ceiling) as not needed).
+- [x] Tests for what each binding does, headless where it can be.
+- [x] A sample shows it only where an existing sample already fits.
+- [x] [`api-coverage.md`](../../api-coverage.md) updated when it closes: the header rows, the totals
       and this ticket's row in Ceiling.
+
+## Resolution
+
+Done on 2026-12-08. 23 functions bound, 2 written off, and 9 getters used that the ceiling had
+counted as not needed (`Rtext_editor_get_search`, `_get_search_flags`, `_get_match_count`,
+`_get_match_index`, `_is_find_shown`, `_is_folded`, `_get_cursor_count`, `_get_cursor_at`,
+`_get_main_cursor`). Raw coverage 1,034 to 1,066 (60%); of the usable API, 1,066 of 1,150 (93%).
+The shapes were settled while building, close to the proposals; where they differ is said below.
+
+**Bound** (compose-raven-foundation, and `TextEditorHover` in compose-raven-ui's binding layer):
+
+- **Find and replace**:
+  - `findBar: Boolean = true` on `CodeEditor`.
+  - `CodeEditorState.search: EditorSearch?` (`query`, `matchCase`, `wholeWord`), followed once a
+    frame, so it is what the user typed in the find bar too; null clears it. One set before the
+    editor is shown is the editor's, as `zoom` is. No regex: Raven has none.
+  - `matchCount`, `matchIndex` and `isFindShown`, followed once a frame.
+  - `findNext()`, `findPrevious()`, `selectMatch(index)`, `replace(text)` and `replaceAll(text)`,
+    answering as Raven does; `showFind(replace)` and `hideFind()`.
+- **Folding**: `folding: Boolean = true`; `fold(line)`, `unfold(line)`, `foldAll()`,
+  `unfoldAll()`, and `isFolded(line)`, read when asked.
+- **Several cursors**: not a list replacing the selection, as proposed: `cursor` and `selection`
+  stay the main cursor's, and `cursors: List<EditorCursor>` (`anchor`, `caret`) with
+  `mainCursorIndex` are followed beside them, so one cursor reads as before. `placeCursor`,
+  `addCursor`, `addSelection`, `addNextOccurrence()`, `selectAllOccurrences()` and
+  `clearCursors()`. `addCursor` and `addSelection` leave the main cursor, as Raven does; Ctrl+D
+  and `addNextOccurrence` move it.
+- **Completions and hover**:
+  - `Completion.insert`, the text written when it is chosen (`Rtext_editor_add_completion_insert`
+    for every proposal now, `insert` null being `text`).
+  - `completionWords: Boolean = true`.
+  - `tooltip: ((TextPosition) -> String?)?`, Raven's callback registered only while there is one,
+    as `Table`'s `cellTooltip`.
+- **XML**: the translator maps `FindBar` and `Folding` on `<TextArea>`.
+- **Sample**: notepad's Edit menu has Find and Replace, its View menu Fold all and Unfold all.
+
+**Written off**, each counted in [Ceiling](../../api-coverage.md#ceiling):
+
+- **The theme's token colours** (`Rtheme_set_token_color`, `Rtheme_clear_token_colors`):
+  `LocalSyntaxTheme` provided around the app colours every `CodeEditor` it shows, XML translated
+  ones included, and a theme file's `<Syntax>` stays the theme's. `SyntaxTheme` is foundation's,
+  below `RavenTheme`'s layer, so a `RavenTheme` parameter would have had to move it.
+
+**Tests**:
+
+- **`CodeEditorToolsTest`**: 10, headless: search and its flags, a search set before the editor,
+  the find bar opening on the selection and taken away, folds, several cursors typing together, a
+  completion that inserts another text, completion words off, the tooltip by the pointer's
+  position (and Raven's callback gone with the handler), commands without an editor.
+- **`TranslatorTest`**: `FindBar` and `Folding` in the inputs test.
+- **Suites**: compose-raven-foundation 586, ui 158 and xml 77, all passing; notepad's 9 too.

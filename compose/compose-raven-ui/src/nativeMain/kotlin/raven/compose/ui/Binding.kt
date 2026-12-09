@@ -108,6 +108,7 @@ import raven.cinterop.Rtime_picker_set_changed_callback
 import raven.cinterop.Rtime_picker_set_time
 import raven.cinterop.Rtext_editor_set_changed_callback
 import raven.cinterop.Rtext_editor_set_completion_callback
+import raven.cinterop.Rtext_editor_set_hover_callback
 import raven.cinterop.Rtext_editor_set_zoom_callback
 import raven.cinterop.Rtext_editor_set_text
 import raven.cinterop.Rtext_input_get_text
@@ -752,6 +753,23 @@ public val TextEditorZoomed: Event<(Float) -> Unit> = Event { widget, userData -
 
 private val onTextEditorZoomed = staticCFunction { _: Rid, zoom: Float, userData: COpaquePointer? ->
     dispatchEvent(userData, TextEditorZoomed) { it(zoom) }
+}
+
+/**
+ * The tooltip of the text under the pointer, where no marker is, by line and column (UTF-8 bytes):
+ * null for none. Registered only while there is a handler.
+ */
+@InternalComposeRavenApi
+public val TextEditorHover: Event<(line: Int, column: Int) -> String?> = Event(
+    unregisterCallback = { Rtext_editor_set_hover_callback(it, null, null) },
+) { widget, userData ->
+    Rtext_editor_set_hover_callback(widget, onTextEditorHover, userData)
+}
+
+private val onTextEditorHover = staticCFunction { _: Rid, line: Int, column: Int, userData: COpaquePointer? ->
+    var text: String? = null
+    dispatchEvent(userData, TextEditorHover) { text = it(line, column) }
+    text?.takeIf { it.isNotEmpty() }?.let { lastTextCopy(it) }
 }
 
 /**

@@ -54,7 +54,39 @@ import raven.cinterop.Rlanguage_for_file
 import raven.cinterop.Rlanguage_get_count
 import raven.cinterop.Rlanguage_get_name
 import raven.cinterop.Rlanguage_register
-import raven.cinterop.Rtext_editor_add_completion
+import raven.cinterop.Rtext_editor_add_completion_insert
+import raven.cinterop.Rtext_editor_add_cursor
+import raven.cinterop.Rtext_editor_add_next_occurrence
+import raven.cinterop.Rtext_editor_add_selection
+import raven.cinterop.Rtext_editor_clear_cursors
+import raven.cinterop.Rtext_editor_find_next
+import raven.cinterop.Rtext_editor_find_previous
+import raven.cinterop.Rtext_editor_fold
+import raven.cinterop.Rtext_editor_fold_all
+import raven.cinterop.Rtext_editor_get_cursor_at
+import raven.cinterop.Rtext_editor_get_cursor_count
+import raven.cinterop.Rtext_editor_get_main_cursor
+import raven.cinterop.Rtext_editor_get_match_count
+import raven.cinterop.Rtext_editor_get_match_index
+import raven.cinterop.Rtext_editor_get_search
+import raven.cinterop.Rtext_editor_get_search_flags
+import raven.cinterop.Rtext_editor_hide_find
+import raven.cinterop.Rtext_editor_is_find_shown
+import raven.cinterop.Rtext_editor_is_folded
+import raven.cinterop.Rtext_editor_replace
+import raven.cinterop.Rtext_editor_replace_all
+import raven.cinterop.Rtext_editor_select_all_occurrences
+import raven.cinterop.Rtext_editor_select_match
+import raven.cinterop.Rtext_editor_set_completion_words
+import raven.cinterop.Rtext_editor_set_cursor
+import raven.cinterop.Rtext_editor_set_find_bar
+import raven.cinterop.Rtext_editor_set_folding
+import raven.cinterop.Rtext_editor_set_search
+import raven.cinterop.Rtext_editor_show_find
+import raven.cinterop.Rtext_editor_unfold
+import raven.cinterop.Rtext_editor_unfold_all
+import raven.cinterop.R_SEARCH_MATCH_CASE
+import raven.cinterop.R_SEARCH_WHOLE_WORD
 import raven.cinterop.Rtext_editor_add_marker
 import raven.cinterop.Rtext_editor_can_redo
 import raven.cinterop.Rtext_editor_can_undo
@@ -97,6 +129,7 @@ import raven.compose.ui.unit.isSpecified
 import raven.compose.ui.RavenWidget
 import raven.compose.ui.TextEditorChanged
 import raven.compose.ui.TextEditorCompletion
+import raven.compose.ui.TextEditorHover
 import raven.compose.ui.TextEditorText
 import raven.compose.ui.TextEditorZoomed
 import raven.compose.ui.graphics.Color
@@ -105,6 +138,7 @@ import raven.compose.ui.graphics.toRaven
 import raven.compose.ui.WidgetDescriptor
 import raven.compose.ui.WidgetFollower
 import raven.compose.ui.bind
+import raven.compose.ui.bindRegistered
 import raven.compose.ui.rememberPerHost
 import raven.native.toRavenString
 
@@ -138,6 +172,9 @@ private val TabSize = Property<Int> { widget, spaces -> Rtext_editor_set_tab_siz
 private val TabInsertsSpaces = Property<Boolean> { widget, spaces -> Rtext_editor_set_tab_inserts_spaces(widget, flag(spaces)) }
 private val AutoPairs = Property<Boolean> { widget, pairs -> Rtext_editor_set_auto_pairs(widget, flag(pairs)) }
 private val AutoCompletion = Property<Boolean> { widget, completes -> Rtext_editor_set_completion(widget, flag(completes)) }
+private val CompletionWords = Property<Boolean> { widget, words -> Rtext_editor_set_completion_words(widget, flag(words)) }
+private val FindBar = Property<Boolean> { widget, bar -> Rtext_editor_set_find_bar(widget, flag(bar)) }
+private val Folding = Property<Boolean> { widget, folds -> Rtext_editor_set_folding(widget, flag(folds)) }
 
 /** The editor's own token colours: what [theme] specifies, the rest left to the editor's Raven theme. */
 private val TokenColors = Property<SyntaxTheme> { widget, theme ->
@@ -175,7 +212,15 @@ internal var editorPlaceholderSetter: (Rid, String) -> Unit = ::Rtext_editor_set
  * [zoomable] lets the user zoom with Ctrl + wheel and Ctrl + '+', '-' and 0 ([CodeEditorState.zoom]
  * follows). A tab is [tabSize] spaces wide, and with [insertSpacesForTab] the Tab key types spaces.
  * [autoPairs] closes brackets and quotes, with a language. [autoCompletion] proposes words as the
- * user types; Ctrl+Space and [CodeEditorState.showCompletions] work without it. The defaults are
+ * user types; Ctrl+Space and [CodeEditorState.showCompletions] work without it. Without
+ * [completionWords], the language's words and the text's names are left out of the proposals:
+ * only [completions]' are listed (a language server that knows better).
+ *
+ * [findBar] is Raven's find bar and its keys (Ctrl+F, Ctrl+H, F3, Cmd+G); without it they go to
+ * the window's shortcuts, for an app with its own search on [CodeEditorState.search]. [folding]
+ * folds regions from the line-number margin and with Ctrl+Shift+[ and ]; without it everything is
+ * unfolded. [tooltip] is the text shown while the pointer rests on the text at a position, where no
+ * marker is: null for none. It is called as the pointer moves, so it must be fast. The defaults are
  * Raven's.
  */
 @Composable
@@ -197,6 +242,10 @@ public fun CodeEditor(
     insertSpacesForTab: Boolean = false,
     autoPairs: Boolean = true,
     autoCompletion: Boolean = true,
+    completionWords: Boolean = true,
+    findBar: Boolean = true,
+    folding: Boolean = true,
+    tooltip: ((TextPosition) -> String?)? = null,
 ) {
     require(tabSize >= 1) { "tabSize must be at least 1, not $tabSize" }
     val follower = remember { EditorFollower() }
@@ -219,6 +268,10 @@ public fun CodeEditor(
         bind(insertSpacesForTab, TabInsertsSpaces)
         bind(autoPairs, AutoPairs)
         bind(autoCompletion, AutoCompletion)
+        bind(completionWords, CompletionWords)
+        bind(findBar, FindBar)
+        bind(folding, Folding)
+        bindRegistered(tooltip?.let { text -> { line: Int, column: Int -> text(TextPosition(line, column)) } }, TextEditorHover)
         bind(syntax, TokenColors)
         bind(zoomed, TextEditorZoomed)
         bind(value, TextEditorText)
@@ -231,7 +284,7 @@ public fun CodeEditor(
         }, TextEditorChanged)
         bind(completions?.let { complete ->
             { editor: Rid, prefix: String ->
-                complete(prefix).forEach { Rtext_editor_add_completion(editor, it.text, it.detail) }
+                complete(prefix).forEach { Rtext_editor_add_completion_insert(editor, it.text, it.detail, it.insert) }
             }
         }, TextEditorCompletion)
     })
@@ -244,9 +297,28 @@ public data class TextPosition(val line: Int, val column: Int)
 public data class EditorSelection(val start: TextPosition, val end: TextPosition)
 
 /**
- * A [CodeEditor]'s commands, and what it follows of the editor: [cursor], [selection], [canUndo],
- * [canRedo] and [zoom]. It holds no text: the editor shows its `value`. Commands on a state no
- * editor shows do nothing.
+ * One of a [CodeEditor]'s cursors: its [caret], and the [anchor] its selection starts from (the
+ * caret's position when nothing is selected).
+ */
+public data class EditorCursor(val anchor: TextPosition, val caret: TextPosition) {
+    /** Whether the cursor selects text. */
+    val hasSelection: Boolean get() = anchor != caret
+}
+
+/**
+ * What a [CodeEditor] searches for: [query], with upper and lower case differing when [matchCase],
+ * and only whole words when [wholeWord] ("for" doesn't find the start of "format"). A match lies on
+ * one line, so a query with a line break finds nothing.
+ */
+public data class EditorSearch(val query: String, val matchCase: Boolean = false, val wholeWord: Boolean = false) {
+    internal val flags: UInt get() = (if (matchCase) R_SEARCH_MATCH_CASE else 0u) or (if (wholeWord) R_SEARCH_WHOLE_WORD else 0u)
+}
+
+/**
+ * A [CodeEditor]'s commands, and what it follows of the editor: [cursor], [selection], [cursors],
+ * [canUndo], [canRedo], [zoom], the [search] and its matches. It holds no text: the editor shows its
+ * `value`. Commands on a state no editor shows do nothing, and those that answer answer false, 0 or
+ * -1.
  */
 @Stable
 public class CodeEditorState internal constructor() {
@@ -260,6 +332,19 @@ public class CodeEditorState internal constructor() {
     public var selection: EditorSelection? by mutableStateOf(null)
         private set
 
+    /**
+     * Every cursor, in the order of the text: one, unless the user or [addCursor],
+     * [addNextOccurrence] or [selectAllOccurrences] added more. Typing acts at each. [cursor] and
+     * [selection] are those of the main one, [cursors]`[`[mainCursorIndex]`]`: the last one the user
+     * or [addNextOccurrence] added ([addCursor] and [addSelection] leave it). Read once a frame.
+     */
+    public var cursors: List<EditorCursor> by mutableStateOf(listOf(EditorCursor(TextPosition(0, 0), TextPosition(0, 0))))
+        private set
+
+    /** The index of the main cursor in [cursors]. */
+    public var mainCursorIndex: Int by mutableStateOf(0)
+        private set
+
     /** Whether [undo] has an edit to undo; read once a frame. */
     public var canUndo: Boolean by mutableStateOf(false)
         private set
@@ -269,6 +354,35 @@ public class CodeEditorState internal constructor() {
         private set
 
     private var zoomState by mutableFloatStateOf(1f)
+
+    private var searchState: EditorSearch? by mutableStateOf(null)
+
+    /**
+     * What the editor searches for, null for nothing: every match in view is shown, and [findNext]
+     * goes to one. It follows what the user types in the find bar. Setting it doesn't move the
+     * selection.
+     */
+    public var search: EditorSearch?
+        get() = searchState
+        set(value) {
+            searchState = value?.takeIf { it.query.isNotEmpty() }
+            editor?.let { widget ->
+                applySearch(widget)
+                follow(widget)
+            }
+        }
+
+    /** The number of matches of the [search] in the whole text; read once a frame. */
+    public var matchCount: Int by mutableStateOf(0)
+        private set
+
+    /** The index of the selected match (0 for the first in the text), -1 when the selection isn't one; read once a frame. */
+    public var matchIndex: Int by mutableStateOf(-1)
+        private set
+
+    /** Whether Raven's find bar is open; read once a frame. */
+    public var isFindShown: Boolean by mutableStateOf(false)
+        private set
 
     /**
      * The zoom of the text, a factor of its size from 0.5 to 4 (1 is 100 %). It follows the user's
@@ -280,6 +394,9 @@ public class CodeEditorState internal constructor() {
             zoomState = value.coerceIn(MIN_ZOOM, MAX_ZOOM)
             editor?.let { Rtext_editor_set_zoom(it, zoomState) }
         }
+
+    /** Puts the cursor at [position], with nothing selected and no other cursor. */
+    public fun placeCursor(position: TextPosition): Unit = command { Rtext_editor_set_cursor(it, position.line, position.column) }
 
     /** Selects from [start] to [end]; the cursor goes to [end]. */
     public fun select(start: TextPosition, end: TextPosition) {
@@ -313,6 +430,70 @@ public class CodeEditorState internal constructor() {
         follow(widget)
     }
 
+    /** Adds a cursor at [position]; the main cursor stays the main one. One where another is becomes one with it. */
+    public fun addCursor(position: TextPosition): Unit = command { Rtext_editor_add_cursor(it, position.line, position.column) }
+
+    /** Adds a cursor that selects from [start] to [end], its caret on [end]. */
+    public fun addSelection(start: TextPosition, end: TextPosition): Unit =
+        command { Rtext_editor_add_selection(it, start.line, start.column, end.line, end.column) }
+
+    /**
+     * What Ctrl+D does: with nothing selected, selects the word at each caret; else adds a cursor on
+     * the next occurrence of the main selection, going on from the start of the text. False when
+     * there is none.
+     */
+    public fun addNextOccurrence(): Boolean = command(false) { Rtext_editor_add_next_occurrence(it) == R_TRUE }
+
+    /** What Ctrl+Shift+L does: a cursor on every occurrence of the main selection, or of the word at the caret. Returns their number. */
+    public fun selectAllOccurrences(): Int = command(0) { Rtext_editor_select_all_occurrences(it) }
+
+    /** Back to the main cursor alone, as Escape does. */
+    public fun clearCursors(): Unit = command { Rtext_editor_clear_cursors(it) }
+
+    /** Opens Raven's find bar, with the row to replace when [replace], and gives it the keyboard; text selected on one line is searched for. */
+    public fun showFind(replace: Boolean = false): Unit = command { Rtext_editor_show_find(it, flag(replace)) }
+
+    /** Closes the find bar. The matches are no longer shown, but the [search] stays: F3 goes on to the next one. */
+    public fun hideFind(): Unit = command { Rtext_editor_hide_find(it) }
+
+    /** Selects the next match after the selection, going on from the start of the text, and scrolls to it. False when there is none. */
+    public fun findNext(): Boolean = command(false) { Rtext_editor_find_next(it) == R_TRUE }
+
+    /** Selects the match before the selection, going on from the end of the text, and scrolls to it. False when there is none. */
+    public fun findPrevious(): Boolean = command(false) { Rtext_editor_find_previous(it) == R_TRUE }
+
+    /** Selects the match at [index] and scrolls to it. False when there is no such match. */
+    public fun selectMatch(index: Int): Boolean = command(false) { Rtext_editor_select_match(it, index) == R_TRUE }
+
+    /**
+     * Replaces the selected match by [replacement], as one edit, then selects the next match. When
+     * the selection isn't a match, only selects the next one, so the user sees what will be
+     * replaced. True when something was replaced; it calls `onValueChange`.
+     */
+    public fun replace(replacement: String): Boolean = command(false) { Rtext_editor_replace(it, replacement) == R_TRUE }
+
+    /** Replaces every match by [replacement], as one edit that one [undo] takes back. Returns the number replaced. */
+    public fun replaceAll(replacement: String): Int = command(0) { Rtext_editor_replace_all(it, replacement) }
+
+    /**
+     * Folds the region that starts at [line]: the lines after it, to the one before the bracket
+     * that closes it (or to the last one more indented), are hidden. When the line starts none, or
+     * is folded already, the nearest region around it is folded. False when there is none. Line
+     * numbers stay those of the text.
+     */
+    public fun fold(line: Int): Boolean = command(false) { Rtext_editor_fold(it, line) == R_TRUE }
+
+    /** Unfolds the region that starts at [line], or what hides it. False when nothing was folded there. */
+    public fun unfold(line: Int): Boolean = command(false) { Rtext_editor_unfold(it, line) == R_TRUE }
+
+    /** Folds every region, those inside others too. */
+    public fun foldAll(): Unit = command { Rtext_editor_fold_all(it) }
+
+    public fun unfoldAll(): Unit = command { Rtext_editor_unfold_all(it) }
+
+    /** Whether a folded region starts at [line]. Read when asked. */
+    public fun isFolded(line: Int): Boolean = editor?.let { Rtext_editor_is_folded(it, line) == R_TRUE } ?: false
+
     /** Proposes words for what is before the cursor, as Ctrl+Space does. */
     public fun showCompletions() {
         editor?.let(::Rtext_editor_show_completions)
@@ -323,10 +504,24 @@ public class CodeEditorState internal constructor() {
         editor?.let { Rtext_editor_insert_text(it, text) }
     }
 
+    /** Runs [action] on the editor and follows what it changed; [otherwise] without an editor. */
+    private inline fun <T> command(otherwise: T, action: (Rid) -> T): T {
+        val widget = editor ?: return otherwise
+        return action(widget).also { follow(widget) }
+    }
+
+    private inline fun command(action: (Rid) -> Unit): Unit = command(Unit, action)
+
+    private fun applySearch(widget: Rid) {
+        val wanted = searchState
+        Rtext_editor_set_search(widget, wanted?.query, wanted?.flags ?: 0u)
+    }
+
     internal fun attach(widget: Rid) {
         editor = widget
-        // A zoom set before the editor was shown is the editor's.
+        // A zoom or a search set before the editor was shown is the editor's.
         if (zoomState != Rtext_editor_get_zoom(widget)) Rtext_editor_set_zoom(widget, zoomState)
+        if (searchState != null) applySearch(widget)
         follow(widget)
     }
 
@@ -359,6 +554,33 @@ public class CodeEditorState internal constructor() {
             }
         }
         if (selected != selection) selection = selected
+        val all = memScoped {
+            val line = alloc<IntVar>()
+            val column = alloc<IntVar>()
+            val anchorLine = alloc<IntVar>()
+            val anchorColumn = alloc<IntVar>()
+            List(Rtext_editor_get_cursor_count(widget)) { index ->
+                Rtext_editor_get_cursor_at(widget, index, line.ptr, column.ptr, anchorLine.ptr, anchorColumn.ptr)
+                EditorCursor(TextPosition(anchorLine.value, anchorColumn.value), TextPosition(line.value, column.value))
+            }
+        }
+        if (all != cursors) cursors = all
+        val main = Rtext_editor_get_main_cursor(widget)
+        if (main != mainCursorIndex) mainCursorIndex = main
+        val query = Rtext_editor_get_search(widget).toRavenString()
+        val searched = if (query.isEmpty()) {
+            null
+        } else {
+            val flags = Rtext_editor_get_search_flags(widget)
+            EditorSearch(query, flags and R_SEARCH_MATCH_CASE != 0u, flags and R_SEARCH_WHOLE_WORD != 0u)
+        }
+        if (searched != searchState) searchState = searched
+        val matches = Rtext_editor_get_match_count(widget)
+        if (matches != matchCount) matchCount = matches
+        val match = Rtext_editor_get_match_index(widget)
+        if (match != matchIndex) matchIndex = match
+        val findShown = Rtext_editor_is_find_shown(widget) == R_TRUE
+        if (findShown != isFindShown) isFindShown = findShown
         val undo = Rtext_editor_can_undo(widget) == R_TRUE
         if (undo != canUndo) canUndo = undo
         val redo = Rtext_editor_can_redo(widget) == R_TRUE
@@ -375,8 +597,12 @@ public class CodeEditorState internal constructor() {
 @Composable
 public fun rememberCodeEditorState(): CodeEditorState = remember { CodeEditorState() }
 
-/** A word a [CodeEditor] proposes, with a few words of [detail] beside it ("function", "int"). */
-public data class Completion(val text: String, val detail: String? = null)
+/**
+ * A word a [CodeEditor] proposes, with a few words of [detail] beside it ("function", "int").
+ * Chosen, it writes [insert] in place of the word being typed, `text` when null: "Threshold",
+ * listed and matched as such, that writes "Threshold(".
+ */
+public data class Completion(val text: String, val detail: String? = null, val insert: String? = null)
 
 /** What an [EditorMarker] says about the text it underlines. */
 public enum class MarkerKind(internal val raven: RMarkerKind) {

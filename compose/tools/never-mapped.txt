@@ -203,27 +203,18 @@ Rtable_is_cell_checked
 Rtable_is_column_editable
 Rtable_is_editing
 Rtable_is_row_selected
-Rtext_editor_get_cursor_at
-Rtext_editor_get_cursor_count
 Rtext_editor_get_fold_end
 Rtext_editor_get_folding
 Rtext_editor_get_language
 Rtext_editor_get_length
 Rtext_editor_get_line
 Rtext_editor_get_line_count
-Rtext_editor_get_main_cursor
 Rtext_editor_get_markdown
 Rtext_editor_get_match
-Rtext_editor_get_match_count
-Rtext_editor_get_match_index
-Rtext_editor_get_search
-Rtext_editor_get_search_flags
 Rtext_editor_get_spell_check
 Rtext_editor_get_token
 Rtext_editor_get_token_color
 Rtext_editor_is_completing
-Rtext_editor_is_find_shown
-Rtext_editor_is_folded
 Rtext_editor_is_line_hidden
 Rtext_input_get_input_type
 Rtext_input_get_insets
@@ -517,3 +508,7 @@ Rtable_select_range
 Rtable_set_cell_checked
 Rtable_set_cell_text_color
 Rtime_picker_set_instant
+
+# Written off in 0417, Coverage: CodeEditor (its Resolution gives each reason)
+Rtheme_clear_token_colors
+Rtheme_set_token_color
