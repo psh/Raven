@@ -638,6 +638,8 @@ internal class Translator(private val context: FileContext? = null) {
                         limit >= 1f -> args += "maxLength = ${limit.toInt()}"
                     }
                 }
+                attrs.truth("SpellCheck")?.let { flag("spellCheck", it, unless = false)?.let { args += it } }
+                attrs.str("SpellLanguage")?.let { args += "spellLanguage = $it" }
                 leaf(element, attrs, "TextField", args)
             }
             Tag.TextEditor -> {
@@ -652,6 +654,8 @@ internal class Translator(private val context: FileContext? = null) {
                 attrs.truth("LineNumbers")?.let { flag("lineNumbers", it, unless = true)?.let { args += it } }
                 attrs.truth("FindBar")?.let { flag("findBar", it, unless = true)?.let { args += it } }
                 attrs.truth("Folding")?.let { flag("folding", it, unless = true)?.let { args += it } }
+                attrs.truth("SpellCheck")?.let { flag("spellCheck", it, unless = false)?.let { args += it } }
+                attrs.str("SpellLanguage")?.let { args += "spellLanguage = $it" }
                 leaf(element, attrs, "CodeEditor", args)
             }
             Tag.Slider -> slider(element, attrs, modifier)

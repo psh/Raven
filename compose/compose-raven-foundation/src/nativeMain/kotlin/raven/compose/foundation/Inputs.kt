@@ -55,6 +55,8 @@ import raven.cinterop.Rtext_input_set_max_length
 import raven.cinterop.Rtext_input_set_password
 import raven.cinterop.Rtext_input_set_placeholder
 import raven.cinterop.Rtext_input_set_read_only
+import raven.cinterop.Rtext_input_set_spell_check
+import raven.cinterop.Rtext_input_set_spell_language
 import raven.cinterop.Rwidget_clear_metric
 import raven.cinterop.Rwidget_get_rect
 import raven.cinterop.Rwidget_is_valid
@@ -106,6 +108,8 @@ private val IntSpinBoxWidget = WidgetDescriptor("SpinBox", R_WIDGET_SPIN_BOX, ev
 
 private val Placeholder = Property<String> { widget, text -> Rtext_input_set_placeholder(widget, text) }
 private val ReadOnly = Property<Boolean> { widget, readOnly -> Rtext_input_set_read_only(widget, if (readOnly) R_TRUE else R_FALSE) }
+private val InputSpellCheck = Property<Boolean> { widget, checked -> Rtext_input_set_spell_check(widget, if (checked) R_TRUE else R_FALSE) }
+private val InputSpellLanguage = Property<String?> { widget, language -> Rtext_input_set_spell_language(widget, language) }
 private val Password = Property<VisualTransformation> { widget, transformation ->
     if (transformation is PasswordVisualTransformation && transformation.mask != '\u2022') {
         layoutWarningSink("TextField: Raven hides a password with bullets, so the mask '${transformation.mask}' is drawn as one")
@@ -236,6 +240,10 @@ private val FontSizeMetric = Property<TextUnit> { widget, size ->
  *     })
  * ```
  *
+ * [spellCheck] underlines misspelled words, and a right click on one offers corrections, in
+ * [spellLanguage] ("en_US", "fr"), null being `SpellChecker`'s default. A password is never
+ * checked.
+ *
  * Only single-line fields exist: `CodeEditor` edits several lines.
  */
 @Composable
@@ -255,17 +263,19 @@ public fun TextField(
     maxLength: Int? = null,
     shape: Shape? = null,
     colors: TextFieldColors = TextFieldDefaults.colors(),
+    spellCheck: Boolean = false,
+    spellLanguage: String? = null,
 ) {
     require(singleLine) { "TextField is single-line only; CodeEditor edits several lines" }
     require(maxLength == null || maxLength > 0) { "a TextField's maxLength must be positive, not $maxLength" }
     if (leadingIcon == null && trailingIcon == null) {
-        TextFieldWidget(value, onValueChange, modifier, enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardActions, maxLength, shape, colors, insets = null)
+        TextFieldWidget(value, onValueChange, modifier, enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage, insets = null)
         return
     }
     val (outer, inner) = modifier.splitAroundWidget()
     val insets = remember { TextFieldInsets() }
     Box(outer, contentAlignment = Alignment.CenterStart) {
-        TextFieldWidget(value, onValueChange, inner.fillMaxWidth(), enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardActions, maxLength, shape, colors, insets)
+        TextFieldWidget(value, onValueChange, inner.fillMaxWidth(), enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage, insets)
         if (leadingIcon != null) {
             Box(Modifier.align(Alignment.CenterStart).padding(start = IconGap).then(IconSlot(insets, leading = true))) { leadingIcon() }
         }
@@ -293,6 +303,8 @@ private fun TextFieldWidget(
     maxLength: Int?,
     shape: Shape?,
     colors: TextFieldColors,
+    spellCheck: Boolean,
+    spellLanguage: String?,
     insets: TextFieldInsets?,
 ) {
     val roleColors = roleColors(
@@ -318,6 +330,8 @@ private fun TextFieldWidget(
         bind(placeholder, Placeholder)
         bind(visualTransformation, Password)
         bind(maxLength, MaxLength)
+        bind(spellCheck, InputSpellCheck)
+        bind(spellLanguage, InputSpellLanguage)
         bind(value, TextInputText)
         bind(onValueChange, TextChanged)
         bind(keyboardActions.onDone, TextCommitted)

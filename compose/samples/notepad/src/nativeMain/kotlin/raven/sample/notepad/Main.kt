@@ -101,6 +101,7 @@ fun Notepad(initialPath: String? = null, onExit: () -> Unit) {
     var status by remember { mutableStateOf("Drop a file on the window to open it.") }
     var lineNumbers by remember { mutableStateOf(true) }
     var wordWrap by remember { mutableStateOf(false) }
+    var spellCheck by remember { mutableStateOf(false) }
     var look by remember { mutableStateOf<ViewLook?>(null) }
 
     fun openPath(file: String) {
@@ -216,6 +217,7 @@ fun Notepad(initialPath: String? = null, onExit: () -> Unit) {
                         Menu("View") {
                             CheckboxItem("Line numbers", lineNumbers, { lineNumbers = it })
                             CheckboxItem("Word wrap", wordWrap, { wordWrap = it })
+                            CheckboxItem("Check spelling", spellCheck, { spellCheck = it })
                             Item("Fold all", onClick = { editor.foldAll(); editorFocus.requestFocus() })
                             Item("Unfold all", onClick = { editor.unfoldAll(); editorFocus.requestFocus() })
                             Separator()
@@ -251,6 +253,7 @@ fun Notepad(initialPath: String? = null, onExit: () -> Unit) {
                     placeholder = "Type here, open a file (Ctrl+O), or drop one from the file manager.",
                     completions = { completionsFor(language) },
                     markers = markers,
+                    spellCheck = spellCheck,
                 )
 
                 HorizontalDivider()

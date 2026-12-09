@@ -82,6 +82,8 @@ import raven.cinterop.Rtext_editor_set_cursor
 import raven.cinterop.Rtext_editor_set_find_bar
 import raven.cinterop.Rtext_editor_set_folding
 import raven.cinterop.Rtext_editor_set_search
+import raven.cinterop.Rtext_editor_set_spell_check
+import raven.cinterop.Rtext_editor_set_spell_language
 import raven.cinterop.Rtext_editor_show_find
 import raven.cinterop.Rtext_editor_unfold
 import raven.cinterop.Rtext_editor_unfold_all
@@ -175,6 +177,8 @@ private val AutoCompletion = Property<Boolean> { widget, completes -> Rtext_edit
 private val CompletionWords = Property<Boolean> { widget, words -> Rtext_editor_set_completion_words(widget, flag(words)) }
 private val FindBar = Property<Boolean> { widget, bar -> Rtext_editor_set_find_bar(widget, flag(bar)) }
 private val Folding = Property<Boolean> { widget, folds -> Rtext_editor_set_folding(widget, flag(folds)) }
+private val EditorSpellCheck = Property<Boolean> { widget, checked -> Rtext_editor_set_spell_check(widget, flag(checked)) }
+private val EditorSpellLanguage = Property<String?> { widget, language -> Rtext_editor_set_spell_language(widget, language) }
 
 /** The editor's own token colours: what [theme] specifies, the rest left to the editor's Raven theme. */
 private val TokenColors = Property<SyntaxTheme> { widget, theme ->
@@ -220,8 +224,11 @@ internal var editorPlaceholderSetter: (Rid, String) -> Unit = ::Rtext_editor_set
  * the window's shortcuts, for an app with its own search on [CodeEditorState.search]. [folding]
  * folds regions from the line-number margin and with Ctrl+Shift+[ and ]; without it everything is
  * unfolded. [tooltip] is the text shown while the pointer rests on the text at a position, where no
- * marker is: null for none. It is called as the pointer moves, so it must be fast. The defaults are
- * Raven's.
+ * marker is: null for none. It is called as the pointer moves, so it must be fast.
+ *
+ * [spellCheck] underlines misspelled words in the lines shown, and a right click on one offers
+ * corrections, in [spellLanguage] ("en_US", "fr"), null being `SpellChecker`'s default. It is
+ * meant for prose, not code. The defaults are Raven's.
  */
 @Composable
 public fun CodeEditor(
@@ -246,6 +253,8 @@ public fun CodeEditor(
     findBar: Boolean = true,
     folding: Boolean = true,
     tooltip: ((TextPosition) -> String?)? = null,
+    spellCheck: Boolean = false,
+    spellLanguage: String? = null,
 ) {
     require(tabSize >= 1) { "tabSize must be at least 1, not $tabSize" }
     val follower = remember { EditorFollower() }
@@ -271,6 +280,8 @@ public fun CodeEditor(
         bind(completionWords, CompletionWords)
         bind(findBar, FindBar)
         bind(folding, Folding)
+        bind(spellCheck, EditorSpellCheck)
+        bind(spellLanguage, EditorSpellLanguage)
         bindRegistered(tooltip?.let { text -> { line: Int, column: Int -> text(TextPosition(line, column)) } }, TextEditorHover)
         bind(syntax, TokenColors)
         bind(zoomed, TextEditorZoomed)

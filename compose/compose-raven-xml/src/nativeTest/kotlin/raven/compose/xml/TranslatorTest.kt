@@ -194,6 +194,8 @@ class TranslatorTest {
                     modifier = Modifier.fillMaxWidth(),
                     readOnly = true,
                     placeholder = "Name",
+                    spellCheck = true,
+                    spellLanguage = "en_US",
                 )
                 CodeEditor(
                     value = notes,
@@ -203,6 +205,7 @@ class TranslatorTest {
                     lineNumbers = false,
                     findBar = false,
                     folding = false,
+                    spellCheck = true,
                 )
                 Slider(
                     value = volume,
@@ -223,8 +226,8 @@ class TranslatorTest {
                 el(
                     "VBox",
                     children = listOf(
-                        el("TextInput", "Id" to "name", "Text" to "Ada", "Placeholder" to "Name", "ReadOnly" to "true"),
-                        el("TextArea", "Name" to "notes", "Language" to "Kotlin", "LineNumbers" to "false", "FindBar" to "false", "Folding" to "false", text = "line 1\nline 2 costs \$3 \"now\""),
+                        el("TextInput", "Id" to "name", "Text" to "Ada", "Placeholder" to "Name", "ReadOnly" to "true", "SpellCheck" to "true", "SpellLanguage" to "en_US"),
+                        el("TextArea", "Name" to "notes", "Language" to "Kotlin", "LineNumbers" to "false", "FindBar" to "false", "Folding" to "false", "SpellCheck" to "true", text = "line 1\nline 2 costs \$3 \"now\""),
                         el("Slider", "Name" to "volume", "Max" to "100", "Value" to "25", "Step" to "5"),
                         el("Slider"),
                         el("ProgressBar", "Value" to "0.4"),

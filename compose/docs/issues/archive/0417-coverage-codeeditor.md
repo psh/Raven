@@ -8,7 +8,7 @@ status: closed
 it an editor for code: find and replace, folding, several cursors, completions the app gives, the
 hover callback. The api-coverage review parked these as "waiting for an app"; the
 [ceiling count](../../api-coverage.md#ceiling) files them. Spell checking is
-[0418](../0418-coverage-spell-checking.md).
+[0418](0418-coverage-spell-checking.md).
 
 25 functions, in `compose/tools/api-coverage.sh -u`'s lists. The Compose shapes under each part are
 proposals, settled when the ticket starts.

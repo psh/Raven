@@ -181,12 +181,6 @@ Rrating_get_max
 Rshader_get_flags
 Rshader_is_valid
 Rslider_get_range
-Rspell_get_language
-Rspell_get_language_at
-Rspell_get_language_count
-Rspell_get_misspelling
-Rspell_get_suggestion
-Rspell_is_supported
 Rspin_box_get_buttons
 Rspin_box_get_range
 Rswitcher_get_index
