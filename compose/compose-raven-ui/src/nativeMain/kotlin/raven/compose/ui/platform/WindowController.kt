@@ -24,7 +24,27 @@ public interface WindowController {
      * Returns false when the window system can't ask.
      */
     public fun requestAttention(critical: Boolean = false): Boolean
+
+    /**
+     * Moves the window with the pointer until the left button is released (`Rwindow_begin_move`),
+     * for a custom header's own gesture. Call it while the button is held, from a press. The widget
+     * doesn't receive the release. `WindowDraggableArea` does this by itself.
+     */
+    public fun beginMove()
+
+    /** Resizes the window from [edge] with the pointer until the left button is released, as [beginMove] moves it. */
+    public fun beginResize(edge: WindowEdge)
+
+    /**
+     * Raven's inspector of the window, a debugging aid: a window beside it with its widgets as a
+     * tree, the selected one's type, place, size and style, and what the last frame cost. Closing
+     * it hides it; nothing else opens it.
+     */
+    public var isInspectorShown: Boolean
 }
+
+/** An edge or corner of a window, for [WindowController.beginResize]. */
+public enum class WindowEdge { Left, Right, Top, Bottom, TopLeft, TopRight, BottomLeft, BottomRight }
 
 /** The [WindowController] of the window the content is in. */
 public val LocalWindowController: ProvidableCompositionLocal<WindowController> = staticCompositionLocalOf { error("no Window") }

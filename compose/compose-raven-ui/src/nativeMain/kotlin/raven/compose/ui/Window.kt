@@ -75,6 +75,30 @@ import raven.cinterop.Rwindow_maximize
 import raven.cinterop.Rwindow_minimize
 import raven.cinterop.Rwindow_restore
 import raven.cinterop.Rwindow_set_backdrop
+import raven.cinterop.RPictureInPictureCorner
+import raven.cinterop.R_PIP_BOTTOM_LEFT
+import raven.cinterop.R_PIP_BOTTOM_RIGHT
+import raven.cinterop.R_PIP_TOP_LEFT
+import raven.cinterop.R_PIP_TOP_RIGHT
+import raven.cinterop.RWindowEdge
+import raven.cinterop.R_EDGE_LEFT
+import raven.cinterop.R_EDGE_RIGHT
+import raven.cinterop.R_EDGE_TOP
+import raven.cinterop.R_EDGE_BOTTOM
+import raven.cinterop.R_EDGE_TOP_LEFT
+import raven.cinterop.R_EDGE_TOP_RIGHT
+import raven.cinterop.R_EDGE_BOTTOM_LEFT
+import raven.cinterop.R_EDGE_BOTTOM_RIGHT
+import raven.cinterop.Rwindow_set_topmost
+import raven.cinterop.Rwindow_set_owner
+import raven.cinterop.Rwindow_begin_move
+import raven.cinterop.Rwindow_begin_resize
+import raven.cinterop.Rwindow_set_tab_navigation
+import raven.cinterop.Rwindow_set_background
+import raven.cinterop.Rwindow_set_theme
+import raven.cinterop.Rwindow_set_picture_in_picture_layout
+import raven.cinterop.Rwindow_set_inspector
+import raven.cinterop.Rwindow_is_inspector_shown
 import raven.cinterop.Rwindow_set_clear_color
 import raven.cinterop.Rwindow_set_close_callback
 import raven.cinterop.Rwindow_set_content
@@ -115,6 +139,7 @@ import raven.compose.ui.platform.LocalClipboardManager
 import raven.compose.ui.platform.LocalDensity
 import raven.compose.ui.platform.LocalWindowInfo
 import raven.compose.ui.platform.LocalWindowController
+import raven.compose.ui.platform.WindowEdge
 import raven.compose.ui.platform.LocalAccessibilitySettings
 import raven.compose.ui.platform.WindowController
 import raven.compose.ui.platform.WindowDensity
@@ -169,6 +194,16 @@ import kotlin.math.roundToInt
  * [taskbarProgress] is a progress bar on the app's icon, in the taskbar (Windows), the Dock (macOS)
  * or the launcher (Linux); null shows none. The Dock and the launchers have one icon for the whole
  * app, which shows the last window's that set one.
+ *
+ * [alwaysOnTop] keeps the window above the others (a splash screen, a tool). [theme] draws the whole
+ * window in a theme of its own, by name, its menus, lists, dialogs and island included, while the
+ * other windows keep the app's; null is the app's. [backgroundImage] is drawn behind the content,
+ * scaled to cover the window: what a glass theme's glass looks through (its whole texture, the
+ * painter's part left aside). Without [tabMovesFocus], Tab no longer moves the focus, for an app
+ * that uses it as a key. A window composed inside another's content and [ownedByParent] belongs to
+ * it: it stays above it, has no taskbar button of its own and is minimised with it, where the
+ * window system does that. [pictureInPictureLayout] is the size and corner the window takes in
+ * [WindowPlacement.PictureInPicture]. Refusals of the window system are warnings.
  */
 @Composable
 public fun Window(
@@ -189,9 +224,16 @@ public fun Window(
     icon: Painter? = null,
     backKeys: Boolean = true,
     taskbarProgress: TaskbarProgress? = null,
+    alwaysOnTop: Boolean = false,
+    theme: String? = null,
+    backgroundImage: Painter? = null,
+    tabMovesFocus: Boolean = true,
+    ownedByParent: Boolean = false,
+    pictureInPictureLayout: PictureInPictureLayout = PictureInPictureLayout.Default,
     content: @Composable () -> Unit,
 ) {
     val host = LocalRavenHost.current
+    val parentWindow = LocalOwnerWindow.current
     val parent = rememberCompositionContext()
     val currentOnCloseRequest by rememberUpdatedState(onCloseRequest)
     val currentContent by rememberUpdatedState(content)
@@ -219,8 +261,48 @@ public fun Window(
         opened.window?.setIcon(icon)
         opened.window?.backKeys = backKeys
         opened.window?.setTaskbarProgress(taskbarProgress)
+        opened.window?.setExtras(
+            WindowExtras(alwaysOnTop, theme, backgroundImage, tabMovesFocus, if (ownedByParent) parentWindow else null, ownedByParent, pictureInPictureLayout),
+        )
     }
 }
+
+/**
+ * The size and corner of a window in picture in picture (`Rwindow_set_picture_in_picture_layout`):
+ * [size] in logical units, unspecified for 320 wide in the proportions the content has, kept as the
+ * user resizes it; [corner] of the screen's work area.
+ */
+public data class PictureInPictureLayout(
+    val size: DpSize = DpSize.Unspecified,
+    val corner: PictureInPictureCorner = PictureInPictureCorner.BottomEnd,
+) {
+    public companion object {
+        /** Raven's: 320 wide, at the bottom right. */
+        public val Default: PictureInPictureLayout = PictureInPictureLayout()
+    }
+}
+
+/** Where a window in picture in picture goes. */
+public enum class PictureInPictureCorner(internal val raven: RPictureInPictureCorner) {
+    BottomEnd(R_PIP_BOTTOM_RIGHT),
+    BottomStart(R_PIP_BOTTOM_LEFT),
+    TopEnd(R_PIP_TOP_RIGHT),
+    TopStart(R_PIP_TOP_LEFT),
+}
+
+/** What a [Window] gives Raven after it opens, each when it changes. */
+internal data class WindowExtras(
+    val alwaysOnTop: Boolean,
+    val theme: String?,
+    val backgroundImage: Painter?,
+    val tabMovesFocus: Boolean,
+    val owner: RavenWindow?,
+    val ownedByParent: Boolean,
+    val pictureInPictureLayout: PictureInPictureLayout,
+)
+
+/** The window the content is in, for a window composed in it with `ownedByParent`; null outside one. */
+internal val LocalOwnerWindow = staticCompositionLocalOf<RavenWindow?> { null }
 
 /** A progress bar on the app's icon in the taskbar, the Dock or the launcher: [Window]'s `taskbarProgress`. */
 public sealed interface TaskbarProgress {
@@ -366,6 +448,14 @@ internal class RavenWindow(
         }
 
         override fun requestAttention(critical: Boolean): Boolean = windowCalls.requestAttention(window, critical)
+
+        override fun beginMove() = windowCalls.beginMove(window)
+
+        override fun beginResize(edge: WindowEdge) = windowCalls.beginResize(window, edge.toRaven())
+
+        override var isInspectorShown: Boolean
+            get() = Rwindow_is_inspector_shown(window) == R_TRUE
+            set(value) = windowCalls.setInspector(window, value)
     }
 
     // The island's composition, while the Window has one.
@@ -432,6 +522,7 @@ internal class RavenWindow(
     private fun WindowLocals(content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalRavenWindow provides this,
+            LocalOwnerWindow provides this,
             LocalNavigationEventDispatcher provides navigationEvents,
             LocalWindowInfo provides info,
             LocalLayoutDirection provides host.layoutDirection,
@@ -604,6 +695,37 @@ internal class RavenWindow(
         }
         if (!windowCalls.setBackdrop(window, backdrop.toRaven())) warn("WindowBackdrop: the window system refused Backdrop.$backdrop")
         return Rwindow_get_backdrop(window).toBackdrop()
+    }
+
+    // Raven's defaults: what a window opens with.
+    private var extras = WindowExtras(false, null, null, true, null, false, PictureInPictureLayout.Default)
+
+    /** Gives Raven what changed in [new]. */
+    fun setExtras(new: WindowExtras) {
+        val old = extras
+        extras = new
+        if (new.alwaysOnTop != old.alwaysOnTop && !windowCalls.setTopmost(window, new.alwaysOnTop)) {
+            warn("Window: the window system refused alwaysOnTop = ${new.alwaysOnTop}")
+        }
+        if (new.theme != old.theme && !windowCalls.setTheme(window, new.theme)) {
+            // Raven reported the name; the window keeps the theme it had.
+            extras = extras.copy(theme = old.theme)
+        }
+        if (new.backgroundImage != old.backgroundImage) {
+            new.backgroundImage?.addViewer(root.widget)
+            windowCalls.setBackground(window, new.backgroundImage?.texture ?: R_INVALID_ID)
+        }
+        if (new.tabMovesFocus != old.tabMovesFocus) windowCalls.setTabNavigation(window, new.tabMovesFocus)
+        if (new.ownedByParent && new.owner == null && !old.ownedByParent) {
+            warn("Window: ownedByParent needs the Window composed inside another window's content")
+        }
+        if (new.owner !== old.owner && !windowCalls.setOwner(window, new.owner?.window ?: R_INVALID_ID) && new.owner != null) {
+            warn("Window: the window system can't keep the window with its owner; it still closes with it")
+        }
+        if (new.pictureInPictureLayout != old.pictureInPictureLayout) {
+            val layout = new.pictureInPictureLayout
+            windowCalls.setPictureInPictureLayout(window, layout.size.width.toUnits(0), layout.size.height.toUnits(0), layout.corner.raven)
+        }
     }
 
     private var icon: Painter? = null
@@ -790,6 +912,25 @@ internal open class WindowCalls {
     open fun setTaskbarProgress(window: Rid, state: RTaskbarProgress, value: Float): Boolean =
         Rwindow_set_taskbar_progress(window, state, value) == R_TRUE
 
+    open fun setTopmost(window: Rid, topmost: Boolean): Boolean = Rwindow_set_topmost(window, if (topmost) R_TRUE else R_FALSE) == R_TRUE
+
+    open fun setTheme(window: Rid, name: String?): Boolean = Rwindow_set_theme(window, name) == R_TRUE
+
+    open fun setBackground(window: Rid, texture: Rid) = Rwindow_set_background(window, texture)
+
+    open fun setTabNavigation(window: Rid, enabled: Boolean) = Rwindow_set_tab_navigation(window, if (enabled) R_TRUE else R_FALSE)
+
+    open fun setOwner(window: Rid, owner: Rid): Boolean = Rwindow_set_owner(window, owner) == R_TRUE
+
+    open fun setPictureInPictureLayout(window: Rid, width: Int, height: Int, corner: RPictureInPictureCorner) =
+        Rwindow_set_picture_in_picture_layout(window, width, height, corner)
+
+    open fun beginMove(window: Rid) = Rwindow_begin_move(window)
+
+    open fun beginResize(window: Rid, edge: RWindowEdge) = Rwindow_begin_resize(window, edge)
+
+    open fun setInspector(window: Rid, shown: Boolean) = Rwindow_set_inspector(window, if (shown) R_TRUE else R_FALSE)
+
     @OptIn(ExperimentalUnsignedTypes::class)
     open fun setIcon(window: Rid, icon: Pixels?) =
         if (icon == null) Rwindow_set_icon(window, null, 0, 0) else Rwindow_set_icon(window, icon.rgba.asUByteArray().refTo(0), icon.width, icon.height)
@@ -815,6 +956,17 @@ private fun Dp?.toUnits(unspecified: Int): Int = if (this != null && isSpecified
 
 private const val DEFAULT_WIDTH = 800
 private const val DEFAULT_HEIGHT = 600
+
+private fun WindowEdge.toRaven(): RWindowEdge = when (this) {
+    WindowEdge.Left -> R_EDGE_LEFT
+    WindowEdge.Right -> R_EDGE_RIGHT
+    WindowEdge.Top -> R_EDGE_TOP
+    WindowEdge.Bottom -> R_EDGE_BOTTOM
+    WindowEdge.TopLeft -> R_EDGE_TOP_LEFT
+    WindowEdge.TopRight -> R_EDGE_TOP_RIGHT
+    WindowEdge.BottomLeft -> R_EDGE_BOTTOM_LEFT
+    WindowEdge.BottomRight -> R_EDGE_BOTTOM_RIGHT
+}
 
 private fun Backdrop.toRaven(): RBackdrop = when (this) {
     Backdrop.None -> R_BACKDROP_NONE

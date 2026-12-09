@@ -308,7 +308,6 @@ Rwindow_get_touch_settings
 Rwindow_get_user_handle
 Rwindow_has_dialog
 Rwindow_has_own_theme
-Rwindow_is_inspector_shown
 Rwindow_is_key_down
 Rwindow_is_mouse_inside
 Rwindow_is_pen_in_range
@@ -506,3 +505,7 @@ Rtheme_set_token_color
 # Written off in 0419, Coverage: images and textures (its Resolution gives each reason)
 Rtexture_create_from_url_async
 Rtexture_uses_current_color
+
+# Written off in 0420, Coverage: window (its Resolution gives each reason)
+Rwindow_register_shortcut
+Rwindow_unregister_shortcut
