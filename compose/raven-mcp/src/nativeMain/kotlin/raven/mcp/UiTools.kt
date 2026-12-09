@@ -107,6 +107,21 @@ internal object UiTools {
         ) { call, args -> key(call, args) },
         UiTool(
             McpToolSpec(
+                "ui.act",
+                "Expands, collapses, selects or gives the focus to the one accessible a selector finds, directly, " +
+                    "without input: for what a click can't reach reliably (a tree item's expander, a list row " +
+                    "out of view). $SNAPSHOT $SELECTORS",
+                "Act",
+                McpSchemas.objectOf(
+                    "selector" to McpSchemas.property("string", "What to act on"),
+                    "action" to McpSchemas.property("string", McpActions.NAMES),
+                    "snapshot" to McpSchemas.property("boolean", "Reply with the outline after the action (true when left out)"),
+                    required = listOf("selector", "action"),
+                ),
+            ),
+        ) { call, args -> act(call, args) },
+        UiTool(
+            McpToolSpec(
                 "ui.screenshot",
                 "The window as it is drawn, as a PNG, in device pixels, once the app is idle. Nothing outside the app's window is captured.",
                 "Screenshot",
@@ -197,6 +212,16 @@ internal object UiTools {
         val window = McpAccessible.of(target)?.window
         if (Raccessible_press_key(target, code, modifiers) != R_TRUE) return call.fail(lastError())
         replyAfter(call, args, window, "pressed $name on ${McpAccessible.of(target)?.words() ?: "the focus"}")
+    }
+
+    private fun act(call: McpCall, args: McpArguments) {
+        val name = args.requireString("action")
+        if (!McpActions.isAction(name)) return call.fail("\"$name\" is not an action: ${McpActions.NAMES}")
+        val selector = args.requireString("selector")
+        val target = findOne(allWindows(), selector) ?: return call.fail(lastError())
+        val window = McpAccessible.of(target)?.window
+        McpActions.act(target, name)?.let { return call.fail(it) }
+        replyAfter(call, args, window, "${McpActions.done(name)} ${McpAccessible.of(target)?.words() ?: selector}")
     }
 
     private fun screenshot(call: McpCall, args: McpArguments) {

@@ -40,7 +40,7 @@ and waits until the app is **idle**.
   (`raven_preview variants/*.xml -o previews/`), and compare the PNGs side by side. The winner is
   folded in as it is in an XML app, through `raven-xml2compose` in compose-raven, by hand in code.
 - **The running app** (`diagnosing-bugs` reproducing what the user sees, `triage`): Raven MCP's
-  `ui.tree`, `ui.find`, `ui.click`, `ui.type`, `ui.key` and `ui.screenshot`, each replying with the
+  `ui.tree`, `ui.find`, `ui.click`, `ui.type`, `ui.key`, `ui.act` and `ui.screenshot`, each replying with the
   window's outline. An app wired with `Rmcp_config_from_environment` serves them when started with
   `RAVEN_MCP=1 RAVEN_MCP_UI=1`; the C, Python and Rust files show the wiring, a few lines after the
   window is built. Connect with the URL and token in `~/.raven/mcp/<app name>.json`:

@@ -48,7 +48,7 @@ class NotesInC(unittest.TestCase):
 
     def test_an_agent_adds_and_deletes_a_note(self):
         listed = sorted(t["name"] for t in self.client.request("tools/list")["result"]["tools"])
-        self.assertEqual(listed, ["app.quit", "ui.click", "ui.find", "ui.key", "ui.screenshot", "ui.tree", "ui.type"])
+        self.assertEqual(listed, ["app.quit", "ui.act", "ui.click", "ui.find", "ui.key", "ui.screenshot", "ui.tree", "ui.type"])
         self.assertIn('  - button "Delete" [disabled]', self.text("ui.tree").split("\n"))
 
         self.text("ui.type", {"selector": 'role=text-field name="New note"', "text": "buy milk", "snapshot": False})

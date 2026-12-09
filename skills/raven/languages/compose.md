@@ -142,7 +142,7 @@ fun NotesTools(notes: SnapshotStateList<Note>) {
 - An `McpTool` is published while it is composed, and withdrawn when it leaves. Its input schema
   comes from the `@Serializable` type, and its handler runs on the UI thread as a coroutine.
 - compose-raven's `ui.*` tools (`ui.tree`, `ui.find`, `ui.click`, `ui.type`, `ui.key`,
-  `ui.screenshot`) work over the composition's nodes, and reply with the same outline as Raven's
+  `ui.act`, `ui.screenshot`) work over the composition's nodes, and reply with the same outline as Raven's
   own. `ui.screenshot` captures what the app draws on Vulkan, as it runs by default; on the null
   backend, in a headless test, the image is blank.
 - A test hosts the server with `McpServer(config) { Window(…) { NotesApp() } }` inside

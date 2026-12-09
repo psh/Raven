@@ -262,7 +262,7 @@ Decided in [A UI driver in Raven's C](issues/archive/0161-a-ui-driver-in-ravens-
 What `diagnosing-bugs` ("curl a dev server", "a headless browser script"), `triage` and an
 interactive `prototype` need: an agent driving the app the user is actually running, not a headless
 copy. Raven MCP's **UI tools** do it (`mcp.md`, "The UI tools"): `ui.tree`, `ui.find`, `ui.click`,
-`ui.type`, `ui.key` and `ui.screenshot`, addressed by selectors, replying with an outline. The
+`ui.type`, `ui.key`, `ui.act` and `ui.screenshot`, addressed by selectors, replying with an outline. The
 contract is the same for every Raven app.
 
 - **Every app but compose-raven gets them from the Raven MCP library itself**, built on the UI

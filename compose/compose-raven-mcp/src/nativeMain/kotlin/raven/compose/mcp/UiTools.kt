@@ -16,6 +16,7 @@ import raven.compose.ui.test.findNode
 import raven.compose.ui.test.nodeMatcher
 import raven.compose.ui.test.widgetRect
 import raven.mcp.McpAccessible
+import raven.mcp.McpActions
 import raven.mcp.McpAccessibleStates
 import raven.mcp.McpArguments
 import raven.mcp.McpHints
@@ -110,6 +111,20 @@ internal object UiTools {
                 ),
             ),
         ) { host, args -> key(host, args) },
+        UiTool(
+            McpToolSpec(
+                "ui.act",
+                "Expands, collapses, selects or gives the focus to the node a selector finds, directly, without " +
+                    "input: for what a click can't reach reliably. $SNAPSHOT $SELECTORS",
+                "Act",
+                McpSchemas.objectOf(
+                    "selector" to McpSchemas.property("string", "What to act on"),
+                    "action" to McpSchemas.property("string", McpActions.NAMES),
+                    "snapshot" to McpSchemas.property("boolean", "Reply with the outline after the action (true when left out)"),
+                    required = listOf("selector", "action"),
+                ),
+            ),
+        ) { host, args -> act(host, args) },
         UiTool(
             McpToolSpec(
                 "ui.screenshot",
@@ -208,6 +223,16 @@ internal object UiTools {
         }
         Rwindow_inject_key(window, code, R_TRUE, modifiers)
         Rwindow_inject_key(window, code, R_FALSE, modifiers)
+        return after(host, args, window, done)
+    }
+
+    private suspend fun act(host: RavenHost, args: McpArguments): String {
+        val name = args.requireString("action")
+        require(McpActions.isAction(name)) { "\"$name\" is not an action: ${McpActions.NAMES}" }
+        val found = find(host, Selector.parse(args.requireString("selector")))
+        val window = Rwidget_get_window(found.widget)
+        val done = "${McpActions.done(name)} ${words(found)}"
+        McpActions.act(found.widget.toULong(), name)?.let { throw NodeException(it) }
         return after(host, args, window, done)
     }
 

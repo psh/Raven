@@ -61,6 +61,8 @@ import raven.cinterop.Rwidget_set_tooltip
 import raven.compose.ui.graphics.Material
 import raven.compose.ui.graphics.toRaven
 import raven.compose.ui.semantics.SemanticsElement
+import raven.compose.ui.semantics.ToggleableState
+import raven.cinterop.Rwidget_set_accessible_checked
 import raven.compose.ui.semantics.accessibilityCalls
 import raven.compose.ui.text.font.font
 import raven.native.CallbackRegistry
@@ -231,6 +233,13 @@ public class RavenNode internal constructor(
         val role = now.ravenRole(defaultRole)
         if (role != before.ravenRole(defaultRole)) Rwidget_set_accessible_role(widget, role)
         if (now.isHidden != before.isHidden) Rwidget_set_accessible_hidden(widget, if (now.isHidden) R_TRUE else R_FALSE)
+        if (now.toggleableState != before.toggleableState) {
+            Rwidget_set_accessible_checked(widget, when (now.toggleableState) { ToggleableState.On -> 1; ToggleableState.Off -> 0; null -> -1 })
+        }
+        // Raven's press callback is there only while there is an action: it makes the widget pressable.
+        setHandler(AccessiblePress, now.onClick)
+        if (now.onClick != null && before.onClick == null) AccessiblePress.register(this)
+        if (now.onClick == null && before.onClick != null) AccessiblePress.unregister(this)
     }
 
     private val type by lazy { Rwidget_get_type(widget) }

@@ -112,8 +112,25 @@ public class SemanticsPropertyReceiver internal constructor() {
     /** A longer explanation, read after the name. */
     public var accessibleDescription: String? = null
 
+    /**
+     * The on or off state the screen reader reads, for a widget that toggles without being a
+     * Checkbox or a Switch (a custom toggle). null keeps the widget's own. The app owns it: an
+     * [onClick] action updates it.
+     */
+    public var toggleableState: ToggleableState? = null
+
     internal var isHeading = false
     internal var isHidden = false
+    internal var onClickAction: (() -> Boolean)? = null
+
+    /**
+     * What a screen reader's press does (VoiceOver's, Narrator's), a custom widget's too; it
+     * doesn't change what the pointer or the keyboard do. A disabled widget can't be pressed. The
+     * returned value is Compose's "handled", which Raven doesn't use.
+     */
+    public fun onClick(action: () -> Boolean) {
+        onClickAction = action
+    }
 
     /** Makes the widget a heading, which screen readers let the user jump between. A [role] wins over it. */
     public fun heading() {
@@ -134,6 +151,8 @@ internal data class SemanticsElement(
     val accessibleDescription: String? = null,
     val isHeading: Boolean = false,
     val isHidden: Boolean = false,
+    val toggleableState: ToggleableState? = null,
+    val onClick: (() -> Boolean)? = null,
 ) : Modifier.Element {
     /** This element, with what [later] sets in the same chain winning. */
     fun then(later: SemanticsElement): SemanticsElement = SemanticsElement(
@@ -143,6 +162,8 @@ internal data class SemanticsElement(
         accessibleDescription = later.accessibleDescription ?: accessibleDescription,
         isHeading = isHeading || later.isHeading,
         isHidden = isHidden || later.isHidden,
+        toggleableState = later.toggleableState ?: toggleableState,
+        onClick = later.onClick ?: onClick,
     )
 
     /** The role Raven is given: [accessibleRole], [role], then a heading's, or else [default]. */
@@ -159,9 +180,12 @@ public fun Modifier.semantics(properties: SemanticsPropertyReceiver.() -> Unit):
     val receiver = SemanticsPropertyReceiver().apply(properties)
     return this then SemanticsElement(
         receiver.contentDescription, receiver.role, receiver.accessibleRole, receiver.accessibleDescription,
-        receiver.isHeading, receiver.isHidden,
+        receiver.isHeading, receiver.isHidden, receiver.toggleableState, receiver.onClickAction,
     )
 }
+
+/** On or off, for [SemanticsPropertyReceiver.toggleableState]. Raven has no mixed state. */
+public enum class ToggleableState { On, Off }
 
 /**
  * Has the screen reader read [text] (a save that ended, an error), through the window that is

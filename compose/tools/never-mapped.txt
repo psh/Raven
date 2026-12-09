@@ -37,7 +37,6 @@ Rtimeline_create
 Rvulkan_texture_create_shared
 
 # Getters: Compose holds the state, writes it to Raven and rarely reads it back
-Raccessibility_get_color_filter
 Raccessibility_get_focus_always_visible
 Raction_get_argument_count
 Raction_get_bool

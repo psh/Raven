@@ -110,6 +110,7 @@ import raven.cinterop.Rtext_editor_set_changed_callback
 import raven.cinterop.Rtext_editor_set_completion_callback
 import raven.cinterop.Rtext_editor_set_hover_callback
 import raven.cinterop.Rimage_set_finished_callback
+import raven.cinterop.Rwidget_set_accessible_action
 import raven.cinterop.Rtext_editor_set_zoom_callback
 import raven.cinterop.Rtext_editor_set_text
 import raven.cinterop.Rtext_input_get_text
@@ -765,6 +766,17 @@ public val TextEditorHover: Event<(line: Int, column: Int) -> String?> = Event(
     unregisterCallback = { Rtext_editor_set_hover_callback(it, null, null) },
 ) { widget, userData ->
     Rtext_editor_set_hover_callback(widget, onTextEditorHover, userData)
+}
+
+/** A screen reader's press on the widget: `semantics { onClick }`. Registered only while there is one. */
+internal val AccessiblePress: Event<() -> Boolean> = Event(
+    unregisterCallback = { Rwidget_set_accessible_action(it, null, null) },
+) { widget, userData ->
+    Rwidget_set_accessible_action(widget, onAccessiblePress, userData)
+}
+
+private val onAccessiblePress = staticCFunction { _: Rid, userData: COpaquePointer? ->
+    dispatchEvent(userData, AccessiblePress) { it() }
 }
 
 /** An image's animation stopped after its last play. Registered only while there is a handler. */

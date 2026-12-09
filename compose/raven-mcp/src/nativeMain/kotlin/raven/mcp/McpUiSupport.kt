@@ -25,6 +25,12 @@ import kotlinx.cinterop.toKString
 import platform.posix.size_tVar
 import raven.mcp.cinterop.RAccessibleInfo
 import raven.mcp.cinterop.R_TRUE
+import raven.mcp.cinterop.R_ACCESSIBLE_COLLAPSE
+import raven.mcp.cinterop.R_ACCESSIBLE_EXPAND
+import raven.mcp.cinterop.R_ACCESSIBLE_FOCUS
+import raven.mcp.cinterop.R_ACCESSIBLE_SELECT
+import raven.mcp.cinterop.Raccessible_act
+import raven.mcp.cinterop.Raccessible_get_last_error
 import raven.mcp.cinterop.Raccessible_describe
 import raven.mcp.cinterop.Raccessible_get_child
 import raven.mcp.cinterop.Raccessible_get_child_count
@@ -85,6 +91,35 @@ public class McpArguments private constructor(private val json: JsonObject) {
 }
 
 /** Input schemas, as JSON Schema objects for McpToolSpec.inputSchemaJson. */
+/**
+ * ui.act's actions (`Raccessible_act`): expand, collapse, select or focus an accessible directly,
+ * without input, for both sets of UI tools.
+ */
+public object McpActions {
+    private val actions = mapOf(
+        "expand" to (R_ACCESSIBLE_EXPAND to "expanded"),
+        "collapse" to (R_ACCESSIBLE_COLLAPSE to "collapsed"),
+        "select" to (R_ACCESSIBLE_SELECT to "selected"),
+        "focus" to (R_ACCESSIBLE_FOCUS to "focused"),
+    )
+
+    /** What ui.act's `action` must be, for its description and its failures. */
+    public const val NAMES: String = "expand, collapse, select or focus"
+
+    /** Whether [name] is one of the actions. */
+    public fun isAction(name: String): Boolean = name in actions
+
+    /** The past of [name], for the reply: "expanded". */
+    public fun done(name: String): String = actions.getValue(name).second
+
+    /** Does [name] to [accessible]; null when it was done, else the driver's reason. */
+    public fun act(accessible: ULong, name: String): String? {
+        val action = actions.getValue(name).first
+        if (Raccessible_act(accessible, action) == R_TRUE) return null
+        return Raccessible_get_last_error()?.toKString()?.takeIf { it.isNotEmpty() } ?: "the accessible can't be ${done(name)}"
+    }
+}
+
 public object McpSchemas {
     public fun property(type: String, description: String): JsonObject = buildJsonObject {
         put("type", type)

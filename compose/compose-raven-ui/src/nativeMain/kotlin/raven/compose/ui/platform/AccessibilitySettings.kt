@@ -1,3 +1,5 @@
+@file:OptIn(raven.compose.ui.InternalComposeRavenApi::class)
+
 package raven.compose.ui.platform
 
 import androidx.compose.runtime.Immutable
@@ -12,7 +14,21 @@ import kotlinx.cinterop.ptr
 import raven.cinterop.RAccessibilitySettings
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_TRUE
+import raven.cinterop.RColorFilter
+import raven.cinterop.R_COLOR_FILTER_DEUTERANOPIA
+import raven.cinterop.R_COLOR_FILTER_GRAYSCALE
+import raven.cinterop.R_COLOR_FILTER_INVERT
+import raven.cinterop.R_COLOR_FILTER_NONE
+import raven.cinterop.R_COLOR_FILTER_PROTANOPIA
+import raven.cinterop.R_COLOR_FILTER_SIMULATE_ACHROMATOPSIA
+import raven.cinterop.R_COLOR_FILTER_SIMULATE_DEUTERANOPIA
+import raven.cinterop.R_COLOR_FILTER_SIMULATE_PROTANOPIA
+import raven.cinterop.R_COLOR_FILTER_SIMULATE_TRITANOPIA
+import raven.cinterop.R_COLOR_FILTER_TRITANOPIA
 import raven.cinterop.Raccessibility_follow_system
+import raven.cinterop.Raccessibility_get_color_filter
+import raven.cinterop.Raccessibility_set_color_filter
+import raven.cinterop.Ris_ui_thread
 import raven.cinterop.Raccessibility_get_high_contrast
 import raven.cinterop.Raccessibility_get_reduce_motion
 import raven.cinterop.Raccessibility_get_system_settings
@@ -43,6 +59,8 @@ public data class AccessibilitySettings(
     val textScale: Float,
     /** A screen reader is running (VoiceOver, Narrator, NVDA, Orca). Checked every 2 seconds. */
     val isScreenReaderActive: Boolean,
+    /** The filter on the colours of the interface, which [setAccessibilityColorFilter] sets. */
+    val colorFilter: AccessibilityColorFilter = AccessibilityColorFilter.None,
 ) {
     public companion object {
         /** No preference: what the content sees outside a window. */
@@ -50,6 +68,42 @@ public data class AccessibilitySettings(
             reduceMotion = false, highContrast = false, textScale = 1f, isScreenReaderActive = false,
         )
     }
+}
+
+/**
+ * A filter Raven lays over the colours of the interface; pictures and viewports keep theirs. The
+ * corrections move the colours that can't be told apart to colours that can; the simulations show
+ * the interface as the colour blind see it, to check a design.
+ */
+public enum class AccessibilityColorFilter(internal val raven: RColorFilter) {
+    None(R_COLOR_FILTER_NONE),
+
+    /** Red is weak. */
+    Protanopia(R_COLOR_FILTER_PROTANOPIA),
+
+    /** Green is weak: the most frequent. */
+    Deuteranopia(R_COLOR_FILTER_DEUTERANOPIA),
+
+    /** Blue is weak. */
+    Tritanopia(R_COLOR_FILTER_TRITANOPIA),
+    Grayscale(R_COLOR_FILTER_GRAYSCALE),
+    Invert(R_COLOR_FILTER_INVERT),
+    SimulateProtanopia(R_COLOR_FILTER_SIMULATE_PROTANOPIA),
+    SimulateDeuteranopia(R_COLOR_FILTER_SIMULATE_DEUTERANOPIA),
+    SimulateTritanopia(R_COLOR_FILTER_SIMULATE_TRITANOPIA),
+    SimulateAchromatopsia(R_COLOR_FILTER_SIMULATE_ACHROMATOPSIA),
+}
+
+/**
+ * Lays [filter] over the colours of the whole app (`Raccessibility_set_color_filter`), for a
+ * setting of the app's own ("colour-blind mode"). [LocalAccessibilitySettings]' `colorFilter`
+ * follows it. Call it on Raven's UI thread, from a handler or an effect.
+ */
+public fun setAccessibilityColorFilter(filter: AccessibilityColorFilter) {
+    check(Ris_ui_thread() == R_TRUE) { "setAccessibilityColorFilter is valid only on Raven's UI thread" }
+    Raccessibility_set_color_filter(filter.raven)
+    // Read back at once: nothing else may draw a frame, which would.
+    raven.compose.ui.RavenHost.running?.accessibility?.readAgain()
 }
 
 /** The [AccessibilitySettings] the app runs with. Its readers recompose when one changes. */
@@ -134,6 +188,12 @@ internal class AccessibilityFollower(private val followSystem: Boolean) {
         if (read != settings) settings = read
     }
 
+    /** Reads Raven's settings now, for a change the app made between frames. */
+    fun readAgain() {
+        val read = readRaven()
+        if (read != settings) settings = read
+    }
+
     private fun checkScreenReader() {
         screenReader = calls.isScreenReaderActive()
         screenReaderChecked = TimeSource.Monotonic.markNow()
@@ -144,6 +204,7 @@ internal class AccessibilityFollower(private val followSystem: Boolean) {
         highContrast = Raccessibility_get_high_contrast() == R_TRUE,
         textScale = Raccessibility_get_text_scale(),
         isScreenReaderActive = screenReader,
+        colorFilter = Raccessibility_get_color_filter().let { raven -> AccessibilityColorFilter.entries.firstOrNull { it.raven == raven } ?: AccessibilityColorFilter.None },
     )
 }
 

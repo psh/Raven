@@ -404,11 +404,15 @@ would point at.
 | `ui.click` | `selector`, `snapshot?` (true) | the outline after the click | none: a click may destroy |
 | `ui.type` | `selector`, `text`, `snapshot?` | the outline after typing | none |
 | `ui.key` | `key` (`"Enter"`, `"ctrl+s"`, `"shift+Tab"`), `selector?`, `snapshot?` | the outline after the key | none |
+| `ui.act` | `selector`, `action` (`expand`, `collapse`, `select`, `focus`), `snapshot?` | the outline after the action | none |
 | `ui.screenshot` | `window?` (title) | the window as a PNG (MCP image content) | `READ_ONLY`, `CLOSED_WORLD` |
 
 - **Actions are real input**: a pointer move, press and release at the target's centre, typing after
   focusing it, a key on the target or the focused accessible. A disabled button can't be pressed by
   an agent either. An agent's clicks move hover and focus as a user's would.
+- **`ui.act` is not input**: it expands, collapses, selects or focuses its target directly
+  (`Raccessible_act`), for what a click can't reach reliably. A selection made this way doesn't call
+  the widget's selection callback, as a programmatic one doesn't.
 - **Actions wait until the app is idle**, checked once a frame for up to 2 s on Raven's clock (about
   120 frames at 60 Hz), then reply with the window's outline, so the agent sees the result without
   another call. `snapshot: false` skips the outline. If the app is still busy at the limit, the reply

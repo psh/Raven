@@ -118,6 +118,15 @@ class NotesTest {
         assertEquals("no node with text=Save", failure("ui.find", args("selector" to "text=Save")))
         assertTrue("use tag=" in failure("ui.find", args("selector" to "widget=add")))
         assertTrue("\"ctrl+banana\" is not a key" in failure("ui.key", args("key" to "ctrl+banana")))
+
+        // ui.act: the focus given without input, and what the driver refuses.
+        assertEquals(
+            "focused role=text-field name=\"New note\"",
+            text("ui.act", args("selector" to "tag=draft", "action" to "focus", "snapshot" to false)),
+        )
+        assertTrue("  - text-field \"New note\" [focused] tag=\"draft\"" in text("ui.tree").lines())
+        assertEquals("\"poke\" is not an action: expand, collapse, select or focus", failure("ui.act", args("selector" to "tag=add", "action" to "poke")))
+        assertTrue(failure("ui.act", args("selector" to "tag=add", "action" to "expand")).isNotEmpty())
     }
 
     @OptIn(ExperimentalEncodingApi::class)

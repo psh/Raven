@@ -498,10 +498,10 @@ class UiToolsTest(unittest.TestCase):
         r.Rmcp_stop()
         start(ui_tools=1)
         tools = self.tools()
-        self.assertEqual(sorted(tools), ["ui.click", "ui.find", "ui.key", "ui.screenshot", "ui.tree", "ui.type"])
+        self.assertEqual(sorted(tools), ["ui.act", "ui.click", "ui.find", "ui.key", "ui.screenshot", "ui.tree", "ui.type"])
         for name in ("ui.tree", "ui.find", "ui.screenshot"):
             self.assertEqual(tools[name]["annotations"], {"readOnlyHint": True, "openWorldHint": False})
-        for name in ("ui.click", "ui.type", "ui.key"):
+        for name in ("ui.click", "ui.type", "ui.key", "ui.act"):
             self.assertNotIn("annotations", tools[name])   # a click may destroy
         self.assertEqual(tools["ui.type"]["inputSchema"]["required"], ["selector", "text"])
         self.assertIn("role=button", tools["ui.click"]["description"])
@@ -545,6 +545,20 @@ class UiToolsTest(unittest.TestCase):
         self.assertEqual(self.text("ui.click", {"selector": "role=button name=Delete", "snapshot": False}),
                          'clicked role=button name="Delete"')
         self.assertEqual(r.Rlist_view_get_item_count(self.notes), 0)
+
+    def test_act_selects_and_focuses_without_input(self):
+        r.Rlist_view_add_item(self.notes, "buy milk")
+        r.Rwait_idle(20)
+        start(ui_tools=1)
+        selected = self.text("ui.act", {"selector": 'role=list-item text="buy milk"', "action": "select"})
+        self.assertIn('    - list-item "buy milk" [selected]', selected.split("\n"))
+        self.assertEqual(r.Rlist_view_get_selected(self.notes), 0)
+        self.assertEqual(self.text("ui.act", {"selector": "role=text-field", "action": "focus", "snapshot": False}),
+                         'focused role=text-field name="New note"')
+        self.assertIn('  - text-field "New note" [focused]', self.text("ui.tree").split("\n"))
+        self.assertEqual(self.failure("ui.act", {"selector": "role=text-field", "action": "poke"}),
+                         '"poke" is not an action: expand, collapse, select or focus')
+        self.assertTrue(self.failure("ui.act", {"selector": "role=button name=Add", "action": "expand"}))
 
     def test_find(self):
         start(ui_tools=1)
