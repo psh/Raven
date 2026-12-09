@@ -14,7 +14,9 @@ import raven.cinterop.R_TOAST_SUCCESS
 import raven.cinterop.R_TOAST_WARNING
 import raven.cinterop.R_TRUE
 import raven.cinterop.R_WIDGET_TOAST
+import raven.cinterop.R_INVALID_ID
 import raven.cinterop.Rid
+import raven.cinterop.Rnotification_set_fallback_toast
 import raven.cinterop.Rtoast_hide_message
 import raven.cinterop.Rtoast_set_action_text
 import raven.cinterop.Rtoast_set_max_visible
@@ -149,17 +151,43 @@ private class SnackbarFollower : WidgetFollower {
             field = value
         }
 
+    /** Whether the toast shows the notifications the system can't: Raven has one such toast. */
+    var showsNotifications: Boolean = false
+        set(value) {
+            if (value == field) return
+            field = value
+            widget?.let { if (value) takeNotifications(it) else giveUpNotifications(it) }
+        }
+
     override fun attach(widget: Rid) {
         this.widget = widget
         attached = state?.takeIf { it.attach(widget) }
+        if (showsNotifications) takeNotifications(widget)
     }
 
     override fun follow(widget: Rid) = Unit
 
     override fun detach(widget: Rid) {
+        giveUpNotifications(widget)
         attached?.detach(widget)
         attached = null
         this.widget = null
+    }
+
+    private fun takeNotifications(toast: Rid) {
+        notificationToast = toast
+        Rnotification_set_fallback_toast(toast)
+    }
+
+    private fun giveUpNotifications(toast: Rid) {
+        if (notificationToast != toast) return
+        notificationToast = R_INVALID_ID
+        Rnotification_set_fallback_toast(R_INVALID_ID)
+    }
+
+    private companion object {
+        /** The toast Raven shows notifications in: the last host that took them. */
+        var notificationToast: Rid = R_INVALID_ID
     }
 }
 
@@ -177,9 +205,19 @@ private val MaxVisible = Property<Int> { widget, count ->
  * `Box { content; SnackbarHost(state, Modifier.align(Alignment.BottomCenter).padding(16.dp)) }`.
  * With [maxVisible] 1 the messages wait their turn, as Material's do; above 1 they stack, the
  * newest at the bottom, so a host at the bottom grows upwards. Hidden, it takes no click.
+ *
+ * With [showsNotifications], it also shows the notifications the system can't show (headless, an
+ * executable outside a bundle on macOS, no notification server), with their title, icon and
+ * buttons, and what the user does with them is told to their `onEvent` as for the system's. Raven
+ * has one such host: the last one composed with it.
  */
 @Composable
-public fun SnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier, maxVisible: Int = 1) {
+public fun SnackbarHost(
+    hostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    maxVisible: Int = 1,
+    showsNotifications: Boolean = false,
+) {
     require(maxVisible >= 1) { "maxVisible is at least 1, not $maxVisible" }
     val follower = remember { SnackbarFollower() }
     RavenWidget(ToastWidget, modifier, {
@@ -187,6 +225,7 @@ public fun SnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modif
         bind(maxVisible, MaxVisible)
         bind(follower)
         set(hostState) { follower.state = it }
+        set(showsNotifications) { follower.showsNotifications = it }
         bind({ id: Int, byAction: Boolean -> hostState.ended(id, byAction) }, ToastMessageEnded)
     })
 }

@@ -1053,7 +1053,25 @@ they take no icons. Each is controlled.
   `Rnotification_show`; `Notification.Type` maps to Raven's urgency: None to low, Info and Warning
   to normal, Error to critical.
   Each returns whether the system took it, so an app can show its own message where it didn't.
-  Raven's clicked callback, Windows only, isn't bound.
+  Both go through `Rnotification_show_desc` ([Coverage: notifications](issues/archive/0424-coverage-notifications.md)):
+  - `Notification(title, message, type, tag, icon, actions)`: a `tag` replaces the notification
+    still shown with that tag, `icon` is an image file, and `actions` are up to three
+    `NotificationAction(id, label)`s, checked as Raven checks them (an id not empty and not
+    "default", unique; a title or a message).
+  - `sendNotification(notification, onEvent)`: `onEvent` gets a `NotificationEvent` (`Clicked`,
+    `ActionClicked(id)`, `Dismissed`) from `Rnotification_set_callback`, which compose-raven sets
+    once for the app and dispatches by tag. A notification sent with an `onEvent` and no tag is
+    given one (`compose.N`). Raven forgets a notification once something happened to it, and so
+    does the handler; at most 32 are kept, as Raven keeps.
+  - `Notifications`: `isSupported`, `supports(NotificationFeature)` (`Rnotification_supports`),
+    `close(tag)` (`Rnotification_close`, no event) and `bringWindowToFront`
+    (`Rnotification_set_bring_to_front`, Raven's setting for the whole app).
+  - Where the system shows none: `SnackbarHost(showsNotifications = true)` shows them in its toast
+    with their title, icon and buttons (`Rnotification_set_fallback_toast`), and their events are
+    told as the system's; without one, `NotificationFallback { notification -> }`
+    (`Rnotification_set_fallback`), the last composed winning, gets the title, message and
+    urgency. The headless window system shows none, so the tests go through both.
+  - Raven's clicked callback isn't bound: `NotificationEvent.Clicked` tells the same.
 - **Taskbar and Dock**: `Window(taskbarProgress: TaskbarProgress? = null)` (`Normal(value)`,
   `Indeterminate`, `Paused(value)`, `Error(value)`, values coerced to 0 to 1;
   `Rwindow_set_taskbar_progress`, called only when it changes, so null at first is no call);

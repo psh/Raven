@@ -76,9 +76,9 @@ private class RecordingShellCalls(private val supported: Boolean = true) : Shell
         super.setTrayClicked(tray, userData)
     }
 
-    override fun showNotification(title: String, message: String, urgency: RNotificationUrgency): Boolean {
-        notifications += Triple(title, message, urgency)
-        return super.showNotification(title, message, urgency)
+    override fun showNotification(notification: Notification, tag: String?): Boolean {
+        notifications += Triple(notification.title, notification.message, notification.type.urgency)
+        return super.showNotification(notification, tag)
     }
 }
 

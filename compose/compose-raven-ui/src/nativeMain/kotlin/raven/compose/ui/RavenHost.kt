@@ -530,6 +530,13 @@ internal class HostCaches {
     fun clear() = entries.clear()
 }
 
+/**
+ * The host Raven runs under now, if any: for a Raven callback that isn't tied to a composition (a
+ * notification's), to report its handler's failures.
+ */
+@InternalComposeRavenApi
+public val runningRavenHost: RavenHost? get() = RavenHost.running
+
 /** The host of the composition, for windows, anything that keeps Raven handles, and compose-raven-mcp's tools. */
 @InternalComposeRavenApi
 public val LocalRavenHost: ProvidableCompositionLocal<RavenHost> = staticCompositionLocalOf { error("no RavenHost") }

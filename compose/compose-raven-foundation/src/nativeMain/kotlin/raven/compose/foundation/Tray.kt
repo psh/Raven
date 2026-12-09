@@ -9,7 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.StableRef
+import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.cstr
 import kotlinx.cinterop.get
@@ -18,15 +20,14 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.refTo
 import kotlinx.cinterop.staticCFunction
 import raven.cinterop.RMouseButton
-import raven.cinterop.RNotificationUrgency
 import raven.cinterop.R_INVALID_ID
 import raven.cinterop.R_MOUSE_LEFT
-import raven.cinterop.R_NOTIFICATION_CRITICAL
-import raven.cinterop.R_NOTIFICATION_LOW
-import raven.cinterop.R_NOTIFICATION_NORMAL
 import raven.cinterop.R_TRUE
 import raven.cinterop.Rid
-import raven.cinterop.Rnotification_show
+import raven.cinterop.Rnotification_show_desc
+import raven.cinterop.Rnotification_close
+import raven.cinterop.RNotificationDesc
+import raven.cinterop.RNotificationAction
 import raven.cinterop.Rtaskbar_set_badge
 import raven.cinterop.Rtaskbar_set_jump_list
 import raven.cinterop.RJumpTask
@@ -69,8 +70,27 @@ internal open class ShellCalls {
     open fun setTrayClicked(tray: Rid, userData: COpaquePointer?) =
         Rtray_set_clicked_callback(tray, if (userData == null) null else onTrayClicked, userData)
 
-    open fun showNotification(title: String, message: String, urgency: RNotificationUrgency): Boolean =
-        Rnotification_show(title, message, urgency) == R_TRUE
+    /** Raven copies the strings, so they live only for the call. */
+    open fun showNotification(notification: Notification, tag: String?): Boolean = memScoped {
+        val desc = alloc<RNotificationDesc>()
+        desc.size = sizeOf<RNotificationDesc>().toUInt()
+        desc.tag = tag?.cstr?.ptr
+        desc.title = notification.title.cstr.ptr
+        desc.body = notification.message.cstr.ptr
+        desc.urgency = notification.type.urgency
+        desc.icon = notification.icon?.cstr?.ptr
+        val actions = allocArray<RNotificationAction>(notification.actions.size.coerceAtLeast(1))
+        notification.actions.forEachIndexed { i, action ->
+            actions[i].id = action.id.cstr.ptr
+            actions[i].label = action.label.cstr.ptr
+        }
+        desc.actions = if (notification.actions.isEmpty()) null else actions
+        desc.action_count = notification.actions.size
+        desc.window = R_INVALID_ID
+        Rnotification_show_desc(desc.ptr) == R_TRUE
+    }
+
+    open fun closeNotification(tag: String) = Rnotification_close(tag)
 
     open fun setBadge(text: String?): Boolean = Rtaskbar_set_badge(text) == R_TRUE
 
@@ -105,44 +125,18 @@ private val onTrayClicked = staticCFunction { _: Rid, button: RMouseButton, user
     }
 }
 
-/**
- * A notification of the system, sent with [TrayState.sendNotification] or
- * [ApplicationScope.sendNotification]: its [title], its [message], and how much its [type] asks
- * for attention.
- */
-public class Notification(
-    public val title: String,
-    public val message: String,
-    public val type: Type = Type.None,
-) {
-    /** How much a notification asks for attention: [None] may go quietly to the list of notifications, [Error] stays until dismissed where the system allows it. */
-    public enum class Type(internal val urgency: RNotificationUrgency) {
-        None(R_NOTIFICATION_LOW),
-        Info(R_NOTIFICATION_NORMAL),
-        Warning(R_NOTIFICATION_NORMAL),
-        Error(R_NOTIFICATION_CRITICAL),
-    }
-
-    override fun equals(other: Any?): Boolean =
-        other is Notification && other.title == title && other.message == message && other.type == type
-
-    override fun hashCode(): Int = (title.hashCode() * 31 + message.hashCode()) * 31 + type.hashCode()
-
-    override fun toString(): String = "Notification($title, $message, $type)"
-}
-
-private fun send(notification: Notification): Boolean =
-    shellCalls.showNotification(notification.title, notification.message, notification.type.urgency)
-
 /** A [Tray]'s state: what sends its notifications, as Compose Desktop's does. */
 @Stable
 public class TrayState {
     /**
      * Asks the system to show [notification]. Returns whether it took it: false where it shows
      * none (no notification server, an executable outside a bundle on macOS, headless), so the app
-     * can show its own message instead. Call it on Raven's UI thread, from an event handler or an effect.
+     * can show its own message instead (or a [SnackbarHost] with `showsNotifications`, or a
+     * [NotificationFallback], shows it). [onEvent] is told what the user did with it: see
+     * [NotificationEvent]. Call it on Raven's UI thread, from an event handler or an effect.
      */
-    public fun sendNotification(notification: Notification): Boolean = send(notification)
+    public fun sendNotification(notification: Notification, onEvent: ((NotificationEvent) -> Unit)? = null): Boolean =
+        Notifications.send(notification, onEvent)
 }
 
 /** A [TrayState] remembered across recompositions. */
@@ -153,7 +147,8 @@ public fun rememberTrayState(): TrayState = remember { TrayState() }
  * Sends [notification] as [TrayState.sendNotification] does, for an app with no tray: Raven's
  * notifications need none. Returns whether the system took it.
  */
-public fun ApplicationScope.sendNotification(notification: Notification): Boolean = send(notification)
+public fun ApplicationScope.sendNotification(notification: Notification, onEvent: ((NotificationEvent) -> Unit)? = null): Boolean =
+    Notifications.send(notification, onEvent)
 
 /**
  * The app's icon beside the clock: in the notification area (Windows), the menu bar (macOS), or the

@@ -154,7 +154,6 @@ Rnode_graph_get_preset
 Rnode_graph_get_tag_at
 Rnode_graph_is_node_selected
 Rnode_graph_is_pin_output
-Rnotification_is_supported
 Rpagination_get_page_count
 Rpanel_get_spacing
 Rpdf_document_get_page_count
@@ -516,3 +515,7 @@ Rwidget_set_class
 Rdock_area_set_close_hides
 Rdock_area_set_panel_closable
 Rdock_area_set_panel_title
+
+# Written off in 0424, Coverage: notifications (its Resolution gives each reason)
+Rnotification_set_clicked_callback
+Rnotification_show
