@@ -42,6 +42,9 @@ sealed interface SqlResult {
     data class Failed(val message: String) : SqlResult
 }
 
+/** The end of a table made WITHOUT ROWID (its options, after the closing parenthesis). */
+private val WithoutRowid = Regex("""\)[^)]*\bWITHOUT\s+ROWID\b[^)]*$""", RegexOption.IGNORE_CASE)
+
 /** The most rows the SQL tab shows of a query. */
 const val SQL_ROW_LIMIT = 10_000
 
@@ -65,10 +68,16 @@ class Database private constructor(val path: String, private val connection: Dat
 
     fun count(table: String): Int = connection.longForQuery("SELECT COUNT(*) FROM ${quote(table)}").toInt()
 
-    /** Whether [table] has a rowid to page by (a view, or a table made WITHOUT ROWID, has none). */
-    fun hasRowid(table: String): Boolean = runCatching {
-        connection.withStatement("SELECT rowid FROM ${quote(table)} LIMIT 0") { query() }
-    }.isSuccess
+    /**
+     * Whether [table] has a rowid to page by: a view, or a table made WITHOUT ROWID, has none. Read
+     * from its definition, not by trying `SELECT rowid` (SQLiter logs a statement that fails).
+     */
+    fun hasRowid(table: String): Boolean {
+        val found = query("SELECT type, sql FROM sqlite_master WHERE name = '${table.replace("'", "''")}'") {
+            it.getString(0) to if (it.isNull(1)) "" else it.getString(1)
+        }.firstOrNull() ?: return false
+        return found.first == "table" && !WithoutRowid.containsMatchIn(found.second)
+    }
 
     /** Rows [offset] to [offset] + [limit] of [table], in [order] (an `ORDER BY` clause, or none). */
     fun page(table: String, order: String?, offset: Int, limit: Int): List<Row> =

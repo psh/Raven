@@ -40,6 +40,12 @@ class DatabaseTest {
             assertEquals(setOf(ForeignKey("album_id", "album", "id"), ForeignKey("genre_id", "genre", "id")), db.foreignKeys("track").toSet())
             assertEquals(1_000, db.count("track"))
             assertTrue(!db.hasRowid("long_track") && db.hasRowid("track"))
+            // WITHOUT ROWID read from the table's definition, whatever its case and spacing; a
+            // column of that name, or a table that isn't there, aren't taken for it.
+            db.run("CREATE TABLE kv (k TEXT PRIMARY KEY, v) without  rowid")
+            db.run("CREATE TABLE \"it's\" (note TEXT DEFAULT 'WITHOUT ROWID')")
+            db.run("CREATE TABLE strict_kv (k TEXT PRIMARY KEY, v TEXT) STRICT, WITHOUT ROWID")
+            assertTrue(!db.hasRowid("kv") && db.hasRowid("it's") && !db.hasRowid("strict_kv") && !db.hasRowid("missing"))
         }
     }
 
