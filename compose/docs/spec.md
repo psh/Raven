@@ -1478,6 +1478,46 @@ Added for the `overlay` and `glass` ports:
   selects on its own, and a selectable text takes the mouse, so a `clickable` around it no longer
   gets the click ([Selectable text](issues/archive/0195-selectable-text.md)).
 
+### Text (Compose parity)
+
+- **`Text(maxLines, overflow)`**: Raven's label takes a line limit and an overflow
+  ([change 42](#11-required-raven-changes)). `TextOverflow.Clip` (the default), `Ellipsis` (the
+  last line cut short with "…") and `Visible`; `StartEllipsis` and `MiddleEllipsis` only if the
+  label makes them cheap. `maxLines = 1` with `softWrap` false is the common case, one line cut
+  short.
+- **`AnnotatedString`** is Compose's, with `buildAnnotatedString`, `withStyle`, `append`,
+  `SpanStyle` (`color`, `background`, `fontSize`, `fontWeight`, `fontStyle`, `fontFamily`,
+  `textDecoration`) and `LinkAnnotation.Url`/`Clickable` (`withLink`). `Text(AnnotatedString)` gives
+  its spans to Raven's label as **styled spans** ([change 42](#11-required-raven-changes)), on
+  Markdown's run model; a link goes to its listener, else `LocalUriHandler`, as `MarkdownText`'s do.
+  `TextDecoration.Underline` and `LineThrough` also work on a whole `Text`. `ParagraphStyle` is not
+  offered.
+- **`TextFieldValue` and `TextFieldState`**: Raven's text input reports and takes its selection
+  ([change 42](#11-required-raven-changes)), so `TextField(value: TextFieldValue, onValueChange)`
+  keeps the caret and selection when the app rewrites the text, and `TextField(state)` and
+  `BasicTextField(state)` take Compose's `TextFieldState` (`rememberTextFieldState`, `text`,
+  `selection`, `edit { }`, `setTextAndPlaceCursorAtEnd`, `clearText`), its edits observed as
+  snapshot state.
+- **`BasicTextField`** (with a `String`, a `TextFieldValue` or a `TextFieldState`) is Raven's text
+  input with its frame and background transparent through its role colours; its
+  `decorationBox { innerTextField -> }` is composed around the field.
+- **`KeyboardOptions(keyboardType, imeAction, capitalization, autoCorrectEnabled)`**: the
+  `keyboardType` is Raven's input type and the `imeAction` its return key (for on-screen
+  keyboards); Enter calls the `KeyboardActions` callback the `imeAction` names (`onDone`, `onGo`,
+  `onSearch`, `onSend`, `onNext`, `onPrevious`), and `onNext`/`onPrevious` with no callback move
+  the focus, as Compose's default does. `autoCorrectEnabled` sets spell checking;
+  `capitalization` is taken and ignored. No Raven change.
+- **`em`**: `TextUnit.em` sizes resolve against the inherited text size where they are used
+  (`LocalTextStyle`, else the theme's base size).
+- Not offered, each a section 12 row: a multi-line `TextField` (`CodeEditor` edits several lines),
+  and Material's `label`, `supportingText`, `prefix` and `suffix` slots and `OutlinedTextField`,
+  which wait with [Material 3](issues/on-hold/0439-compose-parity-material-3.md); `lineHeight`
+  and `letterSpacing`; `InlineTextContent` and `Placeholder`; `onTextLayout` and
+  `TextLayoutResult`; `TextAutoSize`; `minLines`; `TextAlign.Justify`; and a `VisualTransformation`
+  of the app's own (`TransformedText`, `OffsetMapping`).
+
+Decided in: [Compose parity: text](issues/archive/0436-compose-parity-text.md).
+
 ### Custom drawing, viewports and effects (phase 3)
 
 - **`Canvas(modifier) { }`** is a custom widget, sized by its Modifier.
@@ -3958,6 +3998,24 @@ for change 6, which only a real macOS window reaches.
     With C tests. Planned in [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md),
     widened by [Compose parity: scrolling and lazy lists](issues/archive/0440-compose-parity-scrolling-and-lazy-lists.md),
     built in [Raven: justify, line spacing and slot sizes](issues/0454-raven-justify-line-spacing-and-slot-sizes.md).
+42. **Text: line limits, styled spans and an input's selection** (required for `Text(maxLines,
+    overflow)`, `AnnotatedString`, `TextFieldValue` and `TextFieldState`), each defaulting to what
+    Raven does now:
+    - `Rlabel_set_max_lines(Rid label, int lines)`, 0 (the default) for none, and
+      `Rlabel_set_overflow(Rid label, RTextOverflow overflow)`, `R_TEXT_OVERFLOW_CLIP` (the
+      default), `_ELLIPSIS`, `_VISIBLE`; for plain, Markdown and spanned text.
+    - `Rlabel_set_spans(Rid label, const RTextSpan* spans, int count)`: ranges of the text (in
+      UTF-8 bytes) with a colour, a background, bold, italic, a size, a font, underline,
+      line-through and a link (given to `Rlabel_set_link_callback`), each unset field the label's
+      own; 0 spans (the default) is the label as now. Markdown's runs take any colour for it.
+    - `Rtext_input_get_selection(Rid input, int* start, int* end)` and
+      `Rtext_input_set_selection(Rid input, int start, int end)`, in characters, the caret where
+      they are equal; and `Rtext_input_set_selection_callback(Rid input, RTextInputSelectionCallback
+      callback, void* user_data)`, called when the selection or caret moves without the text
+      changing (NULL, the default, for none). The changed callback is unchanged.
+
+    With C tests. Planned in [Compose parity: text](issues/archive/0436-compose-parity-text.md),
+    built in [Raven: line limits, styled spans and an input's selection](issues/0460-raven-line-limits-styled-spans-and-an-inputs-selection.md).
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),

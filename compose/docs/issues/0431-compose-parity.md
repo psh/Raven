@@ -28,7 +28,7 @@ mean share of a corpus's files that use a gap):
 | 3 | Drawing and colour, icons first: `ImageVector`, `Icon(imageVector)`, `vectorResource`, `LocalContentColor`, `Path` | 20.6% | [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md) |
 | 4 | Layout: `aspectRatio`, `fillMax*(fraction)`, the arrangements, `weight(fill)`, `matchParentSize` | 14.6% | [Compose parity: layout, arrangements and sizes](archive/0433-compose-parity-layout-arrangements-and-sizes.md) |
 | 5 | Scrolling and lazy lists: `verticalScroll`, `contentPadding`, scrollbars, scroll state | 11.5% | [Compose parity: scrolling and lazy lists](archive/0440-compose-parity-scrolling-and-lazy-lists.md) |
-| 6 | Text: `maxLines` and `TextOverflow`, `AnnotatedString`, `TextFieldState` | 11.9% | [Compose parity: text](0436-compose-parity-text.md) |
+| 6 | Text: `maxLines` and `TextOverflow`, `AnnotatedString`, `TextFieldState` | 11.9% | [Compose parity: text](archive/0436-compose-parity-text.md) |
 | 7 | Interaction and semantics: `MutableInteractionSource`, `selectable`, `toggleable`, `clearAndSetSemantics` | 13.3% | [Compose parity: interaction and semantics](0441-compose-parity-interaction-and-semantics.md) |
 | 8 | Animation: `AnimatedContent`, `animateContentSize`, `Crossfade` | 8.3% | [Compose parity: animation](0437-compose-parity-animation.md) |
 | 9 | Measuring, slimmed: `Modifier.layout`, `onSizeChanged`, `IntrinsicSize` | 2.1% | [Compose parity: measuring](0435-compose-parity-measuring.md) |
@@ -61,6 +61,8 @@ Alongside, at any point:
   records the difference.
 - Standing preference: **keep it slim.** The smallest design that works; a gap the yardstick
   doesn't find in real code may be ruled out of scope rather than designed.
+- **A Raven change keeps Raven's behaviour by default** (the user's rule, 2026-12-10): every new
+  setting's default is what Raven does now, so no existing layout, XML document or binding changes.
 - **Raven changes are allowed** when small: one commit each on `compose-raven` with a C test, the
   bindings regenerated, an entry in spec section 11, and an on-hold upstream ticket.
 - **Implementation tickets**: ordinary tracker tickets (no `wayfinder:` field), each linking its
@@ -89,11 +91,12 @@ Alongside, at any point:
 - [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md): `ImageVector` (with `Icon(imageVector)`) drawn by writing it out as SVG for Raven's reader; `LocalContentColor` always readable, colouring `Text` and `Icon` only when provided; `Path`, `drawPath`, `SolidColor` and linear gradients by the same route; `RoundedCornerShape`'s percent forms. No bundled icons for now: Material Icons put on hold beside Material 3. Built by four Drawing and colour tickets, [ImageVector](0450-drawing-and-colour-imagevector.md) first.
 - [Compose parity: layout, arrangements and sizes](archive/0433-compose-parity-layout-arrangements-and-sizes.md): every arrangement, `FlowRow`'s line spacing and alignment, `fillMax*(fraction)`, `weight(fill = false)` and `matchParentSize` through one Raven change (a panel's justify and three slot settings, each defaulting to Raven's behaviour now); `wrapContentSize` and `aspectRatio` as size layers beside decorations; `required*`, `zIndex` and the rest ruled out. Built by [Raven: justify, line spacing and slot sizes](0454-raven-justify-line-spacing-and-slot-sizes.md), then [Layout: arrangements, fractions and weights](0456-layout-arrangements-fractions-and-weights.md) and [Layout: size layers](0457-layout-size-layers.md).
 - [Compose parity: scrolling and lazy lists](archive/0440-compose-parity-scrolling-and-lazy-lists.md): `verticalScroll` and `horizontalScroll` as scroll layers beside size layers; Compose's scrollbars compile and draw nothing, Raven's own bar showing; `contentPadding` and `fillParentMax*` through change 41, widened with a ScrollBox content padding; the scroll state members polled per frame; staggered grids, snapping and `reverseLayout` ruled out. Built by [Scrolling: scroll layers and scrollbars](0458-scrolling-scroll-layers-and-scrollbars.md) and [Scrolling: content padding and scroll state](0459-scrolling-content-padding-and-scroll-state.md).
+- [Compose parity: text](archive/0436-compose-parity-text.md): `maxLines`/`overflow`, `AnnotatedString` (styled spans on Markdown's run model) and an input's selection (for `TextFieldValue` and `TextFieldState`) through one Raven change, 42; `BasicTextField` frameless with its `decorationBox`, `KeyboardOptions` and every IME action on Raven's input type and return key, and `em`, with no Raven change; the multi-line field and Material's slots ruled out for now. Built by [Raven: line limits, styled spans and an input's selection](0460-raven-line-limits-styled-spans-and-an-inputs-selection.md), then [Text: maxLines, AnnotatedString and em](0462-text-maxlines-annotatedstring-and-em.md), [Text fields: TextFieldValue, TextFieldState and BasicTextField](0463-text-fields-textfieldvalue-textfieldstate-and-basictextfield.md) and [Text fields: KeyboardOptions and IME actions](0464-text-fields-keyboardoptions-and-ime-actions.md).
 
 ## Not yet specified
 
 - Smaller gaps in section 12 that no area takes yet, too rare in the yardstick to rank:
-  `KeyboardOptions` and the IME actions; `onPreviewKeyEvent`; `FocusManager.moveFocus`;
+  `onPreviewKeyEvent`; `FocusManager.moveFocus`;
   `TooltipArea` with a composable tooltip; `FlowColumn`; `ContentScale.Inside`, `FillWidth` and
   `FillHeight`; `stringArrayResource` and qualifiers other than language. A later count, or an
   area's design, may take them in.
