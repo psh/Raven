@@ -2764,7 +2764,8 @@ not how, so the program is Raven's saved form rather than lists the app keys.
     transform moves only the drawing); it is removed when the exit ends. A flip of `visible` turns
     the animations round from where they are; leaving the composition mid-exit removes the content
     at once. Entering content takes input at its final place.
-  - Left out: `Modifier.animateEnterExit`, `AnimatedContent`, `Crossfade` and `animateContentSize`.
+  - Left out: `Modifier.animateEnterExit`. `AnimatedContent`, `Crossfade` and `animateContentSize`
+    are in [Animation](#animation-compose-parity).
 - **`Modifier.graphicsLayer(alpha, translationX, translationY, scaleX, scaleY, transformOrigin)`**
   and its lambda form `graphicsLayer { }`, read in the frame so animated values don't recompose,
   over the same render transform: drawing only, not layout or hit-testing. No rotation, shadow,
@@ -2787,6 +2788,35 @@ not how, so the program is Raven's saved form rather than lists the app keys.
   through an internal Modifier element. A shield over exiting content takes its input.
 
 Decided in: [Popups and motion: exit transitions](issues/archive/0292-popups-and-motion-exit-transitions.md).
+
+### Animation (Compose parity)
+
+- **`AnimatedContent(targetState, modifier, transitionSpec, contentAlignment, label, contentKey)
+  { state -> }`** keeps each target still showing composed in its own child of one `Box`, keyed
+  by `contentKey`: the new one runs its enter and the old one its exit on `AnimatedVisibility`'s
+  machinery (its values, interruption and input shield). `ContentTransform`, `togetherWith` and
+  `using`; `SizeTransform(clip, sizeAnimationSpec)`, on by default, animates the `Box`'s laid-out
+  size from the old content's to the new one's, as `expandIn` does; `AnimatedContentTransitionScope`
+  has `initialState`, `targetState`, `slideIntoContainer` and `slideOutOfContainer(SlideDirection)`.
+  The content's receiver is `AnimatedContentScope`, an `AnimatedVisibilityScope`.
+  `targetContentZIndex` is taken and ignored.
+- **`Crossfade(targetState, modifier, animationSpec, label) { }`** is `AnimatedContent` with
+  `fadeIn(spec) togetherWith fadeOut(spec)` and no size transform.
+- **`Modifier.animateContentSize(animationSpec, finishedListener)`** is a size layer
+  ([Layout, arrangements and sizes](#layout-arrangements-and-sizes-compose-parity)) whose size
+  follows its content's desired size through the animation, clipping while it moves, so siblings
+  move with it; its place in the chain decides what animates, as in Compose.
+- **Infinite transitions**: `rememberInfiniteTransition()` with `animateFloat`, `animateColor` and
+  `animateValue`, `infiniteRepeatable`, `repeatable` and `RepeatMode`, on the frame clock.
+- **Fills**: Compose's named easings (`Ease`, `EaseIn`, `EaseOut`, `EaseInOut` and their `Sine`,
+  `Quad`, `Cubic`, `Quart`, `Quint`, `Expo`, `Circ`, `Back`, `Elastic` and `Bounce` forms) and
+  `CubicBezierEasing`; `AnimationConstants`; the `VisibilityThreshold`s; `animateIntAsState`,
+  `animateIntOffsetAsState`, `animateSizeAsState` and `animateRectAsState`.
+- No Raven change. Not offered, each a section 12 row: `updateTransition` and `Transition`'s
+  `animate*`, `MutableTransitionState`, `Modifier.animateEnterExit`; and shared elements
+  (`SharedTransitionLayout`, `SharedTransitionScope`, `sharedElement`, `sharedBounds`).
+
+Decided in: [Compose parity: animation](issues/archive/0437-compose-parity-animation.md).
 
 ### Docking and the file browser (phase 3)
 
