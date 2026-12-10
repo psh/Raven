@@ -1,6 +1,7 @@
 package raven.sample.sqlitebrowser
 
 import platform.posix.remove
+import raven.compose.foundation.GraphLink
 import raven.compose.ui.geometry.Offset
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -55,6 +56,50 @@ class DiagramLayoutTest {
         // A link turned round for the cycle, and the self-references, keep Raven's own shape.
         val plain = diagram.links.filter { it.waypoints.isEmpty() }.map { "${it.from.nodeKey}->${it.to.nodeKey}" }
         assertTrue("customer->customer" in plain && "category->category" in plain)
+    }
+
+    /** Each routed link's runs, as Raven draws a Step link through its points: pairs of corners. */
+    private fun runs(diagram: Diagram, boxes: List<LayoutBox>): List<Triple<GraphLink, Offset, Offset>> {
+        val sizes = boxes.associateBy { it.key }
+        val nodes = diagram.nodes.associateBy { it.key as String }
+        return diagram.links.filter { it.waypoints.isNotEmpty() }.flatMap { link ->
+            val from = nodes.getValue(link.from.nodeKey as String)
+            val to = nodes.getValue(link.to.nodeKey as String)
+            val start = from.position + Offset(sizes.getValue(from.key as String).width, sizes.getValue(from.key as String).outputs[from.outputs.indexOfFirst { it.key == link.from.pinKey }])
+            val end = to.position + Offset(0f, sizes.getValue(to.key as String).inputs[to.inputs.indexOfFirst { it.key == link.to.pinKey }])
+            val corners = ArrayList<Offset>()
+            corners += start
+            var y = start.y
+            for (p in link.waypoints) {
+                corners += Offset(p.x, y)
+                y = p.y
+                corners += Offset(p.x, y)
+            }
+            corners += Offset(link.waypoints.last().x, end.y)
+            corners += end
+            corners.zipWithNext().map { (a, b) -> Triple(link, a, b) }
+        }
+    }
+
+    @Test
+    fun noSmallJogs() {
+        val (diagram, boxes, _) = shop()
+        val jogs = runs(diagram, boxes).filter { (_, a, b) -> a.x == b.x && kotlin.math.abs(a.y - b.y) in 0.5f..23.5f }
+        assertEquals(emptyList(), jogs.map { (l, a, b) -> "${l.from.nodeKey}->${l.to.nodeKey} at ${a.x}: ${b.y - a.y}" })
+    }
+
+    @Test
+    fun longLinksKeepClearOfTables() {
+        val (diagram, boxes, _) = shop()
+        val sizes = boxes.associateBy { it.key }
+        val near = runs(diagram, boxes).filter { (_, a, b) -> a.y == b.y }.flatMap { (link, a, b) ->
+            diagram.nodes.filter { it.key != link.from.nodeKey && it.key != link.to.nodeKey }.filter { node ->
+                val size = sizes.getValue(node.key as String)
+                val across = minOf(a.x, b.x) < node.position.x + size.width && maxOf(a.x, b.x) > node.position.x
+                across && a.y > node.position.y - 20f && a.y < node.position.y + size.height + 20f
+            }.map { "${link.from.nodeKey}->${link.to.nodeKey} at ${a.y} by ${it.key}" }
+        }
+        assertEquals(emptyList(), near)
     }
 
     @Test

@@ -99,3 +99,11 @@ higher outermost, the gap widened to its lanes; a long link across the layers be
 placeholders' heights. No two runs share a lane (`eachLinkThatTurnsHasALaneOfItsOwn`). A table the
 user moves takes its links' routes away (Raven's plain `Step`); a link turned round for a cycle and
 the self-references keep Raven's own shape.
+
+Clear of tables, no jogs, 2026-12-09: a long link's placeholder keeps 28 from a table in its layer
+(12 from another placeholder), so the link crosses the layer clear of the tables' edges
+(`longLinksKeepClearOfTables`: 20 at least). The last pass lines each table up with one link from
+the left exactly (the median picks one of the values, not their mean), so a chain runs straight;
+then a link less than a row out of line is straightened by moving either end, pushing the
+neighbours in its way and a long link's placeholders together, when that leaves fewer such jogs;
+one that can't becomes a step of a whole row (`noSmallJogs`: no vertical run under 24).

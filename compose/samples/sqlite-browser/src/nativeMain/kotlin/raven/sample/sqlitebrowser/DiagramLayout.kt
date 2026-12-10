@@ -27,10 +27,19 @@ class LayoutBox(val key: String, val width: Float, val height: Float, val inputs
 class LayoutLink(val from: String, val fromPin: Int, val to: String, val toPin: Int)
 
 /**
- * The spacing: between tables in a layer, beside a long link's placeholder, between layers (at
- * least), between the lanes of a gap, and the margin.
+ * The spacing: between tables in a layer, between two long links' placeholders, between a
+ * placeholder and a table (the clearance of a long link across a layer), between layers (at
+ * least), between the lanes of a gap, the most a link is moved to run straight, and the margin.
  */
-class LayoutSpacing(val node: Float = 28f, val lane: Float = 12f, val layer: Float = 110f, val route: Float = 14f, val margin: Float = 40f)
+class LayoutSpacing(
+    val node: Float = 28f,
+    val lane: Float = 12f,
+    val clearance: Float = 28f,
+    val layer: Float = 110f,
+    val route: Float = 14f,
+    val jog: Float = 24f,
+    val margin: Float = 40f,
+)
 
 /**
  * A layout: where each box's top-left corner goes, and for each link given, in order, the points
@@ -164,7 +173,11 @@ private class Layered(private val boxes: List<LayoutBox>, private val links: Lis
         repeat(layer.size) { y += 0f }
     }
 
-    private fun gap(a: Int, b: Int) = if (dummy[a] || dummy[b]) spacing.lane else spacing.node
+    private fun gap(a: Int, b: Int) = when {
+        dummy[a] && dummy[b] -> spacing.lane
+        dummy[a] || dummy[b] -> spacing.clearance
+        else -> spacing.node
+    }
 
     /** Tops of a layer's vertices stacked in [order]. */
     private fun stack(order: List<Int>) {
@@ -228,11 +241,15 @@ private class Layered(private val boxes: List<LayoutBox>, private val links: Lis
         return count
     }
 
-    /** 5. Each vertex towards the median of where its links want it, each layer's overlaps pushed apart in order. */
+    /**
+     * 5. Each vertex towards the median of where its links want it, each layer's overlaps pushed
+     * apart in order: down and up in turn, then down, so a vertex lines up with one link from the
+     * left exactly (a chain runs straight); then the small jogs left taken out where there's room.
+     */
     private fun placeVertically(layers: List<List<Int>>) {
-        for (round in 0 until 16) {
+        for (round in 0 until 13) {
             val down = round % 2 == 0
-            val both = round >= 12
+            val both = round in 8 until 12
             val sequence = if (down) layers.indices else layers.indices.reversed()
             for (l in sequence) {
                 val order = layers[l]
@@ -246,12 +263,67 @@ private class Layered(private val boxes: List<LayoutBox>, private val links: Lis
                 pack(order, wanted)
             }
         }
+        straighten(layers)
     }
 
+    /** The middle value, the upper of two: one of the values, so a link to it runs straight. */
     private fun median(values: MutableList<Float>): Float {
         values.sort()
-        val m = values.size / 2
-        return if (values.size % 2 == 1) values[m] else (values[m - 1] + values[m]) / 2
+        return values[(values.size - 1) / 2]
+    }
+
+    /**
+     * A segment whose ends are less than a jog apart becomes straight: either end moves, pushing
+     * the neighbours in its way in the layer, when that leaves them fewer small jogs (a link that
+     * ran straight may bend, by a jog or more). One that can't becomes a step of a whole jog.
+     */
+    private fun straighten(layers: List<List<Int>>) {
+        val position = HashMap<Int, Int>()
+        layers.forEach { order -> order.forEachIndexed { i, v -> position[v] = i } }
+        fun dy(s: Segment) = kotlin.math.abs(start(s) - end(s))
+        fun around(v: Int) = into[v] + outOf[v]
+        fun jogs(v: Int) = around(v).count { dy(it) >= 0.5f && dy(it) < spacing.jog }
+        // v and the neighbours it would push, moved together by `by` (in the order of the layer).
+        fun group(v: Int, by: Float): List<Int> {
+            val order = layers[layer[v]]
+            val moved = arrayListOf(v)
+            var i = position.getValue(v)
+            if (by > 0) {
+                while (i < order.size - 1 && y[order[i]] + by + height[order[i]] + gap(order[i], order[i + 1]) > y[order[i + 1]] + 0.01f) moved += order[++i]
+            } else {
+                while (i > 0 && y[order[i]] + by < y[order[i - 1]] + height[order[i - 1]] + gap(order[i - 1], order[i]) - 0.01f) moved += order[--i]
+            }
+            return moved
+        }
+        // A placeholder moves with the others of its long link, so the link keeps its height across them.
+        fun chain(v: Int): List<Int> {
+            if (!dummy[v]) return listOf(v)
+            val found = linkedSetOf(v)
+            var at = v
+            while (into[at].single().u.let { dummy[it] }) at = into[at].single().u.also { found += it }
+            at = v
+            while (outOf[at].single().v.let { dummy[it] }) at = outOf[at].single().v.also { found += it }
+            return found.toList()
+        }
+        fun tryMove(v: Int, by: Float): Boolean {
+            val moved = chain(v).flatMap { group(it, by) }.distinct()
+            val jogsBefore = moved.sumOf(::jogs)
+            moved.forEach { y[it] += by }
+            // (a straight link may bend, by a row or more: a jog it would make counts against)
+            if (moved.sumOf(::jogs) < jogsBefore) return true
+            moved.forEach { y[it] -= by }
+            return false
+        }
+        repeat(6) {
+            for (s in segments) {
+                val d = start(s) - end(s)
+                if (kotlin.math.abs(d) < 0.5f || kotlin.math.abs(d) >= spacing.jog) continue
+                if (tryMove(s.v, d) || tryMove(s.u, -d)) continue
+                // Not straight, then a step of a whole jog, which reads as meant.
+                val widen = kotlin.math.sign(d) * (spacing.jog - kotlin.math.abs(d))
+                if (!tryMove(s.v, -widen)) tryMove(s.u, widen)
+            }
+        }
     }
 
     /**
