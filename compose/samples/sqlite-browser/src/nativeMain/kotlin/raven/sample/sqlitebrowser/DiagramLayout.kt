@@ -10,7 +10,12 @@ import raven.compose.ui.geometry.Offset
 //   4. each layer ordered by where its links come from (barycentres of pin rows, down and up);
 //   5. each table moved so its pins line up with those they link to, a layer's overlaps pushed
 //      apart in order (one-dimensional VPSC: blocks merged where they collide);
-//   6. the layers spaced by their widest table.
+//   6. in each gap between layers, a lane for each link that goes up or down there, ordered so
+//      that the links leaving higher run outside the others; the layers spaced by their widest
+//      table and the lanes of the gap after;
+//   7. each link's route: a point per lane (its x, and the height it leaves the lane at), a long
+//      link going across the layers between at its placeholders' heights. Raven draws a `Step`
+//      link square through them (Rnode_graph_set_link_waypoints).
 //
 // Tables are boxes with pins at heights from their top; links run from an output (a referred
 // column, on the right) to an input (a foreign key, on the left), so the referred table is to the left.
@@ -21,25 +26,40 @@ class LayoutBox(val key: String, val width: Float, val height: Float, val inputs
 /** A link from output [fromPin] of [from] to input [toPin] of [to]. */
 class LayoutLink(val from: String, val fromPin: Int, val to: String, val toPin: Int)
 
-/** The spacing: between tables in a layer, beside a long link's lane, between layers, and the margin. */
-class LayoutSpacing(val node: Float = 28f, val lane: Float = 12f, val layer: Float = 110f, val margin: Float = 40f)
+/**
+ * The spacing: between tables in a layer, beside a long link's placeholder, between layers (at
+ * least), between the lanes of a gap, and the margin.
+ */
+class LayoutSpacing(val node: Float = 28f, val lane: Float = 12f, val layer: Float = 110f, val route: Float = 14f, val margin: Float = 40f)
 
-/** Where each box's top-left corner goes. */
-fun layeredLayout(boxes: List<LayoutBox>, links: List<LayoutLink>, spacing: LayoutSpacing = LayoutSpacing()): Map<String, Offset> =
-    Layered(boxes, links, spacing).positions()
+/**
+ * A layout: where each box's top-left corner goes, and for each link given, in order, the points
+ * its route goes through (none for a self-reference, for a link turned round to break a cycle, and
+ * for one that runs straight across).
+ */
+class DiagramLayout(val positions: Map<String, Offset>, val routes: List<List<Offset>>)
 
-private class Layered(private val boxes: List<LayoutBox>, links: List<LayoutLink>, private val spacing: LayoutSpacing) {
+fun layeredLayout(boxes: List<LayoutBox>, links: List<LayoutLink>, spacing: LayoutSpacing = LayoutSpacing()): DiagramLayout =
+    Layered(boxes, links, spacing).layout()
+
+private const val LaneInset = 16f
+
+private class Layered(private val boxes: List<LayoutBox>, private val links: List<LayoutLink>, private val spacing: LayoutSpacing) {
     private val index = boxes.withIndex().associate { (i, b) -> b.key to i }
     private val n = boxes.size
 
-    // A link between two boxes, with the heights of its ends on each, left end first once laid out.
-    private class Edge(var u: Int, var uOff: Float, var v: Int, var vOff: Float)
+    // A link between two boxes (the [link]-th given), with the heights of its ends on each, left end
+    // first once laid out ([reversed] if that turned it round); its segments, left to right.
+    private class Edge(val link: Int, var u: Int, var uOff: Float, var v: Int, var vOff: Float) {
+        var reversed = false
+        val chain = ArrayList<Segment>()
+    }
 
-    private val edges = links.mapNotNull { link ->
+    private val edges = links.withIndex().mapNotNull { (i, link) ->
         val u = index[link.from] ?: return@mapNotNull null
         val v = index[link.to] ?: return@mapNotNull null
         if (u == v) return@mapNotNull null // a self-reference: drawn, but no part of the layout
-        Edge(u, boxes[u].outputs.getOrElse(link.fromPin) { boxes[u].height / 2 }, v, boxes[v].inputs.getOrElse(link.toPin) { boxes[v].height / 2 })
+        Edge(i, u, boxes[u].outputs.getOrElse(link.fromPin) { boxes[u].height / 2 }, v, boxes[v].inputs.getOrElse(link.toPin) { boxes[v].height / 2 })
     }
 
     // Vertices: the boxes, then the placeholders of long links (no size).
@@ -54,16 +74,27 @@ private class Layered(private val boxes: List<LayoutBox>, links: List<LayoutLink
     private lateinit var outOf: List<List<Segment>>
     private val y = ArrayList<Float>()
 
-    fun positions(): Map<String, Offset> {
-        if (n == 0) return emptyMap()
+    // Each segment's lane, its x from the left of its gap (absent: it runs straight across).
+    private val laneX = HashMap<Segment, Float>()
+
+    fun layout(): DiagramLayout {
+        if (n == 0) return DiagramLayout(emptyMap(), links.map { emptyList() })
         breakCycles()
         assignLayers()
         splitLongEdges()
         val order = orderLayers()
         placeVertically(order)
-        val x = layerX(order)
-        val top = (0 until n).minOf { y[it] }
-        return boxes.indices.associate { boxes[it].key to Offset(x[layer[it]], y[it] - top + spacing.margin) }
+        val gaps = assignLanes(order)
+        val (x, gapLeft) = layerX(order, gaps)
+        val top = (0 until n).minOf { y[it] } - spacing.margin
+        val positions = boxes.indices.associate { boxes[it].key to Offset(x[layer[it]], y[it] - top) }
+        val routes = MutableList(links.size) { emptyList<Offset>() }
+        for (e in edges) {
+            if (e.reversed) continue
+            val points = e.chain.mapNotNull { s -> laneX[s]?.let { Offset(gapLeft[layer[s.u]] + it, y[s.v] + s.vOff - top) } }
+            if (points.size <= 16) routes[e.link] = points
+        }
+        return DiagramLayout(positions, routes)
     }
 
     /** 1. A depth-first search from each box in turn; a link back to a box on its path is turned round. */
@@ -81,7 +112,11 @@ private class Layered(private val boxes: List<LayoutBox>, links: List<LayoutLink
             state[v] = 2
         }
         for (v in 0 until n) if (state[v] == 0) visit(v)
-        reversed.forEach { e -> e.u = e.v.also { e.v = e.u }; e.uOff = e.vOff.also { e.vOff = e.uOff } }
+        reversed.forEach { e ->
+            e.u = e.v.also { e.v = e.u }
+            e.uOff = e.vOff.also { e.vOff = e.uOff }
+            e.reversed = true
+        }
     }
 
     /** 2. Longest path from the boxes nothing points into; one pointing only rightwards sits just left of its nearest. */
@@ -117,11 +152,12 @@ private class Layered(private val boxes: List<LayoutBox>, links: List<LayoutLink
                 layer += l
                 height += 0f
                 dummy += true
-                segments += Segment(from, fromOff, d, 0f)
+                e.chain += Segment(from, fromOff, d, 0f)
                 from = d
                 fromOff = 0f
             }
-            segments += Segment(from, fromOff, e.v, e.vOff)
+            e.chain += Segment(from, fromOff, e.v, e.vOff)
+            segments += e.chain
         }
         into = List(layer.size) { v -> segments.filter { it.v == v } }
         outOf = List(layer.size) { v -> segments.filter { it.u == v } }
@@ -250,15 +286,40 @@ private class Layered(private val boxes: List<LayoutBox>, links: List<LayoutLink
         for (b in blocks) for (k in b.first..b.last) y[order[k]] = b.start + offset[k]
     }
 
-    /** 6. Each layer's left edge, after the widest box of the one before. */
-    private fun layerX(layers: List<List<Int>>): FloatArray {
+    /**
+     * 6. The lanes of each gap (after layer L): the segments that go down, the one leaving highest
+     * outermost (rightmost), then those that go up, the one leaving lowest outermost; so that runs
+     * leaving one above the other don't cross. Returns each gap's number of lanes.
+     */
+    private fun assignLanes(layers: List<List<Int>>): IntArray {
+        val counts = IntArray(layers.size)
+        for (l in 0 until layers.size - 1) {
+            val turning = layers[l].flatMap { outOf[it] }.filter { s -> kotlin.math.abs(start(s) - end(s)) >= 0.5f }
+            val down = turning.filter { end(it) > start(it) }.sortedWith(compareByDescending<Segment> { start(it) }.thenByDescending { end(it) })
+            val up = turning.filter { end(it) < start(it) }.sortedWith(compareBy<Segment> { start(it) }.thenBy { end(it) })
+            (down + up).forEachIndexed { i, s -> laneX[s] = i.toFloat() }
+            counts[l] = turning.size
+        }
+        return counts
+    }
+
+    private fun start(s: Segment) = y[s.u] + s.uOff
+    private fun end(s: Segment) = y[s.v] + s.vOff
+
+    /** Each layer's left edge, and the left edge of the gap after it; the lanes spread across their gap. */
+    private fun layerX(layers: List<List<Int>>, lanes: IntArray): Pair<FloatArray, FloatArray> {
         val x = FloatArray(layers.size)
+        val gapLeft = FloatArray(layers.size)
         var at = spacing.margin
         for (l in layers.indices) {
             x[l] = at
-            at += (layers[l].filter { !dummy[it] }.maxOfOrNull { boxes[it].width } ?: 0f) + spacing.layer
+            gapLeft[l] = at + (layers[l].filter { !dummy[it] }.maxOfOrNull { boxes[it].width } ?: 0f)
+            // (the lanes kept clear of the gap's sides, as the boxes' widths are estimates)
+            val width = maxOf(spacing.layer, (lanes[l] + 1) * spacing.route + 2 * LaneInset)
+            for (s in layers[l].flatMap { outOf[it] }) laneX[s]?.let { laneX[s] = LaneInset + (it + 1) * (width - 2 * LaneInset) / (lanes[l] + 1) }
+            at = gapLeft[l] + width
         }
-        return x
+        return x to gapLeft
     }
 }
 

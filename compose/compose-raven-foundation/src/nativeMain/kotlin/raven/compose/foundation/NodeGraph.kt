@@ -20,9 +20,11 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import kotlinx.cinterop.FloatVar
+import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import raven.cinterop.RVisualPreset
 import raven.cinterop.R_FALSE
@@ -72,6 +74,7 @@ import raven.cinterop.Rnode_graph_set_pin_name
 import raven.cinterop.Rnode_graph_set_preset
 import raven.cinterop.Rnode_graph_set_pin_label_width
 import raven.cinterop.Rnode_graph_set_link_hidden
+import raven.cinterop.Rnode_graph_set_link_waypoints
 import raven.cinterop.Rnode_graph_set_link_shown
 import raven.cinterop.Rnode_graph_set_node_shown
 import raven.cinterop.Rnode_graph_set_node_badge_color
@@ -162,10 +165,22 @@ public data class PinRef(val nodeKey: Any, val pinKey: Any)
  * A link of a [NodeGraph] from an output pin to an input pin, known by its two ends. A [hidden]
  * link stays (the pins are linked) but isn't drawn or picked: its ends are shown otherwise, by pin
  * tags naming it. Without [animateIn], a new link is drawn whole at once rather than growing from
- * its output.
+ * its output. [waypoints] are points of the canvas it goes through, 16 at most: a `Step` link runs
+ * through them square, each a lane (its x) and the height it leaves the lane at (its y); the other
+ * shapes go from point to point (`Rnode_graph_set_link_waypoints`). They change in place, and stay
+ * as given when nodes move.
  */
 @Immutable
-public data class GraphLink(val from: PinRef, val to: PinRef, val hidden: Boolean = false, val animateIn: Boolean = true)
+public data class GraphLink(
+    val from: PinRef,
+    val to: PinRef,
+    val hidden: Boolean = false,
+    val animateIn: Boolean = true,
+    val waypoints: List<Offset> = emptyList(),
+)
+
+/** The most [GraphLink.waypoints] Raven takes. */
+private const val MaxWaypoints = 16
 
 /**
  * A node of a [NodeGraph], known by its [key]: its [title], its top-left corner at [position] in
@@ -582,6 +597,9 @@ internal class NodeGraphMirror : ChildPlacer {
     // Raven's links that were hidden, by id.
     private val hiddenLinks = HashSet<Int>()
 
+    // The points Raven's links were given, by id (none: not there).
+    private val linkWaypoints = HashMap<Int, List<Offset>>()
+
     /** The app's link with the ends of Raven's [link], or a link of those ends when the app has none. */
     fun linkOf(graph: Rid, link: Int): GraphLink? {
         val from = pinRefs[Rnode_graph_get_link_output(graph, link)] ?: return null
@@ -604,6 +622,7 @@ internal class NodeGraphMirror : ChildPlacer {
             }
         }
         hiddenLinks.retainAll(live)
+        linkWaypoints.keys.retainAll(live)
         for ((ends, link) in wanted) {
             val id = shown[ends] ?: run {
                 val from = pinId(link.from, output = true)
@@ -620,7 +639,21 @@ internal class NodeGraphMirror : ChildPlacer {
                 Rnode_graph_set_link_hidden(graph, id, if (link.hidden) R_TRUE else R_FALSE)
                 if (link.hidden) hiddenLinks += id else hiddenLinks -= id
             }
+            syncWaypoints(graph, id, link)
         }
+    }
+
+    private fun syncWaypoints(graph: Rid, id: Int, link: GraphLink) {
+        var points = link.waypoints
+        if (points.size > MaxWaypoints) {
+            if (warnedLinks.add(link.ends())) layoutWarningSink("NodeGraph: the link from ${link.from} to ${link.to} has ${points.size} waypoints, more than $MaxWaypoints, so it goes through none")
+            points = emptyList()
+        }
+        if (points == (linkWaypoints[id] ?: emptyList<Offset>())) return
+        val xy = FloatArray(points.size * 2) { if (it % 2 == 0) points[it / 2].x else points[it / 2].y }
+        if (xy.isEmpty()) Rnode_graph_set_link_waypoints(graph, id, null, 0)
+        else xy.usePinned { Rnode_graph_set_link_waypoints(graph, id, it.addressOf(0), points.size) }
+        if (points.isEmpty()) linkWaypoints -= id else linkWaypoints[id] = points
     }
 
     private fun syncSelection(graph: Rid, selection: Set<Any>) {

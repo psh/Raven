@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
@@ -25,7 +27,9 @@ import raven.cinterop.Rnode_graph_get_input
 import raven.cinterop.Rnode_graph_get_link_at
 import raven.cinterop.Rnode_graph_get_pin_label_width
 import raven.cinterop.Rnode_graph_get_tag_at
+import raven.cinterop.Rnode_graph_get_link
 import raven.cinterop.Rnode_graph_get_link_count
+import raven.cinterop.Rnode_graph_get_link_waypoints
 import raven.cinterop.Rnode_graph_get_node
 import raven.cinterop.Rnode_graph_get_node_content
 import raven.cinterop.Rnode_graph_get_node_count
@@ -167,6 +171,30 @@ class NodeGraphTest {
         links = listOf(toBlend)
         waitForIdle()
         assertEquals(1, Rnode_graph_get_link_count(graph))
+    }
+
+    @Test
+    fun aLinksWaypointsChangeInPlace() = runRavenTest {
+        var points by mutableStateOf(listOf(Offset(250f, 300f), Offset(330f, 300f)))
+        setContent { NodeGraph(listOf(noise, blend), listOf(toBlend.copy(waypoints = points)), Modifier.size(800.dp, 500.dp).testTag("graph")) }
+        val graph = graph()
+        val link = Rnode_graph_get_link(graph, 0)
+        fun read(): List<Offset> = memScoped {
+            val xy = allocArray<FloatVar>(32)
+            val count = Rnode_graph_get_link_waypoints(graph, link, xy, 16)
+            List(count) { Offset(xy[it * 2], xy[it * 2 + 1]) }
+        }
+        assertEquals(points, read())
+
+        points = listOf(Offset(200f, 40f))
+        waitForIdle()
+        assertEquals(link, Rnode_graph_get_link(graph, 0), "the same link")
+        assertEquals(points, read())
+
+        points = emptyList()
+        waitForIdle()
+        assertEquals(link, Rnode_graph_get_link(graph, 0))
+        assertEquals(emptyList(), read())
     }
 
     @Test

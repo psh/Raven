@@ -46,6 +46,18 @@ class DiagramLayoutTest {
     }
 
     @Test
+    fun eachLinkThatTurnsHasALaneOfItsOwn() {
+        val (diagram, _, _) = shop()
+        val routed = diagram.links.filter { it.waypoints.isNotEmpty() }
+        assertTrue(routed.size >= 20, "${routed.size} of ${diagram.links.size} links routed")
+        val lanes = routed.flatMap { link -> link.waypoints.map { it.x } }
+        assertEquals(lanes.size, lanes.toSet().size, "no two runs in one lane")
+        // A link turned round for the cycle, and the self-references, keep Raven's own shape.
+        val plain = diagram.links.filter { it.waypoints.isEmpty() }.map { "${it.from.nodeKey}->${it.to.nodeKey}" }
+        assertTrue("customer->customer" in plain && "category->category" in plain)
+    }
+
+    @Test
     fun noTwoTablesOverlap() {
         val (diagram, boxes, _) = shop()
         val sizes = boxes.associateBy { it.key }

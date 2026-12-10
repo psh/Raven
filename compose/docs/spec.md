@@ -3747,6 +3747,14 @@ for change 6, which only a real macOS window reaches.
     one. Lists and trees don't take it until something needs it. With a C test. Made in `94753c3`.
     Built in [Raven: table cell tooltips](issues/archive/0413-raven-table-cell-tooltips.md), found by
     `samples/sqlite-browser`.
+40. **`Rnode_graph_set_link_waypoints(Rid graph, int link, const float* xy, int count)`** and
+    **`Rnode_graph_get_link_waypoints(Rid graph, int link, float* xy, int max)`** (required for a
+    diagram's routed links): up to 16 points a link goes through on the canvas. A Step link runs
+    through them square, each point a lane (its x) and the height it leaves the lane at (its y), so
+    its runs stay square when a node moves; the other shapes go from point to point. Kept as given
+    when nodes move. With a C test. Made in `eced3953`. Built in
+    [Raven: NodeGraph link waypoints](issues/archive/0429-raven-nodegraph-link-waypoints.md), found by
+    `samples/sqlite-browser`.
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),

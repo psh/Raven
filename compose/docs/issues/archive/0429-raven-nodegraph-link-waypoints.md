@@ -47,7 +47,7 @@ RAVEN_API int Rnode_graph_get_link_waypoints(Rid graph, int link, float* xy, int
 
 ## Resolution
 
-Built on 2026-12-09, in commit `RAVENCOMMIT`.
+Built on 2026-12-09, in commit `eced3953`.
 
 - **`Rnode_graph_set_link_waypoints`, `Rnode_graph_get_link_waypoints`** in `raven_tools.h`. A
   link keeps up to 16 points in itself (no allocation, so its removal frees nothing more);

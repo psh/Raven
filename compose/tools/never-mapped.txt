@@ -133,6 +133,7 @@ Rmenu_bar_is_native
 Rnode_graph_get_input
 Rnode_graph_get_input_link
 Rnode_graph_get_link_at
+Rnode_graph_get_link_waypoints
 Rnode_graph_get_node_at
 Rnode_graph_get_node_name
 Rnode_graph_get_node_size

@@ -225,8 +225,12 @@ private fun DiagramTab(state: BrowserState) {
     val db = state.database ?: return
     val diagram = remember(db, state.version) { readDiagram(db) }
     val nodes = diagram.nodes.map { node -> state.nodePositions[node.key as String]?.let { node.copy(position = it) } ?: node }
+    // A link of a table the user moved loses its route, drawn as Raven's plain Step.
+    val links = diagram.links.map { link ->
+        if (link.from.nodeKey in state.nodePositions || link.to.nodeKey in state.nodePositions) link.copy(waypoints = emptyList()) else link
+    }
     NodeGraph(
-        nodes, diagram.links, Modifier.fillMaxSize().testTag("diagram"),
+        nodes, links, Modifier.fillMaxSize().testTag("diagram"),
         onNodeMove = { key, position -> state.nodePositions[key as String] = position },
         onNodeActivate = { key ->
             state.schema.firstOrNull { it.name == key }?.let {
@@ -268,19 +272,21 @@ fun readDiagram(db: Database, wires: DiagramWires = DiagramWires.Step): Diagram 
             else GraphPin("row:${column.name}", style = HiddenPin)
         }
     }
-    val links = ArrayList<GraphLink>()
+    val ends = ArrayList<Pair<PinRef, PinRef>>()
     val layoutLinks = ArrayList<LayoutLink>()
     for (table in tables) {
         val row = columns.getValue(table).map { it.name }
         for (key in keys.getValue(table)) {
             val referred = columns[key.table] ?: continue
             val to = key.to.ifEmpty { referred.firstOrNull { it.primaryKey > 0 }?.name ?: "" }
-            links += GraphLink(PinRef(key.table, "col:$to"), PinRef(table, "fk:${key.from}"), animateIn = false)
+            ends += PinRef(key.table, "col:$to") to PinRef(table, "fk:${key.from}")
             layoutLinks += LayoutLink(key.table, referred.indexOfFirst { it.name == to }.coerceAtLeast(0), table, row.indexOf(key.from).coerceAtLeast(0))
         }
     }
     val boxes = tables.map { t -> diagramBox(t, inputs.getValue(t), outputs.getValue(t)) }
-    val positions = layeredLayout(boxes, layoutLinks)
+    val layout = layeredLayout(boxes, layoutLinks)
+    val positions = layout.positions
+    val links = ends.mapIndexed { i, (from, to) -> GraphLink(from, to, animateIn = false, waypoints = if (wires == DiagramWires.Step) layout.routes[i] else emptyList()) }
     val nodes = tables.sortedWith(compareBy({ positions.getValue(it).x }, { positions.getValue(it).y })).map { table ->
         GraphNode(table, table, positions.getValue(table), inputs = inputs.getValue(table), outputs = outputs.getValue(table), deletable = false)
     }

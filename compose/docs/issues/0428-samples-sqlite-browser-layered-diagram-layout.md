@@ -52,8 +52,6 @@ below is a plain function of the schema, testable without a window.
 
 ## Not yet decided
 
-- **Waypoints on Raven's links**: `Step` over the layout still tangles (see Progress); a C-side
-  ticket to file.
 
 ## Out of scope
 
@@ -94,3 +92,10 @@ same middle, so the vertical runs of different links lie on one another and can'
 long links turn once, halfway, across the tables between; a pin a few units off its partner makes a
 small jog. Each wants something of Raven: an elbow of its own per link (lanes in a gap), and points
 for a long link to go through (the placeholders' lanes): waypoints on links.
+
+Routed, 2026-12-09, over [Raven: NodeGraph link waypoints](archive/0429-raven-nodegraph-link-waypoints.md)
+(`GraphLink.waypoints`): in each gap a lane per link that goes up or down there, those leaving
+higher outermost, the gap widened to its lanes; a long link across the layers between at its
+placeholders' heights. No two runs share a lane (`eachLinkThatTurnsHasALaneOfItsOwn`). A table the
+user moves takes its links' routes away (Raven's plain `Step`); a link turned round for a cycle and
+the self-references keep Raven's own shape.
