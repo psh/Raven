@@ -93,6 +93,10 @@ _Avoid_: tint (what one icon or image is drawn in), foreground colour
 A hidden widget compose-raven puts around a composable's own widget to size or place it as its Modifier asks (`wrapContentSize`, `aspectRatio`), as a decoration does for drawing. Tests, semantics and screen readers never see it.
 _Avoid_: wrapper, size box (Raven's widget that one kind is made of)
 
+**Scroll layer**:
+The hidden scrolling widget compose-raven puts around a composable's own widget for `verticalScroll` or `horizontalScroll`: the Modifier before it sizes what is seen, the rest goes on what scrolls inside. Like a size layer, tests and screen readers see the composable, not the layer.
+_Avoid_: scroll container (that is `VerticalScroll {}`, a composable an app writes), viewport (the part of it that is seen)
+
 **Host epoch**:
 Which run of Raven an object belongs to. Raven starts and stops more than once in a process (every test does), and an object from an earlier run must never touch the current one.
 _Avoid_: session, generation (Raven's own word for its handle counters)

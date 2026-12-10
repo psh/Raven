@@ -577,6 +577,38 @@ Decided in: [Layout and Modifiers](issues/archive/0009-layout-and-modifiers.md).
 
 Decided in: [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md).
 
+### Scrolling and lazy lists (Compose parity)
+
+- **`Modifier.verticalScroll(state, enabled, flingBehavior, reverseScrolling)`** and
+  **`horizontalScroll`** start a **scroll layer** in the chain, a Raven ScrollBox, as a size layer
+  does ([Layout, arrangements and sizes](#layout-arrangements-and-sizes-compose-parity)): what
+  comes before sizes the viewport, the rest goes on the content inside it, so in
+  `Column(Modifier.fillMaxSize().verticalScroll(state).padding(16.dp))` the padding scrolls with
+  the content, as in Compose. `enabled = false` stops the user's scrolling, not the state's.
+  `reverseScrolling` and `flingBehavior` are taken and ignored. `VerticalScroll {}` and
+  `HorizontalScroll {}` stay as compose-raven extras, the same ScrollBox.
+- **Scrollbars are Raven's**: every ScrollBox draws its own, so `VerticalScrollbar`,
+  `HorizontalScrollbar`, `rememberScrollbarAdapter` (for `ScrollState`, `LazyListState` and
+  `LazyGridState`), `ScrollbarAdapter`, `ScrollbarStyle` and `LocalScrollbarStyle` compile and
+  draw nothing: where the code puts a scrollbar beside its list, the user sees Raven's, one bar.
+- **`contentPadding`** on `LazyColumn`, `LazyRow` and the lazy grids is the ScrollBox's content
+  padding ([change 41](#11-required-raven-changes)): it scrolls with the content, and the offset
+  range and scrolling to the end include it.
+- **`fillParentMaxWidth`, `fillParentMaxHeight` and `fillParentMaxSize(fraction)`** in
+  `LazyItemScope` are the slot fraction, which in a ScrollBox is of its viewport: an item with
+  `fillParentMaxHeight()` is one screenful tall.
+- **Scroll state**: `ScrollState` gains `maxValue` and `viewportSize`; `ScrollState` and
+  `LazyListState` (and `LazyGridState`) gain `canScrollForward`, `canScrollBackward`,
+  `isScrollInProgress`, `scrollBy(delta)` and `animateScrollBy(delta)`, and implement
+  `ScrollableState`. They are polled each frame, as `value` is. `isScrollInProgress` is true while
+  the box glides towards where it was sent, or while the user's wheel or finger scrolls it (seen by
+  the scroll hook). No Raven change.
+- Not offered, each a section 12 row: staggered grids (`LazyVerticalStaggeredGrid` and its kin),
+  snapping (`rememberSnapFlingBehavior`) and a `flingBehavior` that does anything, `reverseLayout`,
+  and `rememberPagerState(initialPageOffsetFraction)`.
+
+Decided in: [Compose parity: scrolling and lazy lists](issues/archive/0440-compose-parity-scrolling-and-lazy-lists.md).
+
 ### Modifiers that draw (Compose parity)
 
 - **Decorations**: `background(color, shape)`, `border(width, color, shape)`,
@@ -1553,7 +1585,8 @@ is.
     `animateScrollTo(value)` jumps the same way, because Raven doesn't animate scrolling (from
     phase 5 it glides: [Nested scroll](#nested-scroll-phase-5)).
   - `suspend scrollToEnd()` (a compose-raven extension) uses `Rscroll_box_scroll_to_end`, in place
-    of Compose's `scrollTo(maxValue)`. There is no `maxValue` and no `isScrollInProgress`.
+    of Compose's `scrollTo(maxValue)`. `maxValue`, `isScrollInProgress` and `scrollBy` are in
+    [Scrolling and lazy lists](#scrolling-and-lazy-lists-compose-parity).
 - **`LazyListState`** (`rememberLazyListState()`), the `state` of `LazyColumn`/`LazyRow`:
   - `firstVisibleItemIndex` and `firstVisibleItemScrollOffset`, from the ScrollBox offset and the
     item widgets' positions (every item is composed in phase 3; from phase 5 the items not composed
@@ -3901,8 +3934,8 @@ for change 6, which only a real macOS window reaches.
     [Raven: NodeGraph link waypoints](issues/archive/0429-raven-nodegraph-link-waypoints.md), found by
     `samples/sqlite-browser`.
 41. **Justify, line spacing and slot sizes** (required for Compose's arrangements, `FlowRow`'s,
-    `fillMax*(fraction)`, `weight(fill = false)` and `matchParentSize`), each defaulting to what
-    Raven does now, so no existing layout changes:
+    `fillMax*(fraction)`, `weight(fill = false)`, `matchParentSize`, a lazy list's `contentPadding`
+    and `fillParentMax*`), each defaulting to what Raven does now, so no existing layout changes:
     - `Rpanel_set_justify(Rid panel, RJustify justify)`, `R_JUSTIFY_START` (the default),
       `_CENTER`, `_END`, `_SPACE_BETWEEN`, `_SPACE_AROUND`, `_SPACE_EVENLY`: where a VBox or HBox
       puts the room its fill slots leave, and a WrapBox each line's. Start and end follow the
@@ -3911,14 +3944,19 @@ for change 6, which only a real macOS window reaches.
       default) is the panel's spacing. `Rwrap_box_set_line_alignment(Rid box, RVAlign align)`:
       where an item shorter than its line sits in it, `R_VALIGN_TOP` by default.
     - `Rslot_set_fraction(Rid child, float width, float height)`: the child that fraction of its
-      panel's inner width or height, 0 (the default) for none. VBox, HBox, Overlay.
+      panel's inner width or height, 0 (the default) for none. VBox, HBox, Overlay, and ScrollBox,
+      where it is a fraction of the viewport.
     - `Rslot_set_fill_loose(Rid child, int loose)`: a fill slot at most its share and otherwise
       its child's desired size, the rest going to the justify; `R_FALSE` by default. VBox, HBox.
     - `Rslot_set_measured(Rid child, int measured)`: `R_FALSE` leaves the child out of its
       panel's measuring, so it takes the panel's size without adding to it; `R_TRUE` by default.
       Overlay.
+    - `Rscroll_box_set_content_padding(Rid box, float left, float top, float right, float bottom)`:
+      room around the content that scrolls with it, counted in the offset range and in
+      `Rscroll_box_scroll_to_end`; 0 by default.
 
     With C tests. Planned in [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md),
+    widened by [Compose parity: scrolling and lazy lists](issues/archive/0440-compose-parity-scrolling-and-lazy-lists.md),
     built in [Raven: justify, line spacing and slot sizes](issues/0454-raven-justify-line-spacing-and-slot-sizes.md).
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
