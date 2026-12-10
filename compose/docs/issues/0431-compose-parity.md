@@ -17,16 +17,30 @@ tickets filed in the tracker, in this order; an area not worth building is ruled
 instead. This map files the implementation tickets; it doesn't build them. Charted on 2026-12-09
 from a survey of compose-raven's public API against Compose's, with section 12 refreshed the same day.
 
-| Area | What typical Compose code reaches for and doesn't find | Ticket |
-|---|---|---|
-| 0. A yardstick | real Compose code to compile against compose-raven, so the gaps are counted, not guessed | [0432](0432-compose-parity-a-yardstick.md) |
-| 1. Layout | `Arrangement.Center`, `End`, `Bottom`, `SpaceBetween`, `SpaceAround`, `SpaceEvenly`; `fillMaxWidth(fraction)`, `aspectRatio`, `wrapContentSize`, `required*`, `zIndex` | [0433](0433-compose-parity-layout-arrangements-and-sizes.md) |
-| 2. Modifiers that draw | `background`, `border`, `clip(shape)`, `shadow`, `blur`, `rotate`, `scale`, `drawBehind`, `drawWithContent`; padding's place in the chain | [0434](0434-compose-parity-modifiers-that-draw.md) |
-| 3. Measuring | `onSizeChanged`, `onGloballyPositioned`, intrinsics, `Modifier.layout`, `SubcomposeLayout` | [0435](0435-compose-parity-measuring.md) |
-| 4. Text | `AnnotatedString` and `SpanStyle`, `TextFieldValue`, multi-line `TextField`, its `label`, `supportingText`, `prefix` and `suffix`, `BasicTextField`, `OutlinedTextField` | [0436](0436-compose-parity-text.md) |
-| 5. Animation | `AnimatedContent`, `Crossfade`, `animateContentSize`, `updateTransition`, `rememberInfiniteTransition`, `animateEnterExit` | [0437](0437-compose-parity-animation.md) |
-| 6. Drawing and colour | `Path` in `Canvas`, `ImageVector`, any `Shape`, `LocalContentColor` | [0438](0438-compose-parity-drawing-and-colour.md) |
-| 7. Material 3 | whether compose-raven offers Material 3's vocabulary (`MaterialTheme`, `Scaffold`, `TopAppBar`, `Card`, `AlertDialog`, `IconButton`, chips…), and how | [0439](0439-compose-parity-material-3.md) |
+In the order the [yardstick](archive/0432-compose-parity-a-yardstick.md) found, by **reach** (the
+mean share of a corpus's files that use a gap):
+
+| Order | Area | Reach | Ticket |
+|---|---|---:|---|
+| 0 | A yardstick: real code to count the gaps in | done | [Compose parity: a yardstick](archive/0432-compose-parity-a-yardstick.md) |
+| 1 | Modifiers that draw: `background`, `border`, `clip(shape)`, `shadow`, `rotate`, `scale`, `drawBehind`, `composed {}` | 25.6% | [Compose parity: modifiers that draw](0434-compose-parity-modifiers-that-draw.md) |
+| 2 | Material 3, its theme first: `MaterialTheme`'s colours and type, then `IconButton`, `TopAppBar`, `Card`… | 28.1% | [Compose parity: Material 3](0439-compose-parity-material-3.md) |
+| 3 | Drawing and colour, icons first: `ImageVector`, `Icon(imageVector)`, `vectorResource`, `LocalContentColor`, `Path` | 20.6% | [Compose parity: drawing and colour](0438-compose-parity-drawing-and-colour.md) |
+| 4 | Layout: `aspectRatio`, `fillMax*(fraction)`, the arrangements, `weight(fill)`, `matchParentSize` | 14.6% | [Compose parity: layout, arrangements and sizes](0433-compose-parity-layout-arrangements-and-sizes.md) |
+| 5 | Scrolling and lazy lists: `verticalScroll`, `contentPadding`, scrollbars, scroll state | 11.5% | [Compose parity: scrolling and lazy lists](0440-compose-parity-scrolling-and-lazy-lists.md) |
+| 6 | Text: `maxLines` and `TextOverflow`, `AnnotatedString`, `TextFieldState` | 11.9% | [Compose parity: text](0436-compose-parity-text.md) |
+| 7 | Interaction and semantics: `MutableInteractionSource`, `selectable`, `toggleable`, `clearAndSetSemantics` | 13.3% | [Compose parity: interaction and semantics](0441-compose-parity-interaction-and-semantics.md) |
+| 8 | Animation: `AnimatedContent`, `animateContentSize`, `Crossfade` | 8.3% | [Compose parity: animation](0437-compose-parity-animation.md) |
+| 9 | Measuring, slimmed: `Modifier.layout`, `onSizeChanged`, `IntrinsicSize` | 2.1% | [Compose parity: measuring](0435-compose-parity-measuring.md) |
+
+Alongside, at any point:
+
+| Item | Reach | Ticket |
+|---|---:|---|
+| Opt-in and preview annotations that do nothing (implementation, no design) | 18.4% | [Compose parity: opt-in and preview annotations](0444-compose-parity-opt-in-and-preview-annotations.md) |
+| Small fills: `Dp.Hairline`, named colours, `lerp`, `luminance` (implementation, no design) | 11.5% | [Compose parity: small fills](0445-compose-parity-small-fills.md) |
+| Platform shims: `isSystemInDarkTheme`, `rememberWindowState(width, height)`, `getString`, `Clipboard` | part of 9.3% | [Compose parity: platform shims](0443-compose-parity-platform-shims.md) |
+| A zero-insets `WindowInsets` | 3.7% | [Compose parity: a zero-insets WindowInsets](0442-compose-parity-a-zero-insets-windowinsets.md) |
 
 ## Notes
 
@@ -49,8 +63,10 @@ from a survey of compose-raven's public API against Compose's, with section 12 r
   spec section, with Deliverables, built in sequence after the last ticket closed before this map,
   [samples/sqlite-browser: lay the diagram out in layers](archive/0428-samples-sqlite-browser-layered-diagram-layout.md).
   Decision tickets block only within their area, so the design can run ahead of the build.
-- **Each area is proved** by the yardstick: the code it named compiles and runs, or by a sample
-  where one fits.
+- **Each area is proved** by the yardstick: rerun its scan (`run.sh` on the branch
+  `research/compose-parity-yardstick`; the area's reach falls to the differences it keeps), and
+  lift a few of the files the scan lists for the area into a compose-raven sample, imports changed,
+  built and run.
 - Keep section 12 in step: a row comes out when its gap closes, and one goes in for each
   difference an area decides to keep.
 - Nothing is released beyond the local machine: research branches stay local and unpushed.
@@ -59,14 +75,17 @@ from a survey of compose-raven's public API against Compose's, with section 12 r
 
 <!-- the index: one line per closed ticket -->
 
+- [Compose parity: a yardstick](archive/0432-compose-parity-a-yardstick.md): four permissively licensed Compose code bases (816 files) scanned against compose-raven's API; two thirds of files reach a gap. Ranked by reach, the areas run modifiers that draw, Material 3 (mostly its theme), drawing and colour (mostly icons), layout, then the rest; it proposed scrolling and lazy lists and interaction and semantics as areas, and annotations, small fills, platform shims and a zero-insets `WindowInsets` as small tickets.
+
 ## Not yet specified
 
-- Smaller gaps in section 12 that no area takes yet: `ScrollState.maxValue` and
-  `isScrollInProgress`; `PagerState`'s offsets; `KeyboardOptions` and the IME actions;
-  `clearAndSetSemantics` and `mergeDescendants`; `onPreviewKeyEvent`; `FocusManager.moveFocus`;
-  `TooltipArea` with a composable tooltip; `FlowColumn` and `FlowRow`'s second arrangement;
-  `ContentScale.Inside`, `FillWidth` and `FillHeight`; `stringArrayResource` and qualifiers other
-  than language. The yardstick decides which of them join an area.
+- Smaller gaps in section 12 that no area takes yet, too rare in the yardstick to rank:
+  `KeyboardOptions` and the IME actions; `onPreviewKeyEvent`; `FocusManager.moveFocus`;
+  `TooltipArea` with a composable tooltip; `FlowColumn`; `ContentScale.Inside`, `FillWidth` and
+  `FillHeight`; `stringArrayResource` and qualifiers other than language. A later count, or an
+  area's design, may take them in.
+- Material 3's long tail (chips, floating action buttons, the navigation rail, bottom sheets,
+  swipe to dismiss): a later pass once the theme and the most-reached components are designed.
 
 ## Out of scope
 
@@ -75,3 +94,9 @@ from a survey of compose-raven's public API against Compose's, with section 12 r
 - **Raven's own widgets with no Compose counterpart** (charts, `PdfView`, `MapView`, `CodeEditor`,
   `NodeGraph`, `DockArea`…): they are compose-raven extras, already bound, and stay as they are.
 - **Pixel-identical rendering**: Raven draws, not Skia; parity is in API and behaviour, not pixels.
+- **The `Modifier.Node` API** (`ModifierNodeElement`, `DrawModifierNode`…): compose-raven's
+  modifiers are widget properties, so a node API has nothing to attach to
+  ([Compose parity: a yardstick](archive/0432-compose-parity-a-yardstick.md)).
+- **Skia and AWT interop** (`toComposeImageBitmap`, `toAwtImage`, `skiaCanvas`, `awtTransferable`):
+  Raven is neither ([Compose parity: a yardstick](archive/0432-compose-parity-a-yardstick.md)).
+- **Haptics and predictive back**: Android-only, as above.
