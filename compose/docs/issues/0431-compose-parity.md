@@ -23,7 +23,7 @@ mean share of a corpus's files that use a gap):
 | Order | Area | Reach | Ticket |
 |---|---|---:|---|
 | 0 | A yardstick: real code to count the gaps in | done | [Compose parity: a yardstick](archive/0432-compose-parity-a-yardstick.md) |
-| 1 | Modifiers that draw: `background`, `border`, `clip(shape)`, `shadow`, `rotate`, `scale`, `drawBehind`, `composed {}` | 25.6% | [Compose parity: modifiers that draw](0434-compose-parity-modifiers-that-draw.md) |
+| 1 | Modifiers that draw: `background`, `border`, `clip(shape)`, `shadow`, `rotate`, `scale`, `drawBehind`, `composed {}` | 25.6% | [Compose parity: modifiers that draw](archive/0434-compose-parity-modifiers-that-draw.md) |
 | 2 | Material 3, its theme first: `MaterialTheme`'s colours and type, then `IconButton`, `TopAppBar`, `Card`… | 28.1% | [Compose parity: Material 3](0439-compose-parity-material-3.md) |
 | 3 | Drawing and colour, icons first: `ImageVector`, `Icon(imageVector)`, `vectorResource`, `LocalContentColor`, `Path` | 20.6% | [Compose parity: drawing and colour](0438-compose-parity-drawing-and-colour.md) |
 | 4 | Layout: `aspectRatio`, `fillMax*(fraction)`, the arrangements, `weight(fill)`, `matchParentSize` | 14.6% | [Compose parity: layout, arrangements and sizes](0433-compose-parity-layout-arrangements-and-sizes.md) |
@@ -41,6 +41,8 @@ Alongside, at any point:
 | Small fills: `Dp.Hairline`, named colours, `lerp`, `luminance` (implementation, no design) | 11.5% | [Compose parity: small fills](0445-compose-parity-small-fills.md) |
 | Platform shims: `isSystemInDarkTheme`, `rememberWindowState(width, height)`, `getString`, `Clipboard` | part of 9.3% | [Compose parity: platform shims](0443-compose-parity-platform-shims.md) |
 | A zero-insets `WindowInsets` | 3.7% | [Compose parity: a zero-insets WindowInsets](0442-compose-parity-a-zero-insets-windowinsets.md) |
+| Rotation: `rotate` and `graphicsLayer`'s `rotationZ`, a renderer change in Raven | part of 25.6% | [Compose parity: rotation](0446-compose-parity-rotation.md) |
+| Rounded clipping: `clip(shape)` to a rounded rectangle, a renderer change in Raven | part of 25.6% | [Compose parity: rounded clipping](0447-compose-parity-rounded-clipping.md) |
 
 ## Notes
 
@@ -48,10 +50,11 @@ Alongside, at any point:
   Vocabulary is in `compose/GLOSSARY.md`; keep it current as terms resolve.
 - Skills: grilling tickets call `grilling` + `domain-modeling`; call `codebase-design` for anything
   that changes the binding layer (modifiers that draw, measuring, text fields).
-- **The modifier question comes first.** Compose's modifiers draw and size the element they're
-  chained on; compose-raven's become properties of the one widget a composable owns. Whether a
-  `background` or a `border` becomes a property of that widget, a wrapper widget compose-raven
-  adds, or a `Surface` the app writes decides areas 2 and 6, and shapes 1 and 3.
+- **The modifier question is settled**: drawing modifiers draw in **decorations**, hidden
+  `Border`s around a composable's own widget, each element of the chain acting on the layer it
+  sits in ([Compose parity: modifiers that draw](archive/0434-compose-parity-modifiers-that-draw.md)).
+  Later areas build on that: an indication, a shape or a size animation is a decoration's or a
+  layer's.
 - Standing preference: **favour Compose conventions and ergonomics.** Names, parameter shapes,
   defaults and behaviour follow Compose; where Raven differs, compose-raven adapts, and section 12
   records the difference.
@@ -76,6 +79,7 @@ Alongside, at any point:
 <!-- the index: one line per closed ticket -->
 
 - [Compose parity: a yardstick](archive/0432-compose-parity-a-yardstick.md): four permissively licensed Compose code bases (816 files) scanned against compose-raven's API; two thirds of files reach a gap. Ranked by reach, the areas run modifiers that draw, Material 3 (mostly its theme), drawing and colour (mostly icons), layout, then the rest; it proposed scrolling and lazy lists and interaction and semantics as areas, and annotations, small fills, platform shims and a zero-insets `WindowInsets` as small tickets.
+- [Compose parity: modifiers that draw](archive/0434-compose-parity-modifiers-that-draw.md): `background`, `border`, `shadow` and `drawBehind` draw in **decorations**, hidden `Border`s compose-raven puts around a composable's widget, one per run of drawing modifiers, each chain element acting on the layer it sits in; input by chain position, identity on the widget; `scale` on the render transform, `composed {}` expanded, `clip(shape)` rectangular, `Surface` unchanged. Built by [Modifiers that draw: decorations](0448-modifiers-that-draw-decorations.md); opened rotation and rounded clipping.
 
 ## Not yet specified
 
@@ -86,6 +90,10 @@ Alongside, at any point:
   area's design, may take them in.
 - Material 3's long tail (chips, floating action buttons, the navigation rail, bottom sheets,
   swipe to dismiss): a later pass once the theme and the most-reached components are designed.
+
+- `drawWithContent`: drawing over a widget's children needs a public paint-overlay hook in Raven
+  (the custom widget paints only before its children). Count its reach, then a small Raven change
+  or out of scope ([Compose parity: modifiers that draw](archive/0434-compose-parity-modifiers-that-draw.md)).
 
 ## Out of scope
 
@@ -100,3 +108,5 @@ Alongside, at any point:
 - **Skia and AWT interop** (`toComposeImageBitmap`, `toAwtImage`, `skiaCanvas`, `awtTransferable`):
   Raven is neither ([Compose parity: a yardstick](archive/0432-compose-parity-a-yardstick.md)).
 - **Haptics and predictive back**: Android-only, as above.
+- **`Modifier.blur`**: no corpus reaches it, and Raven's `BackgroundBlur` blurs what is behind a
+  widget, not the widget ([Compose parity: modifiers that draw](archive/0434-compose-parity-modifiers-that-draw.md)).

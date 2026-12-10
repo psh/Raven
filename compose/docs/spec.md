@@ -522,11 +522,12 @@ Decided in: [How Mosaic is built](issues/archive/0003-how-mosaic-is-built.md),
 | `clipToBounds()` | any | `Rwidget_set_clipping`: the widget's descendants are clipped to its bounds; off when left out (phase 2) |
 | `offset(x: Dp, y: Dp)` | any | the slot padding: left +x, right −x, top +y, bottom −y, added to any `padding`, so the widget moves without changing its size or its neighbours' places; negative `padding` stays an error, as in Compose (phase 3, [Small port gaps](issues/archive/0107-small-port-gaps.md)) |
 
-  For size and alignment, the last element in the chain wins. Padding is always outside the widget,
-  because phase 1 has no drawing modifiers.
+  For size and alignment, the last element in the chain wins. Padding is outside the widget, unless
+  a drawing modifier comes before it ([Modifiers that draw](#modifiers-that-draw-compose-parity)).
 - **Which widget a Modifier acts on**: always the composable's **outer** widget, never its content
-  node ([section 5](#5-node-model-and-applier)). A modifier that a composable can't honour (for
-  example `clip` outside `Image`, `weight` outside a Row or Column, `cell` outside a `Grid`) is
+  node ([section 5](#5-node-model-and-applier)), or, from the first drawing modifier on, its
+  decorations ([Modifiers that draw](#modifiers-that-draw-compose-parity)). A modifier that a
+  composable can't honour (for example `weight` outside a Row or Column, `cell` outside a `Grid`) is
   ignored with a one-time warning naming the composable, never silently.
 - **Arrangement and container alignment** keep Compose's parameter shape, for example
   `Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.Start)`.
@@ -537,6 +538,59 @@ Decided in: [How Mosaic is built](issues/archive/0003-how-mosaic-is-built.md),
   turns into start and end ([Right-to-left](#right-to-left-phase-5)).
 
 Decided in: [Layout and Modifiers](issues/archive/0009-layout-and-modifiers.md).
+
+### Modifiers that draw (Compose parity)
+
+- **Decorations**: `background(color, shape)`, `border(width, color, shape)`,
+  `shadow(elevation, shape)` and `drawBehind { }` draw in hidden widgets compose-raven puts around
+  the composable's own widget, its **decorations**, only while its chain holds a drawing modifier.
+  A decoration has no accessible role and takes no Modifier, and test finders never see it, as a
+  content node ([section 5](#5-node-model-and-applier)). No Raven change: decorations are Raven's
+  `Border` and its custom widget.
+- **One Border per run**: walking the chain from the left, drawing modifiers fill one `Border`
+  (which draws its shadow, then its background, then its outline, with one corner radius). A new
+  `Border` nests inside the current one when the part is already taken (a second `background`),
+  when the modifier would draw below what is already drawn (a `background` after a `border`), when
+  padding comes between, or when its shape differs. `drawBehind` is a custom widget of its own,
+  whose paint callback draws before its child with `Canvas`'s `DrawScope`.
+  `shadow(4.dp, s).background(c, s).border(1.dp, b, s).padding(16.dp)` is one `Border` with 16 of
+  padding; `background(a).padding(8.dp).background(b)` is two.
+- **Each element acts on the layer it sits in**, in chain order. What comes before the first
+  drawing modifier (slot padding, alignment, weight, size, `fillMax*`, `alpha`, `material`, the
+  render transform) goes to the outermost decoration; padding between decorations becomes the
+  outer one's `Border` padding; what comes after the last goes to the own widget, which fills its
+  innermost decoration unless it is sized. So `size(48.dp).background(c)` and
+  `background(c).size(48.dp)` look alike, as in Compose, and an `alpha` before a `background`
+  fades the background too.
+- **Input by position, identity on the widget**: `clickable`, `combinedClickable`, pointer
+  handlers, the pointer icon and the tooltip go to the outermost layer at or outside their place
+  in the chain, so `clickable { }.background(c).padding(16.dp)` takes clicks in its padding. The
+  test tag, semantics, focus and requesters always stay on the own widget, so tests, screen readers
+  and focus find what they found before.
+- **The node owns its decorations**: when a recomposed chain gains or loses its first drawing
+  modifier, the node re-parents its own widget in Raven into a new decoration or out of the old
+  one, so the widget and its state (text, caret, focus, scroll) survive. Slot values move with the
+  outermost layer.
+- **`shadow`** is `Border`'s shadow as `Surface`'s is (blur = elevation, y offset = elevation / 2),
+  and clips to the bounds when its elevation is above 0, as Compose's does; `ambientColor` and
+  `spotColor` are taken and ignored.
+- **`clip(shape)`** clips to the bounds (Raven clips only to boxes); a rounded `background` or
+  `border` beside it draws the corners. On `Image` it rounds the image's own corners
+  (`Rimage_set_corner_radius`), as now. A rounded clip is
+  [Compose parity: rounded clipping](issues/0447-compose-parity-rounded-clipping.md).
+- **`scale(scale)` and `scale(scaleX, scaleY)`** fold with `graphicsLayer`'s scale into the one
+  render transform, on the layer they sit in; no decoration. `rotate` is
+  [Compose parity: rotation](issues/0446-compose-parity-rotation.md).
+- **`composed { }`** is expanded by `RavenWidget` while it composes, before the chain is folded, so
+  its body may `remember` and read composition locals.
+- **`Surface`** is unchanged: its `Border` is its own widget, and a drawing modifier on it
+  decorates it as on any composable.
+- Not offered: `blur` (no corpus reaches it, and Raven's `BackgroundBlur` blurs what is behind);
+  `drawWithContent`, which needs Raven to draw over a widget's children, waits on its reach.
+  `background(Brush)` and shapes beyond rounded rectangles are
+  [Compose parity: drawing and colour](issues/0438-compose-parity-drawing-and-colour.md).
+
+Decided in: [Compose parity: modifiers that draw](issues/archive/0434-compose-parity-modifiers-that-draw.md).
 
 ### Custom layout (phase 5)
 
@@ -3779,6 +3833,7 @@ each difference that map decides to keep.
 | `Arrangement` offers only `Top`/`Start` and `spacedBy` | Center, End, SpaceBetween, ... | [6](#6-layout-and-modifiers) |
 | No `aspectRatio`, `wrapContentSize`, `requiredSize` (or its kin), `zIndex`, `rotate`, `scale`, `toggleable` or `selectable` modifiers | all of them | [6](#6-layout-and-modifiers) |
 | `padding` is always outside the widget (no drawing modifiers) | position in the chain decides | [6](#6-layout-and-modifiers) |
+| `clip(shape)` clips to the bounds; a rounded `background` or `border` draws the corners (an `Image` rounds its own) | clips to any shape | [6](#modifiers-that-draw-compose-parity) |
 | A `Layout`'s children don't measure differently under constraints (their desired size is clamped), and its policy runs twice | children measured under any constraints | [6](#custom-layout-phase-5) |
 | No intrinsics, alignment lines, `SubcomposeLayout` or `Modifier.layout`; `BoxWithConstraints` settles a frame late | all of them | [6](#custom-layout-phase-5) |
 | `RavenLocale` rather than `Locale.current`; no `stringArrayResource`, and numbers and times are formatted by the app | Compose's intl and resources | [6](#right-to-left-phase-5) |

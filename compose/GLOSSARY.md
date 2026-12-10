@@ -81,6 +81,10 @@ _Avoid_: milestone (a roadmap section), wave, sprint
 The hidden container compose-raven puts inside a widget that takes only one child (a button, a surface, an expander), so that its content may hold any number of children. Modifiers, semantics and tests never see it.
 _Avoid_: wrapper, inner box
 
+**Decoration**:
+The hidden widgets compose-raven puts around a composable's own widget to draw what its Modifier asks for (a background, a border, a shadow). Its Modifier decides them, but tests, semantics and screen readers never see them.
+_Avoid_: wrapper, decorator box, Surface (that is a composable an app writes)
+
 **Host epoch**:
 Which run of Raven an object belongs to. Raven starts and stops more than once in a process (every test does), and an object from an earlier run must never touch the current one.
 _Avoid_: session, generation (Raven's own word for its handle counters)
