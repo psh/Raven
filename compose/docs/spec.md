@@ -1100,6 +1100,45 @@ Fingers and pens ride on Raven's mouse emulation, so `pointerInput` keeps one po
 
 Decided in: [Touch and pen: pointers from Raven's fingers](issues/archive/0368-touch-and-pen-pointers-from-ravens-fingers.md), [Touch and pen: transform gestures](issues/archive/0369-touch-and-pen-transform-gestures.md), [Touch and pen: long press](issues/archive/0370-touch-and-pen-long-press.md), [Touch and pen: the pen](issues/archive/0371-touch-and-pen-the-pen.md).
 
+### Interaction and semantics (Compose parity)
+
+- **Interaction sources**: `MutableInteractionSource`, `InteractionSource`, `HoverInteraction`,
+  `PressInteraction`, `FocusInteraction` and `DragInteraction`, and `collectIsHoveredAsState`,
+  `collectIsPressedAsState` and `collectIsFocusedAsState`, are Compose's. A composable given an
+  `interactionSource` emits into it from its widget's hover, press and focus events: the modifiers
+  `clickable`, `combinedClickable`, `selectable`, `toggleable`, `hoverable`, `focusable` and
+  `draggable`, and `Button`, `Checkbox`, `RadioButton`, `Switch`, `Slider` and `TextField`. Two
+  composables given one source share it. No Raven change; the explicit hovered and pressed colours
+  stay as an extra.
+- **Indication**: `clickable`'s `indication` defaults to `LocalIndication.current`, compose-raven's
+  default, which draws Raven's hover and pressed shades (`rowHovered`, `controlPressed`) over the
+  composable in a decoration ([Modifiers that draw](#modifiers-that-draw-compose-parity)) while its
+  interactions say hovered or pressed. `indication = null` draws nothing, and `LocalIndication` may
+  provide either. A clickable that drew nothing before now shows hover and press, as Compose's does.
+- **`clickable(role)`** sets the accessible role; `onClickLabel` (and `combinedClickable`'s
+  `onLongClickLabel`, and `semantics { onClick(label) }`'s) is taken and ignored, as Raven's press
+  action has no label.
+- **`selectable(selected, enabled, role, interactionSource, indication, onClick)`** is a clickable
+  whose accessible checked state is `selected`, under its role (`RadioButton`, `Tab`);
+  **`toggleable(value, …, onValueChange)`** and **`triStateToggleable(state, …, onClick)`** a
+  clickable with a checked state (`Checkbox`, `Switch`); **`selectableGroup()`** an accessible
+  group. `semantics { selected = … }` sets the checked state too.
+- **Semantics**, with no Raven change: `liveRegion = LiveRegionMode.Polite | Assertive` announces
+  the node's text or `contentDescription` when it changes (`Raccessibility_announce`, assertive
+  for `Assertive`); `stateDescription` is the accessible description; `clearAndSetSemantics { }`
+  and `semantics(mergeDescendants = true)` give the node's widget a name, the one set or its
+  descendants' text joined, and hide its descendants from screen readers.
+- **Moving focus**: `LocalFocusManager.current.moveFocus(FocusDirection.Next | Previous)` moves it
+  in Tab's order ([change 43](#11-required-raven-changes)), as `KeyboardActions`' `onNext` and
+  `onPrevious` do by default ([Text](#text-compose-parity)). `focusProperties { canFocus }` is
+  `Rwidget_set_focusable`.
+- Not offered, each a section 12 row: the directions `Up`, `Down`, `Left` and `Right`, and
+  `focusProperties`' `next`, `previous`, `up` and `down`; a custom `Indication` or
+  `IndicationNodeFactory` (the `Modifier.Node` API); `LocalInputModeManager` and `InputMode`; and
+  `PointerEventPass`, taken and ignored, as Raven has no event passes.
+
+Decided in: [Compose parity: interaction and semantics](issues/archive/0441-compose-parity-interaction-and-semantics.md).
+
 ## 8. Component vocabulary
 
 Phase 1 covers what the translator sample and a basic settings form need. All composables take
@@ -4016,6 +4055,12 @@ for change 6, which only a real macOS window reaches.
 
     With C tests. Planned in [Compose parity: text](issues/archive/0436-compose-parity-text.md),
     built in [Raven: line limits, styled spans and an input's selection](issues/0460-raven-line-limits-styled-spans-and-an-inputs-selection.md).
+43. **`Rwindow_move_focus(Rid window, RFocusMove move)`**, `R_FOCUS_NEXT` and `R_FOCUS_PREVIOUS`
+    (required for `FocusManager.moveFocus` and the `onNext`/`onPrevious` IME actions): moves the
+    keyboard focus as Tab and Shift+Tab do, in their order, wrapping as they wrap, and returns
+    `R_FALSE` when nothing could take it. Nothing changes for an application that doesn't call it.
+    With a C test. Planned in [Compose parity: interaction and semantics](issues/archive/0441-compose-parity-interaction-and-semantics.md),
+    built in [Raven: moving focus](issues/0465-raven-moving-focus.md).
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
