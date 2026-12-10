@@ -128,7 +128,10 @@ class SqliteBrowserTest {
     fun theDiagramHasANodePerTableAndALinkPerForeignKey() = runRavenTest {
         show(tracks = 100)
         val diagram = readDiagram(state.database!!)
-        assertEquals(listOf("artist", "genre", "album", "track"), diagram.nodes.map { it.key }, "by how deep they refer")
+        val x = diagram.nodes.associate { it.key to it.position.x }
+        assertEquals(setOf("artist", "genre", "album", "track"), x.keys)
+        assertTrue(x.getValue("artist") < x.getValue("album") && x.getValue("album") < x.getValue("track"), "in layers by how they refer")
+        assertEquals(x.getValue("album"), x.getValue("genre"), "genre beside the one table that refers to it")
         assertEquals(3, diagram.links.size)
         state.tab = BrowserTab.Diagram
         waitForIdle()

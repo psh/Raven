@@ -241,37 +241,71 @@ private fun DiagramTab(state: BrowserState) {
 /** The diagram of a database's tables. */
 class Diagram(val nodes: List<GraphNode>, val links: List<GraphLink>)
 
-/** Reads the tables and their foreign keys, the tables laid out in columns by how deep they refer. */
-fun readDiagram(db: Database): Diagram {
+/** How the diagram's links are drawn: Raven's `LinkShape`, given to the columns they leave. */
+enum class DiagramWires(val shape: String) { Curved("Bezier"), Step("Step") }
+
+/** Reads the tables and their foreign keys, the tables laid out in layers ([layeredLayout]), linked by [wires]. */
+fun readDiagram(db: Database, wires: DiagramWires = DiagramWires.Step): Diagram {
     val tables = db.schema().filter { !it.isView }.map { it.name }
-    val columns = tables.associateWith { db.columns(it) }
     val keys = tables.associateWith { db.foreignKeys(it) }
-    val depth = HashMap<String, Int>()
-    fun depthOf(table: String, seen: Set<String> = emptySet()): Int = depth.getOrPut(table) {
-        val refs = keys[table].orEmpty().map { it.table }.filter { it in columns && it !in seen && it != table }
-        if (refs.isEmpty()) 0 else 1 + refs.maxOf { depthOf(it, seen + table) }
+    // The primary key first, then the foreign keys, then the rest, each group in the table's order:
+    // the links gather at the top of each table, as short as the rows allow.
+    val columns = tables.associateWith { t ->
+        val keyed = keys.getValue(t).map { it.from }.toSet()
+        db.columns(t).sortedBy { c -> if (c.primaryKey > 0) 0 else if (c.name in keyed) 1 else 2 }
     }
-    val placed = HashMap<Int, Float>()
-    val nodes = tables.sortedBy { depthOf(it) }.map { table ->
-        val d = depthOf(table)
-        val y = placed.getOrElse(d) { 0f }
-        val cols = columns.getValue(table).sortedByDescending { it.primaryKey > 0 }
-        val fks = keys.getValue(table)
-        placed[d] = y + 70f + 26f * maxOf(cols.size, fks.size)
-        GraphNode(
-            table, table, Offset(40f + d * 300f, 40f + y),
-            inputs = fks.map { GraphPin("fk:${it.from}", it.from) },
-            outputs = cols.map { GraphPin("col:${it.name}", it.name + if (it.primaryKey > 0) " (PK)" else "") },
-            deletable = false,
-        )
+    // A row per column, its name once: the column as an output on the right (what a key refers to),
+    // and on the left an input in the same row, unlabelled, shown only on a foreign key's column.
+    val outputs = tables.associateWith { t ->
+        val wire = mapOf("LinkShape" to wires.shape)
+        columns.getValue(t).map { GraphPin("col:${it.name}", it.name + if (it.primaryKey > 0) " (PK)" else "", style = wire) }
     }
-    val links = tables.flatMap { table ->
-        keys.getValue(table).filter { it.table in columns }.map { key ->
-            val to = key.to.ifEmpty { columns.getValue(key.table).firstOrNull { it.primaryKey > 0 }?.name ?: "" }
-            GraphLink(PinRef(key.table, "col:$to"), PinRef(table, "fk:${key.from}"), animateIn = false)
+    val inputs = tables.associateWith { t ->
+        val keyed = keys.getValue(t).groupingBy { it.from }.eachCount()
+        columns.getValue(t).map { column ->
+            val count = keyed[column.name] ?: 0
+            if (count > 0) GraphPin("fk:${column.name}", multiple = count > 1)
+            else GraphPin("row:${column.name}", style = HiddenPin)
         }
     }
+    val links = ArrayList<GraphLink>()
+    val layoutLinks = ArrayList<LayoutLink>()
+    for (table in tables) {
+        val row = columns.getValue(table).map { it.name }
+        for (key in keys.getValue(table)) {
+            val referred = columns[key.table] ?: continue
+            val to = key.to.ifEmpty { referred.firstOrNull { it.primaryKey > 0 }?.name ?: "" }
+            links += GraphLink(PinRef(key.table, "col:$to"), PinRef(table, "fk:${key.from}"), animateIn = false)
+            layoutLinks += LayoutLink(key.table, referred.indexOfFirst { it.name == to }.coerceAtLeast(0), table, row.indexOf(key.from).coerceAtLeast(0))
+        }
+    }
+    val boxes = tables.map { t -> diagramBox(t, inputs.getValue(t), outputs.getValue(t)) }
+    val positions = layeredLayout(boxes, layoutLinks)
+    val nodes = tables.sortedWith(compareBy({ positions.getValue(it).x }, { positions.getValue(it).y })).map { table ->
+        GraphNode(table, table, positions.getValue(table), inputs = inputs.getValue(table), outputs = outputs.getValue(table), deletable = false)
+    }
     return Diagram(nodes, links)
+}
+
+// A node's size as Raven's node graph makes it (src/widgets/node_graph.c): a 30 header, then pins in
+// rows of 24 from 7 below it, inputs and outputs counting their rows apart. Widths are estimated from
+// the text (Raven measures them; the layout only needs to keep the layers apart).
+private const val NodeHeader = 30f
+private const val NodeRow = 24f
+
+/** The left pin of a column that is no foreign key: it keeps the row, and shows nothing. */
+private val HiddenPin = mapOf("Shape" to "Hidden")
+
+private fun pinHeight(row: Int) = NodeHeader + 7f + NodeRow * (row + 0.5f)
+
+/** A table's box for the layout, from its title and pins. */
+fun diagramBox(title: String, inputs: List<GraphPin>, outputs: List<GraphPin>): LayoutBox {
+    val rows = maxOf(inputs.size, outputs.size)
+    val widestIn = inputs.maxOfOrNull { it.label.length * 6.2f } ?: 0f
+    val widestOut = outputs.maxOfOrNull { it.label.length * 6.2f } ?: 0f
+    val width = maxOf(148f, title.length * 7.5f + 30f, widestIn + widestOut + 28f + if (widestIn > 0 && widestOut > 0) 20f else 0f)
+    val height = NodeHeader + if (rows > 0) 7f + NodeRow * rows + 5f else 8f
+    return LayoutBox(title, width, height, inputs.indices.map(::pinHeight), outputs.indices.map(::pinHeight))
 }
 
 /** "100,000 rows". */
