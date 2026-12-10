@@ -259,7 +259,8 @@ fun main() = singleWindowApplication(title = "Hello", width = 800, height = 600)
   - Escape calls `onDismissRequest`, through `Rdialog_set_dismiss_callback`
     ([fork change 4](#11-required-raven-changes)), and the app decides.
   - `DialogProperties` has `dismissOnBackPress` (Escape). A Raven dialog is a modal sheet: a click
-    outside it does nothing, so there is no `dismissOnClickOutside`.
+    outside it does nothing, so there is no `dismissOnClickOutside`; it comes in
+    [Platform shims](#platform-shims-compose-parity).
 - **`Popup(alignment = Alignment.TopStart, offset = IntOffset.Zero, onDismissRequest, properties:
   PopupProperties = PopupProperties()) { }`** (phase 5) shows its content over the window next to
   its parent, without blocking the rest (`Rpopup_open`).
@@ -389,6 +390,34 @@ The setup lives in an internal `RavenHost` with the interface `start(content)`, 
 Decided in: [Frame loop and threading](issues/archive/0008-frame-loop-and-threading.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
 [Multiple windows, dialogs and popups](issues/archive/0024-multiple-windows.md).
+
+### Platform shims (Compose parity)
+
+- **`isSystemInDarkTheme()`** is snapshot state following the desktop's dark mode, which Raven
+  now reads on macOS, Windows and GNOME and reports when it changes
+  ([change 44](#11-required-raven-changes)); false where the desktop doesn't tell (X11 without a
+  settings portal). `LocalSystemTheme` and `SystemTheme` (`Light`, `Dark`, `Unknown`) come with it.
+  `RavenTheme(dark = isSystemInDarkTheme())` follows the system as Compose code expects.
+- **Windows**: `rememberWindowState(placement, isMinimized, position, width, height)` and
+  `WindowState(…, width, height)`, Compose's overloads beside the `size` ones;
+  `singleWindowApplication(icon)`, as `Window(icon)`.
+- **Dialogs**: `DialogProperties(dismissOnBackPress, dismissOnClickOutside, usePlatformDefaultWidth)`
+  with Compose's defaults: a click on the scrim calls `onDismissRequest` while
+  `dismissOnClickOutside` ([change 44](#11-required-raven-changes)); `usePlatformDefaultWidth` is
+  taken and ignored, as a Raven sheet sizes to its content.
+- **Strings outside composition**: `suspend fun getString(res, vararg args)` and
+  `getPluralString(res, quantity, vararg args)` read the compiled strings `stringResource` reads, in
+  the current `RavenLocale`. `Res.readBytes` already exists.
+- **Clipboard**: `LocalClipboard` provides Compose's `Clipboard` (`suspend getClipEntry()`,
+  `setClipEntry(entry)`); `ClipEntry` has Compose Multiplatform's common `ClipEntry.withPlainText`
+  and `getPlainText()`, and compose-raven's HTML and MIME forms over Raven's formats.
+  `ClipboardManager` stays, taking an `AnnotatedString` as plain text too.
+- **`LocalSoftwareKeyboardController`** gives a controller whose `show()` and `hide()` do nothing,
+  as desktop Compose's do.
+- Not offered, each a section 12 row: `WindowPlacement.Fullscreen` (Raven has no fullscreen);
+  `getStringArray`; `ClipEntry(Transferable)` and `asAwtTransferable` (AWT interop).
+
+Decided in: [Compose parity: platform shims](issues/archive/0443-compose-parity-platform-shims.md).
 
 ## 5. Node model and Applier
 
@@ -4113,6 +4142,19 @@ for change 6, which only a real macOS window reaches.
     `R_FALSE` when nothing could take it. Nothing changes for an application that doesn't call it.
     With a C test. Planned in [Compose parity: interaction and semantics](issues/archive/0441-compose-parity-interaction-and-semantics.md),
     built in [Raven: moving focus](issues/0465-raven-moving-focus.md).
+44. **The desktop's dark mode, and a dialog dismissed from outside** (required for
+    `isSystemInDarkTheme` and `DialogProperties(dismissOnClickOutside)`), each leaving what Raven
+    does now unchanged by default:
+    - `Rtheme_get_system_dark` answers on macOS (the app's effective appearance), Windows
+      (`AppsUseLightTheme`) and GNOME (the settings portal's `color-scheme`), still -1 where the
+      desktop doesn't tell; `Rtheme_set_system_dark_callback(RSystemDarkCallback callback, void*
+      user_data)` is called when it changes (NULL, the default, for none). `Rtheme_follow_system`
+      stays off by default and now works on those desktops.
+    - `Rdialog_set_dismiss_on_click_outside(Rid dialog, int enabled)`: a click on the scrim calls
+      the dismiss callback, as Escape does; `R_FALSE` by default, so a dialog stays modal as now.
+
+    With C tests. Planned in [Compose parity: platform shims](issues/archive/0443-compose-parity-platform-shims.md),
+    built in [Raven: the desktop's dark mode and dialogs dismissed from outside](issues/0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md).
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
