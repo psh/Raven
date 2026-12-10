@@ -837,6 +837,27 @@ static void rvn_ng_path_through(int shape, float x0, float y0, float x1, float y
 		}
 	}
 	xy[n++] = x1; xy[n++] = y1;
+	/* only the corners: a point where the path doesn't turn (one repeated, as a Step's last point
+	   at the input's height, or one along a straight run) would leave the corner next to it no
+	   room to round */
+	{
+		int points = n / 2, kept = 1, k;
+		for (k = 1; k < points; k++) {
+			float px = xy[(kept - 1) * 2], py = xy[(kept - 1) * 2 + 1], cx = xy[k * 2], cy = xy[k * 2 + 1];
+			if (fabsf(cx - px) < 0.01f && fabsf(cy - py) < 0.01f) continue;
+			if (kept >= 2) {
+				float ax = xy[(kept - 2) * 2], ay = xy[(kept - 2) * 2 + 1];
+				float cross = (px - ax) * (cy - py) - (py - ay) * (cx - px);
+				float dot = (px - ax) * (cx - px) + (py - ay) * (cy - py);
+				if (fabsf(cross) < 0.01f && dot > 0.0f) kept--; /* straight on through the last: it goes */
+			}
+			xy[kept * 2] = cx;
+			xy[kept * 2 + 1] = cy;
+			kept++;
+		}
+		if (kept < 2) { xy[2] = x1; xy[3] = y1; kept = 2; }
+		n = kept * 2;
+	}
 	rvn_ng_path_polyline(path, xy, n / 2, shape == RVN_SHAPE_STRAIGHT ? 0.0f : shape == RVN_SHAPE_STEP ? 10.0f : 16.0f);
 }
 

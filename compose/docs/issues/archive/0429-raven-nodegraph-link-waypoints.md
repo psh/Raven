@@ -68,4 +68,9 @@ Built on 2026-12-09, in commit `eced3953`.
   none. The getter is never mapped (`tools/never-mapped.txt`). Coverage: 1,159 of 1,767, all of
   the usable API.
 
+- **Fixed after** (2026-12-09): a Step link's last point at the input's height gave the path the
+  same point twice, and a corner beside a run of no length had no room to round, so every corner
+  after the first was square. The points are reduced to the corners before the path is made
+  (repeated points, and points along a straight run, dropped).
+
 Spec section 11's change 40. Upstream proposal: [Propose NodeGraph link waypoints upstream](../on-hold/0430-propose-nodegraph-link-waypoints-upstream.md), on hold.
