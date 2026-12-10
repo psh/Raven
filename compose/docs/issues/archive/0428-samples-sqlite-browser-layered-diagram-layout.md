@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: closed
 ---
 
 # samples/sqlite-browser: lay the diagram out in layers (Sugiyama)
@@ -50,9 +50,6 @@ below is a plain function of the schema, testable without a window.
       fewer crossings than schema order, the same layout every time.
 - [x] Before and after screenshots of that schema.
 
-## Not yet decided
-
-
 ## Out of scope
 
 - Orthogonal (TSM / Kandinsky) layout.
@@ -76,7 +73,7 @@ Prototype, 2026-12-09: `DiagramLayout.kt` (`layeredLayout`, a plain function of 
 (24 tables), and `DiagramPreviewTest`, which writes `build/previews/diagram-{shop,demo}.png`.
 On the shop, straight-line crossings fall from 53 (by depth) to 18 (24 before the rows were grouped).
 
-Still to judge from the pictures:
+Still to judge from the pictures (as it stood then; see the resolution):
 
 - Long links reserve a lane through the layers they cross, but Raven draws one Bezier from end to
   end, so some still pass over tables (address to orders over supplier). Following the lane needs
@@ -93,7 +90,7 @@ long links turn once, halfway, across the tables between; a pin a few units off 
 small jog. Each wants something of Raven: an elbow of its own per link (lanes in a gap), and points
 for a long link to go through (the placeholders' lanes): waypoints on links.
 
-Routed, 2026-12-09, over [Raven: NodeGraph link waypoints](archive/0429-raven-nodegraph-link-waypoints.md)
+Routed, 2026-12-09, over [Raven: NodeGraph link waypoints](0429-raven-nodegraph-link-waypoints.md)
 (`GraphLink.waypoints`): in each gap a lane per link that goes up or down there, those leaving
 higher outermost, the gap widened to its lanes; a long link across the layers between at its
 placeholders' heights. No two runs share a lane (`eachLinkThatTurnsHasALaneOfItsOwn`). A table the
@@ -107,3 +104,28 @@ the left exactly (the median picks one of the values, not their mean), so a chai
 then a link less than a row out of line is straightened by moving either end, pushing the
 neighbours in its way and a long link's placeholders together, when that leaves fewer such jogs;
 one that can't becomes a step of a whole row (`noSmallJogs`: no vertical run under 24).
+
+## Resolution
+
+Closed on 2026-12-09, in commits `8f7de3f`, `4e31c83`, `6771f65` and `39e370e` (with Raven's
+`eced395` and `14f1a4c`, [0429](0429-raven-nodegraph-link-waypoints.md)).
+
+- **Layout**: `layeredLayout` in `DiagramLayout.kt`, a plain function of boxes and links: cycles
+  broken, layers by longest path with sources pulled next to their one referrer, placeholders for
+  long links, barycentre ordering by pin rows, coordinates by medians and one-dimensional VPSC,
+  small jogs straightened or made a whole row; then a lane per turning link in each gap, and each
+  link's route.
+- **Rows**: each column once, on its row (an unlabelled input marked only on a foreign key); the
+  primary key, the foreign keys, then the rest.
+- **Links**: `Step` by default, routed through [Raven: NodeGraph link waypoints](0429-raven-nodegraph-link-waypoints.md);
+  a table the user moves loses its links' routes. `DiagramWires.Curved` stays, unrouted.
+- **Tests**: `DiagramLayoutTest` over `ShopSchema.kt` (24 tables): no overlaps, left to right but
+  for the cycle, deterministic, under half the crossings of the old layout (18 of 53), each
+  column once on its row, a lane of its own per turning link, long links 20 clear of tables, no
+  vertical run under a row. `DiagramPreviewTest` renders the shop (Step and curved) and the demo.
+- **Found on the way**: showing a view logged SQLiter's stack trace, as `hasRowid` tried
+  `SELECT rowid`; now read from the schema (`WITHOUT ROWID` in its definition).
+
+**Left as they are**: the link a cycle turns round and the self-references, drawn backwards in
+Raven's own shape; widths estimated from the text, not measured; a table moved by the user isn't
+laid out around.

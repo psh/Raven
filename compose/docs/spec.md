@@ -3355,12 +3355,16 @@ and views; columns, indexes and foreign keys read as they're expanded) sits besi
 `LIMIT`/`OFFSET` as the table draws them (sorting by a header is `ORDER BY`), the selected row's
 values in full beneath; **SQL**, a `CodeEditor` with a SQL language the sample registers, the first
 statement run with Cmd/Ctrl+Enter, a query's own columns in a `Table` (10,000 rows at most), SQLite's
-errors in red; **Diagram**, a read-only `NodeGraph` of the tables and their foreign keys. It starts
+errors in red; **Diagram**, a read-only `NodeGraph` of the tables and their foreign keys, laid out
+in layers (Sugiyama) with each column on one row and its links routed square through lanes of their
+own (`GraphLink.waypoints`), in
+[samples/sqlite-browser: lay the diagram out in layers](issues/archive/0428-samples-sqlite-browser-layered-diagram-layout.md). It starts
 on a demo music catalogue of 100,000 tracks made in a temporary file. Built in
 [samples/sqlite-browser: build it](issues/archive/0412-samples-sqlite-browser-build-it.md), decided in
 [samples/sqlite-browser](issues/archive/0312-samples-sqlite-browser.md). It found that `Table`
 copied its list on every composition, which read a lazy list through (fixed: only a
-`SnapshotStateList` is copied), and that Raven's table has no cell tooltips.
+`SnapshotStateList` is copied), that Raven's table has no cell tooltips, and that a node graph's
+links couldn't be routed ([change 40](#11-required-raven-changes)).
 
 ### `samples/navigation`
 

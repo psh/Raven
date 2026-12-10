@@ -7,7 +7,7 @@ status: closed
 Let the application give a NodeGraph link points to go through, so a layout can route its links:
 each link of a gap its own lane, a long link through the lanes it keeps in the layers it crosses.
 Spec: [11: change 40](../../spec.md#11-required-raven-changes). Found by
-[samples/sqlite-browser: lay the diagram out in layers](../0428-samples-sqlite-browser-layered-diagram-layout.md):
+[samples/sqlite-browser: lay the diagram out in layers](0428-samples-sqlite-browser-layered-diagram-layout.md):
 with `Step` links, every link of a gap turns at the same middle, their vertical runs lie on one
 another, and a long link turns once, across the tables between.
 
