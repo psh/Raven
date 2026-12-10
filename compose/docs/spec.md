@@ -3768,18 +3768,23 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 
 ## 12. Differences from Compose
 
+Checked against the code on 2026-12-09. The gaps worth closing are charted on
+[Compose parity](issues/0431-compose-parity.md); a row comes out when its gap closes, and one goes in for
+each difference that map decides to keep.
+
 | compose-raven | Compose | Section |
 |---|---|---|
 | `fillMaxWidth`/`fillMaxHeight` on a Row's or Column's main axis behave like `weight(1f)` | takes all the remaining space | [6](#6-layout-and-modifiers) |
 | `fillMax*` has no fraction argument | `fillMaxWidth(0.5f)` | [6](#6-layout-and-modifiers) |
 | `Arrangement` offers only `Top`/`Start` and `spacedBy` | Center, End, SpaceBetween, ... | [6](#6-layout-and-modifiers) |
+| No `aspectRatio`, `wrapContentSize`, `requiredSize` (or its kin), `zIndex`, `rotate`, `scale`, `toggleable` or `selectable` modifiers | all of them | [6](#6-layout-and-modifiers) |
 | `padding` is always outside the widget (no drawing modifiers) | position in the chain decides | [6](#6-layout-and-modifiers) |
 | A `Layout`'s children don't measure differently under constraints (their desired size is clamped), and its policy runs twice | children measured under any constraints | [6](#custom-layout-phase-5) |
 | No intrinsics, alignment lines, `SubcomposeLayout` or `Modifier.layout`; `BoxWithConstraints` settles a frame late | all of them | [6](#custom-layout-phase-5) |
 | `RavenLocale` rather than `Locale.current`; no `stringArrayResource`, and numbers and times are formatted by the app | Compose's intl and resources | [6](#right-to-left-phase-5) |
 | Lottie: plain JSON only, no dynamic properties, `clipSpec` or markers; ThorVG renders it, not Compose UI | lottie-compose and Compottie: dotLottie, dynamic properties, clip specs | [8](#lottie-animations-phase-5-compose-raven-lottie) |
 | `VerticalScroll {}` / `HorizontalScroll {}` containers | `Modifier.verticalScroll(rememberScrollState())` | [8](#8-component-vocabulary) |
-| `ScrollState` has no `maxValue` or `isScrollInProgress`, and has `scrollToEnd()`; `LazyListState` has no `isScrollInProgress`; `animateScrollTo`/`animateScrollToItem` jump until phase 5's [Nested scroll](#nested-scroll-phase-5) | the full scroll state, animated | [8](#scroll-position-phase-3), [8](#lazy-virtualisation-phase-5) |
+| `ScrollState` has no `maxValue` or `isScrollInProgress`, and has `scrollToEnd()`; `LazyListState` has no `isScrollInProgress`; `animateScrollTo` glides with Raven's spring (no `AnimationSpec`), and `animateScrollToItem` glides only to an item already composed, jumping further | the full scroll state, animated by any spec | [8](#scroll-position-phase-3), [8](#lazy-virtualisation-phase-5) |
 | `ListView` takes a `ListViewState` that can only reveal a row | n/a (no `ListView` in Compose) | [8](#scroll-position-phase-3) |
 | `bringIntoView()` takes no `rect`, brings the whole widget and jumps | `bringIntoView(rect)` animates to show a part of it | [8](#scroll-position-phase-3) |
 | `DatePicker` is a field with a drop-down calendar, controlled by a `LocalDate`; `TimePicker` a 24-hour field controlled by a `LocalTime` | Material 3's inline calendar and clock dial, driven by `DatePickerState` (UTC milliseconds) and `TimePickerState(is24Hour)` | [8](#date-and-time-pickers-phase-5) |
@@ -3794,7 +3799,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `DiffView` with a `DiffViewState` whose `currentChange` follows navigation only; Raven's rows unbound | no diff view | [8](#diffview-phase-5) |
 | `WebView(state)` with one `WebViewState` for observed values and commands; calls from the page with replies (`rememberWebViewBridge`), `onNavigate` allowing or refusing, `nativeHandle`; no progress or back key; Raven's popups cut out of the native view | compose-webview-multiplatform's `WebViewState` and `WebViewNavigator`, loading progress, a request interceptor and a JS bridge with replies | [8](#webview-phase-5) |
 | `MapView` (raster, markers) and `VectorMapView` (a MapLibre style), sharing `TileSource` | no maps | [8](#maps-phase-5) |
-| `NodeGraph` over app-owned nodes and links, edits controlled; its view an observable `var`; no click on a pin's tag | no node graph | [8](#nodegraph-phase-5) |
+| `NodeGraph` over app-owned nodes and links, edits controlled; links routed through `waypoints`; its view an observable `var`; no click on a pin's tag | no node graph | [8](#nodegraph-phase-5) |
 | `Timeline` over app-owned tracks and items, edits controlled; the playhead in a `TimelineState` Raven plays; its view not observable; the header's mute and lock toggles Raven's, not reported | no timeline | [8](#timeline-phase-5) |
 | `BlockEditor` controlled by its program as text, the tree read through a snapshot; undeletable blocks not bound | no block editor | [8](#blockeditor-phase-5) |
 | `SyntaxTheme` and `LocalSyntaxTheme` colour `CodeEditor`'s tokens | no code editor | [8](#phase-2-codeeditors-editing-extras) |
@@ -3812,7 +3817,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `CodeEditor`, `HorizontalSplitter`, `VerticalSplitter`, `ComboBox`, `SpinBox` | no counterpart in Compose Foundation | [8](#8-component-vocabulary) |
 | `ColorPicker` | no counterpart in Compose Foundation | [8](#colorpicker-phase-3) |
 | `SpinBox` shows 2 decimals unless told otherwise (Raven's default) | none | [8](#8-component-vocabulary) |
-| `Surface` container for background, border, corners and shadow | `Modifier.background` / `.border` / `.clip` / `.shadow` | [8](#8-component-vocabulary) |
+| `Surface` container for background, border, corners and shadow; no `Modifier.background`, `.border`, `.shadow`, `.blur`, `drawBehind` or `drawWithContent` (`clip` and `clipToBounds` only) | `Modifier.background` / `.border` / `.clip` / `.shadow` | [8](#8-component-vocabulary) |
 | `shadowElevation` maps to blur and offset as an approximation | Material elevation | [8](#8-component-vocabulary) |
 | `Shape` is rounded rectangles only | any `Shape` | [8](#8-component-vocabulary) |
 | `FlowRow` has one spacing for both items and lines, and no `verticalArrangement` | separate arrangements | [8](#8-component-vocabulary) |
@@ -3851,12 +3856,12 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | Shader effects are SPIR-V (`ShaderEffect`) | `RuntimeShader` / AGSL | [8](#8-component-vocabulary) |
 | Native, OpenGL and Metal viewports sit above the UI and aren't clipped | composited like any element | [8](#8-component-vocabulary) |
 | `VulkanViewport.onDraw` runs on Raven's render thread | drawing happens on the UI thread | [8](#8-component-vocabulary) |
-| `LazyColumn`/`LazyRow` compose every item in phase 3; from phase 5 the items in view and one past each edge, sized by estimate until measured | only visible items are composed, measured as they are | [8](#lazy-virtualisation-phase-5) |
+| `LazyColumn`/`LazyRow` compose the items in view and one past each edge, sized by estimate until measured | only visible items are composed, measured as they are | [8](#lazy-virtualisation-phase-5) |
 | `Table` has text cells (check and progress columns aside); the app sorts its items | no data table in Compose | [8](#table-phase-5) |
-| `TileView`'s tiles are described by data (`TileContent`), not composed; no drags out yet | no tile view in Compose | [8](#tileview-phase-5) |
+| `TileView`'s tiles are described by data (`TileContent`), not composed; `dragOut` drags them to other apps | no tile view in Compose | [8](#tileview-phase-5) |
 | `contentType` is accepted and ignored, and there is no prefetching (`LazyListPrefetchStrategy`) | compositions reused by content type, items composed ahead | [8](#lazy-list-extras-phase-5) |
 | `ListView` and `TreeView` take data and text, not composable rows | rows are composables in lazy lists | [8](#8-component-vocabulary) |
-| `TreeView` expansion is a controlled set of keys (Raven's own in phase 3), and `children` is asked for only for the items shown | n/a (no tree in Compose Foundation) | [8](#treeview-expansion-phase-5) |
+| `TreeView` expansion is a controlled set of keys, and `children` is asked for only for the items shown | n/a (no tree in Compose Foundation) | [8](#treeview-expansion-phase-5) |
 | `TabView` holds its pages | Material's `TabRow` is separate from the content | [8](#8-component-vocabulary) |
 | Lazy grids take a `minCellSize` and have no sticky headers | no `minCellSize` | [8](#lazy-grids-phase-5) |
 | `filterQuality` is a property of `ImageBitmap`, not a parameter of `Image` | `Image(filterQuality)` | [8](#images-and-resources-phase-3) |
@@ -3866,14 +3871,14 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `ColorFilter.tint` multiplies; `ColorFilter.textColor()` follows the text colour | `tint` blends `SrcIn` | [8](#images-and-resources-phase-3) |
 | `Window(icon)` is a `painterResource` only | any `Painter` | [8](#images-and-resources-phase-3) |
 | `ContentScale` has `Fit`, `Crop`, `FillBounds` and `None` only | also `Inside`, `FillWidth`, `FillHeight` | [8](#8-component-vocabulary) |
-| `Res` has drawables, fonts and files, with no strings or qualifiers, from an in-repo convention plugin; embedding is opt-in | strings, qualifiers, and the published `org.jetbrains.compose` plugin | [8](#generated-resources-phase-5) |
+| `Res` has drawables, fonts, files and strings (`stringResource`, `pluralStringResource`, compiled into Raven's string tables), qualified by language only, from an in-repo convention plugin; embedding is opt-in; no `stringArrayResource` | every qualifier (density, theme…), string arrays, and the published `org.jetbrains.compose` plugin | [8](#generated-resources-phase-5) |
 | `AnimatedVisibility`'s exiting content takes no input | exiting content is still interactive | [8](#enter-and-exit-transitions-phase-5) |
-| No `AnimatedContent`, `Crossfade`, `animateContentSize` or `animateEnterExit` | all of them | [8](#enter-and-exit-transitions-phase-5) |
+| No `AnimatedContent`, `Crossfade`, `animateContentSize`, `animateEnterExit`, `updateTransition` or `rememberInfiniteTransition`; `animate*AsState` for `Float`, `Dp`, `Color` and `Offset` only | all of them | [8](#enter-and-exit-transitions-phase-5) |
 | `graphicsLayer` has alpha, translation, scale and origin only | rotation, shadows, clip shapes, render effects | [8](#enter-and-exit-transitions-phase-5) |
 | `Modifier.appearTransition` replays on every appearance | no counterpart | [6](#6-layout-and-modifiers) |
 | `TransitionRequester` plays a Raven transition on demand | no counterpart | [8](#transitions-and-island-phase-3) |
 | `RavenMotion` spring presets, and app-wide `RavenAnimation.speed`/`.enabled` that Raven's own animations obey too | `spring()` parameters; `MotionDurationScale` per coroutine | [8](#transitions-and-island-phase-3) |
-| `DockArea`'s arrangement is Raven's (only `initialDock`, plus saved layouts) | no docking in Compose | [8](#8-component-vocabulary) |
+| `DockArea`'s arrangement is Raven's: `initialDock`, saved layouts, and `DockAreaState`'s floating panels | no docking in Compose | [8](#8-component-vocabulary) |
 | Torn-off dock panels are Raven windows, not `Window`s | n/a | [8](#8-component-vocabulary) |
 | `FileBrowser`'s directory isn't controlled | no file browser in Compose | [8](#8-component-vocabulary) |
 | Navigation 3's Scene layer and `NavDisplay` come from `compose-raven-navigation3`, in compose-raven packages | `androidx.navigation3.ui` / `.scene` | [8](#8-component-vocabulary) |
@@ -3881,7 +3886,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | `NavDisplay` transitions are Raven appear transitions (`NavTransition`) | `transitionSpec` / `popTransitionSpec` with `ContentTransform` | [8](#8-component-vocabulary) |
 | Back comes from the mouse Back button and Cmd+[ / Alt+Left, not Escape | the system back gesture | [8](#8-component-vocabulary) |
 | `rememberNavBackStack` needs a `SavedStateConfiguration` declaring the `NavKey` subclasses (Kotlin/Native) | Android finds them by reflection | [8](#navigation-3-phase-3-compose-raven-navigation3) |
-| `runRavenTest` has no tree dumps or screenshots, and reaches windows by title (`onWindow`) | `ComposeUiTest` with multiple roots and screenshots | [9](#9-testing) |
+| `runRavenTest` has no tree dumps (`printToLog`) or `captureToImage`: screenshots come from `renderPreview`, outside a test's window; windows are reached by title (`onWindow`), dialogs and popups by `onDialog` and `onPopup` | `ComposeUiTest` with multiple roots, tree dumps and screenshots | [9](#9-testing) |
 | App-wide theme settings (`look`, `dark`, `material`, app-wide `theme`/`fontFamily`) only at `application` level | any `MaterialTheme` can set anything | [8](#8-component-vocabulary) |
 | A modifier a composable can't honour is ignored with a warning | modifiers always apply | [6](#6-layout-and-modifiers) |
 | Focus traversal is Raven's own; no `moveFocus` | `FocusManager.moveFocus` | [7](#7-events-and-state) |
@@ -3906,6 +3911,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 | A `Popup` is always kept inside the window (no `clippingEnabled = false`), and the click outside that dismisses it isn't passed on | popups may cross the window's edge | [4](#4-application-host) |
 | `DropdownMenu` opens from `rememberDropdownMenuState().open()`, and Raven dismisses it | `DropdownMenu(expanded, onDismissRequest)`, controlled (Material) | [7](#generic-input-and-focus-phase-3) |
 | Message boxes and file dialogs are suspend functions, built on `Dialog` and `FileBrowser` unless `native = true` | no built-in equivalent | [4](#4-application-host) |
+| No Material 3: no `MaterialTheme`, `Scaffold`, `TopAppBar`, `Card`, `AlertDialog`, `IconButton`, chips or the rest; compose-raven is Foundation's vocabulary and Raven's widgets, themed by `RavenTheme` | `androidx.compose.material3` | [8](#8-component-vocabulary) |
 
 ## 13. Roadmap
 

@@ -247,6 +247,11 @@ Decided for phase 4 (in the spec):
 [Raven API coverage](api-coverage.md) tracks what of Raven's C API is still unbound, and which of
 those gaps have tickets or wait here.
 
+**Compose parity** (charted 2026-12-09) looks the other way, from Compose's side: what ordinary
+Compose code reaches for and doesn't find. [Compose parity](issues/0431-compose-parity.md) charts it in
+areas (a yardstick of real code, layout, modifiers that draw, measuring, text, animation, drawing
+and colour, Material 3), with [spec section 12](spec.md#12-differences-from-compose) as its record.
+
 **Phase 5** is charted on [compose-raven phase 5 spec](issues/maps/0204-compose-raven-phase-5-spec.md):
 its first four batches (designed samples, icons and resources, small widgets, lists at scale) are
 designed there, and built (the last, lists at scale, on 2026-11-27), and the rest is fog on that map. Batches five to nine, the widgets with no

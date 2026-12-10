@@ -1,0 +1,13 @@
+---
+status: open
+wayfinder: grilling
+parent: 0431
+blocked_by: [0432, 0434]
+assignee: null
+---
+
+# Compose parity: Material 3
+
+## Question
+
+Whether compose-raven offers Material 3's vocabulary, and how: an opt-in `compose-raven-material3` module building `MaterialTheme` (`colorScheme`, `typography`, `shapes`) over `RavenTheme`, and the components real code uses most (the yardstick's count): `Scaffold`, `TopAppBar`, `Card`, `ListItem`, `AlertDialog`, `IconButton`, `FloatingActionButton`, chips, `Badge`, `NavigationBar` and `NavigationRail`, `SearchBar`, `SegmentedButton`, `RangeSlider`, `TriStateCheckbox`, `CircularProgressIndicator`, `ExposedDropdownMenuBox`, `OutlinedTextField`. Which are Raven's widgets restyled and which compositions of compose-raven's own, how close to Material's look (Raven's themes, not Material's), and which (bottom sheets, pull to refresh, swipe to dismiss) are left out on the desktop. From [Compose parity](0431-compose-parity.md).
