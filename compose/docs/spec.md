@@ -587,10 +587,56 @@ Decided in: [Layout and Modifiers](issues/archive/0009-layout-and-modifiers.md).
   decorates it as on any composable.
 - Not offered: `blur` (no corpus reaches it, and Raven's `BackgroundBlur` blurs what is behind);
   `drawWithContent`, which needs Raven to draw over a widget's children, waits on its reach.
-  `background(Brush)` and shapes beyond rounded rectangles are
-  [Compose parity: drawing and colour](issues/0438-compose-parity-drawing-and-colour.md).
+  `background(brush)` and `RoundedCornerShape`'s percent forms are in
+  [Drawing and colour](#drawing-and-colour-compose-parity).
 
 Decided in: [Compose parity: modifiers that draw](issues/archive/0434-compose-parity-modifiers-that-draw.md).
+
+### Drawing and colour (Compose parity)
+
+- **`ImageVector`** is Compose's type, in Compose's package: `ImageVector.Builder(name,
+  defaultWidth, defaultHeight, viewportWidth, viewportHeight)`, `addPath`, `addGroup`, the
+  `path(fill, stroke, strokeLineWidth, …) { moveTo(…) }` builder with every `PathBuilder` command,
+  and the helpers `materialIcon(name) { }` and `materialPath { }`, which real code uses to write its
+  own icons. `rememberVectorPainter(imageVector)` gives a `Painter`; `Icon(imageVector,
+  contentDescription, modifier, tint)` and `Image(imageVector, contentDescription, modifier, …)` take
+  one directly.
+- **Drawn through Raven's SVG reader**: compose-raven writes the vector out as SVG text and hands it
+  to `Rtexture_create_from_svg`, at the window's scale, again when the scale changes, so it is
+  anti-aliased and sharp at any size. For `Icon` every fill and stroke is `currentColor`, so the
+  icon takes the content colour (below) through Raven, following hover, pressing and the disabled
+  fade as a `painterResource` icon does; `Image` keeps the vector's own colours. No Raven change.
+- **No bundled icons**: `Icons.Default`, `Icons.Filled` and the rest stay out for now, with Material
+  ([Compose parity: Material Icons](issues/on-hold/0449-compose-parity-material-icons.md), on
+  hold); an app ships the SVG files it downloads, or writes its own `ImageVector`s. No
+  `vectorResource`, which reads Android's vector XML: no corpus uses it.
+- **`LocalContentColor`** is Compose's composition local, holding the **content colour**. Reading it
+  always gives a real colour: the one an ancestor provided, else the theme's text colour
+  (`RavenTheme.colors.text`), so `LocalContentColor.current.copy(alpha = 0.6f)` works. Providing it
+  (`CompositionLocalProvider`, `Surface(contentColor)`, a button's content) colours the `Text`s and
+  `Icon`s below with no colour of their own. Where none is provided, they keep following Raven's
+  own text colour where they sit, as now, so hover, pressing and the disabled fade still reach
+  them without recomposing. `ColorFilter.textColor()` is unchanged.
+- **`Path`** is Compose's builder: `moveTo`, `lineTo`, `quadraticTo`, `cubicTo`, `arcTo`, the
+  `relative*` forms, `close`, `addRect`, `addOval`, `addRoundRect`, `reset`, `fillType`, and
+  `getBounds`. `DrawScope.drawPath(path, color | brush, alpha, style)` fills it or strokes it
+  (`Stroke(width, miter, cap, join)`) by the same SVG route, the texture cached until the path,
+  the paint or the scale changes. `drawCubic` and `drawTriangle` stay as Raven extensions.
+- **`Brush`**: `SolidColor`, and the linear gradients `Brush.verticalGradient`,
+  `horizontalGradient` and `linearGradient` (colours, or colour stops, with `startY`/`endY`,
+  `start`/`end` and `TileMode.Clamp`). `Modifier.background(brush, shape)`, `DrawScope.drawRect`,
+  `drawRoundRect`, `drawCircle` and `drawPath` take one. A gradient is drawn by the SVG route or
+  a shader, whichever the build finds sharper; `background(brush)` draws in a decoration as
+  `drawBehind` does, since `Border` fills only with one colour.
+- **`RoundedCornerShape`** gains Compose's other forms: `RoundedCornerShape(size: Dp)`,
+  `RoundedCornerShape(percent: Int)` and the four-corner percent form, a percentage of the shorter
+  side, resolved when the shape is drawn at its size.
+- Not offered, each a section 12 row: `radialGradient`, `sweepGradient` and `ShaderBrush`;
+  `PathEffect` (dashes), `PathOperation`, `clipPath`, `drawIntoCanvas` and `nativeCanvas`;
+  `GenericShape`, `CutCornerShape` and an app's own `Shape` (`Shape` stays sealed): no corpus
+  reaches them.
+
+Decided in: [Compose parity: drawing and colour](issues/archive/0438-compose-parity-drawing-and-colour.md).
 
 ### Custom layout (phase 5)
 
@@ -1218,7 +1264,8 @@ Graphics types live in `raven.compose.ui.graphics`:
   `Unspecified`.
 - **`Shape`** is sealed: `RectangleShape`, `RoundedCornerShape(all)`,
   `RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)`, and `CircleShape`, which is a
-  large radius that Raven clamps.
+  large radius that Raven clamps. Its size and percent forms are in
+  [Drawing and colour](#drawing-and-colour-compose-parity).
 - **`BorderStroke(width: Dp, color: Color)`** uses `Rborder_set_outline`.
 
 ### Phase 2: theming
@@ -1366,8 +1413,8 @@ Added for the `overlay` and `glass` ports:
 - **`Canvas(modifier) { }`** is a custom widget, sized by its Modifier.
   - `DrawScope` has `drawRect`, `drawRoundRect`, `drawCircle` and `drawLine`, with `style = Fill
     | Stroke(width)`, plus `clipRect { }` and `drawText`.
-  - Raven extensions: `drawCubic`, `drawTriangle`, `drawGlass` and `drawShader`. There is no
-    `Path`.
+  - Raven extensions: `drawCubic`, `drawTriangle`, `drawGlass` and `drawShader`. `Path`,
+    `drawPath` and `Brush` are in [Drawing and colour](#drawing-and-colour-compose-parity).
   - `onDraw` is read-observed, and a change in state it read calls `Rwidget_invalidate`.
 - **Viewports**:
   - `Viewport(image: ImageBitmap, modifier, stretch, flipY, onSizeChanged: ((IntSize) -> Unit)? = null)`
@@ -2452,8 +2499,10 @@ not how, so the program is Raven's saved form rather than lists the app keys.
   `RavenUiScale`, so an icon stays sharp at any size. **Any icon downloaded from
   fonts.google.com/icons** renders correctly (Material Symbols' `0 -960 960 960` viewBox, Material
   Icons' two-tone layers, a grey fill): committed Google fixtures prove it. There is no
-  `ImageVector` and no bundled icon set: an app ships the SVG files it downloads
+  bundled icon set: an app ships the SVG files it downloads
   ([Icons and resources: vector icons](issues/archive/0207-icons-and-resources-vector-icons.md)).
+  `ImageVector`, `Icon(imageVector)` and `LocalContentColor` are in
+  [Drawing and colour](#drawing-and-colour-compose-parity).
 
 ### Generated resources (phase 5)
 

@@ -85,6 +85,10 @@ _Avoid_: wrapper, inner box
 The hidden widgets compose-raven puts around a composable's own widget to draw what its Modifier asks for (a background, a border, a shadow). Its Modifier decides them, but tests, semantics and screen readers never see them.
 _Avoid_: wrapper, decorator box, Surface (that is a composable an app writes)
 
+**Content colour**:
+The colour text and icons are drawn in where they sit. Raven's own text colour there, which follows the theme, hover, pressing and being disabled, until an ancestor provides one of its own (a surface's or a button's content colour, or `LocalContentColor` given outright).
+_Avoid_: tint (what one icon or image is drawn in), foreground colour
+
 **Host epoch**:
 Which run of Raven an object belongs to. Raven starts and stops more than once in a process (every test does), and an object from an earlier run must never touch the current one.
 _Avoid_: session, generation (Raven's own word for its handle counters)

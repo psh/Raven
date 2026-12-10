@@ -14,5 +14,5 @@ and `Color.luminance`, `Size.Unspecified`, `Dp.coerceIn` and `coerceAtMost`, `to
 ## Deliverables
 
 - [ ] Each, with Compose's definition, where Compose puts it; `CornerRadius` and `RoundRect` only
-      as values (nothing draws them until [Compose parity: drawing and colour](0438-compose-parity-drawing-and-colour.md)).
+      as values (nothing draws them until [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md)).
 - [ ] Tests of the arithmetic (`lerp`, `luminance`, the `coerce` helpers); the yardstick rerun.

@@ -18,5 +18,5 @@ rounded corners that cut content are an image's own (`Rimage_set_corner_radius`)
 it, so only content bleeding into a corner shows the difference. Decide whether a subtree clip to a
 rounded rectangle (a corner radius on the clip, tested in each backend's shaders) is worth it, how
 it composes with nested clips and the render transform, and section 12's row if not. Shapes beyond
-rounded rectangles stay with [Compose parity: drawing and colour](0438-compose-parity-drawing-and-colour.md).
+rounded rectangles stay with [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md).
 From [Compose parity: modifiers that draw](archive/0434-compose-parity-modifiers-that-draw.md).
