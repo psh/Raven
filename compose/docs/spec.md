@@ -602,7 +602,7 @@ Decided in: [Layout and Modifiers](issues/archive/0009-layout-and-modifiers.md).
 - Not offered, each a section 12 row, as no corpus passes 0.2%: `requiredSize` and its kin,
   `zIndex`, `Box(propagateMinConstraints)`, `alignBy` and `FirstBaseline`, `defaultMinSize`. The
   `PaddingValues` arithmetic is [Compose parity: small fills](issues/0445-compose-parity-small-fills.md),
-  and `asPaddingValues` [Compose parity: a zero-insets WindowInsets](issues/0442-compose-parity-a-zero-insets-windowinsets.md).
+  and `asPaddingValues` [Window insets](#window-insets-compose-parity).
 
 Decided in: [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md).
 
@@ -637,6 +637,23 @@ Decided in: [Compose parity: layout, arrangements and sizes](issues/archive/0433
   and `rememberPagerState(initialPageOffsetFraction)`.
 
 Decided in: [Compose parity: scrolling and lazy lists](issues/archive/0440-compose-parity-scrolling-and-lazy-lists.md).
+
+### Window insets (Compose parity)
+
+- **Compose's insets API, every system inset zero**, as on desktop Compose, in
+  `raven.compose.foundation.layout`: `WindowInsets` (`getLeft`, `getTop`, `getRight`, `getBottom`)
+  and `WindowInsets(left, top, right, bottom)`, whose insets are what an app gives; the system
+  insets `safeDrawing`, `safeContent`, `safeGestures`, `systemBars`, `statusBars`,
+  `navigationBars`, `ime`, `displayCutout`, `captionBar`, `tappableElement` and `waterfall`, all
+  zero; `WindowInsetsSides`, `only`, `add`, `union`, `exclude` and `asPaddingValues`; and the
+  modifiers `windowInsetsPadding`, `safeDrawingPadding`, `safeContentPadding`, `systemBarsPadding`,
+  `statusBarsPadding`, `navigationBarsPadding`, `imePadding`, `consumeWindowInsets`,
+  `windowInsetsTopHeight`, `windowInsetsBottomHeight`, `windowInsetsStartWidth` and
+  `windowInsetsEndWidth`, padding or sizing by the insets as Compose's do.
+- Insets as behaviour (system bars or the IME taking room) stay out of scope: compose-raven targets
+  the desktop.
+
+Decided in: [Compose parity: a zero-insets WindowInsets](issues/archive/0442-compose-parity-a-zero-insets-windowinsets.md).
 
 ### Modifiers that draw (Compose parity)
 

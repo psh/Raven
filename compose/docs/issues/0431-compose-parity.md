@@ -40,7 +40,7 @@ Alongside, at any point:
 | Opt-in and preview annotations that do nothing (implementation, no design) | 18.4% | [Compose parity: opt-in and preview annotations](0444-compose-parity-opt-in-and-preview-annotations.md) |
 | Small fills: `Dp.Hairline`, named colours, `lerp`, `luminance` (implementation, no design) | 11.5% | [Compose parity: small fills](0445-compose-parity-small-fills.md) |
 | Platform shims: `isSystemInDarkTheme`, `rememberWindowState(width, height)`, `getString`, `Clipboard` | part of 9.3% | [Compose parity: platform shims](archive/0443-compose-parity-platform-shims.md) |
-| A zero-insets `WindowInsets` | 3.7% | [Compose parity: a zero-insets WindowInsets](0442-compose-parity-a-zero-insets-windowinsets.md) |
+| A zero-insets `WindowInsets` | 3.7% | [Compose parity: a zero-insets WindowInsets](archive/0442-compose-parity-a-zero-insets-windowinsets.md) |
 | Rotation: `rotate` and `graphicsLayer`'s `rotationZ`, a renderer change in Raven | part of 25.6% | [Compose parity: rotation](0446-compose-parity-rotation.md) |
 | Rounded clipping: `clip(shape)` to a rounded rectangle, a renderer change in Raven | part of 25.6% | [Compose parity: rounded clipping](0447-compose-parity-rounded-clipping.md) |
 | Material Icons: `Icons.Default`, `Icons.Filled` and the rest as `ImageVector`s (on hold, with Material 3) | 10.9% | [Compose parity: Material Icons](on-hold/0449-compose-parity-material-icons.md) |
@@ -96,6 +96,7 @@ Alongside, at any point:
 - [Compose parity: animation](archive/0437-compose-parity-animation.md): `AnimatedContent` (with `SizeTransform`) and `Crossfade` on `AnimatedVisibility`'s machinery; `animateContentSize` as a size layer; infinite transitions, the named easings and the other `animate*AsState` in pure Kotlin; `updateTransition` and `animateEnterExit` left out for now, shared elements ruled out. No Raven change. Built by [Animation: AnimatedContent and Crossfade](0470-animation-animatedcontent-and-crossfade.md), [Animation: animateContentSize](0471-animation-animatecontentsize.md) and [Animation: infinite transitions and fills](0472-animation-infinite-transitions-and-fills.md).
 - [Compose parity: measuring](archive/0435-compose-parity-measuring.md): `onSizeChanged` and `onGloballyPositioned` read after layout, only where asked; `Modifier.layout` as a layout layer; `IntrinsicSize` as the widget's own size, unstretched; `SubcomposeLayout`, `Layout(contents)` and alignment lines ruled out. No Raven change. Built by [Measuring: onSizeChanged and onGloballyPositioned](0473-measuring-onsizechanged-and-ongloballypositioned.md) and [Measuring: Modifier.layout and IntrinsicSize](0474-measuring-modifier-layout-and-intrinsicsize.md).
 - [Compose parity: platform shims](archive/0443-compose-parity-platform-shims.md): `isSystemInDarkTheme` from the desktop's dark mode, and `dismissOnClickOutside` (Compose's default on), through one Raven change, 44; the window overloads, `getString` outside composition, `Clipboard`/`ClipEntry` without AWT, and a no-op keyboard controller with no Raven change. Built by [Raven: the desktop's dark mode and dialogs dismissed from outside](0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md), [Platform shims: dark theme, windows and dialogs](0477-platform-shims-dark-theme-windows-and-dialogs.md) and [Platform shims: strings, clipboard and keyboard](0478-platform-shims-strings-clipboard-and-keyboard.md).
+- [Compose parity: a zero-insets WindowInsets](archive/0442-compose-parity-a-zero-insets-windowinsets.md): Compose's whole insets API with every system inset zero, as desktop Compose has it, and an app's own insets working; insets as behaviour stay out of scope. Built by [Window insets: zero on the desktop](0479-window-insets-zero-on-the-desktop.md).
 
 ## Not yet specified
 
@@ -117,8 +118,10 @@ Alongside, at any point:
 
 ## Out of scope
 
-- **Compose's Android-only surface**: `WindowInsets`, the IME's insets, the system back gesture,
-  `Activity` and `Context`. compose-raven targets macOS, Linux and Windows.
+- **Compose's Android-only surface**: insets as behaviour (system bars and the IME taking room),
+  the system back gesture, `Activity` and `Context`. compose-raven targets macOS, Linux and Windows;
+  the insets API itself is in scope, every system inset zero
+  ([Compose parity: a zero-insets WindowInsets](archive/0442-compose-parity-a-zero-insets-windowinsets.md)).
 - **Raven's own widgets with no Compose counterpart** (charts, `PdfView`, `MapView`, `CodeEditor`,
   `NodeGraph`, `DockArea`…): they are compose-raven extras, already bound, and stay as they are.
 - **Pixel-identical rendering**: Raven draws, not Skia; parity is in API and behaviour, not pixels.

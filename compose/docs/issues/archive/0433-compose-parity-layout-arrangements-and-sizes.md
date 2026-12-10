@@ -42,4 +42,4 @@ and [Layout: size layers](../0457-layout-size-layers.md).
   `Box(propagateMinConstraints)`, `alignBy`/`FirstBaseline`, `defaultMinSize`.
 - **Moved**: `PaddingValues`' arithmetic to
   [Compose parity: small fills](../0445-compose-parity-small-fills.md), `asPaddingValues` to
-  [Compose parity: a zero-insets WindowInsets](../0442-compose-parity-a-zero-insets-windowinsets.md).
+  [Compose parity: a zero-insets WindowInsets](0442-compose-parity-a-zero-insets-windowinsets.md).
