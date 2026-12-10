@@ -509,7 +509,7 @@ Decided in: [How Mosaic is built](issues/archive/0003-how-mosaic-is-built.md),
 | `padding(all)`, `padding(horizontal, vertical)`, `padding(start, top, end, bottom)` | any | `Rslot_set_padding`. Several paddings add up. |
 | `size`, `width`, `height` | any | `Rwidget_set_size` |
 | `sizeIn`, `widthIn`, `heightIn` | any | `Rwidget_set_min_size` / `Rwidget_set_max_size` |
-| `fillMaxWidth()`, `fillMaxHeight()`, `fillMaxSize()` (no fraction) | any | Cross axis, and both axes in `Box`: `FILL` alignment. Main axis of Row or Column: like `weight(1f)` |
+| `fillMaxWidth()`, `fillMaxHeight()`, `fillMaxSize()` (no fraction) | any | Cross axis, and both axes in `Box`: `FILL` alignment. Main axis of Row or Column: like `weight(1f)`. Fractions, `weight(fill = false)`, `matchParentSize`, `wrapContentSize` and `aspectRatio` are in [Layout, arrangements and sizes](#layout-arrangements-and-sizes-compose-parity) |
 | `weight(Float)` | `RowScope`, `ColumnScope`, `SplitterScope` | `Rslot_set_fill`. In a splitter it is the pane's relative size, 1 by default, and panes fill across. In a scroll container each child keeps its own size, so it is ignored with a warning |
 | `align(Alignment)` / `align(Alignment.Horizontal)` / `align(Alignment.Vertical)` | `BoxScope` / `ColumnScope` / `RowScope` | `Rslot_set_halign` / `_valign` |
 | `testTag(String)` | any | stored on the node only, with no Raven call ([section 9](#9-testing)) |
@@ -531,13 +531,51 @@ Decided in: [How Mosaic is built](issues/archive/0003-how-mosaic-is-built.md),
   ignored with a one-time warning naming the composable, never silently.
 - **Arrangement and container alignment** keep Compose's parameter shape, for example
   `Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.Start)`.
-  Phase 1's `Arrangement` offers only `Top`/`Start` and `spacedBy(dp)`, which uses `Rpanel_set_spacing`.
+  Phase 1's `Arrangement` offers only `Top`/`Start` and `spacedBy(dp)`, which uses `Rpanel_set_spacing`;
+  the rest are in [Layout, arrangements and sizes](#layout-arrangements-and-sizes-compose-parity).
   The container's alignment sets each child's default cross-axis alignment, and `Modifier.align`
   overrides it.
 - `Alignment.Start` and `Alignment.End` map to `LEFT` and `RIGHT`, which Raven's right-to-left mirror
   turns into start and end ([Right-to-left](#right-to-left-phase-5)).
 
 Decided in: [Layout and Modifiers](issues/archive/0009-layout-and-modifiers.md).
+
+### Layout, arrangements and sizes (Compose parity)
+
+- **Every arrangement**: `Arrangement` gains `Center`, `End`, `Bottom`, `SpaceBetween`,
+  `SpaceAround`, `SpaceEvenly` and `spacedBy(space, alignment)`, with Compose's types
+  (`Horizontal`, `Vertical`, `HorizontalOrVertical`), for `Row`, `Column`, `LazyRow`,
+  `LazyColumn` and `FlowRow`. They are Raven's **justify** ([change 41](#11-required-raven-changes)),
+  which places what is left of the panel after its fill slots: a `Row` whose child has a weight
+  ignores it, as Compose's does. `spacedBy` keeps `Rpanel_set_spacing`, and its `alignment` is the
+  justify of what is left. `Start` and `End` follow Raven's right-to-left mirror.
+- **`FlowRow`** takes Compose's `verticalArrangement` (its `spacedBy` the gap between lines, apart
+  from the gap between items), its `horizontalArrangement` justifying each line, and
+  `itemVerticalAlignment`, how items shorter than their line sit in it. Raven's wrap box gains the
+  line spacing and the line alignment.
+- **`fillMaxWidth(fraction)`, `fillMaxHeight(fraction)` and `fillMaxSize(fraction)`**: on a cross
+  axis and in `Box`, the child is that fraction of its panel's inner size, Raven's slot fraction.
+  On a `Row`'s or `Column`'s main axis, a fraction of 1 (the default) is still like `weight(1f)`,
+  and a smaller one is that share of the panel, where Compose's is a share of the space left when
+  the child is measured.
+- **`weight(weight, fill = false)`**: a **loose** fill slot, at most its share and otherwise its
+  child's own size, the rest going to the arrangement, as in Compose.
+- **`matchParentSize()`** in `Box`: the child fills the `Box` and is left out of its measuring, so
+  it never makes the `Box` larger.
+- **Size layers**: `wrapContentSize(align, unbounded)`, `wrapContentWidth` and `wrapContentHeight`
+  start a new layer in the chain, as a drawing modifier does
+  ([Modifiers that draw](#modifiers-that-draw-compose-parity)). What comes before sizes the outer
+  layer; the rest sits inside it at its own size, placed by `align`. So
+  `fillMaxSize().wrapContentSize(Alignment.Center)` centres the content in all the room.
+  `aspectRatio(ratio, matchHeightConstraintsFirst)` is a SizeBox layer
+  (`Rsize_box_set_aspect_ratio`) at its place in the chain. Like decorations, size layers are
+  hidden from tests and screen readers, and the node owns them.
+- Not offered, each a section 12 row, as no corpus passes 0.2%: `requiredSize` and its kin,
+  `zIndex`, `Box(propagateMinConstraints)`, `alignBy` and `FirstBaseline`, `defaultMinSize`. The
+  `PaddingValues` arithmetic is [Compose parity: small fills](issues/0445-compose-parity-small-fills.md),
+  and `asPaddingValues` [Compose parity: a zero-insets WindowInsets](issues/0442-compose-parity-a-zero-insets-windowinsets.md).
+
+Decided in: [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md).
 
 ### Modifiers that draw (Compose parity)
 
@@ -1254,7 +1292,7 @@ Added for the `components` port:
 | Composable | Raven widget | Notes |
 |---|---|---|
 | `Surface(modifier, shape: Shape = RectangleShape, color: Color = Color.Unspecified, border: BorderStroke? = null, shadowElevation: Dp = 0.dp) { }` | Border | `Unspecified` means the theme's panel colour. Inner padding is the content's own `Modifier.padding`. `shadowElevation` maps to blur = elevation and y offset = elevation / 2. The content goes in an internal Box |
-| `FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(x)) { }` | WrapBox | `x` is both the gap between items and the gap between lines |
+| `FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(x)) { }` | WrapBox | `x` is both the gap between items and the gap between lines; `verticalArrangement` and `itemVerticalAlignment` are in [Layout, arrangements and sizes](#layout-arrangements-and-sizes-compose-parity) |
 | `Expander(title: String, expanded: Boolean, onExpandedChange: (Boolean) -> Unit, modifier) { }` | Expander | controlled; the content goes in an internal Box |
 
 Graphics types live in `raven.compose.ui.graphics`:
@@ -3862,6 +3900,26 @@ for change 6, which only a real macOS window reaches.
     when nodes move. With a C test. Made in `eced3953`. Built in
     [Raven: NodeGraph link waypoints](issues/archive/0429-raven-nodegraph-link-waypoints.md), found by
     `samples/sqlite-browser`.
+41. **Justify, line spacing and slot sizes** (required for Compose's arrangements, `FlowRow`'s,
+    `fillMax*(fraction)`, `weight(fill = false)` and `matchParentSize`), each defaulting to what
+    Raven does now, so no existing layout changes:
+    - `Rpanel_set_justify(Rid panel, RJustify justify)`, `R_JUSTIFY_START` (the default),
+      `_CENTER`, `_END`, `_SPACE_BETWEEN`, `_SPACE_AROUND`, `_SPACE_EVENLY`: where a VBox or HBox
+      puts the room its fill slots leave, and a WrapBox each line's. Start and end follow the
+      right-to-left mirror.
+    - `Rwrap_box_set_line_spacing(Rid box, float spacing)`: the gap between lines; negative (the
+      default) is the panel's spacing. `Rwrap_box_set_line_alignment(Rid box, RVAlign align)`:
+      where an item shorter than its line sits in it, `R_VALIGN_TOP` by default.
+    - `Rslot_set_fraction(Rid child, float width, float height)`: the child that fraction of its
+      panel's inner width or height, 0 (the default) for none. VBox, HBox, Overlay.
+    - `Rslot_set_fill_loose(Rid child, int loose)`: a fill slot at most its share and otherwise
+      its child's desired size, the rest going to the justify; `R_FALSE` by default. VBox, HBox.
+    - `Rslot_set_measured(Rid child, int measured)`: `R_FALSE` leaves the child out of its
+      panel's measuring, so it takes the panel's size without adding to it; `R_TRUE` by default.
+      Overlay.
+
+    With C tests. Planned in [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md),
+    built in [Raven: justify, line spacing and slot sizes](issues/0454-raven-justify-line-spacing-and-slot-sizes.md).
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),

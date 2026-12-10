@@ -26,7 +26,7 @@ mean share of a corpus's files that use a gap):
 | 1 | Modifiers that draw: `background`, `border`, `clip(shape)`, `shadow`, `rotate`, `scale`, `drawBehind`, `composed {}` | 25.6% | [Compose parity: modifiers that draw](archive/0434-compose-parity-modifiers-that-draw.md) |
 | 2 | Material 3, its theme first: `MaterialTheme`'s colours and type, then `IconButton`, `TopAppBar`, `Card`… | 28.1% | [Compose parity: Material 3](on-hold/0439-compose-parity-material-3.md) (on hold) |
 | 3 | Drawing and colour, icons first: `ImageVector`, `Icon(imageVector)`, `vectorResource`, `LocalContentColor`, `Path` | 20.6% | [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md) |
-| 4 | Layout: `aspectRatio`, `fillMax*(fraction)`, the arrangements, `weight(fill)`, `matchParentSize` | 14.6% | [Compose parity: layout, arrangements and sizes](0433-compose-parity-layout-arrangements-and-sizes.md) |
+| 4 | Layout: `aspectRatio`, `fillMax*(fraction)`, the arrangements, `weight(fill)`, `matchParentSize` | 14.6% | [Compose parity: layout, arrangements and sizes](archive/0433-compose-parity-layout-arrangements-and-sizes.md) |
 | 5 | Scrolling and lazy lists: `verticalScroll`, `contentPadding`, scrollbars, scroll state | 11.5% | [Compose parity: scrolling and lazy lists](0440-compose-parity-scrolling-and-lazy-lists.md) |
 | 6 | Text: `maxLines` and `TextOverflow`, `AnnotatedString`, `TextFieldState` | 11.9% | [Compose parity: text](0436-compose-parity-text.md) |
 | 7 | Interaction and semantics: `MutableInteractionSource`, `selectable`, `toggleable`, `clearAndSetSemantics` | 13.3% | [Compose parity: interaction and semantics](0441-compose-parity-interaction-and-semantics.md) |
@@ -87,6 +87,7 @@ Alongside, at any point:
 - [Compose parity: a yardstick](archive/0432-compose-parity-a-yardstick.md): four permissively licensed Compose code bases (816 files) scanned against compose-raven's API; two thirds of files reach a gap. Ranked by reach, the areas run modifiers that draw, Material 3 (mostly its theme), drawing and colour (mostly icons), layout, then the rest; it proposed scrolling and lazy lists and interaction and semantics as areas, and annotations, small fills, platform shims and a zero-insets `WindowInsets` as small tickets.
 - [Compose parity: modifiers that draw](archive/0434-compose-parity-modifiers-that-draw.md): `background`, `border`, `shadow` and `drawBehind` draw in **decorations**, hidden `Border`s compose-raven puts around a composable's widget, one per run of drawing modifiers, each chain element acting on the layer it sits in; input by chain position, identity on the widget; `scale` on the render transform, `composed {}` expanded, `clip(shape)` rectangular, `Surface` unchanged. Built by [Modifiers that draw: decorations](0448-modifiers-that-draw-decorations.md); opened rotation and rounded clipping.
 - [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md): `ImageVector` (with `Icon(imageVector)`) drawn by writing it out as SVG for Raven's reader; `LocalContentColor` always readable, colouring `Text` and `Icon` only when provided; `Path`, `drawPath`, `SolidColor` and linear gradients by the same route; `RoundedCornerShape`'s percent forms. No bundled icons for now: Material Icons put on hold beside Material 3. Built by four Drawing and colour tickets, [ImageVector](0450-drawing-and-colour-imagevector.md) first.
+- [Compose parity: layout, arrangements and sizes](archive/0433-compose-parity-layout-arrangements-and-sizes.md): every arrangement, `FlowRow`'s line spacing and alignment, `fillMax*(fraction)`, `weight(fill = false)` and `matchParentSize` through one Raven change (a panel's justify and three slot settings, each defaulting to Raven's behaviour now); `wrapContentSize` and `aspectRatio` as size layers beside decorations; `required*`, `zIndex` and the rest ruled out. Built by [Raven: justify, line spacing and slot sizes](0454-raven-justify-line-spacing-and-slot-sizes.md), then [Layout: arrangements, fractions and weights](0456-layout-arrangements-fractions-and-weights.md) and [Layout: size layers](0457-layout-size-layers.md).
 
 ## Not yet specified
 
@@ -97,7 +98,7 @@ Alongside, at any point:
   area's design, may take them in.
 - Foundation-shaped gaps the Material count turned up, which compose-raven's own composables could
   take without Material: `HorizontalDivider`/`VerticalDivider(thickness)` (3.8%), `Surface(onClick)`
-  and `Surface(tonalElevation)`. An area (layout, or interaction and semantics) or a small ticket may
+  and `Surface(tonalElevation)`. Compose parity: interaction and semantics, or a small ticket, may
   take them in.
 - Material 3's long tail (chips, floating action buttons, the navigation rail, bottom sheets,
   swipe to dismiss): a later pass once the theme and the most-reached components are designed.
