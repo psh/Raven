@@ -29906,6 +29906,49 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rnode_graph_set_link_waypoints$;
+
+    /**
+     * Points a link goes through on the canvas, between its output and its
+     * input: `xy` holds `count` x, y pairs, 16 at most (0: none, the link drawn as
+     * before). A Step link runs through them square: from its output across to the
+     * first point's x, up or down to its y, across to the next point's x, and so on,
+     * then from the last up or down to the input's height and across into it. Each
+     * point is so a lane (its x) and the height the link leaves it at (its y), and
+     * the runs stay square when a node moves. The other shapes go from point to
+     * point, Straight sharp, Angled and Bezier with rounded corners. The points stay
+     * as given when nodes move: the application lays its links out again, or takes
+     * the points away.
+     */
+    public static void Rnode_graph_set_link_waypoints(int graph, int link, float[] xy, int count) {
+        MethodHandle $h = Rnode_graph_set_link_waypoints$;
+        if ($h == null) Rnode_graph_set_link_waypoints$ = $h = find("Rnode_graph_set_link_waypoints", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment xy$ = xy == null ? MemorySegment.NULL : $a.allocateFrom(JAVA_FLOAT, xy);
+            $h.invokeExact(graph, link, xy$, count);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rnode_graph_get_link_waypoints$;
+
+    /**
+     * Returns: The number of a link's points, copying at most `max` of them (x, y pairs) into `xy`, which may be NULL.
+     */
+    public static int Rnode_graph_get_link_waypoints(int graph, int link, float[] xy, int max) {
+        MethodHandle $h = Rnode_graph_get_link_waypoints$;
+        if ($h == null) Rnode_graph_get_link_waypoints$ = $h = find("Rnode_graph_get_link_waypoints", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment xy$ = xy == null ? MemorySegment.NULL : $a.allocate(JAVA_FLOAT);
+            int $r = (int) $h.invokeExact(graph, link, xy$, max);
+            if (xy != null && xy.length > 0) xy[0] = xy$.get(JAVA_FLOAT, 0);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rnode_graph_set_pin_emphasis$;
 
     /**

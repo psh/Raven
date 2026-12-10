@@ -1681,6 +1681,76 @@ static void test_node_graph_view_changed(void) {
 	Rshutdown();
 }
 
+/* The link under a canvas point (at zoom 1, the widget's corner as the canvas gives it). */
+static int link_at_canvas(Rid graph, float x, float y) {
+	float ox, oy;
+	Rnode_graph_to_canvas(graph, 0.0f, 0.0f, &ox, &oy);
+	return Rnode_graph_get_link_at(graph, x - ox, y - oy);
+}
+
+static void test_node_graph_link_waypoints(void) {
+	Rid window, graph;
+	int a, b, out, in, link;
+	float ax, ay, bx, by, lane1, lane2, low, xy[6] = { 0 }, many[34] = { 0 };
+	CHECK(test_init(0));
+	window = make_window("<Window Width=\"900\" Height=\"700\"><NodeGraph Name=\"g\"/></Window>");
+	graph = Rwidget_find(window, "g");
+	a = Rnode_graph_add_node(graph, "From", 40.0f, 40.0f);
+	b = Rnode_graph_add_node(graph, "To", 520.0f, 220.0f);
+	out = Rnode_graph_add_output(graph, a, "id", "");
+	in = Rnode_graph_add_input(graph, b, "ref", "");
+	CHECK(Rnode_graph_set_pin_style(graph, out, "LinkShape", "Step") == R_TRUE);
+	link = Rnode_graph_connect(graph, out, in);
+	Rnode_graph_set_view(graph, 400.0f, 300.0f, 1.0f);
+	Rdraw_frame();
+	Rnode_graph_get_pin_position(graph, out, &ax, &ay);
+	Rnode_graph_get_pin_position(graph, in, &bx, &by);
+	/* without points: Step turns at the middle */
+	CHECK(Rnode_graph_get_link_waypoints(graph, link, NULL, 0) == 0);
+	CHECK(link_at_canvas(graph, floorf((ax + bx) * 0.5f), (ay + by) * 0.5f) == link);
+
+	/* through two lanes, below the input: square runs through each */
+	lane1 = ax + 60.0f;
+	lane2 = bx - 60.0f;
+	low = by + 80.0f;
+	xy[0] = lane1; xy[1] = low; xy[2] = lane2; xy[3] = low;
+	Rnode_graph_set_link_waypoints(graph, link, xy, 2);
+	Rdraw_frame();
+	memset(xy, 0, sizeof(xy));
+	CHECK(Rnode_graph_get_link_waypoints(graph, link, xy, 3) == 2);
+	CHECK(xy[0] == lane1 && xy[1] == low && xy[2] == lane2 && xy[3] == low && xy[4] == 0.0f);
+	CHECK(Rnode_graph_get_link_waypoints(graph, link, xy, 1) == 2);
+	CHECK(link_at_canvas(graph, (ax + lane1) * 0.5f, ay) == link);           /* across from the output */
+	CHECK(link_at_canvas(graph, lane1, (ay + low) * 0.5f) == link);          /* down the first lane */
+	CHECK(link_at_canvas(graph, (lane1 + lane2) * 0.5f, low) == link);       /* along the bottom */
+	CHECK(link_at_canvas(graph, lane2, (low + by) * 0.5f) == link);          /* up the second lane */
+	CHECK(link_at_canvas(graph, (lane2 + bx) * 0.5f, by) == link);           /* across into the input */
+	CHECK(link_at_canvas(graph, floorf((ax + bx) * 0.5f), (ay + by) * 0.5f) == 0); /* not where it ran */
+
+	/* a node moved: the runs stay square, the last lane meeting the input where it is now */
+	Rnode_graph_set_node_position(graph, b, 520.0f, 260.0f);
+	Rdraw_frame();
+	Rnode_graph_get_pin_position(graph, in, &bx, &by);
+	CHECK(link_at_canvas(graph, lane2, (low + by) * 0.5f) == link);
+	CHECK(link_at_canvas(graph, (lane2 + bx) * 0.5f, by) == link);
+
+	/* none again: the plain shape */
+	Rnode_graph_set_link_waypoints(graph, link, NULL, 0);
+	Rdraw_frame();
+	CHECK(Rnode_graph_get_link_waypoints(graph, link, NULL, 0) == 0);
+	CHECK(link_at_canvas(graph, floorf((ax + bx) * 0.5f), (ay + by) * 0.5f) == link);
+
+	/* too many, none given, no such link */
+	EXPECT_ERRORS_BEGIN();
+	Rnode_graph_set_link_waypoints(graph, link, many, 17);
+	Rnode_graph_set_link_waypoints(graph, link, NULL, 2);
+	Rnode_graph_set_link_waypoints(graph, link + 1000, xy, 1);
+	CHECK(Rnode_graph_get_link_waypoints(graph, link + 1000, NULL, 0) == 0);
+	EXPECT_ERRORS_END(4);
+	CHECK(Rnode_graph_get_link_waypoints(graph, link, NULL, 0) == 0);
+	Rshutdown();
+}
+
 int main(void) {
 	RUN(test_color_picker);
 	RUN(test_timeline);
@@ -1690,6 +1760,7 @@ int main(void) {
 	RUN(test_node_graph_editor_hooks);
 	RUN(test_node_graph_own_strings);
 	RUN(test_node_graph_view_changed);
+	RUN(test_node_graph_link_waypoints);
 	RUN(test_zoomed_content);
 	RUN(test_blur_and_transparency);
 	RUN(test_hooks);

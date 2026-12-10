@@ -30,6 +30,8 @@
 #include "../render/renderer.h"
 
 #define RVN_NG_ROW       24.0f
+/** The most points a link goes through (Rnode_graph_set_link_waypoints). */
+#define RVN_NG_WAYPOINTS 16
 #define RVN_NG_PAD       10.0f
 #define RVN_NG_PIN       5.0f
 #define RVN_NG_MIN_WIDTH 148.0f
@@ -156,13 +158,16 @@ typedef struct rvn_ng_link_t {
 	int has_last;
 	/** Rnode_graph_set_link_hidden: kept (its pins are linked) but not drawn, and not under the pointer. */
 	int hidden;
+	/** Rnode_graph_set_link_waypoints: points it goes through (x, y pairs). */
+	float via[RVN_NG_WAYPOINTS * 2];
+	int via_count;
 } rvn_ng_link_t;
 
 /**
  * The way a wire goes: one cubic curve (Bezier, Straight), or several in a
  * row (Step: straight runs and rounded corners; Angled).
  */
-#define RVN_NG_PATH_MAX 10
+#define RVN_NG_PATH_MAX 72
 typedef struct rvn_ng_path_t {
 	int count;
 	float segments[RVN_NG_PATH_MAX][8];
@@ -804,6 +809,37 @@ static void rvn_ng_path_build(int shape, float x0, float y0, float x1, float y1,
 	}
 }
 
+/*
+ * The wire from (x0, y0) to (x1, y1) through `count` points (x, y pairs): Step square, a point's x
+ * a lane and its y the height it leaves the lane at; the others from point to point. Without
+ * points, rvn_ng_path_build.
+ */
+static void rvn_ng_path_through(int shape, float x0, float y0, float x1, float y1, const float* via, int count, float sway_x, float sway_y, rvn_ng_path_t* path) {
+	float xy[(RVN_NG_WAYPOINTS * 2 + 3) * 2];
+	int n = 0, i;
+	if (count <= 0) {
+		rvn_ng_path_build(shape, x0, y0, x1, y1, sway_x, sway_y, path);
+		return;
+	}
+	path->count = 0;
+	xy[n++] = x0; xy[n++] = y0;
+	if (shape == RVN_SHAPE_STEP) {
+		float y = y0;
+		for (i = 0; i < count; i++) {
+			xy[n++] = via[i * 2]; xy[n++] = y;
+			y = via[i * 2 + 1];
+			xy[n++] = via[i * 2]; xy[n++] = y;
+		}
+		xy[n++] = via[(count - 1) * 2]; xy[n++] = y1;
+	} else {
+		for (i = 0; i < count; i++) {
+			xy[n++] = via[i * 2]; xy[n++] = via[i * 2 + 1];
+		}
+	}
+	xy[n++] = x1; xy[n++] = y1;
+	rvn_ng_path_polyline(path, xy, n / 2, shape == RVN_SHAPE_STRAIGHT ? 0.0f : shape == RVN_SHAPE_STEP ? 10.0f : 16.0f);
+}
+
 /* The length of each piece (roughly: chord and control polygon) and of the whole. */
 static float rvn_ng_path_lengths(const rvn_ng_path_t* path, float lengths[RVN_NG_PATH_MAX]) {
 	float total = 0.0f;
@@ -857,8 +893,8 @@ static int rvn_ng_link_path(const rvn_node_graph_t* graph, const rvn_ng_link_t* 
 	if (!from || !to) return R_FALSE;
 	a = rvn_ng_pin_at_canvas(graph, from);
 	b = rvn_ng_pin_at_canvas(graph, to);
-	rvn_ng_path_build(rvn_ng_pin_link_shape(graph, from), a.x, a.y, b.x, b.y, link->sway_x.started ? link->sway_x.value : 0.0f,
-		link->sway_y.started ? link->sway_y.value : 0.0f, path);
+	rvn_ng_path_through(rvn_ng_pin_link_shape(graph, from), a.x, a.y, b.x, b.y, link->via, link->via_count,
+		link->sway_x.started ? link->sway_x.value : 0.0f, link->sway_y.started ? link->sway_y.value : 0.0f, path);
 	return R_TRUE;
 }
 
@@ -1778,7 +1814,7 @@ static void rvn_node_graph_paint(rvn_widget_t* widget, RPainter* painter) {
 		rvn_part_look_mix(&ll, link->selected ? &look.link_sel : &look.link_hot, rvn_clampf(hover, 0.0f, 1.0f));
 		rvn_ng_link_look(graph, from, &ll);
 		rvn_ng_swing(painter, &link->sway_x, &link->sway_y, &link->last_x, &link->last_y, &link->has_last, a.x, a.y, b.x, b.y, &sway_x, &sway_y);
-		rvn_ng_path_build(ll.shape ? ll.shape : RVN_SHAPE_BEZIER, a.x, a.y, b.x, b.y, sway_x, sway_y, &path);
+		rvn_ng_path_through(ll.shape ? ll.shape : RVN_SHAPE_BEZIER, a.x, a.y, b.x, b.y, link->via, link->via_count, sway_x, sway_y, &path);
 		rvn_ng_pin_look(graph, &look, from, &from_look);
 		rvn_ng_pin_look(graph, &look, to, &to_look);
 		from_color = rvn_ng_pin_paint_color(graph, &look, from, &from_look);
@@ -3530,6 +3566,35 @@ void Rnode_graph_set_link_hidden(Rid id, int link_id, int hidden) {
 	link->hidden = hidden != 0;
 	if (link->hidden && graph->hot_link == link_id) graph->hot_link = 0;
 	rvn_widget_invalidate_paint(&graph->base);
+}
+
+void Rnode_graph_set_link_waypoints(Rid id, int link_id, const float* xy, int count) {
+	rvn_ng_link_t* link;
+	RVN_NODE_GRAPH_VOID(graph, id);
+	link = rvn_ng_link(graph, link_id);
+	if (!link) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "%s: the graph has no link %d", __func__, link_id);
+		return;
+	}
+	if (count < 0 || count > RVN_NG_WAYPOINTS || (count > 0 && !xy)) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "%s: %d points (0 to %d, and their x, y pairs)", __func__, count, RVN_NG_WAYPOINTS);
+		return;
+	}
+	if (count > 0) memcpy(link->via, xy, (size_t)count * 2 * sizeof(float));
+	link->via_count = count;
+	rvn_widget_invalidate_paint(&graph->base);
+}
+
+int Rnode_graph_get_link_waypoints(Rid id, int link_id, float* xy, int max) {
+	const rvn_ng_link_t* link;
+	RVN_NODE_GRAPH(graph, id, 0);
+	link = rvn_ng_link(graph, link_id);
+	if (!link) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "%s: the graph has no link %d", __func__, link_id);
+		return 0;
+	}
+	if (xy && max > 0) memcpy(xy, link->via, (size_t)(max < link->via_count ? max : link->via_count) * 2 * sizeof(float));
+	return link->via_count;
 }
 
 void Rnode_graph_set_pin_tag(Rid id, int pin_id, const char* text) {

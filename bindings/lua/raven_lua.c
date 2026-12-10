@@ -1422,6 +1422,8 @@ typedef struct rl_table {
 	void (*Rnode_graph_set_node_badge)(Rid, int, const char*);
 	void (*Rnode_graph_set_pin_tag)(Rid, int, const char*);
 	void (*Rnode_graph_set_link_hidden)(Rid, int, int);
+	void (*Rnode_graph_set_link_waypoints)(Rid, int, const float*, int);
+	int (*Rnode_graph_get_link_waypoints)(Rid, int, float*, int);
 	void (*Rnode_graph_set_pin_emphasis)(Rid, int, int);
 	int (*Rnode_graph_get_tag_at)(Rid, float, float);
 	void (*Rnode_graph_set_pin_tag_lit)(Rid, int, int);
@@ -3156,6 +3158,8 @@ static const struct {
 	{"Rnode_graph_set_node_badge", offsetof(rl_table, Rnode_graph_set_node_badge)},
 	{"Rnode_graph_set_pin_tag", offsetof(rl_table, Rnode_graph_set_pin_tag)},
 	{"Rnode_graph_set_link_hidden", offsetof(rl_table, Rnode_graph_set_link_hidden)},
+	{"Rnode_graph_set_link_waypoints", offsetof(rl_table, Rnode_graph_set_link_waypoints)},
+	{"Rnode_graph_get_link_waypoints", offsetof(rl_table, Rnode_graph_get_link_waypoints)},
 	{"Rnode_graph_set_pin_emphasis", offsetof(rl_table, Rnode_graph_set_pin_emphasis)},
 	{"Rnode_graph_get_tag_at", offsetof(rl_table, Rnode_graph_get_tag_at)},
 	{"Rnode_graph_set_pin_tag_lit", offsetof(rl_table, Rnode_graph_set_pin_tag_lit)},
@@ -30281,6 +30285,45 @@ static int rl_w_Rnode_graph_set_link_hidden(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rnode_graph_set_link_waypoints(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	float* a2;
+	int a3;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 4);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a3 = rl_int(L, 4, NULL);
+	a2 = rl_floats(L, 3, a3);
+	RL(Rnode_graph_set_link_waypoints)((Rid)a0, (int)a1, (const float*)a2, (int)a3);
+	return results_;
+}
+
+static int rl_w_Rnode_graph_get_link_waypoints(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	float a2;
+	int a3;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	memset(&a2, 0, sizeof(a2));
+	a3 = rl_int(L, 3, NULL);
+	{
+		int value_ = RL(Rnode_graph_get_link_waypoints)((Rid)a0, (int)a1, &a2, (int)a3);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	luaL_checkstack(L, 3, "raven");
+	lua_pushnumber(L, (lua_Number)a2);
+	results_++;
+	return results_;
+}
+
 static int rl_w_Rnode_graph_set_pin_emphasis(lua_State* L) {
 	uint32_t a0;
 	int a1;
@@ -37820,6 +37863,8 @@ static const luaL_Reg rl_functions[] = {
 	{"Rnode_graph_set_node_badge", rl_w_Rnode_graph_set_node_badge},
 	{"Rnode_graph_set_pin_tag", rl_w_Rnode_graph_set_pin_tag},
 	{"Rnode_graph_set_link_hidden", rl_w_Rnode_graph_set_link_hidden},
+	{"Rnode_graph_set_link_waypoints", rl_w_Rnode_graph_set_link_waypoints},
+	{"Rnode_graph_get_link_waypoints", rl_w_Rnode_graph_get_link_waypoints},
 	{"Rnode_graph_set_pin_emphasis", rl_w_Rnode_graph_set_pin_emphasis},
 	{"Rnode_graph_get_tag_at", rl_w_Rnode_graph_get_tag_at},
 	{"Rnode_graph_set_pin_tag_lit", rl_w_Rnode_graph_set_pin_tag_lit},

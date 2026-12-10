@@ -14,8 +14,8 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1227 of the 1726 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 467 are raw only: call them through the package `raven`, imported as `raw`.
+// 1228 of the 1728 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 468 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
 //   a handle that is not known (219):
@@ -246,6 +246,9 @@
 //
 //   a parameter of type const RShareDesc* (1):
 //     Rshare_show
+//
+//   a parameter of type const float* (1):
+//     Rnode_graph_set_link_waypoints
 //
 //   a result of type const RAllocator* (1):
 //     Rallocator_get_system
@@ -5804,6 +5807,12 @@ node_graph_set_pin_tag :: proc(graph: Widget, pin: i32, text: cstring) {
 // tags naming it, as the labels of a schematic stand for a wire).
 node_graph_set_link_hidden :: proc(graph: Widget, link: i32, hidden: bool) {
 	raw.Rnode_graph_set_link_hidden(raw.Rid(graph), link, (1 if hidden else 0))
+}
+
+// Returns: The number of a link's points, copying at most `max` of them (x, y pairs) into `xy`, which may be NULL.
+node_graph_get_link_waypoints :: proc(graph: Widget, link: i32, max_: i32) -> (result: i32, xy: f32) {
+	result = raw.Rnode_graph_get_link_waypoints(raw.Rid(graph), link, &xy, max_)
+	return
 }
 
 // How much a pin stands out, as while a wire is pulled: 1 shows it as a pin

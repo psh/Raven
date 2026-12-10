@@ -1500,6 +1500,8 @@ const _symbols = {
 	Rnode_graph_set_node_badge: { args: ["u32", "i32", "ptr"], returns: "void" },
 	Rnode_graph_set_pin_tag: { args: ["u32", "i32", "ptr"], returns: "void" },
 	Rnode_graph_set_link_hidden: { args: ["u32", "i32", "i32"], returns: "void" },
+	Rnode_graph_set_link_waypoints: { args: ["u32", "i32", "ptr", "i32"], returns: "void" },
+	Rnode_graph_get_link_waypoints: { args: ["u32", "i32", "ptr", "i32"], returns: "i32" },
 	Rnode_graph_set_pin_emphasis: { args: ["u32", "i32", "i32"], returns: "void" },
 	Rnode_graph_get_tag_at: { args: ["u32", "f32", "f32"], returns: "i32" },
 	Rnode_graph_set_pin_tag_lit: { args: ["u32", "i32", "i32"], returns: "void" },
@@ -18017,6 +18019,29 @@ export function Rnode_graph_set_pin_tag(graph: Rid, pin: number, text: string | 
  */
 export function Rnode_graph_set_link_hidden(graph: Rid, link: number, hidden: number): void {
 	_lib.Rnode_graph_set_link_hidden(graph, link, hidden);
+}
+
+/**
+ * Points a link goes through on the canvas, between its output and its
+ * input: `xy` holds `count` x, y pairs, 16 at most (0: none, the link drawn as
+ * before). A Step link runs through them square: from its output across to the
+ * first point's x, up or down to its y, across to the next point's x, and so on,
+ * then from the last up or down to the input's height and across into it. Each
+ * point is so a lane (its x) and the height the link leaves it at (its y), and
+ * the runs stay square when a node moves. The other shapes go from point to
+ * point, Straight sharp, Angled and Bezier with rounded corners. The points stay
+ * as given when nodes move: the application lays its links out again, or takes
+ * the points away.
+ */
+export function Rnode_graph_set_link_waypoints(graph: Rid, link: number, xy: Float32Array | readonly number[] | null, count: number): void {
+	_lib.Rnode_graph_set_link_waypoints(graph, link, _n(xy, (list) => new Float32Array(list)), count);
+}
+
+/** Returns: The number of a link's points, copying at most `max` of them (x, y pairs) into `xy`, which may be NULL. */
+export function Rnode_graph_get_link_waypoints(graph: Rid, link: number, max: number): [result: number, xy: number] {
+	const xy_ = new Float32Array(1);
+	const result_ = _lib.Rnode_graph_get_link_waypoints(graph, link, xy_, max);
+	return [result_, xy_[0]!];
 }
 
 /**

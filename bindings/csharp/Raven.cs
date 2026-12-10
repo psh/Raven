@@ -12729,6 +12729,27 @@ namespace Raven
         public static extern void Rnode_graph_set_link_hidden(uint graph, int link, int hidden);
 
         /// <summary>
+        /// Points a link goes through on the canvas, between its output and its
+        /// input: `xy` holds `count` x, y pairs, 16 at most (0: none, the link drawn as
+        /// before). A Step link runs through them square: from its output across to the
+        /// first point's x, up or down to its y, across to the next point's x, and so on,
+        /// then from the last up or down to the input's height and across into it. Each
+        /// point is so a lane (its x) and the height the link leaves it at (its y), and
+        /// the runs stay square when a node moves. The other shapes go from point to
+        /// point, Straight sharp, Angled and Bezier with rounded corners. The points stay
+        /// as given when nodes move: the application lays its links out again, or takes
+        /// the points away.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rnode_graph_set_link_waypoints(uint graph, int link, float[] xy, int count);
+
+        /// <summary>
+        /// Returns: The number of a link's points, copying at most `max` of them (x, y pairs) into `xy`, which may be NULL.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rnode_graph_get_link_waypoints(uint graph, int link, out float xy, int max);
+
+        /// <summary>
         /// How much a pin stands out, as while a wire is pulled: 1 shows it as a pin
         /// to go to, -1 steps it back, 0 as usual (an application that links in two clicks).
         /// </summary>

@@ -1376,6 +1376,8 @@ static struct {
 	void (*Rnode_graph_set_node_badge)(Rid, int, const char*);
 	void (*Rnode_graph_set_pin_tag)(Rid, int, const char*);
 	void (*Rnode_graph_set_link_hidden)(Rid, int, int);
+	void (*Rnode_graph_set_link_waypoints)(Rid, int, const float*, int);
+	int (*Rnode_graph_get_link_waypoints)(Rid, int, float*, int);
 	void (*Rnode_graph_set_pin_emphasis)(Rid, int, int);
 	int (*Rnode_graph_get_tag_at)(Rid, float, float);
 	void (*Rnode_graph_set_pin_tag_lit)(Rid, int, int);
@@ -3108,6 +3110,8 @@ static const struct {
 	{"Rnode_graph_set_node_badge", offsetof(__typeof__(rn), Rnode_graph_set_node_badge)},
 	{"Rnode_graph_set_pin_tag", offsetof(__typeof__(rn), Rnode_graph_set_pin_tag)},
 	{"Rnode_graph_set_link_hidden", offsetof(__typeof__(rn), Rnode_graph_set_link_hidden)},
+	{"Rnode_graph_set_link_waypoints", offsetof(__typeof__(rn), Rnode_graph_set_link_waypoints)},
+	{"Rnode_graph_get_link_waypoints", offsetof(__typeof__(rn), Rnode_graph_get_link_waypoints)},
 	{"Rnode_graph_set_pin_emphasis", offsetof(__typeof__(rn), Rnode_graph_set_pin_emphasis)},
 	{"Rnode_graph_get_tag_at", offsetof(__typeof__(rn), Rnode_graph_get_tag_at)},
 	{"Rnode_graph_set_pin_tag_lit", offsetof(__typeof__(rn), Rnode_graph_set_pin_tag_lit)},
@@ -28564,6 +28568,54 @@ static napi_value rn_w_Rnode_graph_set_link_hidden(napi_env env, napi_callback_i
 	return result_;
 }
 
+static napi_value rn_w_Rnode_graph_set_link_waypoints(napi_env env, napi_callback_info info) {
+	size_t argc = 4;
+	napi_value argv[4];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	void* a2;
+	void* a2_heap;
+	int a3;
+	a2_heap = NULL;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) goto done;
+	if (!rn_get_int(env, argv[1], &a1)) goto done;
+	if (!rn_get_numbers(env, argv[2], napi_float32_array, &a2, &a2_heap)) goto done;
+	if (!rn_get_int(env, argv[3], &a3)) goto done;
+	rn.Rnode_graph_set_link_waypoints((Rid)a0, (int)a1, (const float*)a2, (int)a3);
+done:
+	free(a2_heap);
+	return result_;
+}
+
+static napi_value rn_w_Rnode_graph_get_link_waypoints(napi_env env, napi_callback_info info) {
+	size_t argc = 3;
+	napi_value argv[3];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	float a2 = 0;
+	int a3;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a1)) return NULL;
+	if (!rn_get_int(env, argv[2], &a3)) return NULL;
+	int value_ = rn.Rnode_graph_get_link_waypoints((Rid)a0, (int)a1, &a2, (int)a3);
+	napi_create_int32(env, (int32_t)value_, &result_);
+	{
+		napi_value o0_;
+		napi_create_double(env, (double)a2, &o0_);
+		{
+			const napi_value values_[2] = {result_, o0_};
+			result_ = rn_tuple(env, 2, values_);
+		}
+	}
+	return result_;
+}
+
 static napi_value rn_w_Rnode_graph_set_pin_emphasis(napi_env env, napi_callback_info info) {
 	size_t argc = 3;
 	napi_value argv[3];
@@ -36511,6 +36563,8 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rnode_graph_set_node_badge", NULL, rn_w_Rnode_graph_set_node_badge, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rnode_graph_set_pin_tag", NULL, rn_w_Rnode_graph_set_pin_tag, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rnode_graph_set_link_hidden", NULL, rn_w_Rnode_graph_set_link_hidden, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rnode_graph_set_link_waypoints", NULL, rn_w_Rnode_graph_set_link_waypoints, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rnode_graph_get_link_waypoints", NULL, rn_w_Rnode_graph_get_link_waypoints, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rnode_graph_set_pin_emphasis", NULL, rn_w_Rnode_graph_set_pin_emphasis, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rnode_graph_get_tag_at", NULL, rn_w_Rnode_graph_get_tag_at, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rnode_graph_set_pin_tag_lit", NULL, rn_w_Rnode_graph_set_pin_tag_lit, NULL, NULL, NULL, napi_enumerable, NULL},

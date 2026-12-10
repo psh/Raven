@@ -2935,6 +2935,8 @@ void Rnode_graph_set_node_icon(Rid graph, int node, Rid texture);
 void Rnode_graph_set_node_badge(Rid graph, int node, const char* text);
 void Rnode_graph_set_pin_tag(Rid graph, int pin, const char* text);
 void Rnode_graph_set_link_hidden(Rid graph, int link, int hidden);
+void Rnode_graph_set_link_waypoints(Rid graph, int link, const float* xy, int count);
+int Rnode_graph_get_link_waypoints(Rid graph, int link, float* xy, int max);
 void Rnode_graph_set_pin_emphasis(Rid graph, int pin, int emphasis);
 int Rnode_graph_get_tag_at(Rid graph, float x, float y);
 void Rnode_graph_set_pin_tag_lit(Rid graph, int pin, int lit);
