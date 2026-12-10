@@ -721,8 +721,8 @@ Decided in: [Compose parity: drawing and colour](issues/archive/0438-compose-par
   it is arranged).
 - **The API**: `MeasureScope.layout(width, height) { }`, `Placeable.place`/`placeRelative`,
   `Placeable.width`/`height`, `Constraints` (bounds, `hasBoundedWidth`/`Height`, `fixed`),
-  `Measurable.measure`, `Modifier.layoutId`/`Measurable.layoutId`. No intrinsics, alignment lines,
-  `SubcomposeLayout` or `Modifier.layout`.
+  `Measurable.measure`, `Modifier.layoutId`/`Measurable.layoutId`. No intrinsics, alignment lines
+  or `SubcomposeLayout`; `Modifier.layout` and `IntrinsicSize` are in [Measuring](#measuring-compose-parity).
 - **`BoxWithConstraints { }`** (`maxWidth`, `maxHeight`, `constraints`) composes its content with
   the box's size from the last layout and recomposes when it changes: it settles a frame late.
 - *As built* ([Layout: custom Layout and BoxWithConstraints](issues/archive/0364-layout-custom-layout-and-boxwithconstraints.md)): in
@@ -735,6 +735,28 @@ Decided in: [Compose parity: drawing and colour](issues/archive/0438-compose-par
   they settle.
 
 Decided in: [Layout and direction: custom Layout](issues/archive/0300-layout-and-direction-custom-layout.md).
+
+### Measuring (Compose parity)
+
+- **`Modifier.onSizeChanged { size -> }`** and **`onGloballyPositioned { coordinates -> }`**: a
+  node carrying either reads its widget's rectangle once a frame, after Raven's layout, and calls
+  back when it changed (and once at first), as `BoxWithConstraints` follows its box; only nodes
+  that ask are read. `LayoutCoordinates` gives `size`, `positionInRoot`, `positionInWindow`,
+  `boundsInRoot`, `boundsInWindow` and `isAttached`, the root being the window's content. No Raven
+  change.
+- **`Modifier.layout { measurable, constraints -> }`** is a **layout layer**: Raven's custom widget
+  with layout callbacks at its place in the chain, holding the rest, its lambda run with
+  `Layout`'s two passes and constraints ([Custom layout](#custom-layout-phase-5)). It joins
+  decorations, size layers and scroll layers.
+- **`IntrinsicSize.Min` and `Max`** in `width(…)`, `height(…)`, `requiredWidth`/`Height` aside: the
+  widget's desired size, unstretched by its parent. A `Row(Modifier.height(IntrinsicSize.Min))` is
+  as tall as its tallest child, and a `fillMaxHeight()` child fills it, which is what the idiom is
+  for. `Min` and `Max` are the same; a text's minimum width (its longest word) isn't offered, nor
+  are `MeasurePolicy`'s intrinsic functions.
+- Not offered, each a section 12 row: `SubcomposeLayout`, `Layout(contents = …)`, and alignment
+  lines.
+
+Decided in: [Compose parity: measuring](issues/archive/0435-compose-parity-measuring.md).
 
 ### Right-to-left (phase 5)
 
