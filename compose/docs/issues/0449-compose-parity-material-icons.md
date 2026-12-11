@@ -48,6 +48,8 @@ Raven allows.
 
 <!-- one line per closed ticket -->
 
+- [Icons: what Raven's SVG reader takes and costs](archive/0498-icons-what-ravens-svg-reader-takes-and-costs.md): baking the text saves only `toSvg`. The cost is rasterising, so the wins are a lazy colour texture, one texture per single-colour icon, and textures shared between call sites; never write `<clipPath>`.
+
 ## Not yet specified
 
 - **The extended set** (`Visibility`, `VisibilityOff`, …: ~2,000 icons a style). Whether it ships, and
