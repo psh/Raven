@@ -357,7 +357,7 @@ One Raven change serves both areas (`verticalScroll` 5%, `aspectRatio` 4%, `cont
 | [x] | [Raven: justify, line spacing and slot sizes](issues/archive/0454-raven-justify-line-spacing-and-slot-sizes.md) | Raven change 41 |
 | [x] | [Layout: arrangements, fractions and weights](issues/archive/0456-layout-arrangements-fractions-and-weights.md) | Raven: justify… |
 | [x] | [Layout: size layers](issues/archive/0457-layout-size-layers.md) | decorations |
-| [ ] | [Scrolling: scroll layers and scrollbars](issues/0458-scrolling-scroll-layers-and-scrollbars.md) | size layers |
+| [x] | [Scrolling: scroll layers and scrollbars](issues/archive/0458-scrolling-scroll-layers-and-scrollbars.md) | size layers |
 | [ ] | [Scrolling: content padding and scroll state](issues/0459-scrolling-content-padding-and-scroll-state.md) | Raven: justify… |
 
 ### Stage 6: text

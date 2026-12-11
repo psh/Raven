@@ -169,6 +169,9 @@ public class RavenHost(
     /** The nodes whose widgets a [WidgetFollower] follows once a frame. */
     internal val followedNodes: MutableSet<RavenNode> = LinkedHashSet()
 
+    /** The followers of the scroll layers (`verticalScroll`), by their scroll box: read once a frame, as a node's. */
+    internal val followedLayers: MutableMap<raven.cinterop.Rid, WidgetFollower> = LinkedHashMap()
+
     /** The nodes with a `graphicsLayer`, whose block is run once a frame. */
     internal val layerNodes: MutableSet<RavenNode> = LinkedHashSet()
 
@@ -269,7 +272,8 @@ public class RavenHost(
      * (animations, `withFrameNanos` loops) don't count.
      */
     public fun isIdle(): Boolean =
-        markedInputs.isEmpty() && !hasPendingRecomposition() && followedNodes.none { it.follower?.isSettling(it.widget) == true }
+        markedInputs.isEmpty() && !hasPendingRecomposition() && followedNodes.none { it.follower?.isSettling(it.widget) == true } &&
+            followedLayers.none { (box, follower) -> follower.isSettling(box) }
 
     /**
      * Suspends until a frame ends with the host [idle][isIdle] and returns true, or returns false
@@ -385,6 +389,7 @@ public class RavenHost(
         writeObserver?.dispose()
         markedInputs.clear()
         followedNodes.clear()
+        followedLayers.clear()
         layerNodes.clear()
         sizedCorners.clear()
         svgShapes.clear()
@@ -448,12 +453,14 @@ public class RavenHost(
             RavenUiScale.followRaven()
             // Nor a text editor's cursor: each follower reads what it follows here, before recomposing.
             followedNodes.forEach { node -> node.follower?.follow(node.widget) }
+            followedLayers.toList().forEach { (box, follower) -> follower.follow(box) }
             // What was dispatched since the frame's tasks ran, a timer's state write say, joins this frame.
             dispatcher.drain()
             // Recomposes and applies, inside the frame callback, so layout and paint follow.
             clock.sendFrame(nextFrameTimeNanos())
             // What needs the new widgets laid out settles before Raven lays out and paints.
             followedNodes.toList().forEach { node -> node.follower?.settle(node.widget) }
+            followedLayers.toList().forEach { (box, follower) -> follower.settle(box) }
             // The frame awaiters it resumed (animations, withFrameNanos loops) take their step now,
             // instead of leaving work queued after every frame.
             dispatcher.drain()

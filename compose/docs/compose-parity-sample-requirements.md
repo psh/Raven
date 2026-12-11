@@ -353,3 +353,28 @@ What an original sample should show:
 - a horizontal carousel of poster cards at 2:3 under a wide 16:11 header image;
 - a loading spinner centred in the whole screen with `fillMaxSize().wrapContentSize()`;
 - a filled row whose last item is pushed to the end with `wrapContentWidth(Alignment.End)`.
+
+## Scroll layers and scrollbars
+
+[Scrolling: scroll layers and scrollbars](issues/archive/0458-scrolling-scroll-layers-and-scrollbars.md):
+`Modifier.verticalScroll` and `horizontalScroll` as scroll layers, and Compose for Desktop's
+scrollbar API (`VerticalScrollbar`, `HorizontalScrollbar`, `rememberScrollbarAdapter`,
+`ScrollbarStyle`) drawing nothing beside Raven's own bars.
+
+How the corpora use them:
+- **`verticalScroll`** in 63 files, mostly hammer-editor's (44):
+  - Nearly always on a `Column` (or a `Box`) that holds a settings page, a detail screen, a form
+    or a dialog's body taller than the window.
+- **`horizontalScroll`** (9 files): a strip of chips or buttons wider than its row.
+- **Scrollbars** (18 files, nearly all compose-multiplatform's desktop examples):
+  - A code editor, a file tree, an issue list and an image gallery each put a `VerticalScrollbar`
+    beside their scrolling content, in a `Box`, aligned to its end edge.
+  - Its adapter is made from the same state as the list, or the `verticalScroll` beside it.
+  - A few have their own wrapper (`ScrollableColumn`) that pairs the two.
+
+What an original sample should show:
+- a long settings page in a `Column` with `verticalScroll`, padded inside the scroll so the
+  padding scrolls away;
+- a chip strip with `horizontalScroll`;
+- a file list in a `Box` with a `VerticalScrollbar` beside it, as desktop code writes it, which
+  compose-raven shows with Raven's own bar, once.

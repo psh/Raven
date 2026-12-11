@@ -58,6 +58,27 @@ public data class AspectRatioElement(val ratio: Float, val matchHeightConstraint
     }
 }
 
+/**
+ * `verticalScroll` and `horizontalScroll`: a scroll layer, a Raven ScrollBox around the rest of the
+ * chain, followed by its [state] through the follower [follower] makes and [retarget] points at it.
+ * Equal when the axis, the state and [enabled] are.
+ */
+@InternalComposeRavenApi
+public class ScrollLayerElement(
+    public val vertical: Boolean,
+    public val state: Any,
+    public val enabled: Boolean,
+    public val follower: () -> WidgetFollower,
+    public val retarget: (WidgetFollower) -> Unit,
+) : Modifier.Element {
+    override fun equals(other: Any?): Boolean =
+        other is ScrollLayerElement && other.vertical == vertical && other.state === state && other.enabled == enabled
+
+    override fun hashCode(): Int = (vertical.hashCode() * 31 + state.hashCode()) * 31 + enabled.hashCode()
+
+    override fun toString(): String = "ScrollLayerElement(${if (vertical) "vertical" else "horizontal"}, enabled=$enabled)"
+}
+
 /** `BoxScope.matchParentSize`: fills the Box and is left out of its measuring. */
 @InternalComposeRavenApi
 public data object MatchParentSizeElement : Modifier.Element

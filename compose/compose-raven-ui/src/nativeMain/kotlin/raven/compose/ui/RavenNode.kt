@@ -216,6 +216,13 @@ public class RavenNode internal constructor(
     @InternalComposeRavenApi
     public val appliedRenderTransform: RenderTransformElement? get() = ownLayer.appliedTransform
 
+    /**
+     * The scroll box that scrolls the node's content: its first scroll layer's (`verticalScroll`),
+     * else its own widget. For tests' scrolling.
+     */
+    @InternalComposeRavenApi
+    public val scrollWidget: Rid get() = decorations.firstNotNullOfOrNull { (it as? ScrollDecoration)?.box } ?: widget
+
     /** The widgets of the node's decorations, outermost first; none when its chain draws nothing. For tests. */
     @InternalComposeRavenApi
     public val decorationWidgets: List<Rid> get() = layers.dropLast(1).map { it.widget }

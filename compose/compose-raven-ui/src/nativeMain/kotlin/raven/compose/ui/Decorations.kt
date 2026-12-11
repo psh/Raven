@@ -5,21 +5,28 @@ package raven.compose.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
+import cnames.structs.RPainter
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
+import kotlinx.cinterop.FloatVar
+import kotlinx.cinterop.set
 import kotlinx.cinterop.staticCFunction
-import cnames.structs.RPainter
+import raven.cinterop.RScrollHookPhase
+import raven.cinterop.RScrollSource
+import raven.cinterop.R_ASPECT_SIZING_HEIGHT_FIRST
+import raven.cinterop.R_ASPECT_SIZING_WIDTH_FIRST
+import raven.cinterop.R_COLOR_BORDER
 import raven.cinterop.R_DIRECTION_RTL
 import raven.cinterop.R_FALSE
+import raven.cinterop.R_HORIZONTAL
 import raven.cinterop.R_ROLE_NONE
+import raven.cinterop.R_SCROLL_HOOK_PRE
 import raven.cinterop.R_TRUE
+import raven.cinterop.R_VERTICAL
 import raven.cinterop.R_WIDGET_BORDER
 import raven.cinterop.R_WIDGET_CUSTOM
 import raven.cinterop.R_WIDGET_OVERLAY
-import raven.cinterop.R_ASPECT_SIZING_WIDTH_FIRST
-import raven.cinterop.R_ASPECT_SIZING_HEIGHT_FIRST
-import raven.cinterop.Rsize_box_set_aspect_sizing
-import raven.cinterop.Rsize_box_set_aspect_ratio
+import raven.cinterop.R_WIDGET_SCROLL_BOX
 import raven.cinterop.R_WIDGET_SIZE_BOX
 import raven.cinterop.Rborder_set_background
 import raven.cinterop.Rborder_set_corner_radius
@@ -27,6 +34,10 @@ import raven.cinterop.Rborder_set_outline
 import raven.cinterop.Rborder_set_shadow
 import raven.cinterop.Rcustom_set_paint_callback
 import raven.cinterop.Rid
+import raven.cinterop.Rscroll_box_set_orientation
+import raven.cinterop.Rscroll_box_set_scroll_hook
+import raven.cinterop.Rsize_box_set_aspect_ratio
+import raven.cinterop.Rsize_box_set_aspect_sizing
 import raven.cinterop.Rwidget_create
 import raven.cinterop.Rwidget_destroy
 import raven.cinterop.Rwidget_get_child
@@ -42,19 +53,18 @@ import raven.cinterop.Rwidget_set_accessible_role
 import raven.cinterop.Rwidget_set_clip_radii
 import raven.cinterop.Rwidget_set_clipping
 import raven.cinterop.Rwidget_set_hit_testable
-import raven.cinterop.R_COLOR_BORDER
 import raven.compose.animation.TransitionRequesterElement
 import raven.compose.ui.focus.FocusRequesterElement
 import raven.compose.ui.focus.FocusableElement
 import raven.compose.ui.geometry.Size
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.RectangleShape
-import raven.compose.ui.graphics.applyShapeCorners
-import raven.compose.ui.graphics.radiiAt
 import raven.compose.ui.graphics.RoundedCornerShape
 import raven.compose.ui.graphics.Shape
+import raven.compose.ui.graphics.applyShapeCorners
 import raven.compose.ui.graphics.drawscope.DrawScope
 import raven.compose.ui.graphics.isSpecified
+import raven.compose.ui.graphics.radiiAt
 import raven.compose.ui.graphics.ravenColor
 import raven.compose.ui.graphics.toRaven
 import raven.compose.ui.input.pointer.PointerHandlerElement
@@ -202,6 +212,9 @@ internal data class WrapSpec(val horizontal: Alignment.Horizontal?, val vertical
 /** A size layer sized by an aspect ratio, a Raven SizeBox. */
 internal data class AspectSpec(val ratio: Float, val heightFirst: Boolean) : DecorationSpec
 
+/** A scroll layer, a Raven ScrollBox around the inner layer. */
+internal data class ScrollSpec(val element: ScrollLayerElement) : DecorationSpec
+
 /**
  * A chain split for decorations: [decorations], outermost first, and the [segments] of the chain
  * around them. Segment 0 is what comes before the first decoration, and so is outside it; segment
@@ -293,6 +306,11 @@ internal fun planLayers(modifier: Modifier): LayerPlan {
                 decorations += WrapSpec(element.horizontal, element.vertical)
                 segments.add(ArrayList())
             }
+            is ScrollLayerElement -> {
+                close()
+                decorations += ScrollSpec(element)
+                segments.add(ArrayList())
+            }
             is AspectRatioElement -> {
                 close()
                 decorations += AspectSpec(element.ratio, element.matchHeightConstraintsFirst)
@@ -368,6 +386,7 @@ internal sealed class Decoration(protected val node: RavenNode) {
             is ClipSpec -> ClipDecoration(node)
             is WrapSpec -> WrapDecoration(node)
             is AspectSpec -> AspectDecoration(node)
+            is ScrollSpec -> ScrollDecoration(node)
         }.also { it.update(spec) }
     }
 }
@@ -426,6 +445,66 @@ private class WrapDecoration(node: RavenNode) : Decoration(node) {
             spec.horizontal ?: PanelLayout.Fill.horizontal,
             spec.vertical ?: PanelLayout.Fill.vertical,
         )
+    }
+}
+
+/**
+ * A ScrollBox around the inner layer, which it scrolls: what comes before it in the chain sizes the
+ * view, the rest scrolls inside. Unlike the other decorations it takes the pointer (the wheel, a
+ * finger) and keeps the ScrollBox's role, so the composable scrolls for the user, a screen reader
+ * and a test. Its state follows it through the follower the element makes, read by the host once a
+ * frame as a node's follower is.
+ */
+internal class ScrollDecoration(node: RavenNode) : Decoration(node) {
+    override val outer: Rid = Rwidget_create(R_WIDGET_SCROLL_BOX).also { CallbackRegistry.register(it, node) }
+    override val inner: Rid get() = outer
+    private var element: ScrollLayerElement? = null
+    private var follower: WidgetFollower? = null
+
+    override val innerPanel: PanelLayout
+        get() = if (element?.vertical != false) {
+            PanelLayout(LayoutAxis.Vertical, horizontal = PanelLayout.Fill.horizontal, mainAxis = MainAxis.Scrolling)
+        } else {
+            PanelLayout(LayoutAxis.Horizontal, vertical = PanelLayout.Fill.vertical, mainAxis = MainAxis.Scrolling)
+        }
+
+    /** The scroll box, for a test's scrolling of the composable. */
+    val box: Rid get() = outer
+
+    override fun accepts(spec: DecorationSpec): Boolean = spec is ScrollSpec && spec.element.vertical == element?.vertical
+
+    override fun update(spec: DecorationSpec) {
+        val element = (spec as ScrollSpec).element
+        val before = this.element
+        this.element = element
+        if (before == null) Rscroll_box_set_orientation(outer, if (element.vertical) R_VERTICAL else R_HORIZONTAL)
+        val follower = follower ?: element.follower().also {
+            follower = it
+            it.attach(outer)
+            node.host?.followedLayers?.put(outer, it)
+        }
+        if (before?.state !== element.state) element.retarget(follower)
+        // A disabled one takes every scroll the user makes, so the box doesn't move; the state's still does.
+        if (before?.enabled != element.enabled) {
+            if (element.enabled) raven.compose.ui.input.nestedscroll.installNestedScroll(outer) else Rscroll_box_set_scroll_hook(outer, takeEveryScroll, null)
+        }
+    }
+
+    override fun dispose() {
+        follower?.let { if (Rwidget_is_valid(outer) == R_TRUE) it.detach(outer) }
+        node.host?.followedLayers?.remove(outer)
+        follower = null
+    }
+
+    companion object {
+        private val takeEveryScroll = staticCFunction {
+                _: Rid, phase: RScrollHookPhase, _: RScrollSource, availableX: Float, availableY: Float,
+                consumedX: CPointer<FloatVar>?, consumedY: CPointer<FloatVar>?, _: COpaquePointer? ->
+            if (phase == R_SCROLL_HOOK_PRE) {
+                consumedX!![0] = availableX
+                consumedY!![0] = availableY
+            }
+        }
     }
 }
 

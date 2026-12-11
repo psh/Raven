@@ -655,6 +655,15 @@ Decided in: [Compose parity: layout, arrangements and sizes](issues/archive/0433
   snapping (`rememberSnapFlingBehavior`) and a `flingBehavior` that does anything, `reverseLayout`,
   and `rememberPagerState(initialPageOffsetFraction)`.
 
+As built ([Scrolling: scroll layers and scrollbars](issues/archive/0458-scrolling-scroll-layers-and-scrollbars.md)):
+a scroll layer is a decoration (`ScrollSpec`), a Raven ScrollBox that, unlike the others, takes the
+pointer and keeps its scroll role, so the user, a screen reader and a test scroll the composable.
+Its state follows it through a follower the element makes (`ScrollLayerElement`), which the host
+reads once a frame as it reads a node's (`followedLayers`). `enabled = false` installs a scroll
+hook that takes every scroll the user makes. The test API's `performScrollBy` scrolls a node's
+scroll layer (`RavenNode.scrollWidget`). `FlingBehavior` is an empty interface, as nothing honours
+one.
+
 Decided in: [Compose parity: scrolling and lazy lists](issues/archive/0440-compose-parity-scrolling-and-lazy-lists.md).
 
 ### Window insets (Compose parity)
@@ -1394,7 +1403,7 @@ Phase 1 covers what the translator sample and a basic settings form need. All co
 | `LinearProgressIndicator(progress)` | ProgressBar | |
 | `HorizontalDivider()`, `VerticalDivider()` | Separator | |
 | `Spacer(modifier)` | Spacer | no children |
-| `VerticalScroll(modifier, state: ScrollState = rememberScrollState(), verticalArrangement, horizontalAlignment) { }`, `HorizontalScroll(modifier, state, horizontalArrangement, verticalAlignment) { }` | ScrollBox | a scrolling Column or Row, with `ColumnScope`/`RowScope`. The ScrollBox stacks the children itself, each at its own size. `state` arrives in phase 3 ([scroll position](#scroll-position-phase-3)) |
+| `VerticalScroll(modifier, state: ScrollState = rememberScrollState(), verticalArrangement, horizontalAlignment) { }`, `HorizontalScroll(modifier, state, horizontalArrangement, verticalAlignment) { }` | ScrollBox | a scrolling Column or Row, with `ColumnScope`/`RowScope`. The ScrollBox stacks the children itself, each at its own size. `state` arrives in phase 3 ([scroll position](#scroll-position-phase-3)). compose-raven extras, kept beside Compose's `Modifier.verticalScroll` and `horizontalScroll`, which are the same ScrollBox as a scroll layer ([Scrolling and lazy lists](#scrolling-and-lazy-lists-compose-parity)) |
 | `CodeEditor(value, onValueChange = {}, modifier, language: String? = null, readOnly = false, lineNumbers = true)` | TextEditor | controlled. Its change callback carries no text, so the node reads `Rtext_editor_get_text`. `language` is a name for `Rtext_editor_set_language`; an unknown one shows plain text (Raven warns). Text the app rewrites also clears Raven's undo history |
 | `HorizontalSplitter(modifier) { }`, `VerticalSplitter(modifier) { }` | Splitter | each child is a pane it fills. In `SplitterScope`, `Modifier.weight` is its relative pane size, 1 by default. Dragging a handle keeps the new sizes until a weight changes |
 
@@ -4439,7 +4448,10 @@ each difference that map decides to keep.
 | No intrinsics, alignment lines, `SubcomposeLayout` or `Modifier.layout`; `BoxWithConstraints` settles a frame late | all of them | [6](#custom-layout-phase-5) |
 | `RavenLocale` rather than `Locale.current`; no `stringArrayResource`, and numbers and times are formatted by the app | Compose's intl and resources | [6](#right-to-left-phase-5) |
 | Lottie: plain JSON only, no dynamic properties, `clipSpec` or markers; ThorVG renders it, not Compose UI | lottie-compose and Compottie: dotLottie, dynamic properties, clip specs | [8](#lottie-animations-phase-5-compose-raven-lottie) |
-| `VerticalScroll {}` / `HorizontalScroll {}` containers | `Modifier.verticalScroll(rememberScrollState())` | [8](#8-component-vocabulary) |
+| `VerticalScrollbar`, `HorizontalScrollbar` and their adapters and style draw nothing: every ScrollBox draws its own bars, in the theme's look | scrollbars the app places and styles | [6](#scrolling-and-lazy-lists-compose-parity) |
+| `verticalScroll`'s and `horizontalScroll`'s `flingBehavior` and `reverseScrolling` are taken and ignored | a custom fling; content scrolled from the end | [6](#scrolling-and-lazy-lists-compose-parity) |
+| `verticalScroll(enabled = false)` stops the wheel and a finger, not a drag of Raven's scrollbar or the keys | no user scrolling at all | [6](#scrolling-and-lazy-lists-compose-parity) |
+| The scrollbars take no `interactionSource` | an `interactionSource` for hover and drag | [6](#scrolling-and-lazy-lists-compose-parity) |
 | `ScrollState` has no `maxValue` or `isScrollInProgress`, and has `scrollToEnd()`; `LazyListState` has no `isScrollInProgress`; `animateScrollTo` glides with Raven's spring (no `AnimationSpec`), and `animateScrollToItem` glides only to an item already composed, jumping further | the full scroll state, animated by any spec | [8](#scroll-position-phase-3), [8](#lazy-virtualisation-phase-5) |
 | `ListView` takes a `ListViewState` that can only reveal a row | n/a (no `ListView` in Compose) | [8](#scroll-position-phase-3) |
 | `bringIntoView()` takes no `rect`, brings the whole widget and jumps | `bringIntoView(rect)` animates to show a part of it | [8](#scroll-position-phase-3) |

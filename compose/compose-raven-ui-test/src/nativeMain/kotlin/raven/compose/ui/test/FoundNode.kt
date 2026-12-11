@@ -248,13 +248,16 @@ public class FoundNode internal constructor(
     }
 
     /**
-     * Scrolls the node's scroll container (a `VerticalScroll`, a `HorizontalScroll` or a lazy list)
+     * Scrolls the node's scroll container (a `VerticalScroll`, a `HorizontalScroll`, a lazy list, or
+     * a composable with `verticalScroll` or `horizontalScroll`)
      * by [dx] and [dy] from where it is. The states following it read it after the next frame.
      */
     public fun performScrollBy(dx: Float = 0f, dy: Float = 0f) {
-        if (Rwidget_get_type(widget) != R_WIDGET_SCROLL_BOX) fail("the node with $selector does not scroll")
-        val (x, y) = scrollOffset(widget)
-        Rscroll_box_jump_to_offset(widget, x + dx, y + dy)
+        // (a `verticalScroll` scrolls in its scroll layer, around the node's own widget)
+        val box = node.scrollWidget
+        if (Rwidget_get_type(box) != R_WIDGET_SCROLL_BOX) fail("the node with $selector does not scroll")
+        val (x, y) = scrollOffset(box)
+        Rscroll_box_jump_to_offset(box, x + dx, y + dy)
     }
 
     /** Scrolls every scroll box above the node's widget until it is in view (`Rwidget_scroll_into_view`). */
