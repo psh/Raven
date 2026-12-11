@@ -1,3 +1,5 @@
+@file:OptIn(raven.compose.ui.InternalComposeRavenApi::class)
+
 package raven.compose.ui.graphics
 
 import raven.cinterop.R_COLOR_TEXT
@@ -67,9 +69,19 @@ class GraphicsTest {
     @Test
     fun aRoundedCornerShapeOfOneRadiusRoundsEveryCorner() {
         assertEquals(RoundedCornerShape(8.dp, 8.dp, 8.dp, 8.dp), RoundedCornerShape(8.dp))
-        val circle = CircleShape as RoundedCornerShape
-        assertTrue(circle.topStart > 10_000.dp, "larger than any widget")
-        assertEquals(RoundedCornerShape(circle.topStart), circle)
+        assertEquals(RoundedCornerShape(50), CircleShape, "half the shorter side, as Compose's")
+        assertTrue(CircleShape.radiiAt(40f, 20f).all { it > 10_000f }, "Raven's largest radius, which it clamps to a circle's end")
+    }
+
+    @Test
+    fun theFormsResolveAgainstTheShorterSide() {
+        assertEquals(listOf(10f, 10f, 10f, 10f), RoundedCornerShape(25).radiiAt(100f, 40f).toList())
+        assertEquals(listOf(4f, 0f, 2f, 0f), RoundedCornerShape(topStartPercent = 10, bottomEndPercent = 5).radiiAt(40f, 80f).toList())
+        assertEquals(listOf(6f, 6f, 6f, 6f), RoundedCornerShape(6f).radiiAt(1f, 1f).toList(), "a size in units")
+        assertEquals(listOf(1f, 2f, 3f, 4f), RoundedCornerShape(1.dp, 2.dp, 3.dp, 4.dp).radiiAt(0f, 0f).toList())
+        assertEquals(listOf(0f, 0f, 0f, 0f), RectangleShape.radiiAt(10f, 10f).toList())
+        assertTrue(RoundedCornerShape(25).followsSize)
+        assertTrue(!RoundedCornerShape(50).followsSize && !RoundedCornerShape(8.dp).followsSize)
     }
 
     @Test

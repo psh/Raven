@@ -43,6 +43,7 @@ import raven.compose.ui.focus.FocusableElement
 import raven.compose.ui.geometry.Size
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.RectangleShape
+import raven.compose.ui.graphics.applyShapeCorners
 import raven.compose.ui.graphics.RoundedCornerShape
 import raven.compose.ui.graphics.Shape
 import raven.compose.ui.graphics.drawscope.DrawScope
@@ -335,10 +336,7 @@ private class BorderDecoration(node: RavenNode) : Decoration(node) {
         }
         if (spec.shape != before?.shape) {
             // Raven's corners are left to right, as `Start` and `End` are (as `Surface`'s).
-            when (val shape = spec.shape) {
-                RectangleShape -> Rborder_set_corner_radius(outer, 0f, 0f, 0f, 0f)
-                is RoundedCornerShape -> Rborder_set_corner_radius(outer, shape.topStart.value, shape.topEnd.value, shape.bottomEnd.value, shape.bottomStart.value)
-            }
+            applyShapeCorners(outer, spec.shape) { r -> Rborder_set_corner_radius(outer, r[0], r[1], r[2], r[3]) }
         }
         if (spec.shadow != before?.shadow) {
             val elevation = spec.shadow?.elevation?.value ?: 0f

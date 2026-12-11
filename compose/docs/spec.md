@@ -850,6 +850,14 @@ Decided in: [Compose parity: drawWithContent](issues/archive/0487-compose-parity
   states and a disabled button fades it. `Text` and `Icon` take the content colour only when it is
   neither the theme's text colour nor a native one (`providedContentColor()`).
 
+- *As built* ([Drawing and colour: RoundedCornerShape's forms](issues/archive/0453-drawing-and-colour-roundedcornershape-forms.md)):
+  `RoundedCornerShape`'s corners are Compose's `CornerSize`s (a length, units, or a percentage of
+  the shorter side), with Compose's factories, and `CircleShape` is `RoundedCornerShape(50)`. A
+  percentage of half or more is Raven's largest radius, which it clamps; one under half follows
+  the widget's size, read once a frame after the last layout (`applyShapeCorners`, so a frame late
+  after a resize), for `Surface`, decorations, `Image`'s clip, `BackgroundBlur` and the components'
+  shapes.
+
 Decided in: [Compose parity: drawing and colour](issues/archive/0438-compose-parity-drawing-and-colour.md).
 
 ### Custom layout (phase 5)
@@ -4361,6 +4369,7 @@ each difference that map decides to keep.
 | `Arrangement` offers only `Top`/`Start` and `spacedBy` | Center, End, SpaceBetween, ... | [6](#6-layout-and-modifiers) |
 | No `aspectRatio`, `wrapContentSize`, `requiredSize` (or its kin), `zIndex`, `rotate`, `toggleable` or `selectable` modifiers | all of them | [6](#6-layout-and-modifiers) |
 | `clip(shape)` clips to the bounds; a rounded `background` or `border` draws the corners (an `Image` rounds its own) | clips to any shape | [6](#modifiers-that-draw-compose-parity) |
+| `Shape` is sealed: `RectangleShape` and `RoundedCornerShape` (`CircleShape` among them) only, no `GenericShape`, `CutCornerShape` or app's own `Shape`; a percentage corner follows a resize a frame late | any `Shape`, its outline made at the size drawn | [6](#drawing-and-colour-compose-parity) |
 | A `Layout`'s children don't measure differently under constraints (their desired size is clamped), and its policy runs twice | children measured under any constraints | [6](#custom-layout-phase-5) |
 | No intrinsics, alignment lines, `SubcomposeLayout` or `Modifier.layout`; `BoxWithConstraints` settles a frame late | all of them | [6](#custom-layout-phase-5) |
 | `RavenLocale` rather than `Locale.current`; no `stringArrayResource`, and numbers and times are formatted by the app | Compose's intl and resources | [6](#right-to-left-phase-5) |

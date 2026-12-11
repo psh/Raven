@@ -216,3 +216,17 @@ How the corpora use it (about 3.5% of files):
 What an original sample should show: a card of the app's own that provides a content colour to
 its title, caption and icon, the caption a faded copy of it; the same card in a disabled state
 inside a button, fading as Raven fades it; and an icon beside a label that changes with them.
+
+## RoundedCornerShape's forms
+
+[Drawing and colour: RoundedCornerShape's forms](issues/archive/0453-drawing-and-colour-roundedcornershape-forms.md):
+`RoundedCornerShape(percent)`, its per-corner percentages and `size`, and `CircleShape` as 50%.
+
+How the corpora use them (7 files, all kotlinconf-app): pills and rounded badges given a
+percentage so they stay rounded whatever their length (`RoundedCornerShape(percent = …)`), a shape
+rounded on one side only by per-corner percentages (top end and bottom end), and a few sizes given
+as a plain length (`size = …`).
+
+What an original sample should show: a pill whose label changes length and stays a pill, a tab
+rounded on its end side only, and a card that grows when expanded, its percentage corners growing
+with it.

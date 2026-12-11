@@ -31,6 +31,8 @@ import raven.compose.ui.RavenWidget
 import raven.compose.ui.WidgetDescriptor
 import raven.compose.ui.bind
 import raven.compose.ui.graphics.BorderStroke
+import raven.compose.ui.graphics.radiiAt
+import raven.compose.ui.graphics.applyShapeCorners
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.EffectStyle
 import raven.compose.ui.graphics.RectangleShape
@@ -55,16 +57,8 @@ private val SurfaceColor = Property<Color> { widget, color ->
 
 /** Raven's corners are left to right, as `Start` and `End` are. */
 private val SurfaceShape = Property<Shape> { widget, shape ->
-    when (shape) {
-        RectangleShape -> Rborder_set_corner_radius(widget, 0f, 0f, 0f, 0f)
-        is RoundedCornerShape -> Rborder_set_corner_radius(
-            widget,
-            shape.topStart.value,
-            shape.topEnd.value,
-            shape.bottomEnd.value,
-            shape.bottomStart.value,
-        )
-    }
+    // A percentage corner follows the Surface's size.
+    applyShapeCorners(widget, shape) { r -> Rborder_set_corner_radius(widget, r[0], r[1], r[2], r[3]) }
 }
 
 /** No stroke is Raven's width 0, no outline. An unspecified stroke colour is the theme's border colour. */
@@ -132,7 +126,8 @@ public fun Surface(
     // Raven passes a widget's text colour down to its descendants.
     val roleColors = roleColors(R_COLOR_TEXT to contentColor)
     val shader = rememberShader(effect)
-    val radius = (shape as? RoundedCornerShape)?.topStart?.value ?: 0f
+    // The effect's look takes one fixed radius: a percentage corner under half counts as none here.
+    val radius = shape.radiiAt(0f, 0f)[0]
     RavenWidget(SurfaceWidget, modifier, {
         bind(color, SurfaceColor)
         bind(roleColors, WidgetColors)

@@ -20,7 +20,7 @@ Resolved on 2026-12-10 by grilling, designed into
 [Drawing and colour: ImageVector](0450-drawing-and-colour-imagevector.md),
 [Drawing and colour: LocalContentColor](0451-drawing-and-colour-localcontentcolor.md),
 [Drawing and colour: Path and Brush](../0452-drawing-and-colour-path-and-brush.md) and
-[Drawing and colour: RoundedCornerShape's forms](../0453-drawing-and-colour-roundedcornershape-forms.md),
+[Drawing and colour: RoundedCornerShape's forms](0453-drawing-and-colour-roundedcornershape-forms.md),
 in that order.
 
 - **`ImageVector`**, Compose's type and builders (`materialIcon` and `materialPath` included),

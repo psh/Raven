@@ -24,6 +24,7 @@ import raven.compose.ui.RavenWidget
 import raven.compose.ui.WidgetDescriptor
 import raven.compose.ui.bind
 import raven.compose.ui.graphics.Color
+import raven.compose.ui.graphics.applyShapeCorners
 import raven.compose.ui.graphics.RectangleShape
 import raven.compose.ui.graphics.RoundedCornerShape
 import raven.compose.ui.graphics.Shape
@@ -115,15 +116,7 @@ private val BlurStyleProperty = Property<BlurStyle> { widget, style ->
 
 /** Raven's corners are left to right, as `Start` and `End` are. */
 private val BlurShape = Property<Shape> { widget, shape ->
-    when (shape) {
-        RectangleShape -> backgroundBlurTarget(widget).cornerRadius(0f, 0f, 0f, 0f)
-        is RoundedCornerShape -> backgroundBlurTarget(widget).cornerRadius(
-            shape.topStart.value,
-            shape.topEnd.value,
-            shape.bottomEnd.value,
-            shape.bottomStart.value,
-        )
-    }
+    applyShapeCorners(widget, shape) { r -> backgroundBlurTarget(widget).cornerRadius(r[0], r[1], r[2], r[3]) }
 }
 
 /** Unspecified removes the tint, so the style's shows again. */

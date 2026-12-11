@@ -43,6 +43,7 @@ import raven.compose.ui.bind
 import raven.compose.ui.bindRegistered
 import raven.compose.ui.clipShape
 import raven.compose.ui.graphics.Color
+import raven.compose.ui.graphics.applyShapeCorners
 import raven.compose.ui.graphics.ColorFilter
 import raven.compose.ui.graphics.ImageBitmap
 import raven.compose.ui.graphics.RectangleShape
@@ -88,16 +89,10 @@ private val ImageDescription = Property<String?> { widget, description ->
 
 /** The corners of `Modifier.clip`'s shape. Raven has one radius, so different corners use `topStart`, with a warning. */
 private val ImageCorners = Property<Shape?> { widget, shape ->
-    val radius = when (shape) {
-        null, RectangleShape -> 0f
-        is RoundedCornerShape -> {
-            if (setOf(shape.topStart, shape.topEnd, shape.bottomEnd, shape.bottomStart).size > 1) {
-                layoutWarningSink("Image: Raven rounds every corner alike, so the shape's topStart ${shape.topStart} is used for all four")
-            }
-            shape.topStart.value
-        }
+    if (shape is RoundedCornerShape && setOf(shape.topStart, shape.topEnd, shape.bottomEnd, shape.bottomStart).size > 1) {
+        layoutWarningSink("Image: Raven rounds every corner alike, so the shape's topStart ${shape.topStart} is used for all four")
     }
-    imageCalls.setCornerRadius(widget, radius)
+    applyShapeCorners(widget, shape ?: RectangleShape) { r -> imageCalls.setCornerRadius(widget, r[0]) }
 }
 
 /**

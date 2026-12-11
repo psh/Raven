@@ -171,6 +171,9 @@ public class RavenHost(
     /** The nodes with a `graphicsLayer`, whose block is run once a frame. */
     internal val layerNodes: MutableSet<RavenNode> = LinkedHashSet()
 
+    /** The widgets whose shape has a corner that is a percentage of their size, given again as it changes. */
+    internal val sizedCorners: MutableMap<raven.cinterop.Rid, raven.compose.ui.graphics.SizedCorners> = LinkedHashMap()
+
     /** The accessibility settings, which it follows from Raven and, unless told not to, from the system. */
     internal val accessibility: AccessibilityFollower = AccessibilityFollower(
         followSystemAccessibility && (!headless || systemAccessibilityCalls.followsWhenHeadless),
@@ -375,6 +378,7 @@ public class RavenHost(
         markedInputs.clear()
         followedNodes.clear()
         layerNodes.clear()
+        sizedCorners.clear()
         caches.clear()
         HostEpoch.advance()
         dispatcher.close()
@@ -446,6 +450,8 @@ public class RavenHost(
             dispatcher.drain()
             // The graphics layers read the values of this frame, without recomposing.
             layerNodes.toList().forEach { it.applyDrawing() }
+            // A corner that is a percentage follows the size the last layout gave.
+            sizedCorners.entries.removeAll { !it.value.apply() }
             checkMarkedInputs()
         } catch (t: Throwable) {
             reportError(t)
