@@ -801,8 +801,8 @@ Decided in: [Compose parity: drawWithContent](issues/archive/0487-compose-parity
   icon takes the content colour (below) through Raven, following hover, pressing and the disabled
   fade as a `painterResource` icon does; `Image` keeps the vector's own colours. No Raven change.
 - **No bundled icons**: `Icons.Default`, `Icons.Filled` and the rest stay out for now, with Material
-  ([Compose parity: Material Icons](issues/on-hold/0449-compose-parity-material-icons.md), on
-  hold); an app ships the SVG files it downloads, or writes its own `ImageVector`s. No
+  ([Compose parity: Material Icons](issues/0449-compose-parity-material-icons.md), a map
+  of its own being charted); an app ships the SVG files it downloads, or writes its own `ImageVector`s. No
   `vectorResource`, which reads Android's vector XML. *Corrected*: the yardstick finds it in 2.4%
   of files (kotlinconf-app and hammer-editor), so this waits on a decision of its own.
 - **`LocalContentColor`** is Compose's composition local, holding the **content colour**. Reading it

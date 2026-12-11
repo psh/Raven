@@ -13,7 +13,7 @@ Build `ImageVector` as [Drawing and colour](../../spec.md#drawing-and-colour-com
 - [x] `rememberVectorPainter(imageVector)`: a `Painter` whose texture comes from `Rtexture_create_from_svg` at the window's scale, drawn again when the scale changes (`RavenUiScale`, a move to another screen), and freed with the painter.
 - [x] `Icon(imageVector, contentDescription, modifier, tint)`: every fill and stroke written as `currentColor`, so the icon takes the content colour and follows hover, pressing and the disabled fade as a `painterResource` icon does; a given `tint` as now. `Image(imageVector, …)` keeps the vector's own colours.
 - [x] `autoMirror` mirrors the vector under right-to-left.
-- [x] Spec section 12: the rows "No `ImageVector` and no bundled icons…" and "No `ImageVector` or vector drawing…" replaced by a row for bundled icons being absent ([Compose parity: Material Icons](../on-hold/0449-compose-parity-material-icons.md)) and one for `vectorResource`.
+- [x] Spec section 12: the rows "No `ImageVector` and no bundled icons…" and "No `ImageVector` or vector drawing…" replaced by a row for bundled icons being absent ([Compose parity: Material Icons](../0449-compose-parity-material-icons.md)) and one for `vectorResource`.
 - [x] Proved by the yardstick: `run.sh` on `research/compose-parity-yardstick` rerun, `ImageVector` and `Icon(imageVector)` out of the gaps, and how the corpora use it (a corpus file that builds its own `ImageVector`, for one) written up in [Compose parity: requirements for an original sample](../../compose-parity-sample-requirements.md), for an original sample later.
 
 ## As built

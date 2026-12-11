@@ -304,10 +304,10 @@ tickets in ten stages, after [samples/sqlite-browser: lay the diagram out in lay
   adds a section to [Compose parity: requirements for an original sample](compose-parity-sample-requirements.md),
   how the corpora use what it built, so a later ideation session can design an original sample
   from them. No corpus code comes into this repository.
-- **Not in the plan**: [Compose parity: Material 3](issues/on-hold/0439-compose-parity-material-3.md)
-  and [Compose parity: Material Icons](issues/on-hold/0449-compose-parity-material-icons.md), on hold
-  to restart as their own effort, and the upstream proposals, on hold until releases go beyond this
-  machine.
+- **Not in the plan**: [Compose parity: Material 3](issues/on-hold/0439-compose-parity-material-3.md),
+  on hold to restart as its own effort, and the upstream proposals, on hold until releases go beyond
+  this machine. [Compose parity: Material Icons](issues/0449-compose-parity-material-icons.md) came
+  off hold on 2026-12-10 as a map of its own: the core icons, generated at build time.
 
 ### Stage 1: decorations
 

@@ -1,0 +1,69 @@
+---
+status: open
+wayfinder: map
+---
+
+# Compose parity: Material Icons
+
+> **Off hold (2026-12-10)**, as a map of its own. It was a grilling ticket of
+> [Compose parity](maps/0431-compose-parity.md), set aside with
+> [Compose parity: Material 3](on-hold/0439-compose-parity-material-3.md); icons stand apart from
+> Material's theme and components, so they restart here. It overturns the "no bundled icons" of
+> [Icons and resources: vector icons](archive/0207-icons-and-resources-vector-icons.md).
+
+## Destination
+
+A locked spec section, in [`spec.md`](../spec.md#drawing-and-colour-compose-parity), for bundled
+Material icons, plus the build tickets that carry it out, with nothing left to decide. Covered: Compose's
+`Icons.Default`, `Filled`, `Outlined`, `Rounded`, `Sharp`, `TwoTone` and `AutoMirrored`, over the
+`material-icons-core` set, **precompiled at build time** by a Gradle generator as close to ready as
+Raven allows.
+
+## Notes
+
+- **Why**: the yardstick finds `Icons.*` in 10.9% of files, the largest gap left in drawing and
+  colour. Mostly core icons (`Search`, `ArrowBack`, `MoreVert`, `Add`, `Close`, `Done`, `Settings`,
+  `Star`, `Refresh`).
+- **The path today** ([Drawing and colour: ImageVector](archive/0450-drawing-and-colour-imagevector.md)):
+  `ImageVector` is converted by `toSvg()` to SVG text twice, once in its own colours and once in
+  `currentColor` for `Icon`'s mask. That text goes to `Rtexture_create_from_svg` at scale 0
+  (nanosvg), which draws it again at every size and density. So the last thing that can be baked
+  without a Raven change is the SVG text.
+- **Settled at charting** (2026-12-10, with the user):
+  - The precompiled form is an `ImageVector` that carries its SVG text, baked at build time, so
+    `toSvg` is skipped. `Icons.Filled.Search` stays a real `ImageVector`, for API parity.
+  - The source is Google's Apache-2.0 SVGs, vendored into the repository as a checked-in input.
+    Gradle generates from them offline, with no network at build time.
+  - The scope is the core set in every style. The extended set waits on the size question.
+  - The generator is reusable (a `ravenIcons { }`-style task beside
+    [`RavenXml.kt`](../../build-logic/src/main/kotlin/RavenXml.kt)), but only Material icons are in
+    scope here.
+- Nothing is released beyond the local machine. Vendoring and NOTICE are for the repository's own
+  correctness, not a release.
+- Each session calls the `grilling` and `domain-modeling` skills for grilling tickets. New terms
+  (a baked icon, the generator) go in [`GLOSSARY.md`](../../GLOSSARY.md) as they settle.
+- No corpus code comes into the repository.
+
+## Decisions so far
+
+<!-- one line per closed ticket -->
+
+## Not yet specified
+
+- **The extended set** (`Visibility`, `VisibilityOff`, …: ~2,000 icons a style). Whether it ships, and
+  as what, hangs on what a baked icon costs in a Kotlin/Native binary when unused, and whether it's
+  stripped.
+- **An app's own SVGs** through the same generator, and how it meets `vectorResource` (2.4% of
+  files, which reads Android's vector XML). This is in scope only as far as the generator's shape
+  allows it later.
+- **Proof**: how the yardstick rerun and a sample show the icons in place, and what the scanner
+  must stop counting (`materialIcon`/`materialPath` show as missing today because every
+  `material.icons` name counts as a bundled icon).
+- **The spec section and build tickets**: written last, once the frontier is clear.
+
+## Out of scope
+
+- **Baking past SVG text** (a raster, or a parsed path form Raven reads directly). A raster loses
+  sharpness at each density, and a parsed form needs a Raven change. This was ruled out at charting.
+- **Material 3's theme and components**: [Compose parity: Material 3](on-hold/0439-compose-parity-material-3.md),
+  still on hold.
