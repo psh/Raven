@@ -19,7 +19,10 @@ for a phase 5 map. The split between phases 2, 3 and 4 follows [ADR 0001](adr/00
 | [3. Phase 2](#3-phase-2) | the finished single `Window` (`WindowState`), menus and the header bar, native dialogs, the CodeEditor extras, ComboBox/SpinBox, Surface/FlowRow/Expander, theming, glass, `MarkdownText`, `appearTransition` | `notepad`, `components`, `themes`, `overlay` |
 | [4. Phase 3](#4-phase-3) | the app vocabulary: windows that come and go, dialogs, input, accessibility, fonts, drawing and graphics modules, lists, tabs and grids, images, transitions, docking, toolbar, navigation | `editor`, `workspace`, `music`, `animations`, `glass` |
 | [5. Phase 4](#5-phase-4-release) | the release: CI and the Linux build finished, the public test module, publishing the translator tool (built in phase 5), packaging and publishing, the Windows target | none new |
-| [Later](#later) | phase 5 | `effects` (built), `viewport_opengl` (built, macOS), `viewport_vulkan` (built), `carousel` (built), `plot` (built), `charts` (built), `diff_view` (built), `web_view` (built), `map` (built), `pdf` (built), `git-history` (built, compose-raven's own), `studio` (built), `blocks` (built, compose-raven's own), `browser` |
+| [6. Phase 5](#6-phase-5) | eighteen batches: icons and resources, small widgets, lists at scale, pagers, charts, documents and the web, maps, specialist widgets, printing, gestures, popups and motion, windows, layout and direction, touch and pen, widget extras, opt-in modules (built 2026-12-02) | `effects` (built), `viewport_opengl` (built, macOS), `viewport_vulkan` (built), `carousel` (built), `plot` (built), `charts` (built), `diff_view` (built), `web_view` (built), `map` (built), `pdf` (built), `git-history` (built, compose-raven's own), `studio` (built), `blocks` (built, compose-raven's own), `browser` |
+| [7. After phase 5](#7-after-phase-5) | navigation adapters, Raven API coverage (built 2026-12-08) | `sqlite-browser` |
+| [8. Compose parity](#8-compose-parity) | what ordinary Compose code reaches for: modifiers that draw, drawing and colour, layout, scrolling, text, interaction, animation, measuring, platform shims, shapes; eight Raven changes (41 to 48) | corpus files lifted into samples, per stage |
+| [Later](#later) | what waits for an app that needs it | none |
 
 Not ported: `memory` (it demonstrates the C-level allocator), `languages` and `bevy_editor` (they
 show the other bindings and Bevy, not Raven UIs).
@@ -242,6 +245,175 @@ Decided for phase 4 (in the spec):
 - [Windows (mingwX64) target](issues/archive/0032-windows-target.md): libraven through Raven's `mingw` preset,
   Windows linker options kept in sync with CMake, WGL in the OpenGL module, a third CI and publishing job
 
+## 6. Phase 5
+
+Built. Designed on three maps, each closed: [compose-raven phase 5 spec](issues/maps/0204-compose-raven-phase-5-spec.md) (batches 1 to 4), [compose-raven phase 5 widgets](issues/maps/0241-compose-raven-phase-5-widgets.md) (5 to 10) and [compose-raven phase 5 remaining fog](issues/maps/0287-compose-raven-phase-5-remaining-fog.md) (11 to 18), in spec sections 2 to 11 (Raven changes up to 38). Each batch's tickets run from the first to the last in the table, and its samples prove it.
+
+| Batch | Designed on | Tickets | Built | What |
+|--:|---|---|---|---|
+| 1. Designed samples | 0204 | [samples/effects](issues/archive/0218-samples-effects.md) to [samples/viewport-vulkan](issues/archive/0220-samples-viewport-vulkan.md) | 2026-11-26 | `effects`, `viewport_opengl` (macOS; Linux waits for GLX) and `viewport_vulkan` ported |
+| 2. Icons and resources | 0204 | [Raven: mask textures](issues/archive/0221-raven-mask-textures.md) to [XML translation: the raven.compose-xml plugin](issues/archive/0226-xml-translation-the-raven-compose-xml-plugin.md) | 2026-11-27 | mask textures, `Icon`, `Res` and its plugin, build-time XML translation |
+| 3. Small widgets | 0204 | [Small widgets: DatePicker and TimePicker](issues/archive/0227-small-widgets-datepicker-and-timepicker.md) to [Small widgets: taskbar progress, badge and Dock menu](issues/archive/0232-small-widgets-taskbar-progress-badge-and-dock-menu.md) | 2026-11-27 | date and time pickers, Rating and the rest, CodeEditor extras, tray, taskbar |
+| 4. Lists at scale | 0204 | [Lists at scale: the lazy list window](issues/archive/0233-lists-at-scale-the-lazy-list-window.md) to [Lists at scale: TreeView expansion and revealItem](issues/archive/0238-lists-at-scale-treeview-expansion-and-revealitem.md) | 2026-11-27 | lazy virtualisation, Table, TileView, TreeView |
+| 5. Overlays and pagers | 0241 | [Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md) to [Overlays and pagers: SnackbarHost](issues/archive/0257-overlays-and-pagers-snackbarhost.md) | 2026-11-27 | pagers, Carousel, Toast, SnackbarHost |
+| 6. Charts | 0241 | [Raven: a bar chart widget, proposed upstream](issues/on-hold/0258-raven-a-bar-chart-widget-proposed-upstream.md) to [samples/charts](issues/archive/0262-samples-charts.md) | 2026-11-28 | Plot and the charts; the bar chart widget proposed upstream, on hold |
+| 7. Documents and the web | 0241 | [Raven: PDF view zoom callback](issues/archive/0263-raven-pdf-view-zoom-callback.md) to [samples/web-view](issues/archive/0270-samples-web-view.md) | 2026-11-28 | PdfView, DiffView, WebView |
+| 8. Maps | 0241 | [Vector map: features from upstream's MapView](issues/archive/0271-vector-map-features-from-upstreams-mapview.md) to [samples/map](issues/archive/0275-samples-map.md) | 2026-11-28 | VectorMapView, MapView |
+| 9. Specialist widgets | 0241 | [Specialist widgets: NodeGraph](issues/archive/0276-specialist-widgets-nodegraph.md) to [samples/blocks](issues/archive/0286-samples-blocks.md) | 2026-11-28 | NodeGraph, Timeline, BlockEditor; `studio` and `blocks` (`browser` out of scope: SystemWebView covers it) |
+| 10. Printing and PDF documents | 0241 | [Printing and PDF documents: buildPdf and printPdf](issues/archive/0279-printing-and-pdf-documents-buildpdf-and-printpdf.md) to [samples/pdf](issues/archive/0280-samples-pdf.md) | 2026-11-28 | `buildPdf`, `printPdf` |
+| 11. Gestures and drag | 0287 | [Raven: pointer capture](issues/archive/0317-raven-pointer-capture.md) to [samples/board](issues/archive/0332-samples-board.md) | 2026-12-01 | changes 18 to 22: pointer capture, drag and drop, nested scroll |
+| 12. Popups and motion | 0287 | [Raven: popup dismiss callback](issues/archive/0333-raven-popup-dismiss-callback.md) to [Motion: graphicsLayer](issues/archive/0341-motion-graphicslayer.md) | 2026-12-02 | changes 23 to 25: `Popup`, the render transform, `AnimatedVisibility`, `graphicsLayer` |
+| 13. Lists at scale, continued | 0287 | [Lazy lists: keys near the view](issues/archive/0342-lazy-lists-keys-near-the-view.md) to [samples/workspace: the Tasks panel](issues/archive/0354-samples-workspace-the-tasks-panel.md) | 2026-12-02 | changes 26 and 27: sticky headers, `animateItem`, lazy grids, Table extras |
+| 14. Windows | 0287 | [Testing: several windows, dialogs and popups](issues/archive/0355-testing-several-windows-dialogs-and-popups.md) to [samples/music: a Now playing window and list-detail](issues/archive/0361-samples-music-now-playing-window-and-list-detail.md) | 2026-12-02 | no Raven change: multi-window tests, floating panels, Navigation 3 scenes |
+| 15. Layout and direction | 0287 | [Raven: custom widget layout callbacks](issues/archive/0362-raven-custom-widget-layout-callbacks.md) to [samples/notes: localised, right to left, and staggered](issues/archive/0367-samples-notes-localised-right-to-left-and-staggered.md) | 2026-12-02 | change 28: custom `Layout`, right-to-left, localisation |
+| 16. Touch and pen | 0287 | [Raven: pointer data in REvent](issues/archive/0373-raven-pointer-data-in-revent.md) to [samples/sketch](issues/archive/0380-samples-sketch.md) | 2026-12-02 | changes 29 and 30: pointers, transform gestures, long press, the pen |
+| 17. Widget extras | 0287 | [Raven: plot series toggled callback](issues/archive/0382-raven-plot-series-toggled-callback.md) to [Printing: PrintResult](issues/archive/0403-printing-printresult.md) | 2026-12-02 | changes 31 to 38; proved by `plot`, `pdf`, `web-view` and `studio` |
+| 18. Opt-in modules | 0287 | [compose-raven-lottie: ThorVG and the composition](issues/archive/0404-compose-raven-lottie-thorvg-and-the-composition.md) to [Vulkan: the queue lock and invalidate](issues/archive/0407-vulkan-the-queue-lock-and-invalidate.md) | 2026-12-02 | `compose-raven-lottie` over ThorVG, the Vulkan queue lock |
+
+## 7. After phase 5
+
+Built, outside any map, between phase 5 and Compose parity:
+
+- **Navigation modules**: [Navigation: move compose-raven-navigation3 into compose/navigation](issues/archive/0408-navigation-move-navigation3-into-compose-navigation.md) to [Navigation: compose-raven-voyager](issues/archive/0411-navigation-compose-raven-voyager.md) (2026-12-02): Navigation 3 moved, and Decompose, Circuit and Voyager adapters, after [Research: Decompose, Voyager and Circuit under compose-raven](issues/archive/0313-research-decompose-voyager-and-circuit.md).
+- **`samples/sqlite-browser`**: [samples/sqlite-browser](issues/archive/0312-samples-sqlite-browser.md), built in [samples/sqlite-browser: build it](issues/archive/0412-samples-sqlite-browser-build-it.md) (2026-12-02), then [Raven: table cell tooltips](issues/archive/0413-raven-table-cell-tooltips.md) and [samples/sqlite-browser: lay the diagram out in layers (Sugiyama)](issues/archive/0428-samples-sqlite-browser-layered-diagram-layout.md) with [Raven: NodeGraph link waypoints](issues/archive/0429-raven-nodegraph-link-waypoints.md) (2026-12-09).
+- **Raven API coverage**: [api-coverage.md](api-coverage.md) measures what of Raven's C API compose-raven reaches; its gaps were bound in [Coverage: widget details](issues/archive/0416-coverage-widget-details.md) to [Coverage: touch, pen and trackpad](issues/archive/0427-coverage-touch-pen-and-trackpad.md) (2026-12-08), reaching all of what it can use.
+
+Still open, outside every plan:
+
+- [The fork's drawing on the Metal backend](issues/0240-the-forks-drawing-on-the-metal-backend.md): upstream's Metal backend runs the render tests too.
+- [Vector map: one tile source seam](issues/0315-vector-map-one-tile-source-seam.md) and [Maps: tiles over HTTP, outside Raven's core](issues/0316-maps-http-tile-source.md): the vector map's tiles without networking in Raven's core.
+- [The raven plugin installs the whole repository](issues/0415-the-raven-plugin-installs-the-whole-repository.md).
+
+## 8. Compose parity
+
+Built from [Compose parity](issues/maps/0431-compose-parity.md) (closed 2026-12-10), whose decisions live in
+spec sections 4 to 8 (each "(Compose parity)" section) and section 11's changes 41 to 48. Thirty-nine
+tickets in ten stages, after [samples/sqlite-browser: lay the diagram out in layers](issues/archive/0428-samples-sqlite-browser-layered-diagram-layout.md).
+
+- **The order** follows the yardstick's reach (the share of real Compose files a gap blocks), within
+  the tickets' own "built after" lines: a stage's later tickets wait on its earlier ones, and on
+  what the third column names from an earlier stage. Tickets with nothing in that column can move,
+  inside their stage or earlier, if something else is quicker.
+- **Each Raven change** comes just before the work it unlocks: one commit on `compose-raven` with a
+  C test and the bindings regenerated, its hash in spec section 11, and its upstream proposal left
+  on hold. Each defaults to what Raven does now.
+- **Tracking**: tick a ticket here when it closes and moves to `archive/`, and point its link there.
+  A stage is done when its tickets are ticked and the yardstick's rerun (`run.sh` on
+  `research/compose-parity-yardstick`) shows its gaps gone.
+- **Not in the plan**: [Compose parity: Material 3](issues/on-hold/0439-compose-parity-material-3.md)
+  and [Compose parity: Material Icons](issues/on-hold/0449-compose-parity-material-icons.md), on hold
+  to restart as their own effort, and the upstream proposals, on hold until releases go beyond this
+  machine.
+
+### Stage 1: decorations
+
+The layer machinery the later stages build on, and the yardstick's largest gap (`background` 22%, `border` 8%).
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Modifiers that draw: decorations](issues/0448-modifiers-that-draw-decorations.md) |  |
+
+### Stage 2: quick wins
+
+Pure Kotlin, no design left, high reach (the annotations 18%, the small fills 12%, insets 4%).
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Compose parity: opt-in and preview annotations](issues/0444-compose-parity-opt-in-and-preview-annotations.md) |  |
+| [ ] | [Compose parity: small fills](issues/0445-compose-parity-small-fills.md) |  |
+| [ ] | [Window insets: zero on the desktop](issues/0479-window-insets-zero-on-the-desktop.md) |  |
+| [ ] | [Animation: infinite transitions and fills](issues/0472-animation-infinite-transitions-and-fills.md) |  |
+
+### Stage 3: drawing and colour
+
+Icons first (`Icon(imageVector)` 6%), then content colour, shapes and paths.
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Drawing and colour: ImageVector](issues/0450-drawing-and-colour-imagevector.md) |  |
+| [ ] | [Drawing and colour: LocalContentColor](issues/0451-drawing-and-colour-localcontentcolor.md) |  |
+| [ ] | [Drawing and colour: RoundedCornerShape's forms](issues/0453-drawing-and-colour-roundedcornershape-forms.md) |  |
+| [ ] | [Drawing and colour: Path and Brush](issues/0452-drawing-and-colour-path-and-brush.md) | ImageVector |
+
+### Stage 4: rounded clipping
+
+`clip` reaches 12.6% of files; the one renderer change in the plan, so early, while the backends are fresh.
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Raven: rounded clipping](issues/0483-raven-rounded-clipping.md) | Raven change 46 |
+| [ ] | [Rounded clipping: clip(shape) and Surface](issues/0485-rounded-clipping-clip-and-surface.md) | Raven: rounded clipping; RoundedCornerShape's forms |
+
+### Stage 5: layout and scrolling
+
+One Raven change serves both areas (`verticalScroll` 5%, `aspectRatio` 4%, `contentPadding` 4.5%).
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Raven: justify, line spacing and slot sizes](issues/0454-raven-justify-line-spacing-and-slot-sizes.md) | Raven change 41 |
+| [ ] | [Layout: arrangements, fractions and weights](issues/0456-layout-arrangements-fractions-and-weights.md) | Raven: justify… |
+| [ ] | [Layout: size layers](issues/0457-layout-size-layers.md) | decorations |
+| [ ] | [Scrolling: scroll layers and scrollbars](issues/0458-scrolling-scroll-layers-and-scrollbars.md) | size layers |
+| [ ] | [Scrolling: content padding and scroll state](issues/0459-scrolling-content-padding-and-scroll-state.md) | Raven: justify… |
+
+### Stage 6: text
+
+`maxLines`/`overflow` 3.4%, spans 2.4%, `TextFieldState` 2%.
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Raven: line limits, styled spans and an input's selection](issues/0460-raven-line-limits-styled-spans-and-an-inputs-selection.md) | Raven change 42 |
+| [ ] | [Text: maxLines, AnnotatedString and em](issues/0462-text-maxlines-annotatedstring-and-em.md) | Raven: line limits… |
+| [ ] | [Text fields: TextFieldValue, TextFieldState and BasicTextField](issues/0463-text-fields-textfieldvalue-textfieldstate-and-basictextfield.md) | Raven: line limits… |
+
+### Stage 7: interaction and focus
+
+`MutableInteractionSource` 4%, `selectable`/`toggleable` 4%; the IME actions close the text area once focus can move.
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Interaction: sources and indication](issues/0467-interaction-sources-and-indication.md) | decorations |
+| [ ] | [Interaction: selectable, toggleable and semantics](issues/0468-interaction-selectable-toggleable-and-semantics.md) | sources and indication |
+| [ ] | [Raven: moving focus](issues/0465-raven-moving-focus.md) | Raven change 43 |
+| [ ] | [Focus: moveFocus and focusProperties](issues/0469-focus-movefocus-and-focusproperties.md) | Raven: moving focus |
+| [ ] | [Text fields: KeyboardOptions and IME actions](issues/0464-text-fields-keyboardoptions-and-ime-actions.md) | moveFocus |
+| [ ] | [Raven: separator thickness](issues/0489-raven-separator-thickness.md) | Raven change 47 |
+| [ ] | [Dividers and Surface: thickness and clickable surfaces](issues/0491-dividers-and-surface-thickness-and-clickable-surfaces.md) | Raven: separator thickness; selectable |
+
+### Stage 8: animation and measuring
+
+`AnimatedContent` 3.2%, `animateContentSize` 1.4%; measuring under 1% each.
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Animation: AnimatedContent and Crossfade](issues/0470-animation-animatedcontent-and-crossfade.md) |  |
+| [ ] | [Animation: animateContentSize](issues/0471-animation-animatecontentsize.md) | size layers |
+| [ ] | [Measuring: onSizeChanged and onGloballyPositioned](issues/0473-measuring-onsizechanged-and-ongloballypositioned.md) |  |
+| [ ] | [Measuring: Modifier.layout and IntrinsicSize](issues/0474-measuring-modifier-layout-and-intrinsicsize.md) | size layers |
+
+### Stage 9: platform shims
+
+`isSystemInDarkTheme` 1.9%, `getString` 1%, the clipboard and dialogs under 1%.
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Raven: the desktop's dark mode and dialogs dismissed from outside](issues/0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md) | Raven change 44 |
+| [ ] | [Platform shims: dark theme, windows and dialogs](issues/0477-platform-shims-dark-theme-windows-and-dialogs.md) | Raven: the desktop's dark mode… |
+| [ ] | [Platform shims: strings, clipboard and keyboard](issues/0478-platform-shims-strings-clipboard-and-keyboard.md) | AnnotatedString (stage 6) |
+
+### Stage 10: the long tail
+
+Each under 1%.
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Raven: image rotation](issues/0480-raven-image-rotation.md) | Raven change 45 |
+| [ ] | [Rotation: images, icons and DrawScope](issues/0482-rotation-images-icons-and-drawscope.md) | Raven: image rotation; Path and Brush |
+| [ ] | [Drawing: drawWithContent and drawWithCache](issues/0492-drawing-drawwithcontent-and-drawwithcache.md) | decorations |
+| [ ] | [Raven: a window's key filter](issues/0493-raven-a-windows-key-filter.md) | Raven change 48 |
+| [ ] | [Keys: onPreviewKeyEvent](issues/0495-keys-onpreviewkeyevent.md) | Raven: a window's key filter |
+| [ ] | [Tooltips: TooltipArea and BasicTooltipBox](issues/0496-tooltips-tooltiparea-and-basictooltipbox.md) |  |
+
 ## Later
 
 [Raven API coverage](api-coverage.md) tracks what of Raven's C API is still unbound, and which of
@@ -250,74 +422,11 @@ those gaps have tickets or wait here.
 **Compose parity** (charted 2026-12-09) looks the other way, from Compose's side: what ordinary
 Compose code reaches for and doesn't find. [Compose parity](issues/maps/0431-compose-parity.md) charts it in
 areas (a yardstick of real code, layout, modifiers that draw, measuring, text, animation, drawing
-and colour, Material 3), with [spec section 12](spec.md#12-differences-from-compose) as its record.
+and colour, Material 3), with [spec section 12](spec.md#12-differences-from-compose) as its record. Its map closed on 2026-12-10, and its
+implementation tickets are ordered in [8. Compose parity](#8-compose-parity).
 
-**Phase 5** is charted on [compose-raven phase 5 spec](issues/maps/0204-compose-raven-phase-5-spec.md):
-its first four batches (designed samples, icons and resources, small widgets, lists at scale) are
-designed there, and built (the last, lists at scale, on 2026-11-27), and the rest is fog on that map. Batches five to nine, the widgets with no
-composable yet (overlays and pagers, charts, documents and the web, maps, specialist widgets), are
-designed on [compose-raven phase 5 widgets](issues/maps/0241-compose-raven-phase-5-widgets.md) (closed
-2026-11-27), with printing and PDF documents as batch ten (batch five, overlays and pagers, built
-on 2026-11-27; batch six, charts, batch seven, documents and the web, batch eight, maps, batch ten, printing and PDF documents, and batch nine, specialist widgets, on 2026-11-28); their implementation tickets run from
-[Overlays and pagers: HorizontalPager and VerticalPager](issues/archive/0253-overlays-and-pagers-horizontalpager-and-verticalpager.md)
-to [samples/blocks](issues/archive/0286-samples-blocks.md). `browser` is out of scope there, since
-SystemWebView covers its web pages. The fog both maps left is charted on
-[compose-raven phase 5 remaining fog](issues/maps/0287-compose-raven-phase-5-remaining-fog.md)
-(2026-11-27) as batches eleven to eighteen. Batch eleven, gestures and drag, was designed on
-2026-11-30 (spec sections 7 and 8, changes 18 to 22), and its implementation tickets run from
-[Raven: pointer capture](issues/archive/0317-raven-pointer-capture.md) to
-[samples/board](issues/archive/0332-samples-board.md), straight after samples/blocks, and were built on
-2026-12-01 (`Rwidget_has_pointer_capture` and `Rscroll_box_jump_to_offset` added on the way, and
-`Rscroll_box_set_offset` found to glide already). Batch twelve, popups and motion,
-was designed the same day (spec sections 4 and 8, changes 23 to 25), and its tickets run from
-[Raven: popup dismiss callback](issues/0333-raven-popup-dismiss-callback.md) to
-[Motion: graphicsLayer](issues/archive/0341-motion-graphicslayer.md), after samples/board. Batch thirteen, lists at scale
-continued, followed (spec section 8, changes 26 and 27), its tickets running from
-[Lazy lists: keys near the view](issues/archive/0342-lazy-lists-keys-near-the-view.md) to
-[samples/workspace: the Tasks panel](issues/archive/0354-samples-workspace-the-tasks-panel.md); `animateItem` needs
-batch twelve's render transform. Batch fourteen, windows, needs no Raven change (spec sections 8 and 9; lifecycle
-moves to 2.11.1), its tickets running from
-[Testing: several windows, dialogs and popups](issues/archive/0355-testing-several-windows-dialogs-and-popups.md) to
-[samples/music: a Now playing window and list-detail](issues/archive/0361-samples-music-now-playing-window-and-list-detail.md).
-Batch fifteen, layout and direction, follows (spec sections 6 and 8, change 28), its tickets running from
-[Raven: custom widget layout callbacks](issues/archive/0362-raven-custom-widget-layout-callbacks.md) to
-[samples/notes: localised, right to left, and staggered](issues/archive/0367-samples-notes-localised-right-to-left-and-staggered.md).
-Batch sixteen, touch and pen, follows (spec section 7, changes 29 and 30), its tickets running from
-[Raven: pointer data in REvent](issues/archive/0373-raven-pointer-data-in-revent.md) to [samples/sketch](issues/archive/0380-samples-sketch.md).
-Batch seventeen, widget extras, follows (spec section 8, changes 31 to 38), its tickets running from
-[Raven: plot series toggled callback](issues/archive/0382-raven-plot-series-toggled-callback.md) to
-[Printing: PrintResult](issues/archive/0403-printing-printresult.md), proved by `samples/plot`, `samples/pdf`,
-`samples/web-view` and `samples/studio` rather than a new sample (built 2026-12-02: each of the four
-shows its batch's extras and passes its tests). Batch eighteen, opt-in modules, begins with `compose-raven-lottie` (spec sections 2, 8 and 10, no Raven change), its tickets running from [compose-raven-lottie: ThorVG and the composition](issues/archive/0404-compose-raven-lottie-thorvg-and-the-composition.md) to [samples/lottie](issues/archive/0406-samples-lottie.md) (built 2026-12-02: `compose-raven-lottie` proved by it), after Printing: PrintResult, and ends with graphics extras: [Vulkan: the queue lock and invalidate](issues/archive/0407-vulkan-the-queue-lock-and-invalidate.md), proved by `samples/viewport-vulkan` (batch eighteen built 2026-12-02, proved by `samples/lottie` and `samples/viewport-vulkan`; phase 5's implementation sequence is complete). With it, phase 5 is wholly designed (2026-12-01) and the map is closed. The list below is the fog as it stood when the first
-map was charted.
-
-**Phase 5 fog** (not yet designed): specialist widgets (for `studio` and `browser`), custom
-`Layout {}`, graphics extras, generated resources, vector icons, right-to-left layout, lazy
-virtualisation, more list widgets, exit transitions, torn-off panels as windows, more navigation,
-multi-window tests, build-time XML translation, app bundling (with no fork change now, since Raven
-finds MoltenVK in the bundle), gestures (with drop targets on widgets, drags inside the app,
-and scroll-linked effects such
-as collapsing toolbars: `Modifier.nestedScroll` over a Raven change that offers a scroll to a
-callback before the scroll box applies it and reports what is left, and a getter for a scroll box's
-drawn offset, so an effect follows Raven's smooth scroll rather than its target; until then
-`ScrollState.value` reaches the target at once, a frame late), popups (over Raven's new
-`Rpopup_open`), and Lottie animations in an
-opt-in `compose-raven-lottie` module over ThorVG ([A compose-raven-lottie module](issues/archive/0111-compose-raven-lottie-module.md)).
-
-- `effects` (shader effects), `viewport_opengl` (`compose-raven-opengl`), `viewport_vulkan`
-  (`compose-raven-vulkan`): designed in [Custom drawing and custom layout](issues/archive/0028-custom-drawing-and-layout.md)
-  and planned in [Designed samples: the three ports' plan](issues/archive/0205-designed-samples-the-three-ports-plan.md);
-  filed as [samples/effects](issues/archive/0218-samples-effects.md) (built),
-  [samples/viewport-opengl](issues/archive/0219-samples-viewport-opengl.md) (built) and
-  [samples/viewport-vulkan](issues/archive/0220-samples-viewport-vulkan.md) (built), the first of phase 5's
-  implementation sequence. `viewport_opengl`'s Linux port waits for GLX on Linux. `viewport_vulkan`
-  found two gaps in `compose-raven-vulkan`, for graphics extras: no queue lock for Raven's own device
-  (only `VulkanSetup.External` takes one), and no public way to redraw a bitmap whose Vulkan image
-  changed on the GPU (`textureChanged` is internal, and foundation's `Viewport` has no `realtime`);
-  both filed as [Vulkan: the queue lock and invalidate](issues/archive/0407-vulkan-the-queue-lock-and-invalidate.md).
-- `studio`, `browser`: after the specialist widgets (Timeline, NodeGraph, WebView, BlockEditor),
-  which are still fog on the phase 3 map. `ColorPicker` left that list for phase 3
-  ([Music's accent picker](issues/archive/0100-musics-accent-picker.md)).
+**Phase 5** is built: its batches are in [6. Phase 5](#6-phase-5), and what came after it in
+[7. After phase 5](#7-after-phase-5).
 
 **Beyond phase 5**: what phase 5's last map left in its fog, each waiting for an app or sample
 that needs it ([compose-raven phase 5 remaining fog](issues/maps/0287-compose-raven-phase-5-remaining-fog.md#not-yet-specified)):
