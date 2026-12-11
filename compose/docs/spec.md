@@ -1258,6 +1258,25 @@ Decided in: [Touch and pen: pointers from Raven's fingers](issues/archive/0368-t
 
 Decided in: [Compose parity: interaction and semantics](issues/archive/0441-compose-parity-interaction-and-semantics.md).
 
+### Keys and tooltips (Compose parity)
+
+- **`Modifier.onPreviewKeyEvent { }`**: Raven offers each key event to a window's key filter, with
+  the focused widget, before it dispatches it ([change 48](#11-required-raven-changes)); compose-raven
+  runs the `onPreviewKeyEvent` handlers from the root down to the focused node, as Compose tunnels
+  them, and a handler returning true consumes the key before Raven's own handling (a `TextField`'s
+  Enter, a list's arrows). Then `onKeyEvent` bubbles as now.
+- **`TooltipArea(tooltip, modifier, delayMillis = 500, tooltipPlacement) { }`** and
+  **`BasicTooltipBox(positionProvider, tooltip, state, modifier, focusable, enableUserInput) { }`**
+  with `rememberBasicTooltipState`, with no Raven change: the tooltip composable shows in a `Popup`
+  after the hover delay, placed by `TooltipPlacement.CursorPoint` or `ComponentRect`, or by the
+  position provider, and hides when the pointer leaves or a key is pressed. `Modifier.tooltip(text)`
+  stays as Raven's own text tooltip. Material's `TooltipBox` and `PlainTooltip` wait with
+  [Material 3](issues/on-hold/0439-compose-parity-material-3.md).
+- Kept as section 12 rows, as no corpus reaches them: `FlowColumn`, `ContentScale.Inside`,
+  `FillWidth` and `FillHeight`, `stringArrayResource`, and resource qualifiers other than language.
+
+Decided in: [Compose parity: the rare gaps](issues/archive/0488-compose-parity-the-rare-gaps.md).
+
 ## 8. Component vocabulary
 
 Phase 1 covers what the translator sample and a basic settings form need. All composables take
@@ -4259,6 +4278,12 @@ for change 6, which only a real macOS window reaches.
     thick, measured and painted so, centred as now; 1 by default, so nothing changes. With a C
     test. Planned in [Compose parity: dividers and Surface](issues/archive/0486-compose-parity-dividers-and-surface.md),
     built in [Raven: separator thickness](issues/0489-raven-separator-thickness.md).
+48. **`Rwindow_set_key_filter(Rid window, RKeyFilter filter, void* user_data)`**, `typedef int
+    (*RKeyFilter)(Rid window, Rid focused, const REvent* event, void* user_data)` (required for
+    `onPreviewKeyEvent`): called with each key event and the focused widget before Raven dispatches
+    it; returning `R_TRUE` consumes it. NULL (the default) for none, so nothing changes. With a C
+    test. Planned in [Compose parity: the rare gaps](issues/archive/0488-compose-parity-the-rare-gaps.md),
+    built in [Raven: a window's key filter](issues/0493-raven-a-windows-key-filter.md).
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),

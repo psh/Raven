@@ -46,7 +46,7 @@ Alongside, at any point:
 | Material Icons: `Icons.Default`, `Icons.Filled` and the rest as `ImageVector`s (on hold, with Material 3) | 10.9% | [Compose parity: Material Icons](on-hold/0449-compose-parity-material-icons.md) |
 | Dividers and Surface: `HorizontalDivider(thickness)`, `Surface(onClick, tonalElevation)` | 5.1% | [Compose parity: dividers and Surface](archive/0486-compose-parity-dividers-and-surface.md) |
 | `drawWithContent`: drawing over a composable's content | 1.0% | [Compose parity: drawWithContent](archive/0487-compose-parity-drawwithcontent.md) |
-| The rare gaps: `onPreviewKeyEvent`, `TooltipArea`, `FlowColumn`, `ContentScale` modes, `stringArrayResource` | under 0.5% | [Compose parity: the rare gaps](0488-compose-parity-the-rare-gaps.md) |
+| The rare gaps: `onPreviewKeyEvent`, `TooltipArea`, `FlowColumn`, `ContentScale` modes, `stringArrayResource` | under 0.5% | [Compose parity: the rare gaps](archive/0488-compose-parity-the-rare-gaps.md) |
 
 ## Notes
 
@@ -104,6 +104,7 @@ Alongside, at any point:
 - [Compose parity: rounded clipping](archive/0447-compose-parity-rounded-clipping.md): `clip(shape)` and `Surface(shape)` cut their content to rounded corners (four radii) or a circle, through one Raven renderer change (46): clip radii in the draw instance and every backend's shader, one rounded clip at a time. Built by [Raven: rounded clipping](0483-raven-rounded-clipping.md) and [Rounded clipping: clip(shape) and Surface](0485-rounded-clipping-clip-and-surface.md).
 - [Compose parity: dividers and Surface](archive/0486-compose-parity-dividers-and-surface.md): divider `thickness` through a tiny Raven change (47); `Surface`'s `onClick`, `selected` and `checked` overloads on the interaction design; `tonalElevation` ignored. Built by [Raven: separator thickness](0489-raven-separator-thickness.md) and [Dividers and Surface: thickness and clickable surfaces](0491-dividers-and-surface-thickness-and-clickable-surfaces.md).
 - [Compose parity: drawWithContent](archive/0487-compose-parity-drawwithcontent.md): drawn in two decorations, behind and over the own widget, the lambda split at `drawContent()`; `drawWithCache` remembered; no Raven change. Built by [Drawing: drawWithContent and drawWithCache](0492-drawing-drawwithcontent-and-drawwithcache.md).
+- [Compose parity: the rare gaps](archive/0488-compose-parity-the-rare-gaps.md): `onPreviewKeyEvent` through a small Raven key filter (48); `TooltipArea` and `BasicTooltipBox` on `Popup`; `FlowColumn`, the other `ContentScale`s, `stringArrayResource` and other qualifiers kept as differences. Built by [Raven: a window's key filter](0493-raven-a-windows-key-filter.md), [Keys: onPreviewKeyEvent](0495-keys-onpreviewkeyevent.md) and [Tooltips: TooltipArea and BasicTooltipBox](0496-tooltips-tooltiparea-and-basictooltipbox.md).
 
 ## Not yet specified
 
