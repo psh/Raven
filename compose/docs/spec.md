@@ -4342,15 +4342,18 @@ for change 6, which only a real macOS window reaches.
     unturned. With a C test. Planned in [Compose parity: rotation](issues/archive/0446-compose-parity-rotation.md),
     built in [Raven: image rotation](issues/0480-raven-image-rotation.md).
 46. **Rounded clipping** (required for `Modifier.clip(shape)` and `Surface(shape)` cutting their
-    content): `RDrawInstance` gains `clip_radii[4]` (top-left, top-right, bottom-right,
-    bottom-left), 0 by default, and every backend's shader (Metal, Vulkan, WebGL; the null
+    content): `RDrawInstance` gains `round_clip[4]` (the innermost rounded clip's box) and
+    `clip_radii[4]` (top-left, top-right, bottom-right, bottom-left) after `flags`, 112 bytes in
+    all, 0 by default, and every backend's shader (Metal, Vulkan, WebGL; the null
     backend ignores it) fades the clip's corners with an anti-aliased rounded-rectangle test;
     `Rwidget_set_clip_radii(Rid widget, float tl, float tr, float br, float bl)` makes a clipping
     widget (`Rwidget_set_clipping`) clip its subtree to its rounded bounds, 0 by default, so
     nothing changes. The painter keeps one rounded clip, the innermost, intersected with the box
-    clips; the render transform scales its radii. With C tests. Planned in
+    clips; the render transform scales its radii; text is cut too. XML `ClipRadius` (one or four
+    numbers; a `Timeline` keeps its own `ClipRadius`). With C tests on Metal and Vulkan (commit
+    `9eeb0d20`). Planned in
     [Compose parity: rounded clipping](issues/archive/0447-compose-parity-rounded-clipping.md),
-    built in [Raven: rounded clipping](issues/0483-raven-rounded-clipping.md).
+    built in [Raven: rounded clipping](issues/archive/0483-raven-rounded-clipping.md).
 47. **`Rseparator_set_thickness(Rid separator, float thickness)`** (required for
     `HorizontalDivider(thickness)` and `VerticalDivider(thickness)`): the separator's line that
     thick, measured and painted so, centred as now; 1 by default, so nothing changes. With a C

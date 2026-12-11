@@ -26,7 +26,7 @@ From [Compose parity: modifiers that draw](0434-compose-parity-modifiers-that-dr
 Resolved on 2026-12-10 by grilling, designed into
 [spec section 6, Rounded clipping](../../spec.md#rounded-clipping-compose-parity) with
 [section 11, change 46](../../spec.md#11-required-raven-changes), and filed as
-[Raven: rounded clipping](../0483-raven-rounded-clipping.md) (its upstream proposal
+[Raven: rounded clipping](0483-raven-rounded-clipping.md) (its upstream proposal
 [on hold](../on-hold/0484-propose-rounded-clipping-upstream.md)) and
 [Rounded clipping: clip(shape) and Surface](../0485-rounded-clipping-clip-and-surface.md).
 
