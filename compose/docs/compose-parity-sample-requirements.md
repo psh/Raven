@@ -72,3 +72,25 @@ What an original sample should show:
 - An app-made modifier written with `composed` that remembers something (a hover highlight, a
   debounced click), used on several composables.
 - A control that scales its drawing (on hover or press) without moving its neighbours.
+
+## Opt-in and preview annotations
+
+[Compose parity: opt-in and preview annotations](issues/archive/0444-compose-parity-opt-in-and-preview-annotations.md):
+Compose's opt-in markers and `@Preview`, accepted and doing nothing. The yardstick's rerun took
+housekeeping from 18.4% of files to 0.5%.
+
+How the corpora use them:
+
+- **Opting in, at the file or the function**: an `@OptIn` of Material 3's, Foundation's or the
+  layout's experimental marker on the composable that uses a newer component (a flow layout, a
+  pager, a top app bar), and file-wide opt-ins where a screen uses several; hammer-editor and tivi
+  opt in most, kotlinconf-app least.
+- **Marking their own API**: an app's composable that wraps an experimental one marked with the
+  same marker, so its callers opt in too.
+- **Previews beside the composable**: an `@Preview` function per state of a component (light and
+  dark, empty and filled); hammer-editor has them beside most of its components (70 files, 241
+  previews), and kotlinconf-app's `app/ui-components` feeds its previews sample values through
+  `@PreviewParameter` and a provider.
+
+What an original sample should show: nothing of its own. It should simply keep its previews and
+opt-ins as Compose code would write them, so they are seen to compile.
