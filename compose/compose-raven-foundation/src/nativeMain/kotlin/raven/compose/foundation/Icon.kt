@@ -11,6 +11,8 @@ import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.ColorFilter
 import raven.compose.ui.graphics.isSpecified
 import raven.compose.ui.graphics.painter.Painter
+import raven.compose.ui.graphics.vector.ImageVector
+import raven.compose.ui.graphics.vector.rememberVectorPainter
 import raven.compose.ui.layout.ContentScale
 import raven.compose.ui.unit.dp
 
@@ -45,3 +47,20 @@ public fun Icon(
 
 /** Compose's icon size. */
 private val IconDefaultSize = 24.dp
+
+/**
+ * [imageVector] as an icon in one colour, as Compose's: its own default size unless [modifier] gives
+ * another, drawn in [tint] or, unspecified, the text colour where it sits, following hover, pressing
+ * and the disabled fade, as a `painterResource` icon does. Raven draws the vector again at each
+ * size and density, so it stays sharp.
+ */
+@Composable
+public fun Icon(
+    imageVector: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = Color.Unspecified,
+) {
+    val painter = rememberVectorPainter(imageVector)
+    Icon(painter, contentDescription, Modifier.size(imageVector.defaultWidth, imageVector.defaultHeight).then(modifier), tint)
+}

@@ -229,3 +229,20 @@ internal open class ImageCalls {
 }
 
 internal var imageCalls: ImageCalls = ImageCalls()
+
+/**
+ * [imageVector] in its own colours, as Compose's: at its default size unless [modifier] gives
+ * another, fitted by [contentScale], in [colorFilter]'s colour when there is one. Raven draws the
+ * vector again at each size and density, so it stays sharp.
+ */
+@Composable
+public fun Image(
+    imageVector: raven.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Fit,
+    colorFilter: ColorFilter? = null,
+) {
+    val painter = raven.compose.ui.graphics.vector.rememberVectorPainter(imageVector)
+    Image(painter, contentDescription, modifier, contentScale, colorFilter)
+}

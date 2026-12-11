@@ -174,3 +174,26 @@ What an original sample should show: a pulsing indicator (scale and alpha revers
 looping decorative motion whose speed follows a slider, a colour cycling through an infinite
 transition, and a counter that animates in whole numbers to a new value, with a few named easings
 side by side on the same tween.
+
+## ImageVector
+
+[Drawing and colour: ImageVector](issues/archive/0450-drawing-and-colour-imagevector.md):
+`ImageVector` and its builders, `rememberVectorPainter`, `Icon(imageVector)` and
+`Image(imageVector)`, `materialIcon` and `materialPath`.
+
+How the corpora use them:
+
+- **Icons an app writes itself**: cmp-examples' image viewer writes each icon it needs as a file
+  of its own with `materialIcon` and `materialPath` (`imageviewer/shared/.../icon/IconMenu.kt`,
+  `IconMoreVert.kt`, `IconVisibility.kt` and others), rather than depending on the icon libraries;
+  hammer-editor builds a dozen of its own with `ImageVector.Builder`.
+- **Icons in buttons, bars and rows** (`Icon(imageVector)`, in all four corpora, most in
+  hammer-editor): a vector icon beside a label or alone in an icon button, tinted by the content
+  colour around it, often with a content description for screen readers.
+- **Vectors as painters** (`rememberVectorPainter`, kotlinconf-app and hammer-editor): a vector
+  handed to something that takes a `Painter`.
+
+What an original sample should show: a handful of icons written in code with `materialIcon`
+(including one with `autoMirror` that flips right to left), shown with `Icon` in buttons and rows
+that change colour on hover and when disabled, the same vector shown in its own colours with
+`Image` at two sizes, sharp at both.

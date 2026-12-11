@@ -4,7 +4,7 @@ status: open
 
 # Drawing and colour: Path and Brush
 
-Build `Path`, `DrawScope.drawPath` and `Brush` as [Drawing and colour](../spec.md#drawing-and-colour-compose-parity) designs them: paths filled and stroked through the same SVG route as `ImageVector`, and solid and linear-gradient brushes for drawing and for `Modifier.background`. The yardstick finds `SolidColor` in 1.3% of files, `Path` in 1.2%, `Brush` in 1.1%. Built after [Drawing and colour: ImageVector](0450-drawing-and-colour-imagevector.md), whose SVG writer it reuses. From [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md), on [Compose parity](maps/0431-compose-parity.md).
+Build `Path`, `DrawScope.drawPath` and `Brush` as [Drawing and colour](../spec.md#drawing-and-colour-compose-parity) designs them: paths filled and stroked through the same SVG route as `ImageVector`, and solid and linear-gradient brushes for drawing and for `Modifier.background`. The yardstick finds `SolidColor` in 1.3% of files, `Path` in 1.2%, `Brush` in 1.1%. Built after [Drawing and colour: ImageVector](archive/0450-drawing-and-colour-imagevector.md), whose SVG writer it reuses. From [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

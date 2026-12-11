@@ -803,7 +803,8 @@ Decided in: [Compose parity: drawWithContent](issues/archive/0487-compose-parity
 - **No bundled icons**: `Icons.Default`, `Icons.Filled` and the rest stay out for now, with Material
   ([Compose parity: Material Icons](issues/on-hold/0449-compose-parity-material-icons.md), on
   hold); an app ships the SVG files it downloads, or writes its own `ImageVector`s. No
-  `vectorResource`, which reads Android's vector XML: no corpus uses it.
+  `vectorResource`, which reads Android's vector XML. *Corrected*: the yardstick finds it in 2.4%
+  of files (kotlinconf-app and hammer-editor), so this waits on a decision of its own.
 - **`LocalContentColor`** is Compose's composition local, holding the **content colour**. Reading it
   always gives a real colour: the one an ancestor provided, else the theme's text colour
   (`RavenTheme.colors.text`), so `LocalContentColor.current.copy(alpha = 0.6f)` works. Providing it
@@ -829,6 +830,17 @@ Decided in: [Compose parity: drawWithContent](issues/archive/0487-compose-parity
   `PathEffect` (dashes), `PathOperation`, `clipPath`, `drawIntoCanvas` and `nativeCanvas`;
   `GenericShape`, `CutCornerShape` and an app's own `Shape` (`Shape` stays sealed): no corpus
   reaches them.
+
+- *As built* ([Drawing and colour: ImageVector](issues/archive/0450-drawing-and-colour-imagevector.md)):
+  the model and builders in `raven.compose.ui.graphics.vector` (`ImageVector`, `VectorGroup`,
+  `VectorPath`, `PathNode`, `PathBuilder`, `path { }`, `group { }`), `Brush` and `SolidColor`,
+  `StrokeJoin` and `PathFillType` in `raven.compose.ui.graphics`, `materialIcon` and
+  `materialPath` in `raven.compose.material.icons`. `rememberVectorPainter` makes two textures with
+  `Rtexture_create_from_svg` at scale 0 (Raven redraws them at the size and density shown): the
+  vector's own colours for `Image`, and `currentColor` as its `mask` for `Icon`, which Raven draws
+  in the given tint or the text colour with its states. Both are freed when the painter leaves the
+  composition. A vector's `tintColor` paints every path. Clip paths are written but Raven's SVG
+  reader ignores them, and trim paths aren't written.
 
 Decided in: [Compose parity: drawing and colour](issues/archive/0438-compose-parity-drawing-and-colour.md).
 
@@ -4395,7 +4407,7 @@ each difference that map decides to keep.
 | Buttons, `Checkbox`, `RadioButton` and `Slider` colours take explicit hovered and pressed colours | hover and press come from `interactionSource` and indication | [8](#phase-2-theming) |
 | `ColorFilter.textColor()` tints an image with the text colour around it; there is no `LocalContentColor` | `Icon(tint = LocalContentColor.current)` | [8](#images-and-resources-phase-3) |
 | `Icon`'s `tint = Color.Unspecified` is the text colour where it sits; an untinted icon is an `Image` | `Unspecified` draws the icon untinted, and the default is `LocalContentColor.current` | [8](#images-and-resources-phase-3) |
-| No `ImageVector` and no bundled icons: an app ships the SVG files it downloads | `Icons.Filled.*` from the material-icons libraries | [8](#images-and-resources-phase-3) |
+| No bundled icons (`Icons.Default`, `Icons.Filled` and the rest): an app ships the SVG files it downloads or writes its own `ImageVector`s, with `materialIcon` and `materialPath` | `Icons.*` from the material-icons libraries | [6](#drawing-and-colour-compose-parity) |
 | No `PointerEventPass`: Raven only bubbles events, Compose's Main pass | Initial, Main and Final passes | [7](#gestures-phase-5) |
 | In a lazy grid, `animateItem` doesn't fade a removed item out: it goes at once | it fades out in place | [8](#lazy-grids-phase-5) |
 | `draggable` has no `interactionSource` or `startDragImmediately`, and its `onDragStopped` velocity is 0 | a `VelocityTracker`'s fling velocity | [7](#gestures-phase-5) |
@@ -4433,7 +4445,7 @@ each difference that map decides to keep.
 | `filterQuality` is a property of `ImageBitmap`, not a parameter of `Image` | `Image(filterQuality)` | [8](#images-and-resources-phase-3) |
 | `Grid` with tracks and `Modifier.cell` | no explicit grid in Foundation | [8](#8-component-vocabulary) |
 | `ImageBitmap` lives on the GPU and can't be read back | a CPU bitmap with `readPixels` | [8](#8-component-vocabulary) |
-| No `ImageVector` or vector drawing; an SVG file is rasterised into a texture | `ImageVector`, `painterResource` for vectors | [8](#images-and-resources-phase-3) |
+| No `vectorResource` (Android's vector XML), though 2.4% of the yardstick's files use it; a vector's clip paths and trim paths are ignored, as Raven's SVG reader neither clips nor trims | `vectorResource`, clipping and trimming vectors | [6](#drawing-and-colour-compose-parity) |
 | `ColorFilter.tint` multiplies; `ColorFilter.textColor()` follows the text colour | `tint` blends `SrcIn` | [8](#images-and-resources-phase-3) |
 | `Window(icon)` is a `painterResource` only | any `Painter` | [8](#images-and-resources-phase-3) |
 | `ContentScale` has `Fit`, `Crop`, `FillBounds` and `None` only | also `Inside`, `FillWidth`, `FillHeight` | [8](#8-component-vocabulary) |
