@@ -37,7 +37,7 @@ by [Modifiers that draw: decorations](../0448-modifiers-that-draw-decorations.md
   fold. **`Surface`** unchanged.
 - **Kept as differences**: `clip(shape)` clips to the bounds (Raven has no rounded clip), with the
   corners drawn by the background and border; section 12 has the row.
-- **Opened**: [Compose parity: rotation](../0446-compose-parity-rotation.md) (Raven's render
+- **Opened**: [Compose parity: rotation](0446-compose-parity-rotation.md) (Raven's render
   transform scales primitives axis-aligned, with no matrix, so rotation is a renderer change) and
   [Compose parity: rounded clipping](../0447-compose-parity-rounded-clipping.md).
 - **Left in the fog**: `drawWithContent`, which needs a public hook to draw after a widget's

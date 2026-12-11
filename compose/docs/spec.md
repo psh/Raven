@@ -695,8 +695,8 @@ Decided in: [Compose parity: a zero-insets WindowInsets](issues/archive/0442-com
   (`Rimage_set_corner_radius`), as now. A rounded clip is
   [Compose parity: rounded clipping](issues/0447-compose-parity-rounded-clipping.md).
 - **`scale(scale)` and `scale(scaleX, scaleY)`** fold with `graphicsLayer`'s scale into the one
-  render transform, on the layer they sit in; no decoration. `rotate` is
-  [Compose parity: rotation](issues/0446-compose-parity-rotation.md).
+  render transform, on the layer they sit in; no decoration. `rotate` is in
+  [Rotation](#rotation-compose-parity).
 - **`composed { }`** is expanded by `RavenWidget` while it composes, before the chain is folded, so
   its body may `remember` and read composition locals.
 - **`Surface`** is unchanged: its `Border` is its own widget, and a drawing modifier on it
@@ -707,6 +707,26 @@ Decided in: [Compose parity: a zero-insets WindowInsets](issues/archive/0442-com
   [Drawing and colour](#drawing-and-colour-compose-parity).
 
 Decided in: [Compose parity: modifiers that draw](issues/archive/0434-compose-parity-modifiers-that-draw.md).
+
+### Rotation (Compose parity)
+
+- **Images and icons turn, other widgets don't**: Raven's render transform moves whole widgets by a
+  scale and an offset, with no matrix, and turning every primitive would change every backend's
+  shaders and clipping. So `Modifier.rotate(degrees)` and `graphicsLayer { rotationZ }` turn an
+  `Image` or an `Icon` (`Rimage_set_rotation`, [change 45](#11-required-raven-changes), drawn with
+  Raven's existing rotated image draw), about its centre or the layer's `transformOrigin`: the
+  chevron that turns, the refresh icon that spins. On any other composable they are ignored with a
+  one-time warning naming it.
+- **`DrawScope.rotate(degrees, pivot) { }`** and `withTransform { rotate(…) }` in `Canvas`, with no
+  Raven change: `drawImage` and `drawText` use Raven's rotated draws, `drawPath` bakes the turn into
+  its SVG, and `drawRect`, `drawRoundRect` and `drawLine` become paths while turned; circles need
+  nothing. `drawCubic`, `drawTriangles`, glass and shaders are drawn unturned, with a one-time
+  warning.
+- **Layout and input stay unturned**, as `graphicsLayer` keeps them in Compose.
+- Not offered, each a section 12 row: turning other composables; `rotationX`, `rotationY` and
+  `cameraDistance`.
+
+Decided in: [Compose parity: rotation](issues/archive/0446-compose-parity-rotation.md).
 
 ### Drawing and colour (Compose parity)
 
@@ -4172,6 +4192,12 @@ for change 6, which only a real macOS window reaches.
 
     With C tests. Planned in [Compose parity: platform shims](issues/archive/0443-compose-parity-platform-shims.md),
     built in [Raven: the desktop's dark mode and dialogs dismissed from outside](issues/0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md).
+45. **`Rimage_set_rotation(Rid image, float degrees)`** and `Rimage_set_rotation_origin(Rid image,
+    float x, float y)` (fractions of its size, 0.5 by default) (required for `Modifier.rotate` and
+    `rotationZ` on `Image` and `Icon`): an image widget's picture turned clockwise, drawn with
+    `Rdraw_image_rotated`; 0 by default, so nothing changes. Its layout and hit-testing stay
+    unturned. With a C test. Planned in [Compose parity: rotation](issues/archive/0446-compose-parity-rotation.md),
+    built in [Raven: image rotation](issues/0480-raven-image-rotation.md).
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
