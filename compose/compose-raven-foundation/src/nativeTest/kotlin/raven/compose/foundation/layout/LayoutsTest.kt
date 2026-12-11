@@ -173,10 +173,11 @@ class LayoutsTest {
         assertEquals(listOf(48f, 0f, 40f, 30f), rect("b"))
         assertEquals(listOf(96f, 0f, 40f, 20f), rect("c"))
 
-        // Too narrow for the third: it starts a line under the tallest of the first, the same gap down.
+        // Too narrow for the third: it starts a line under the tallest of the first, with no gap
+        // between lines unless verticalArrangement gives one, as in Compose.
         width = 100.dp
         waitForIdle()
         assertEquals(listOf(48f, 0f, 40f, 30f), rect("b"))
-        assertEquals(listOf(0f, 38f, 40f, 20f), rect("c"))
+        assertEquals(listOf(0f, 30f, 40f, 20f), rect("c"))
     }
 }

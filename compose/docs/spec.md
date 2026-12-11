@@ -560,8 +560,8 @@ Decided in: [How Mosaic is built](issues/archive/0003-how-mosaic-is-built.md),
   ignored with a one-time warning naming the composable, never silently.
 - **Arrangement and container alignment** keep Compose's parameter shape, for example
   `Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.Start)`.
-  Phase 1's `Arrangement` offers only `Top`/`Start` and `spacedBy(dp)`, which uses `Rpanel_set_spacing`;
-  the rest are in [Layout, arrangements and sizes](#layout-arrangements-and-sizes-compose-parity).
+  Phase 1's `Arrangement` offered `Top`/`Start` and `spacedBy(dp)` (`Rpanel_set_spacing`); every
+  arrangement is now built, in [Layout, arrangements and sizes](#layout-arrangements-and-sizes-compose-parity).
   The container's alignment sets each child's default cross-axis alignment, and `Modifier.align`
   overrides it.
 - `Alignment.Start` and `Alignment.End` map to `LEFT` and `RIGHT`, which Raven's right-to-left mirror
@@ -603,6 +603,16 @@ Decided in: [Layout and Modifiers](issues/archive/0009-layout-and-modifiers.md).
   `zIndex`, `Box(propagateMinConstraints)`, `alignBy` and `FirstBaseline`, `defaultMinSize`. The
   `PaddingValues` arithmetic is [Compose parity: small fills](issues/archive/0445-compose-parity-small-fills.md),
   and `asPaddingValues` [Window insets](#window-insets-compose-parity).
+
+As built ([Layout: arrangements, fractions and weights](issues/archive/0456-layout-arrangements-fractions-and-weights.md)):
+every `Arrangement` is a spacing and a justify (`Arrangement.Arranged`), bound on `Row`, `Column`,
+`FlowRow`, `Toolbar`, `VerticalScroll`, `HorizontalScroll` and so the lazy lists. A scroll
+container's arrangement applies while its content is shorter than its view, through a ScrollBox
+justify added to change 41. `spacedBy(space, alignment)` justifies the group start, centre or end.
+`FlowRow`'s gap between lines is now its `verticalArrangement`'s spacing, 0 by default as in
+Compose, where it was the items' gap; the samples that relied on that say so now. A cross-axis
+fraction is placed by the parent's alignment (a centred Column centres a `fillMaxWidth(0.5f)`), as
+a child of that size would be. `matchParentSize` outside a `Box` is ignored with a warning.
 
 Decided in: [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md).
 
@@ -1580,7 +1590,7 @@ Added for the `components` port:
 | Composable | Raven widget | Notes |
 |---|---|---|
 | `Surface(modifier, shape: Shape = RectangleShape, color: Color = Color.Unspecified, border: BorderStroke? = null, shadowElevation: Dp = 0.dp) { }` | Border | `Unspecified` means the theme's panel colour. Inner padding is the content's own `Modifier.padding`. `shadowElevation` maps to blur = elevation and y offset = elevation / 2. The content goes in an internal Box |
-| `FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(x)) { }` | WrapBox | `x` is both the gap between items and the gap between lines; `verticalArrangement` and `itemVerticalAlignment` are in [Layout, arrangements and sizes](#layout-arrangements-and-sizes-compose-parity) |
+| `FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(x)) { }` | WrapBox | `x` is the gap between items; `verticalArrangement` gives the gap between lines (0 by default, as in Compose) and `itemVerticalAlignment` where short items sit, in [Layout, arrangements and sizes](#layout-arrangements-and-sizes-compose-parity) |
 | `Expander(title: String, expanded: Boolean, onExpandedChange: (Boolean) -> Unit, modifier) { }` | Expander | controlled; the content goes in an internal Box |
 
 Graphics types live in `raven.compose.ui.graphics`:
@@ -4306,7 +4316,9 @@ for change 6, which only a real macOS window reaches.
       room around the content that scrolls with it, counted in the offset range and in
       `Rscroll_box_scroll_to_end`; 0 by default.
 
-    `Rpanel_get_justify` reads a justify back. XML: `Justify`, `LineSpacing`, `LineAlignment`,
+    `Rpanel_get_justify` reads a justify back, and a ScrollBox takes a justify too, applied while its
+    content is shorter than its view (commit `8b11e16b`, for `LazyColumn`'s and `verticalScroll`'s
+    arrangements). XML: `Justify`, `LineSpacing`, `LineAlignment`,
     `ContentPadding`, `Slot.Fraction`, `Slot.FillLoose`, `Slot.Measured`. With C tests (commit
     `94d4aad3`). Planned in [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md),
     widened by [Compose parity: scrolling and lazy lists](issues/archive/0440-compose-parity-scrolling-and-lazy-lists.md),
@@ -4394,9 +4406,7 @@ each difference that map decides to keep.
 | compose-raven | Compose | Section |
 |---|---|---|
 | On a node that takes no decorations (a docked panel, a popup), `clip(shape)` cuts its children, not the node's own drawing | cuts the composable and its content | [6](#rounded-clipping-compose-parity) |
-| `fillMaxWidth`/`fillMaxHeight` on a Row's or Column's main axis behave like `weight(1f)` | takes all the remaining space | [6](#6-layout-and-modifiers) |
-| `fillMax*` has no fraction argument | `fillMaxWidth(0.5f)` | [6](#6-layout-and-modifiers) |
-| `Arrangement` offers only `Top`/`Start` and `spacedBy` | Center, End, SpaceBetween, ... | [6](#6-layout-and-modifiers) |
+| `fillMaxWidth`/`fillMaxHeight` on a Row's or Column's main axis behave like `weight(1f)`, and a fraction under 1 is that share of the whole panel | takes all the remaining space, or that share of the space left when the child is measured | [6](#layout-arrangements-and-sizes-compose-parity) |
 | No `aspectRatio`, `wrapContentSize`, `requiredSize` (or its kin), `zIndex`, `rotate`, `toggleable` or `selectable` modifiers | all of them | [6](#6-layout-and-modifiers) |
 | `Shape` is sealed: `RectangleShape` and `RoundedCornerShape` (`CircleShape` among them) only, no `GenericShape`, `CutCornerShape` or app's own `Shape`; a percentage corner follows a resize a frame late | any `Shape`, its outline made at the size drawn | [6](#drawing-and-colour-compose-parity) |
 | A `Layout`'s children don't measure differently under constraints (their desired size is clamped), and its policy runs twice | children measured under any constraints | [6](#custom-layout-phase-5) |
@@ -4444,7 +4454,6 @@ each difference that map decides to keep.
 | The system insets (`safeDrawing`, `systemBars`, `ime` and the rest) are always zero, as on desktop Compose; `consumeWindowInsets` is accepted but consumption isn't tracked (no modifier locals), so a `windowInsetsPadding` inside another pads by an app's own insets again | insets follow the system, and a consumed inset pads once | [6](#window-insets-compose-parity) |
 | `shadowElevation` and `Modifier.shadow` map to blur and offset as an approximation; `shadow`'s `ambientColor` and `spotColor` are ignored, and its shadow shows only under a `background` beside it | Material elevation, coloured | [8](#8-component-vocabulary) |
 | `Shape` is rounded rectangles only | any `Shape` | [8](#8-component-vocabulary) |
-| `FlowRow` has one spacing for both items and lines, and no `verticalArrangement` | separate arrangements | [8](#8-component-vocabulary) |
 | `Expander` | no counterpart | [8](#8-component-vocabulary) |
 | Colour defaults are `Unspecified` (the Raven theme), and there is no `disabledContainerColor` | Material defaults read its theme | [8](#8-component-vocabulary) |
 | `shape` is one corner radius, and `contentPadding` is symmetric | any shape and padding | [8](#8-component-vocabulary) |

@@ -208,7 +208,7 @@ private fun Controls() {
     var quality by remember { mutableIntStateOf(1) }
     var text by remember { mutableStateOf("") }
     var number by remember { mutableIntStateOf(4) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedButton(onClick = {}) { Text("Glass") }
         Button(onClick = {}) { Text("Tinted") }
         OutlinedButton(onClick = {}, enabled = false) { Text("Disabled") }

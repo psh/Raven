@@ -106,7 +106,14 @@ internal data class FoldedModifier(
     val paddingRight: Float = 0f,
     /** An alignment, or [VAlign.Fill] for `fillMaxHeight`. */
     val vertical: VAlign? = null,
+    /** `fillMax*(fraction)` under 1, on each axis; 1 for none. */
+    val fractionX: Float = 1f,
+    val fractionY: Float = 1f,
     val weight: Float? = null,
+    /** `weight(fill = false)`: at most the share, otherwise the child's own size. */
+    val weightLoose: Boolean = false,
+    /** `matchParentSize()`. */
+    val matchParentSize: Boolean = false,
     /** The child's cell in a Grid; null when the chain gives none. */
     val gridCell: GridCellElement? = null,
     val testTag: String? = null,
@@ -210,8 +217,11 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
         is FillElement -> folded.copy(
             horizontal = if (element.horizontal) HAlign.Fill else folded.horizontal,
             vertical = if (element.vertical) VAlign.Fill else folded.vertical,
+            fractionX = if (element.horizontal) element.fraction else folded.fractionX,
+            fractionY = if (element.vertical) element.fraction else folded.fractionY,
         )
-        is WeightElement -> folded.copy(weight = element.weight)
+        is WeightElement -> folded.copy(weight = element.weight, weightLoose = !element.fill)
+        is MatchParentSizeElement -> folded.copy(matchParentSize = true)
         is GridCellElement -> folded.copy(gridCell = element)
         is AbsolutePaddingElement -> folded.copy(
             paddingLeft = folded.paddingLeft + element.left.value,
@@ -272,6 +282,13 @@ internal data class SlotLayout(
     val gridRow: Int = 0,
     val columnSpan: Int = 1,
     val rowSpan: Int = 1,
+    /** Raven's slot fraction of the panel, 0 for none. */
+    val fractionX: Float = 0f,
+    val fractionY: Float = 0f,
+    /** A loose fill slot. */
+    val loose: Boolean = false,
+    /** Whether the panel measures the child. */
+    val measured: Boolean = true,
 ) {
     companion object {
         /** What Raven gives a new widget: fill alignment, an auto slot, no constraints. */
@@ -299,13 +316,19 @@ internal fun resolve(modifier: FoldedModifier, parent: PanelLayout, parentRtl: B
     var halign = modifier.horizontal?.absolute(modifier.horizontalAbsolute) ?: if (panes) HAlign.Fill else parent.horizontal.align.absolute(parent.horizontal.absolute)
     var valign = modifier.vertical ?: if (panes) VAlign.Fill else parent.vertical.align
     var fill: Float? = null
+    // A fraction under 1 is Raven's slot fraction; on a Row's or Column's axis it isn't a fill.
+    var fractionX = if (modifier.horizontal == HAlign.Fill && modifier.fractionX < 1f) modifier.fractionX else 0f
+    var fractionY = if (modifier.vertical == VAlign.Fill && modifier.fractionY < 1f) modifier.fractionY else 0f
+    // a fraction is placed as a child of its own size is, by the parent's alignment (across a Row or Column, in a Box)
+    if (fractionX > 0f && !panes) halign = parent.horizontal.align.absolute(parent.horizontal.absolute)
+    if (fractionY > 0f && !panes) valign = parent.vertical.align
     when (parent.axis) {
         LayoutAxis.Vertical -> {
             if (modifier.vertical != null && modifier.vertical != VAlign.Fill) {
                 warnings += "Modifier.align(Alignment.Vertical) works only in a Row"
             }
-            fill = mainAxisFill(modifier.weight, modifier.vertical == VAlign.Fill, parent.mainAxis, warnings)
-            valign = if (fill != null) VAlign.Fill else VAlign.Top
+            fill = mainAxisFill(modifier.weight, modifier.vertical == VAlign.Fill && fractionY == 0f, parent.mainAxis, warnings)
+            valign = if (fill != null || fractionY > 0f) VAlign.Fill else VAlign.Top
         }
         LayoutAxis.Horizontal -> {
             val packed = parent.mainAxis == MainAxis.Packed
@@ -314,14 +337,28 @@ internal fun resolve(modifier: FoldedModifier, parent: PanelLayout, parentRtl: B
             } else if (!packed && modifier.horizontal != null && modifier.horizontal != HAlign.Fill) {
                 warnings += "Modifier.align(Alignment.Horizontal) works only in a Column"
             }
-            fill = mainAxisFill(modifier.weight, modifier.horizontal == HAlign.Fill, parent.mainAxis, warnings)
+            fill = mainAxisFill(modifier.weight, modifier.horizontal == HAlign.Fill && fractionX == 0f, parent.mainAxis, warnings)
             halign = when {
-                fill != null -> HAlign.Fill
+                fill != null || fractionX > 0f -> HAlign.Fill
                 packed && modifier.horizontal == HAlign.End -> HAlign.End
                 else -> HAlign.Start
             }
         }
         LayoutAxis.None -> if (modifier.weight != null) warnings += "Modifier.weight works only in a Row or Column"
+    }
+    // matchParentSize: the Box's size both ways, as the other children make it
+    val matchParent = modifier.matchParentSize && parent.axis == LayoutAxis.None && !panes
+    if (modifier.matchParentSize && !matchParent) warnings += "Modifier.matchParentSize works only in a Box"
+    if (matchParent) {
+        halign = HAlign.Fill
+        valign = VAlign.Fill
+        fractionX = 0f
+        fractionY = 0f
+    }
+    // a Grid's cells and a Splitter's panes size their children themselves
+    if (panes) {
+        fractionX = 0f
+        fractionY = 0f
     }
     val slot = SlotLayout(
         paddingLeft = modifier.paddingStart + if (parentRtl) modifier.paddingRight else modifier.paddingLeft,
@@ -341,6 +378,10 @@ internal fun resolve(modifier: FoldedModifier, parent: PanelLayout, parentRtl: B
         gridRow = modifier.gridCell?.row ?: 0,
         columnSpan = modifier.gridCell?.columnSpan ?: 1,
         rowSpan = modifier.gridCell?.rowSpan ?: 1,
+        fractionX = fractionX,
+        fractionY = fractionY,
+        loose = fill != null && modifier.weightLoose && modifier.weight != null,
+        measured = !matchParent,
     )
     return ResolvedLayout(slot, warnings)
 }
@@ -369,6 +410,9 @@ internal interface SlotTarget {
     fun minSize(width: Float, height: Float)
     fun maxSize(width: Float, height: Float)
     fun grid(column: Int, row: Int, columnSpan: Int, rowSpan: Int)
+    fun fraction(width: Float, height: Float) {}
+    fun loose(loose: Boolean) {}
+    fun measured(measured: Boolean) {}
 }
 
 /** Calls only the setters of [target] whose values differ from [previous]. */
@@ -387,6 +431,9 @@ internal fun SlotLayout.applyChanges(previous: SlotLayout, target: SlotTarget) {
     if (gridColumn != previous.gridColumn || gridRow != previous.gridRow || columnSpan != previous.columnSpan || rowSpan != previous.rowSpan) {
         target.grid(gridColumn, gridRow, columnSpan, rowSpan)
     }
+    if (fractionX != previous.fractionX || fractionY != previous.fractionY) target.fraction(fractionX, fractionY)
+    if (loose != previous.loose) target.loose(loose)
+    if (measured != previous.measured) target.measured(measured)
 }
 
 /** The slot and size setters of one Raven widget. */
@@ -425,6 +472,12 @@ internal class RavenSlotTarget(private val widget: Rid) : SlotTarget {
         Rslot_set_grid(widget, column, row)
         Rslot_set_grid_span(widget, columnSpan, rowSpan)
     }
+
+    override fun fraction(width: Float, height: Float) = raven.cinterop.Rslot_set_fraction(widget, width, height)
+
+    override fun loose(loose: Boolean) = raven.cinterop.Rslot_set_fill_loose(widget, if (loose) raven.cinterop.R_TRUE else raven.cinterop.R_FALSE)
+
+    override fun measured(measured: Boolean) = raven.cinterop.Rslot_set_measured(widget, if (measured) raven.cinterop.R_TRUE else raven.cinterop.R_FALSE)
 }
 
 /**

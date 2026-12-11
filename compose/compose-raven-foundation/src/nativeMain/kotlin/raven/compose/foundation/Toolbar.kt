@@ -6,6 +6,7 @@ import raven.cinterop.R_ROLE_TOOLBAR
 import raven.cinterop.R_WIDGET_HBOX
 import raven.cinterop.R_WIDGET_OVERLAY
 import raven.compose.foundation.layout.Arrangement
+import raven.compose.foundation.layout.justify
 import raven.compose.foundation.layout.PanelSpacing
 import raven.compose.foundation.layout.RowScope
 import raven.compose.foundation.layout.fillMaxSize
@@ -50,6 +51,7 @@ public fun Toolbar(
         RavenWidget(ToolbarRowWidget, padding.fillMaxSize(), {
             bind(PanelLayout(LayoutAxis.Horizontal, vertical = Alignment.CenterVertically))
             bind(horizontalArrangement.spacing, PanelSpacing)
+            bind(horizontalArrangement.justify, raven.compose.foundation.layout.PanelJustify)
         }) { ToolbarScopeInstance.content() }
     }
 }

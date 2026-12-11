@@ -79,6 +79,7 @@ internal fun VerticalScroll(
         bind(R_VERTICAL, ScrollOrientation)
         bind(PanelLayout(LayoutAxis.Vertical, horizontal = horizontalAlignment, mainAxis = MainAxis.Scrolling))
         bind(verticalArrangement.spacing, PanelSpacing)
+        bind(verticalArrangement.justify, PanelJustify)
     }) { ColumnScopeInstance.content() }
 }
 
@@ -110,6 +111,7 @@ internal fun HorizontalScroll(
         bind(R_HORIZONTAL, ScrollOrientation)
         bind(PanelLayout(LayoutAxis.Horizontal, vertical = verticalAlignment, mainAxis = MainAxis.Scrolling))
         bind(horizontalArrangement.spacing, PanelSpacing)
+        bind(horizontalArrangement.justify, PanelJustify)
     }) { RowScopeInstance.content() }
 }
 

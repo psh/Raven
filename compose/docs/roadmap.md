@@ -355,7 +355,7 @@ One Raven change serves both areas (`verticalScroll` 5%, `aspectRatio` 4%, `cont
 | Done | Ticket | Built after |
 |:-:|---|---|
 | [x] | [Raven: justify, line spacing and slot sizes](issues/archive/0454-raven-justify-line-spacing-and-slot-sizes.md) | Raven change 41 |
-| [ ] | [Layout: arrangements, fractions and weights](issues/0456-layout-arrangements-fractions-and-weights.md) | Raven: justify… |
+| [x] | [Layout: arrangements, fractions and weights](issues/archive/0456-layout-arrangements-fractions-and-weights.md) | Raven: justify… |
 | [ ] | [Layout: size layers](issues/0457-layout-size-layers.md) | decorations |
 | [ ] | [Scrolling: scroll layers and scrollbars](issues/0458-scrolling-scroll-layers-and-scrollbars.md) | size layers |
 | [ ] | [Scrolling: content padding and scroll state](issues/0459-scrolling-content-padding-and-scroll-state.md) | Raven: justify… |

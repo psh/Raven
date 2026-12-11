@@ -345,7 +345,7 @@ fun SearchResults(state: MusicState) {
     PageColumn {
         if (query.isEmpty()) {
             Heading("Browse all", 26f)
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Genres.forEachIndexed { i, genre ->
                     val cover = library.albums.firstOrNull { it.genre == genre } ?: library.albums[i % ALBUMS]
                     GenreTile(genre, genreColor(i), cover.cover, { state.query = genre })
@@ -409,14 +409,14 @@ fun LibraryContents(state: MusicState) {
         Heading("Your library", 30f)
         Muted("$PLAYLISTS playlists, $ALBUMS albums (${state.player.likedAlbums.size} saved), $liked liked songs.")
         SectionHeader("Playlists")
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (p in 0 until PLAYLISTS) {
                 val list = library.playlist(p)
                 AlbumCard(library.albums[list.cover].cover, list.title, "${list.tracks.size} songs", { state.navigate(PlaylistPage(p)) })
             }
         }
         SectionHeader("Albums")
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (album in library.albums) AlbumCardOf(state, album)
         }
     }

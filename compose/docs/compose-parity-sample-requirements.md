@@ -285,3 +285,40 @@ What an original sample should show:
 - a pill toggle whose thumb is a circle;
 - a list row that turns over to right-to-left, its one rounded side moving with it;
 - a `Surface` with a picture filling it edge to edge, cut at its corners.
+
+## Arrangements, flow lines, fractions and loose weights
+
+[Layout: arrangements, fractions and weights](issues/archive/0456-layout-arrangements-fractions-and-weights.md),
+on Raven's justify, line spacing and slot sizes
+([Raven: justify, line spacing and slot sizes](issues/archive/0454-raven-justify-line-spacing-and-slot-sizes.md)):
+every `Arrangement`, `FlowRow`'s `verticalArrangement` and `itemVerticalAlignment`,
+`fillMax*(fraction)`, `weight(fill = false)` and `matchParentSize`.
+
+How the corpora use them:
+- **Arrangements**:
+  - `SpaceBetween` (22 uses), `Center` (20), `End` (14) and `SpaceEvenly` (4), in 47 files, most
+    in hammer-editor (32).
+  - `SpaceBetween` is nearly always on a `Row`: a title at one end, actions at the other.
+  - `spacedBy` with an alignment is in 26 files, mostly hammer-editor's: a group of buttons kept
+    together at the end of a bar.
+- **`FlowRow`** (33 files, hammer-editor 27): filter and tag chips, active-filter strips, chip
+  inputs that wrap, entry grids, and the buttons of a confirmation dialog wrapping on a narrow
+  window. 26 of its 43 calls give a `verticalArrangement` for the gap between lines.
+- **Loose weights** (`fill = false`, 26 files, mostly hammer-editor): mostly a `Column` sharing a
+  row's width without being stretched to it, so a short one stays short and what follows sits
+  right after it.
+- **Fractions** (17 files): three dialogs and a long list 90% of the window's height; a search
+  field, a title or a zoom control a fixed share (20% to 50%) of the width.
+- **`matchParentSize`** (11 files): something drawn behind or over a `Box`'s content at exactly
+  its size, never making it larger: a background or gradient `Box`, a `Spacer` used as a scrim, an
+  image behind, a canvas over.
+
+What an original sample should show:
+- a toolbar whose title is at the start and whose actions are grouped at the end
+  (`SpaceBetween`, and `spacedBy(…, Alignment.End)`);
+- a tag strip that wraps onto more lines as the window narrows, with a gap between lines that
+  differs from the gap between tags;
+- a dialog 90% of the window's height;
+- a row whose label column takes at most half the row but stays as short as its text;
+- a card with a gradient scrim behind its text that exactly matches the card's size, wherever its
+  content makes it.

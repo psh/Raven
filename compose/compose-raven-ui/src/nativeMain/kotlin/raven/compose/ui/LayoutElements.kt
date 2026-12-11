@@ -32,13 +32,24 @@ public data class SizeElement(val width: Dp, val height: Dp) : Modifier.Element
 @InternalComposeRavenApi
 public data class SizeInElement(val minWidth: Dp, val minHeight: Dp, val maxWidth: Dp, val maxHeight: Dp) : Modifier.Element
 
-/** Fills the space the parent gives on each axis where it is true. */
+/**
+ * Fills the space the parent gives on each axis where it is true, or [fraction] of the parent's
+ * size: a share of the panel along a Row's or Column's axis, under 1.
+ */
 @InternalComposeRavenApi
-public data class FillElement(val horizontal: Boolean, val vertical: Boolean) : Modifier.Element
+public data class FillElement(val horizontal: Boolean, val vertical: Boolean, val fraction: Float = 1f) : Modifier.Element {
+    init {
+        require(fraction in 0f..1f) { "fraction must be from 0 to 1, not $fraction" }
+    }
+}
+
+/** `BoxScope.matchParentSize`: fills the Box and is left out of its measuring. */
+@InternalComposeRavenApi
+public data object MatchParentSizeElement : Modifier.Element
 
 /** A share of the space left along a Row's or Column's main axis. */
 @InternalComposeRavenApi
-public data class WeightElement(val weight: Float) : Modifier.Element {
+public data class WeightElement(val weight: Float, val fill: Boolean = true) : Modifier.Element {
     init {
         require(weight > 0f) { "weight must be positive, not $weight" }
     }

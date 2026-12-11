@@ -51,12 +51,16 @@ public fun Modifier.heightIn(min: Dp = Dp.Unspecified, max: Dp = Dp.Unspecified)
     this then SizeInElement(Dp.Unspecified, min, Dp.Unspecified, max)
 
 /**
- * Fills the parent's width. On a Row's main axis it takes the space left, like `weight(1f)`.
- * There is no fraction yet.
+ * Fills [fraction] of the parent's width, all of it by default. On a Row's main axis, the whole
+ * width is the space left, like `weight(1f)`, and a smaller fraction is that share of the Row.
  */
-public fun Modifier.fillMaxWidth(): Modifier = this then FillElement(horizontal = true, vertical = false)
+public fun Modifier.fillMaxWidth(fraction: Float = 1f): Modifier = this then FillElement(horizontal = true, vertical = false, fraction = fraction)
 
-/** Fills the parent's height. On a Column's main axis it takes the space left, like `weight(1f)`. */
-public fun Modifier.fillMaxHeight(): Modifier = this then FillElement(horizontal = false, vertical = true)
+/**
+ * Fills [fraction] of the parent's height, all of it by default. On a Column's main axis, the
+ * whole height is the space left, like `weight(1f)`, and a smaller fraction is that share of it.
+ */
+public fun Modifier.fillMaxHeight(fraction: Float = 1f): Modifier = this then FillElement(horizontal = false, vertical = true, fraction = fraction)
 
-public fun Modifier.fillMaxSize(): Modifier = this then FillElement(horizontal = true, vertical = true)
+/** Fills [fraction] of the parent's width and height, as [fillMaxWidth] and [fillMaxHeight] do. */
+public fun Modifier.fillMaxSize(fraction: Float = 1f): Modifier = this then FillElement(horizontal = true, vertical = true, fraction = fraction)

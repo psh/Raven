@@ -140,7 +140,7 @@ fun Components() {
                 ) { Text("Add a card") }
             }
 
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Card(
                     title = "Sales",
                     badge = "hot",
