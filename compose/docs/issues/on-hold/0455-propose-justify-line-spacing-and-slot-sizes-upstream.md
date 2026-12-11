@@ -7,12 +7,12 @@ status: on-hold
 > **On hold (2026-12-10).** Nothing is released beyond the local machine for now, and opening a
 > pull request on Raven's `main` publishes it.
 
-Propose to Raven's `main`, on its own, what [Raven: justify, line spacing and slot sizes](../0454-raven-justify-line-spacing-and-slot-sizes.md)
+Propose to Raven's `main`, on its own, what [Raven: justify, line spacing and slot sizes](../archive/0454-raven-justify-line-spacing-and-slot-sizes.md)
 builds (spec section 11, change 41), so any application can centre or spread a box's children,
 space a wrap box's lines, size a child as a fraction of its panel, and pad a scroll box's content. It doesn't mention
 compose-raven.
 
-**Depends on:** [Raven: justify, line spacing and slot sizes](../0454-raven-justify-line-spacing-and-slot-sizes.md).
+**Depends on:** [Raven: justify, line spacing and slot sizes](../archive/0454-raven-justify-line-spacing-and-slot-sizes.md).
 
 ## Deliverables
 

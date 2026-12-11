@@ -20,7 +20,7 @@ widening [section 11, change 41](../../spec.md#11-required-raven-changes), with 
 added to `compose/GLOSSARY.md`, and filed as
 [Scrolling: scroll layers and scrollbars](../0458-scrolling-scroll-layers-and-scrollbars.md) and
 [Scrolling: content padding and scroll state](../0459-scrolling-content-padding-and-scroll-state.md);
-[Raven: justify, line spacing and slot sizes](../0454-raven-justify-line-spacing-and-slot-sizes.md)
+[Raven: justify, line spacing and slot sizes](0454-raven-justify-line-spacing-and-slot-sizes.md)
 grew to carry this area's Raven change.
 
 - **`verticalScroll` and `horizontalScroll`** are a scroll layer, a ScrollBox at their place in the

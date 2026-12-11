@@ -4306,9 +4306,11 @@ for change 6, which only a real macOS window reaches.
       room around the content that scrolls with it, counted in the offset range and in
       `Rscroll_box_scroll_to_end`; 0 by default.
 
-    With C tests. Planned in [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md),
+    `Rpanel_get_justify` reads a justify back. XML: `Justify`, `LineSpacing`, `LineAlignment`,
+    `ContentPadding`, `Slot.Fraction`, `Slot.FillLoose`, `Slot.Measured`. With C tests (commit
+    `94d4aad3`). Planned in [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md),
     widened by [Compose parity: scrolling and lazy lists](issues/archive/0440-compose-parity-scrolling-and-lazy-lists.md),
-    built in [Raven: justify, line spacing and slot sizes](issues/0454-raven-justify-line-spacing-and-slot-sizes.md).
+    built in [Raven: justify, line spacing and slot sizes](issues/archive/0454-raven-justify-line-spacing-and-slot-sizes.md).
 42. **Text: line limits, styled spans and an input's selection** (required for `Text(maxLines,
     overflow)`, `AnnotatedString`, `TextFieldValue` and `TextFieldState`), each defaulting to what
     Raven does now:
