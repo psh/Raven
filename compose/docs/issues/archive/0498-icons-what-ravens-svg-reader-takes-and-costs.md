@@ -8,7 +8,7 @@ assignee: null
 
 # Icons: what Raven's SVG reader takes and costs
 
-From [Compose parity: Material Icons](0449-compose-parity-material-icons.md).
+From [Compose parity: Material Icons](../0449-compose-parity-material-icons.md).
 
 ## Question
 
@@ -50,4 +50,4 @@ Resolved 2026-12-10 by research. Findings are on the local branch `research/icon
   - Use one texture for single-colour icons. Every Material core icon is a black fill.
   - Share textures between call sites with a refcounted cache keyed by vector and mirroring, as
     `Ricon_get` does. Today 50 `Icon(Icons.Filled.Star)` make 50 textures and 50 rescale jobs.
-- **A bug found**, filed as [ImageVector clips drawn as black shapes](0503-imagevector-clips-drawn-as-black-shapes.md).
+- **A bug found**, filed as [ImageVector clips drawn as black shapes](../0503-imagevector-clips-drawn-as-black-shapes.md).
