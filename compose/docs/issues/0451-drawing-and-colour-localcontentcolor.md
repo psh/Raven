@@ -4,7 +4,7 @@ status: open
 
 # Drawing and colour: LocalContentColor
 
-Build `LocalContentColor` as [Drawing and colour](../spec.md#drawing-and-colour-compose-parity) designs it: a composition local that always reads as a real colour, and that colours the `Text`s and `Icon`s below only when an ancestor provides it, leaving Raven's own text colour (with hover, pressing and the disabled fade) where none does. The yardstick finds it in about 3.5% of files. From [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md), on [Compose parity](0431-compose-parity.md).
+Build `LocalContentColor` as [Drawing and colour](../spec.md#drawing-and-colour-compose-parity) designs it: a composition local that always reads as a real colour, and that colours the `Text`s and `Icon`s below only when an ancestor provides it, leaving Raven's own text colour (with hover, pressing and the disabled fade) where none does. The yardstick finds it in about 3.5% of files. From [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

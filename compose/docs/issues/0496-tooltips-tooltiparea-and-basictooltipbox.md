@@ -4,7 +4,7 @@ status: open
 
 # Tooltips: TooltipArea and BasicTooltipBox
 
-Build composable tooltips on `Popup`, as [Keys and tooltips](../spec.md#keys-and-tooltips-compose-parity) designs them. The yardstick finds `BasicTooltipBox` in 0.5% of files and `TooltipArea` in 0.2%. No Raven change. From [Compose parity: the rare gaps](archive/0488-compose-parity-the-rare-gaps.md), on [Compose parity](0431-compose-parity.md).
+Build composable tooltips on `Popup`, as [Keys and tooltips](../spec.md#keys-and-tooltips-compose-parity) designs them. The yardstick finds `BasicTooltipBox` in 0.5% of files and `TooltipArea` in 0.2%. No Raven change. From [Compose parity: the rare gaps](archive/0488-compose-parity-the-rare-gaps.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

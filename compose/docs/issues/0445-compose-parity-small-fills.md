@@ -10,7 +10,7 @@ and `Color.luminance`, `Size.Unspecified`, `Dp.coerceIn` and `coerceAtMost`, `to
 `CornerRadius` and `RoundRect`, and `PaddingValues`' arithmetic (`calculateStartPadding`,
 `calculateEndPadding`, `plus`, `minus`, `copy`, `coerceAtMost`), moved here by
 [Compose parity: layout, arrangements and sizes](archive/0433-compose-parity-layout-arrangements-and-sizes.md). The yardstick finds them in 12% of files. Nothing to design. From
-[Compose parity](0431-compose-parity.md), proposed by
+[Compose parity](maps/0431-compose-parity.md), proposed by
 [Compose parity: a yardstick](archive/0432-compose-parity-a-yardstick.md).
 
 ## Deliverables

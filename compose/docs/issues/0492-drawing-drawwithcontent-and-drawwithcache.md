@@ -4,7 +4,7 @@ status: open
 
 # Drawing: drawWithContent and drawWithCache
 
-Build `Modifier.drawWithContent` with `ContentDrawScope`, and `drawWithCache`, as [drawWithContent](../spec.md#drawwithcontent-compose-parity) designs them: a behind and an over decoration around the own widget, the lambda's two halves split at `drawContent()`. The yardstick finds `drawWithContent` in 1.0% of files, `drawWithCache` 0.5%, `ContentDrawScope` 0.3%. No Raven change. Built after [Modifiers that draw: decorations](0448-modifiers-that-draw-decorations.md), whose decorations it adds to. From [Compose parity: drawWithContent](archive/0487-compose-parity-drawwithcontent.md), on [Compose parity](0431-compose-parity.md).
+Build `Modifier.drawWithContent` with `ContentDrawScope`, and `drawWithCache`, as [drawWithContent](../spec.md#drawwithcontent-compose-parity) designs them: a behind and an over decoration around the own widget, the lambda's two halves split at `drawContent()`. The yardstick finds `drawWithContent` in 1.0% of files, `drawWithCache` 0.5%, `ContentDrawScope` 0.3%. No Raven change. Built after [Modifiers that draw: decorations](0448-modifiers-that-draw-decorations.md), whose decorations it adds to. From [Compose parity: drawWithContent](archive/0487-compose-parity-drawwithcontent.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

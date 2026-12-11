@@ -4,7 +4,7 @@ status: open
 
 # Raven: rounded clipping
 
-Make [spec section 11, change 46](../spec.md#11-required-raven-changes) on `compose-raven`: a clip with four corner radii in the draw instance and every backend's shader, and `Rwidget_set_clip_radii` so a clipping widget cuts its subtree to its rounded bounds. It gives compose-raven `Modifier.clip(RoundedCornerShape | CircleShape)` and `Surface(shape)` clipping their content ([Rounded clipping](../spec.md#rounded-clipping-compose-parity)). **Nothing changes by default** (radii 0). From [Compose parity: rounded clipping](archive/0447-compose-parity-rounded-clipping.md), on [Compose parity](0431-compose-parity.md).
+Make [spec section 11, change 46](../spec.md#11-required-raven-changes) on `compose-raven`: a clip with four corner radii in the draw instance and every backend's shader, and `Rwidget_set_clip_radii` so a clipping widget cuts its subtree to its rounded bounds. It gives compose-raven `Modifier.clip(RoundedCornerShape | CircleShape)` and `Surface(shape)` clipping their content ([Rounded clipping](../spec.md#rounded-clipping-compose-parity)). **Nothing changes by default** (radii 0). From [Compose parity: rounded clipping](archive/0447-compose-parity-rounded-clipping.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## The API
 

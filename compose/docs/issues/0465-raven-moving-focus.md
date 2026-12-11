@@ -4,7 +4,7 @@ status: open
 
 # Raven: moving focus
 
-Make [spec section 11, change 43](../spec.md#11-required-raven-changes) on `compose-raven`: move the keyboard focus to the next or previous widget, as Tab and Shift+Tab do. It gives compose-raven `FocusManager.moveFocus(FocusDirection.Next | Previous)` and the `onNext`/`onPrevious` IME actions' default ([Interaction and semantics](../spec.md#interaction-and-semantics-compose-parity)). Nothing changes for an application that doesn't call it. From [Compose parity: interaction and semantics](archive/0441-compose-parity-interaction-and-semantics.md), on [Compose parity](0431-compose-parity.md).
+Make [spec section 11, change 43](../spec.md#11-required-raven-changes) on `compose-raven`: move the keyboard focus to the next or previous widget, as Tab and Shift+Tab do. It gives compose-raven `FocusManager.moveFocus(FocusDirection.Next | Previous)` and the `onNext`/`onPrevious` IME actions' default ([Interaction and semantics](../spec.md#interaction-and-semantics-compose-parity)). Nothing changes for an application that doesn't call it. From [Compose parity: interaction and semantics](archive/0441-compose-parity-interaction-and-semantics.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## The API
 

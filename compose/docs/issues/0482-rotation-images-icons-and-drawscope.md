@@ -4,7 +4,7 @@ status: open
 
 # Rotation: images, icons and DrawScope
 
-Build `Modifier.rotate` and `graphicsLayer { rotationZ }` on `Image` and `Icon`, and `DrawScope.rotate` in `Canvas`, as [Rotation](../spec.md#rotation-compose-parity) designs them. The yardstick finds `Modifier.rotate` in 0.9% of files and `DrawScope.rotate` in 0.3%. Built after [Raven: image rotation](0480-raven-image-rotation.md), and after [Drawing and colour: Path and Brush](0452-drawing-and-colour-path-and-brush.md), whose paths a turned drawing becomes. From [Compose parity: rotation](archive/0446-compose-parity-rotation.md), on [Compose parity](0431-compose-parity.md).
+Build `Modifier.rotate` and `graphicsLayer { rotationZ }` on `Image` and `Icon`, and `DrawScope.rotate` in `Canvas`, as [Rotation](../spec.md#rotation-compose-parity) designs them. The yardstick finds `Modifier.rotate` in 0.9% of files and `DrawScope.rotate` in 0.3%. Built after [Raven: image rotation](0480-raven-image-rotation.md), and after [Drawing and colour: Path and Brush](0452-drawing-and-colour-path-and-brush.md), whose paths a turned drawing becomes. From [Compose parity: rotation](archive/0446-compose-parity-rotation.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

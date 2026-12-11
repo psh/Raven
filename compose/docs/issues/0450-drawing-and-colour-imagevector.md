@@ -4,7 +4,7 @@ status: open
 
 # Drawing and colour: ImageVector
 
-Build `ImageVector` as [Drawing and colour](../spec.md#drawing-and-colour-compose-parity) designs it: Compose's type and builders, drawn by writing the vector out as SVG text for Raven's SVG reader, and taken by `Icon` and `Image`. The yardstick finds `Icon(imageVector)` in 5.9% of files and `ImageVector` in 4.5%. No Raven change. From [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md), on [Compose parity](0431-compose-parity.md).
+Build `ImageVector` as [Drawing and colour](../spec.md#drawing-and-colour-compose-parity) designs it: Compose's type and builders, drawn by writing the vector out as SVG text for Raven's SVG reader, and taken by `Icon` and `Image`. The yardstick finds `Icon(imageVector)` in 5.9% of files and `ImageVector` in 4.5%. No Raven change. From [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

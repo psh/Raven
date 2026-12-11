@@ -248,7 +248,7 @@ Decided for phase 4 (in the spec):
 those gaps have tickets or wait here.
 
 **Compose parity** (charted 2026-12-09) looks the other way, from Compose's side: what ordinary
-Compose code reaches for and doesn't find. [Compose parity](issues/0431-compose-parity.md) charts it in
+Compose code reaches for and doesn't find. [Compose parity](issues/maps/0431-compose-parity.md) charts it in
 areas (a yardstick of real code, layout, modifiers that draw, measuring, text, animation, drawing
 and colour, Material 3), with [spec section 12](spec.md#12-differences-from-compose) as its record.
 

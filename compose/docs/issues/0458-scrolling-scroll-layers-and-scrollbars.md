@@ -4,7 +4,7 @@ status: open
 
 # Scrolling: scroll layers and scrollbars
 
-Build `Modifier.verticalScroll` and `horizontalScroll` as **scroll layers**, and Compose's scrollbar API drawing nothing beside Raven's own bars, as [Scrolling and lazy lists](../spec.md#scrolling-and-lazy-lists-compose-parity) designs them. The yardstick finds `verticalScroll` in 5.0% of files, the area's largest gap, `horizontalScroll` in 0.8%, and the scrollbars in 0.9%. No Raven change. Built after [Layout: size layers](0457-layout-size-layers.md), whose layers it extends. From [Compose parity: scrolling and lazy lists](archive/0440-compose-parity-scrolling-and-lazy-lists.md), on [Compose parity](0431-compose-parity.md).
+Build `Modifier.verticalScroll` and `horizontalScroll` as **scroll layers**, and Compose's scrollbar API drawing nothing beside Raven's own bars, as [Scrolling and lazy lists](../spec.md#scrolling-and-lazy-lists-compose-parity) designs them. The yardstick finds `verticalScroll` in 5.0% of files, the area's largest gap, `horizontalScroll` in 0.8%, and the scrollbars in 0.9%. No Raven change. Built after [Layout: size layers](0457-layout-size-layers.md), whose layers it extends. From [Compose parity: scrolling and lazy lists](archive/0440-compose-parity-scrolling-and-lazy-lists.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

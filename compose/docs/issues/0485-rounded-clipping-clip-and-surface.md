@@ -4,7 +4,7 @@ status: open
 
 # Rounded clipping: clip(shape) and Surface
 
-Make `Modifier.clip(shape)` and `Surface(shape)` cut their content to a rounded rectangle or a circle, as [Rounded clipping](../spec.md#rounded-clipping-compose-parity) designs them. The yardstick finds `clip` in 12.6% of files and `CircleShape` in 4.4%. Built after [Raven: rounded clipping](0483-raven-rounded-clipping.md), and after [Drawing and colour: RoundedCornerShape's forms](0453-drawing-and-colour-roundedcornershape-forms.md), whose percentages it resolves. From [Compose parity: rounded clipping](archive/0447-compose-parity-rounded-clipping.md), on [Compose parity](0431-compose-parity.md).
+Make `Modifier.clip(shape)` and `Surface(shape)` cut their content to a rounded rectangle or a circle, as [Rounded clipping](../spec.md#rounded-clipping-compose-parity) designs them. The yardstick finds `clip` in 12.6% of files and `CircleShape` in 4.4%. Built after [Raven: rounded clipping](0483-raven-rounded-clipping.md), and after [Drawing and colour: RoundedCornerShape's forms](0453-drawing-and-colour-roundedcornershape-forms.md), whose percentages it resolves. From [Compose parity: rounded clipping](archive/0447-compose-parity-rounded-clipping.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

@@ -4,7 +4,7 @@ status: open
 
 # Animation: AnimatedContent and Crossfade
 
-Build `AnimatedContent` and `Crossfade` as [Animation](../spec.md#animation-compose-parity) designs them, on `AnimatedVisibility`'s machinery. The yardstick finds `AnimatedContent` in 3.2% of files, the area's largest gap, `togetherWith` 2.3%, `Crossfade` 1.2%, `AnimatedVisibilityScope` 0.6%. No Raven change. From [Compose parity: animation](archive/0437-compose-parity-animation.md), on [Compose parity](0431-compose-parity.md).
+Build `AnimatedContent` and `Crossfade` as [Animation](../spec.md#animation-compose-parity) designs them, on `AnimatedVisibility`'s machinery. The yardstick finds `AnimatedContent` in 3.2% of files, the area's largest gap, `togetherWith` 2.3%, `Crossfade` 1.2%, `AnimatedVisibilityScope` 0.6%. No Raven change. From [Compose parity: animation](archive/0437-compose-parity-animation.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

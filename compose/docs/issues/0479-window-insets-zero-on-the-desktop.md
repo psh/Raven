@@ -4,7 +4,7 @@ status: open
 
 # Window insets: zero on the desktop
 
-Build Compose's insets API with every system inset zero, as [Window insets](../spec.md#window-insets-compose-parity) designs it and as desktop Compose behaves, so common code that pads by `safeDrawing` or `statusBars` compiles and lays out as on the desktop. The yardstick finds `WindowInsets` in 3.7% of files, in all four corpora, `windowInsetsPadding` 1.9%, `safeDrawing` 1.7%, `asPaddingValues` 0.7%. Pure Kotlin. From [Compose parity: a zero-insets WindowInsets](archive/0442-compose-parity-a-zero-insets-windowinsets.md), on [Compose parity](0431-compose-parity.md).
+Build Compose's insets API with every system inset zero, as [Window insets](../spec.md#window-insets-compose-parity) designs it and as desktop Compose behaves, so common code that pads by `safeDrawing` or `statusBars` compiles and lays out as on the desktop. The yardstick finds `WindowInsets` in 3.7% of files, in all four corpora, `windowInsetsPadding` 1.9%, `safeDrawing` 1.7%, `asPaddingValues` 0.7%. Pure Kotlin. From [Compose parity: a zero-insets WindowInsets](archive/0442-compose-parity-a-zero-insets-windowinsets.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

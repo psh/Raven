@@ -7,7 +7,7 @@ status: open
 Compose code marks its use of experimental API with opt-in annotations and its previews with
 `@Preview`; the yardstick finds them in 18% of files, the fourth-largest blocker. compose-raven
 ships them as annotations that do nothing, so that code compiles unedited. No design: Compose's own
-names and packages' counterparts. From [Compose parity](0431-compose-parity.md), proposed by
+names and packages' counterparts. From [Compose parity](maps/0431-compose-parity.md), proposed by
 [Compose parity: a yardstick](archive/0432-compose-parity-a-yardstick.md).
 
 ## Deliverables

@@ -4,7 +4,7 @@ status: open
 
 # Animation: animateContentSize
 
-Build `Modifier.animateContentSize` as a size layer that follows its content's desired size through an animation, as [Animation](../spec.md#animation-compose-parity) designs it. The yardstick finds it in 1.4% of files. No Raven change. Built after [Layout: size layers](0457-layout-size-layers.md), whose layers it uses. From [Compose parity: animation](archive/0437-compose-parity-animation.md), on [Compose parity](0431-compose-parity.md).
+Build `Modifier.animateContentSize` as a size layer that follows its content's desired size through an animation, as [Animation](../spec.md#animation-compose-parity) designs it. The yardstick finds it in 1.4% of files. No Raven change. Built after [Layout: size layers](0457-layout-size-layers.md), whose layers it uses. From [Compose parity: animation](archive/0437-compose-parity-animation.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

@@ -4294,7 +4294,7 @@ Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.
 ## 12. Differences from Compose
 
 Checked against the code on 2026-12-09. The gaps worth closing are charted on
-[Compose parity](issues/0431-compose-parity.md); a row comes out when its gap closes, and one goes in for
+[Compose parity](issues/maps/0431-compose-parity.md); a row comes out when its gap closes, and one goes in for
 each difference that map decides to keep.
 
 | compose-raven | Compose | Section |

@@ -4,7 +4,7 @@ status: open
 
 # Measuring: onSizeChanged and onGloballyPositioned
 
-Build `Modifier.onSizeChanged` and `onGloballyPositioned` with `LayoutCoordinates`, as [Measuring](../spec.md#measuring-compose-parity) designs them: a node that asks reads its widget's rectangle once a frame after Raven's layout, and calls back when it changed. The yardstick finds `onSizeChanged` in 0.5% of files and `onGloballyPositioned` in 0.3%. No Raven change. From [Compose parity: measuring](archive/0435-compose-parity-measuring.md), on [Compose parity](0431-compose-parity.md).
+Build `Modifier.onSizeChanged` and `onGloballyPositioned` with `LayoutCoordinates`, as [Measuring](../spec.md#measuring-compose-parity) designs them: a node that asks reads its widget's rectangle once a frame after Raven's layout, and calls back when it changed. The yardstick finds `onSizeChanged` in 0.5% of files and `onGloballyPositioned` in 0.3%. No Raven change. From [Compose parity: measuring](archive/0435-compose-parity-measuring.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

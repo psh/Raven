@@ -4,7 +4,7 @@ status: open
 
 # Platform shims: strings, clipboard and keyboard
 
-Build `getString` and `getPluralString` outside composition, Compose's `Clipboard` and `ClipEntry`, and a no-op `LocalSoftwareKeyboardController`, as [Platform shims](../spec.md#platform-shims-compose-parity) designs them. The yardstick finds `getString` in 1.0% of files, `ClipEntry` 0.7%, `LocalClipboard` and `LocalSoftwareKeyboardController` 0.5%. No Raven change. From [Compose parity: platform shims](archive/0443-compose-parity-platform-shims.md), on [Compose parity](0431-compose-parity.md).
+Build `getString` and `getPluralString` outside composition, Compose's `Clipboard` and `ClipEntry`, and a no-op `LocalSoftwareKeyboardController`, as [Platform shims](../spec.md#platform-shims-compose-parity) designs them. The yardstick finds `getString` in 1.0% of files, `ClipEntry` 0.7%, `LocalClipboard` and `LocalSoftwareKeyboardController` 0.5%. No Raven change. From [Compose parity: platform shims](archive/0443-compose-parity-platform-shims.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

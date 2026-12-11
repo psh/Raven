@@ -4,7 +4,7 @@ status: open
 
 # Scrolling: content padding and scroll state
 
-Build the rest of [Scrolling and lazy lists](../spec.md#scrolling-and-lazy-lists-compose-parity): `contentPadding` on the lazy lists and grids, `LazyItemScope`'s `fillParentMax*`, and Compose's scroll state members. The yardstick finds `contentPadding` in about 4.5% of files (`LazyColumn` 3.1%, `LazyVerticalGrid` 1.0%, `LazyRow` 0.4%). Built after [Raven: justify, line spacing and slot sizes](0454-raven-justify-line-spacing-and-slot-sizes.md), which makes a ScrollBox's content padding and its fraction of the viewport. From [Compose parity: scrolling and lazy lists](archive/0440-compose-parity-scrolling-and-lazy-lists.md), on [Compose parity](0431-compose-parity.md).
+Build the rest of [Scrolling and lazy lists](../spec.md#scrolling-and-lazy-lists-compose-parity): `contentPadding` on the lazy lists and grids, `LazyItemScope`'s `fillParentMax*`, and Compose's scroll state members. The yardstick finds `contentPadding` in about 4.5% of files (`LazyColumn` 3.1%, `LazyVerticalGrid` 1.0%, `LazyRow` 0.4%). Built after [Raven: justify, line spacing and slot sizes](0454-raven-justify-line-spacing-and-slot-sizes.md), which makes a ScrollBox's content padding and its fraction of the viewport. From [Compose parity: scrolling and lazy lists](archive/0440-compose-parity-scrolling-and-lazy-lists.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

@@ -4,7 +4,7 @@ status: open
 
 # Animation: infinite transitions and fills
 
-Build `rememberInfiniteTransition` and the small animation fills as [Animation](../spec.md#animation-compose-parity) designs them, all on compose-raven's frame clock. The yardstick finds `infiniteRepeatable`, `RepeatMode` and `animateFloat` in 0.8% of files, `rememberInfiniteTransition` 0.5%, the named easings up to 0.7%. Pure Kotlin. From [Compose parity: animation](archive/0437-compose-parity-animation.md), on [Compose parity](0431-compose-parity.md).
+Build `rememberInfiniteTransition` and the small animation fills as [Animation](../spec.md#animation-compose-parity) designs them, all on compose-raven's frame clock. The yardstick finds `infiniteRepeatable`, `RepeatMode` and `animateFloat` in 0.8% of files, `rememberInfiniteTransition` 0.5%, the named easings up to 0.7%. Pure Kotlin. From [Compose parity: animation](archive/0437-compose-parity-animation.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

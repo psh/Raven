@@ -4,7 +4,7 @@ status: open
 
 # Interaction: sources and indication
 
-Build interaction sources and the default indication as [Interaction and semantics](../spec.md#interaction-and-semantics-compose-parity) designs them: `MutableInteractionSource` fed from Raven's hover, press and focus events, `collectIs*AsState`, and `clickable`'s default indication drawn in a decoration. The yardstick finds `MutableInteractionSource` in 4.0% of files, the area's largest gap, and `clickable`'s `role`/`indication`/`interactionSource` in 3.0%. No Raven change. Built after [Modifiers that draw: decorations](0448-modifiers-that-draw-decorations.md), whose decorations the indication draws in. From [Compose parity: interaction and semantics](archive/0441-compose-parity-interaction-and-semantics.md), on [Compose parity](0431-compose-parity.md).
+Build interaction sources and the default indication as [Interaction and semantics](../spec.md#interaction-and-semantics-compose-parity) designs them: `MutableInteractionSource` fed from Raven's hover, press and focus events, `collectIs*AsState`, and `clickable`'s default indication drawn in a decoration. The yardstick finds `MutableInteractionSource` in 4.0% of files, the area's largest gap, and `clickable`'s `role`/`indication`/`interactionSource` in 3.0%. No Raven change. Built after [Modifiers that draw: decorations](0448-modifiers-that-draw-decorations.md), whose decorations the indication draws in. From [Compose parity: interaction and semantics](archive/0441-compose-parity-interaction-and-semantics.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

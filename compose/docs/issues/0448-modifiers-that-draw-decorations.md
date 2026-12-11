@@ -10,7 +10,7 @@ for `drawBehind`) the node puts around a composable's own widget, with each elem
 acting on the layer it sits in; plus `scale` and `composed { }`. The yardstick's largest gap
 (`background` in 22% of files, `border` in 8%). No Raven change. From
 [Compose parity: modifiers that draw](archive/0434-compose-parity-modifiers-that-draw.md), on
-[Compose parity](0431-compose-parity.md).
+[Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

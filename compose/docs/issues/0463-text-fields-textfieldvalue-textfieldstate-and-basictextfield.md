@@ -4,7 +4,7 @@ status: open
 
 # Text fields: TextFieldValue, TextFieldState and BasicTextField
 
-Build the text field half of [Text](../spec.md#text-compose-parity): `TextFieldValue` and `TextFieldState` keeping the caret and selection, and `BasicTextField` with its `decorationBox`. The yardstick finds `rememberTextFieldState` in 2.0% of files, `clearText` 1.5%, `BasicTextField` 0.7%, `TextFieldValue` 0.6%. Built after [Raven: line limits, styled spans and an input's selection](0460-raven-line-limits-styled-spans-and-an-inputs-selection.md). From [Compose parity: text](archive/0436-compose-parity-text.md), on [Compose parity](0431-compose-parity.md).
+Build the text field half of [Text](../spec.md#text-compose-parity): `TextFieldValue` and `TextFieldState` keeping the caret and selection, and `BasicTextField` with its `decorationBox`. The yardstick finds `rememberTextFieldState` in 2.0% of files, `clearText` 1.5%, `BasicTextField` 0.7%, `TextFieldValue` 0.6%. Built after [Raven: line limits, styled spans and an input's selection](0460-raven-line-limits-styled-spans-and-an-inputs-selection.md). From [Compose parity: text](archive/0436-compose-parity-text.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

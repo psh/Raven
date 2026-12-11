@@ -4,7 +4,7 @@ status: open
 
 # Raven: separator thickness
 
-Make [spec section 11, change 47](../spec.md#11-required-raven-changes) on `compose-raven`: a separator's line at a given thickness. It gives compose-raven `HorizontalDivider(thickness)` and `VerticalDivider(thickness)` ([Dividers and Surface](../spec.md#dividers-and-surface-compose-parity)), the largest restricted gap left (3.8% of files). **Nothing changes by default** (1). From [Compose parity: dividers and Surface](archive/0486-compose-parity-dividers-and-surface.md), on [Compose parity](0431-compose-parity.md).
+Make [spec section 11, change 47](../spec.md#11-required-raven-changes) on `compose-raven`: a separator's line at a given thickness. It gives compose-raven `HorizontalDivider(thickness)` and `VerticalDivider(thickness)` ([Dividers and Surface](../spec.md#dividers-and-surface-compose-parity)), the largest restricted gap left (3.8% of files). **Nothing changes by default** (1). From [Compose parity: dividers and Surface](archive/0486-compose-parity-dividers-and-surface.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## The API
 

@@ -4,7 +4,7 @@ status: open
 
 # Raven: a window's key filter
 
-Make [spec section 11, change 48](../spec.md#11-required-raven-changes) on `compose-raven`: a window's key filter, called with each key event and the focused widget before Raven dispatches it, able to consume it. It gives compose-raven `onPreviewKeyEvent` ([Keys and tooltips](../spec.md#keys-and-tooltips-compose-parity)). **Nothing changes by default** (no filter). From [Compose parity: the rare gaps](archive/0488-compose-parity-the-rare-gaps.md), on [Compose parity](0431-compose-parity.md).
+Make [spec section 11, change 48](../spec.md#11-required-raven-changes) on `compose-raven`: a window's key filter, called with each key event and the focused widget before Raven dispatches it, able to consume it. It gives compose-raven `onPreviewKeyEvent` ([Keys and tooltips](../spec.md#keys-and-tooltips-compose-parity)). **Nothing changes by default** (no filter). From [Compose parity: the rare gaps](archive/0488-compose-parity-the-rare-gaps.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## The API
 

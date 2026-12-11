@@ -4,7 +4,7 @@ status: open
 
 # Raven: image rotation
 
-Make [spec section 11, change 45](../spec.md#11-required-raven-changes) on `compose-raven`: an image widget's picture turned by an angle about an origin, drawn with the existing `Rdraw_image_rotated`. It gives compose-raven `Modifier.rotate` and `rotationZ` on `Image` and `Icon` ([Rotation](../spec.md#rotation-compose-parity)). **Nothing changes by default** (0 degrees). From [Compose parity: rotation](archive/0446-compose-parity-rotation.md), on [Compose parity](0431-compose-parity.md).
+Make [spec section 11, change 45](../spec.md#11-required-raven-changes) on `compose-raven`: an image widget's picture turned by an angle about an origin, drawn with the existing `Rdraw_image_rotated`. It gives compose-raven `Modifier.rotate` and `rotationZ` on `Image` and `Icon` ([Rotation](../spec.md#rotation-compose-parity)). **Nothing changes by default** (0 degrees). From [Compose parity: rotation](archive/0446-compose-parity-rotation.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## The API
 

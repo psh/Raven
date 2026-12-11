@@ -4,7 +4,7 @@ status: open
 
 # Raven: the desktop's dark mode and dialogs dismissed from outside
 
-Make [spec section 11, change 44](../spec.md#11-required-raven-changes) on `compose-raven`: `Rtheme_get_system_dark` answering on macOS, Windows and GNOME with a callback when it changes, and a dialog that a click on its scrim can dismiss. They give compose-raven `isSystemInDarkTheme` and `DialogProperties(dismissOnClickOutside)` ([Platform shims](../spec.md#platform-shims-compose-parity)). **Nothing changes by default**: `Rtheme_follow_system` stays off and a dialog stays modal. From [Compose parity: platform shims](archive/0443-compose-parity-platform-shims.md), on [Compose parity](0431-compose-parity.md).
+Make [spec section 11, change 44](../spec.md#11-required-raven-changes) on `compose-raven`: `Rtheme_get_system_dark` answering on macOS, Windows and GNOME with a callback when it changes, and a dialog that a click on its scrim can dismiss. They give compose-raven `isSystemInDarkTheme` and `DialogProperties(dismissOnClickOutside)` ([Platform shims](../spec.md#platform-shims-compose-parity)). **Nothing changes by default**: `Rtheme_follow_system` stays off and a dialog stays modal. From [Compose parity: platform shims](archive/0443-compose-parity-platform-shims.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## The API
 

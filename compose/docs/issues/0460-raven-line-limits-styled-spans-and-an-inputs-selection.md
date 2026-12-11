@@ -4,7 +4,7 @@ status: open
 
 # Raven: line limits, styled spans and an input's selection
 
-Make [spec section 11, change 42](../spec.md#11-required-raven-changes) on `compose-raven`: a label's line limit and overflow, styled spans on a label, and a text input's selection. They give compose-raven `Text(maxLines, overflow)`, `AnnotatedString`, `TextFieldValue` and `TextFieldState` ([Text](../spec.md#text-compose-parity)). **Every new setting defaults to what Raven does now**, so no existing label, input, XML document or binding changes. From [Compose parity: text](archive/0436-compose-parity-text.md), on [Compose parity](0431-compose-parity.md).
+Make [spec section 11, change 42](../spec.md#11-required-raven-changes) on `compose-raven`: a label's line limit and overflow, styled spans on a label, and a text input's selection. They give compose-raven `Text(maxLines, overflow)`, `AnnotatedString`, `TextFieldValue` and `TextFieldState` ([Text](../spec.md#text-compose-parity)). **Every new setting defaults to what Raven does now**, so no existing label, input, XML document or binding changes. From [Compose parity: text](archive/0436-compose-parity-text.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## The API
 

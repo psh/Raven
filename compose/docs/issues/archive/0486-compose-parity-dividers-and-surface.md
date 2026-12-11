@@ -10,7 +10,7 @@ assignee: paul
 
 ## Question
 
-How compose-raven's own `HorizontalDivider`, `VerticalDivider` and `Surface` take the parameters the Material count found, with Material 3 itself on hold: `HorizontalDivider(thickness)` (3.8% of files, 112 uses, the largest single restricted gap left) and `VerticalDivider(thickness)` (0.3%), and `Surface(onClick)` and `Surface(tonalElevation)` (1.3% together). What Raven's divider widget can draw thicker (a size, a metric, a style), whether a clickable `Surface` is `Surface` with `clickable` and the new default indication ([Interaction and semantics](../../spec.md#interaction-and-semantics-compose-parity)) or Compose's `Surface(onClick, enabled, interactionSource)` overload, and what `tonalElevation` means without Material's tonal palette (ignored, or a raised surface colour). From [Compose parity](../0431-compose-parity.md), graduated from its fog.
+How compose-raven's own `HorizontalDivider`, `VerticalDivider` and `Surface` take the parameters the Material count found, with Material 3 itself on hold: `HorizontalDivider(thickness)` (3.8% of files, 112 uses, the largest single restricted gap left) and `VerticalDivider(thickness)` (0.3%), and `Surface(onClick)` and `Surface(tonalElevation)` (1.3% together). What Raven's divider widget can draw thicker (a size, a metric, a style), whether a clickable `Surface` is `Surface` with `clickable` and the new default indication ([Interaction and semantics](../../spec.md#interaction-and-semantics-compose-parity)) or Compose's `Surface(onClick, enabled, interactionSource)` overload, and what `tonalElevation` means without Material's tonal palette (ignored, or a raised surface colour). From [Compose parity](../maps/0431-compose-parity.md), graduated from its fog.
 
 ## Resolution
 

@@ -4,7 +4,7 @@ status: open
 
 # Layout: arrangements, fractions and weights
 
-Build the Raven-backed half of [Layout, arrangements and sizes](../spec.md#layout-arrangements-and-sizes-compose-parity): every `Arrangement`, `FlowRow`'s line arrangement and item alignment, `fillMax*(fraction)`, `weight(fill = false)` and `matchParentSize`. The yardstick finds them in about 10% of files together (`FlowRow`'s 2.6%, `weight(fill)` 2.0%, `Center` 1.8%, fractions 1.8%, `SpaceBetween` 1.6%, `matchParentSize` 1.6%). Built after [Raven: justify, line spacing and slot sizes](0454-raven-justify-line-spacing-and-slot-sizes.md). From [Compose parity: layout, arrangements and sizes](archive/0433-compose-parity-layout-arrangements-and-sizes.md), on [Compose parity](0431-compose-parity.md).
+Build the Raven-backed half of [Layout, arrangements and sizes](../spec.md#layout-arrangements-and-sizes-compose-parity): every `Arrangement`, `FlowRow`'s line arrangement and item alignment, `fillMax*(fraction)`, `weight(fill = false)` and `matchParentSize`. The yardstick finds them in about 10% of files together (`FlowRow`'s 2.6%, `weight(fill)` 2.0%, `Center` 1.8%, fractions 1.8%, `SpaceBetween` 1.6%, `matchParentSize` 1.6%). Built after [Raven: justify, line spacing and slot sizes](0454-raven-justify-line-spacing-and-slot-sizes.md). From [Compose parity: layout, arrangements and sizes](archive/0433-compose-parity-layout-arrangements-and-sizes.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

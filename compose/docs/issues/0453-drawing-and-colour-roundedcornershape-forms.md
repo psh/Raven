@@ -4,7 +4,7 @@ status: open
 
 # Drawing and colour: RoundedCornerShape's forms
 
-Add `RoundedCornerShape`'s size and percent forms as [Drawing and colour](../spec.md#drawing-and-colour-compose-parity) designs them, a percentage of the shorter side resolved when the shape is drawn at its size. The yardstick finds them in 1.7% of files. From [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md), on [Compose parity](0431-compose-parity.md).
+Add `RoundedCornerShape`'s size and percent forms as [Drawing and colour](../spec.md#drawing-and-colour-compose-parity) designs them, a percentage of the shorter side resolved when the shape is drawn at its size. The yardstick finds them in 1.7% of files. From [Compose parity: drawing and colour](archive/0438-compose-parity-drawing-and-colour.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 
