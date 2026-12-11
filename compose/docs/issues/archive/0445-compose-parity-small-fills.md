@@ -34,7 +34,7 @@ Compose's), `luminance` and `compositeOver`; `Size.Unspecified`, `Offset.Unspeci
 Left out as the apps' own extensions, not Compose's: `PaddingValues.copy`, `plus`, `minus` and
 `coerceAtMost`, `TextUnit.minus`, `Offset.toPt`, `distanceTo` and `asSvgOffset`, `Dp.asEm`,
 `Color.toArgbHex` and `Size.isInfinite`. `Dp.VisibilityThreshold` is
-[Animation: infinite transitions and fills](../0472-animation-infinite-transitions-and-fills.md)'s;
+[Animation: infinite transitions and fills](0472-animation-infinite-transitions-and-fills.md)'s;
 `Constraints.constrainWidth`/`constrainHeight` (0.1%) are left. Tests: `SmallFillsTest` (ui, 7)
 and `PaddingValuesTest` (foundation). The yardstick's rerun: small fills from 11.5% of files to
 2.0%, files with any gap from 61.7% to 60.9%. How the corpora use them is in

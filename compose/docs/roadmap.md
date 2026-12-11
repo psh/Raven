@@ -326,7 +326,7 @@ Pure Kotlin, no design left, high reach (the annotations 18%, the small fills 12
 | [x] | [Compose parity: opt-in and preview annotations](issues/archive/0444-compose-parity-opt-in-and-preview-annotations.md) |  |
 | [x] | [Compose parity: small fills](issues/archive/0445-compose-parity-small-fills.md) |  |
 | [x] | [Window insets: zero on the desktop](issues/archive/0479-window-insets-zero-on-the-desktop.md) |  |
-| [ ] | [Animation: infinite transitions and fills](issues/0472-animation-infinite-transitions-and-fills.md) |  |
+| [x] | [Animation: infinite transitions and fills](issues/archive/0472-animation-infinite-transitions-and-fills.md) |  |
 
 ### Stage 3: drawing and colour
 

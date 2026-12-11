@@ -18,7 +18,7 @@ Resolved on 2026-12-10 by grilling, designed into
 [spec section 8, Animation](../../spec.md#animation-compose-parity), and filed as
 [Animation: AnimatedContent and Crossfade](../0470-animation-animatedcontent-and-crossfade.md),
 [Animation: animateContentSize](../0471-animation-animatecontentsize.md) and
-[Animation: infinite transitions and fills](../0472-animation-infinite-transitions-and-fills.md).
+[Animation: infinite transitions and fills](0472-animation-infinite-transitions-and-fills.md).
 No Raven change.
 
 - **`AnimatedContent`** on `AnimatedVisibility`'s machinery: each target still showing in its own

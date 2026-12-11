@@ -75,6 +75,9 @@ public val LinearEasing: Easing = Easing { it }
 @Immutable
 public sealed interface AnimationSpec<out T>
 
+/** A spec that takes a set time: a [TweenSpec]. What [repeatable] and [infiniteRepeatable] repeat. */
+public sealed interface DurationBasedAnimationSpec<out T> : AnimationSpec<T>
+
 /**
  * A spring pulling the value to its target: [dampingRatio] 1 lands without overshooting, less
  * bounces; [stiffness] is how hard it pulls. It keeps the value's velocity when the target
@@ -111,7 +114,7 @@ public class TweenSpec<out T>(
     public val durationMillis: Int = DefaultDurationMillis,
     public val delay: Int = 0,
     public val easing: Easing = FastOutSlowInEasing,
-) : AnimationSpec<T> {
+) : DurationBasedAnimationSpec<T> {
     init {
         require(durationMillis >= 0 && delay >= 0) { "a tween's duration and delay must not be negative, not $durationMillis and $delay" }
     }
@@ -126,6 +129,15 @@ public class TweenSpec<out T>(
 
 /** Compose's default duration, in milliseconds. */
 public const val DefaultDurationMillis: Int = 300
+
+/** Compose's animation constants. */
+public object AnimationConstants {
+    /** The default duration of an animation, in milliseconds. */
+    public const val DefaultDurationMillis: Int = 300
+
+    /** No time: an animation not yet started. */
+    public const val UnspecifiedTime: Long = Long.MIN_VALUE
+}
 
 /** A [SpringSpec]: the default spec of every animation. */
 @Stable

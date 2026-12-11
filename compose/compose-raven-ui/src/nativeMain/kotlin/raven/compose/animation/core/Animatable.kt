@@ -78,6 +78,12 @@ public class Animatable<T> internal constructor(
         while (true) {
             val frameNanos = withFrameNanos { it }
             if (!RavenAnimation.enabled) break
+            // An infinite animation held while a test waits for idle: no time passes, nothing is written.
+            @OptIn(raven.compose.ui.InternalComposeRavenApi::class)
+            if (animationSpec is InfiniteRepeatableSpec<*> && RavenAnimation.holdInfiniteAnimations) {
+                lastFrameNanos = frameNanos
+                continue
+            }
             // Time runs at the app's animation speed, as Raven's own animations do.
             playTimeNanos += ((frameNanos - lastFrameNanos) * RavenAnimation.speed.toDouble()).toLong()
             lastFrameNanos = frameNanos

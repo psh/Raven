@@ -149,3 +149,28 @@ What an original sample should show: a screen written as mobile-minded common co
 (a header padded by the status bar's insets on top, a body by the system bars' on the sides, a
 field padded by the keyboard's), laid out on the desktop exactly as without them, and one panel
 padded by the app's own `WindowInsets`, so the API is seen to work where an inset isn't zero.
+
+## Infinite transitions and animation fills
+
+[Animation: infinite transitions and fills](issues/archive/0472-animation-infinite-transitions-and-fills.md):
+`rememberInfiniteTransition` with `animateFloat` and `animateColor`, `repeatable`,
+`infiniteRepeatable`, Compose's named easings, `AnimationConstants`, the visibility thresholds, and
+`animateIntAsState` and its kin. The yardstick's rerun took animation from 8.3% of files to 6.5%
+(the rest is `AnimatedContent`, `Crossfade` and `animateContentSize`, later tickets').
+
+How the corpora use them:
+
+- **Something alive while it waits**: hammer-editor's design system pulses a status dot, its scale
+  and alpha going back and forth for ever through `graphicsLayer` (`composeUi/.../designsystem/HdPulsingDot.kt`).
+- **Decorative motion**: cmp-examples' visual effects turn, scale and fade words in a loop
+  (`graphics-2d/.../visualeffects/RotatingWords.kt`); kotlinconf-app animates a celebration screen
+  and a party animation, rotating what it draws (`app/.../screens/GoldenKodeeScreen.kt`,
+  `components/PartyAnimation.kt`).
+- **Named easings on tweens** (mostly cmp-examples, a few in kotlinconf-app): `EaseIn`, `EaseOut`,
+  `EaseInOut` and `EaseOutCubic` on enter and exit and on value animations, chosen by name rather
+  than as Bézier points.
+
+What an original sample should show: a pulsing indicator (scale and alpha reversing for ever), a
+looping decorative motion whose speed follows a slider, a colour cycling through an infinite
+transition, and a counter that animates in whole numbers to a new value, with a few named easings
+side by side on the same tween.

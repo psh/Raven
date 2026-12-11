@@ -1,6 +1,10 @@
 package raven.compose.animation.core
 
 import raven.compose.ui.geometry.Offset
+import raven.compose.ui.geometry.Rect
+import raven.compose.ui.geometry.Size
+import raven.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.unit.Dp
 import kotlin.math.abs
@@ -26,6 +30,15 @@ internal val FloatConverter = VectorConverter(1, { floatArrayOf(it) }, { it[0] }
 internal val DpConverter = VectorConverter(1, { floatArrayOf(it.value) }, { Dp(it[0]) }, 0.1f)
 
 internal val OffsetConverter = VectorConverter(2, { floatArrayOf(it.x, it.y) }, { Offset(it[0], it[1]) }, 0.5f)
+
+// Whole numbers move as floats, rounded to the nearest whole one each frame.
+internal val IntConverter = VectorConverter(1, { floatArrayOf(it.toFloat()) }, { it[0].roundToInt() }, 1f)
+
+internal val IntOffsetConverter = VectorConverter(2, { floatArrayOf(it.x.toFloat(), it.y.toFloat()) }, { IntOffset(it[0].roundToInt(), it[1].roundToInt()) }, 1f)
+
+internal val SizeConverter = VectorConverter(2, { floatArrayOf(it.width, it.height) }, { Size(it[0], it[1]) }, 0.5f)
+
+internal val RectConverter = VectorConverter(4, { floatArrayOf(it.left, it.top, it.right, it.bottom) }, { Rect(it[0], it[1], it[2], it[3]) }, 0.5f)
 
 /**
  * Colours move channel by channel in sRGB, where Compose moves them in Oklab, so a colour passing
@@ -60,6 +73,43 @@ internal class VectorAnimation(
     fun at(playTimeNanos: Long, value: FloatArray, velocityOut: FloatArray): Boolean = when (spec) {
         is SpringSpec<*> -> springAt(spec, playTimeNanos / 1e9, value, velocityOut)
         is TweenSpec<*> -> tweenAt(spec, playTimeNanos / 1e6, value, velocityOut)
+        is RepeatableSpec<*> -> repeatAt(spec.animation, spec.iterations, spec.repeatMode, spec.initialStartOffset, playTimeNanos / 1e6, value, velocityOut)
+        is InfiniteRepeatableSpec<*> -> repeatAt(spec.animation, Int.MAX_VALUE, spec.repeatMode, spec.initialStartOffset, playTimeNanos / 1e6, value, velocityOut)
+    }
+
+    /**
+     * A repeat of [animation]: the play time moved by the start offset (back for a delay, on for a
+     * fast-forward), then folded into one play of it, every other one backwards for
+     * [RepeatMode.Reverse]. After the last play it rests where that play ends.
+     */
+    private fun repeatAt(
+        animation: DurationBasedAnimationSpec<*>,
+        iterations: Int,
+        mode: RepeatMode,
+        offset: StartOffset,
+        millis: Double,
+        value: FloatArray,
+        velocityOut: FloatArray,
+    ): Boolean {
+        val tween = animation as TweenSpec<*>
+        val length = (tween.delay + tween.durationMillis).toDouble()
+        val time = millis + if (offset.offsetType == StartOffsetType.FastForward) offset.offsetMillis else -offset.offsetMillis
+        val endsBackwards = mode == RepeatMode.Reverse && iterations % 2 == 0
+        if (length <= 0.0 || time >= length * iterations) {
+            (if (endsBackwards) start else target).copyInto(value)
+            velocityOut.fill(0f)
+            return iterations != Int.MAX_VALUE
+        }
+        if (time < 0) {
+            start.copyInto(value)
+            velocityOut.fill(0f)
+            return false
+        }
+        val iteration = (time / length).toLong()
+        val forwards = mode == RepeatMode.Restart || iteration % 2 == 0L
+        val play = VectorAnimation(tween, if (forwards) start else target, if (forwards) target else start, FloatArray(start.size), threshold)
+        play.tweenAt(tween, time - iteration * length, value, velocityOut)
+        return false
     }
 
     private fun springAt(spec: SpringSpec<*>, seconds: Double, value: FloatArray, velocityOut: FloatArray): Boolean {

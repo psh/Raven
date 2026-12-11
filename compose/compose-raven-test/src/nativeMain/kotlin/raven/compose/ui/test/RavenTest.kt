@@ -1,5 +1,6 @@
 package raven.compose.ui.test
 
+import raven.compose.animation.core.RavenAnimation
 import raven.cinterop.Rwidget_get_window
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -101,14 +102,22 @@ public class RavenTestScope internal constructor(
 
     /**
      * Draws frames until no recomposition, snapshot apply or dispatched task is pending. Frame
-     * awaiters don't count, so a running animation never stalls it.
+     * awaiters don't count, so a running animation never stalls it, and infinite animations hold
+     * while it waits.
      */
     public fun waitForIdle() {
-        repeat(MAX_IDLE_FRAMES) {
-            if (host.isIdle()) return
-            frame()
+        // Infinite animations hold meanwhile, as Compose's test rule holds them, or a composition
+        // reading one would never settle.
+        RavenAnimation.holdInfiniteAnimations = true
+        try {
+            repeat(MAX_IDLE_FRAMES) {
+                if (host.isIdle()) return
+                frame()
+            }
+            fail("not idle after $MAX_IDLE_FRAMES frames")
+        } finally {
+            RavenAnimation.holdInfiniteAnimations = false
         }
-        fail("not idle after $MAX_IDLE_FRAMES frames")
     }
 
     /**

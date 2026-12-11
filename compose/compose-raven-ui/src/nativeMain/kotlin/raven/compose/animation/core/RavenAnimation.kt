@@ -49,6 +49,14 @@ public object RavenAnimation {
             if (RavenHost.running != null) Rset_animations_enabled(if (value) R_TRUE else R_FALSE)
         }
 
+    /**
+     * While true, infinite animations (an [InfiniteRepeatableSpec]) hold where they are, writing no
+     * value, so a composition reading one can settle: the test harness sets it while it waits for
+     * idle, as Compose's test rule holds them.
+     */
+    @raven.compose.ui.InternalComposeRavenApi
+    public var holdInfiniteAnimations: Boolean = false
+
     /** Reads Raven's settings, which the host does as it starts and once a frame. */
     internal fun followRaven() {
         val speed = Rget_animation_speed()

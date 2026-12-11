@@ -2996,6 +2996,16 @@ Decided in: [Popups and motion: exit transitions](issues/archive/0292-popups-and
   `animate*`, `MutableTransitionState`, `Modifier.animateEnterExit`; and shared elements
   (`SharedTransitionLayout`, `SharedTransitionScope`, `sharedElement`, `sharedBounds`).
 
+- *As built* ([Animation: infinite transitions and fills](issues/archive/0472-animation-infinite-transitions-and-fills.md)):
+  tweens are Compose's `DurationBasedAnimationSpec`, which `repeatable` and `infiniteRepeatable`
+  repeat (with `RepeatMode` and a `StartOffset`), played by the same vector animation as a tween; an
+  `InfiniteTransition` value is an `Animatable` snapped to its initial value and sent to its target
+  by the infinite spec, again whenever an argument changes, and stops with its composition.
+  `animateColor` is in `raven.compose.animation`, as Compose's. `animateValue` is left out (it needs
+  Compose's `TwoWayConverter`). The test harness's `waitForIdle` holds infinite animations while it
+  waits (`RavenAnimation.holdInfiniteAnimations`), as Compose's test rule does, or a composition
+  reading one would never settle.
+
 Decided in: [Compose parity: animation](issues/archive/0437-compose-parity-animation.md).
 
 ### Docking and the file browser (phase 3)
@@ -4429,7 +4439,7 @@ each difference that map decides to keep.
 | `ContentScale` has `Fit`, `Crop`, `FillBounds` and `None` only | also `Inside`, `FillWidth`, `FillHeight` | [8](#8-component-vocabulary) |
 | `Res` has drawables, fonts, files and strings (`stringResource`, `pluralStringResource`, compiled into Raven's string tables), qualified by language only, from an in-repo convention plugin; embedding is opt-in; no `stringArrayResource` | every qualifier (density, theme…), string arrays, and the published `org.jetbrains.compose` plugin | [8](#generated-resources-phase-5) |
 | `AnimatedVisibility`'s exiting content takes no input | exiting content is still interactive | [8](#enter-and-exit-transitions-phase-5) |
-| No `AnimatedContent`, `Crossfade`, `animateContentSize`, `animateEnterExit`, `updateTransition` or `rememberInfiniteTransition`; `animate*AsState` for `Float`, `Dp`, `Color` and `Offset` only | all of them | [8](#enter-and-exit-transitions-phase-5) |
+| No `AnimatedContent`, `Crossfade`, `animateContentSize`, `animateEnterExit`, `updateTransition`, `MutableTransitionState`, shared elements, or `InfiniteTransition.animateValue`; `animate*AsState` for `Float`, `Dp`, `Color`, `Offset`, `Int`, `IntOffset`, `Size` and `Rect` only, and only tweens (not keyframes or snap) repeat | all of them | [8](#enter-and-exit-transitions-phase-5) |
 | `graphicsLayer` has alpha, translation, scale and origin only | rotation, shadows, clip shapes, render effects | [8](#enter-and-exit-transitions-phase-5) |
 | `Modifier.appearTransition` replays on every appearance | no counterpart | [6](#6-layout-and-modifiers) |
 | `TransitionRequester` plays a Raven transition on demand | no counterpart | [8](#transitions-and-island-phase-3) |

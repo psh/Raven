@@ -1,5 +1,8 @@
 package raven.compose.animation.core
 
+import raven.compose.ui.unit.IntOffset
+import raven.compose.ui.geometry.Size
+import raven.compose.ui.geometry.Rect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -56,6 +59,42 @@ public fun animateOffsetAsState(
     label: String = "OffsetAnimation",
     finishedListener: ((Offset) -> Unit)? = null,
 ): State<Offset> = animateValueAsState(targetValue, OffsetConverter, animationSpec, null, finishedListener)
+
+/** An [Int] that animates to [targetValue], as [animateFloatAsState] does, rounded to whole numbers. */
+@Composable
+public fun animateIntAsState(
+    targetValue: Int,
+    animationSpec: AnimationSpec<Int> = spring(visibilityThreshold = Int.VisibilityThreshold),
+    label: String = "IntAnimation",
+    finishedListener: ((Int) -> Unit)? = null,
+): State<Int> = animateValueAsState(targetValue, IntConverter, animationSpec, null, finishedListener)
+
+/** An [IntOffset] that animates to [targetValue], as [animateFloatAsState] does, rounded to whole numbers. */
+@Composable
+public fun animateIntOffsetAsState(
+    targetValue: IntOffset,
+    animationSpec: AnimationSpec<IntOffset> = spring(visibilityThreshold = IntOffset.VisibilityThreshold),
+    label: String = "IntOffsetAnimation",
+    finishedListener: ((IntOffset) -> Unit)? = null,
+): State<IntOffset> = animateValueAsState(targetValue, IntOffsetConverter, animationSpec, null, finishedListener)
+
+/** A [Size] that animates to [targetValue], as [animateFloatAsState] does. */
+@Composable
+public fun animateSizeAsState(
+    targetValue: Size,
+    animationSpec: AnimationSpec<Size> = spring(visibilityThreshold = Size.VisibilityThreshold),
+    label: String = "SizeAnimation",
+    finishedListener: ((Size) -> Unit)? = null,
+): State<Size> = animateValueAsState(targetValue, SizeConverter, animationSpec, null, finishedListener)
+
+/** A [Rect] that animates to [targetValue], as [animateFloatAsState] does. */
+@Composable
+public fun animateRectAsState(
+    targetValue: Rect,
+    animationSpec: AnimationSpec<Rect> = spring(visibilityThreshold = Rect.VisibilityThreshold),
+    label: String = "RectAnimation",
+    finishedListener: ((Rect) -> Unit)? = null,
+): State<Rect> = animateValueAsState(targetValue, RectConverter, animationSpec, null, finishedListener)
 
 @Composable
 private fun <T> animateValueAsState(
