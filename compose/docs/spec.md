@@ -601,7 +601,7 @@ Decided in: [Layout and Modifiers](issues/archive/0009-layout-and-modifiers.md).
   hidden from tests and screen readers, and the node owns them.
 - Not offered, each a section 12 row, as no corpus passes 0.2%: `requiredSize` and its kin,
   `zIndex`, `Box(propagateMinConstraints)`, `alignBy` and `FirstBaseline`, `defaultMinSize`. The
-  `PaddingValues` arithmetic is [Compose parity: small fills](issues/0445-compose-parity-small-fills.md),
+  `PaddingValues` arithmetic is [Compose parity: small fills](issues/archive/0445-compose-parity-small-fills.md),
   and `asPaddingValues` [Window insets](#window-insets-compose-parity).
 
 Decided in: [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md).
@@ -4400,7 +4400,7 @@ each difference that map decides to keep.
 | In a `SelectionContainer`, each `Text` selects on its own, and Ctrl+A selects the focused one; a selectable text takes the click from a `clickable` around it | one selection runs across every text in the container | [8](#fonts-and-text-styling-phase-3) |
 | `Typography` has eight compose-raven roles (`display` ... `code`), sized by Raven's Markdown factors; Raven-drawn text and Markdown headings don't follow a custom typography | Material's fifteen roles, applied to every component | [8](#8-component-vocabulary) |
 | `Canvas` has no `Path`, but has Raven's cubic curves, triangles, glass and shaders | `Path`, `DrawScope` on Skia | [8](#8-component-vocabulary) |
-| `Viewport(onSizeChanged)` reports its pixel size; there is no generic `Modifier.onSizeChanged`, and `Density` has only `density`, `toPx` and `toDp` | `Modifier.onSizeChanged` on any element; a full `Density` with `fontScale` | [8](#custom-drawing-viewports-and-effects-phase-3) |
+| `Viewport(onSizeChanged)` reports its pixel size; there is no generic `Modifier.onSizeChanged`, and `Density` has `density`, `fontScale` (1 in compose-raven's own, as Raven scales text itself), `toPx` and `toDp` only | `Modifier.onSizeChanged` on any element; a full `Density` whose `fontScale` follows the system, with `sp` conversions | [8](#custom-drawing-viewports-and-effects-phase-3) |
 | Shader effects are SPIR-V (`ShaderEffect`) | `RuntimeShader` / AGSL | [8](#8-component-vocabulary) |
 | Native, OpenGL and Metal viewports sit above the UI and aren't clipped | composited like any element | [8](#8-component-vocabulary) |
 | `VulkanViewport.onDraw` runs on Raven's render thread | drawing happens on the UI thread | [8](#8-component-vocabulary) |

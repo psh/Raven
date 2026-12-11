@@ -28,3 +28,6 @@ public data class IntRect(public val left: Int, public val top: Int, public val 
 
 /** Which way text and layouts run, as Compose's `LayoutDirection`. */
 public enum class LayoutDirection { Ltr, Rtl }
+
+/** This size as a [Size][raven.compose.ui.geometry.Size] of floats. */
+public fun IntSize.toSize(): raven.compose.ui.geometry.Size = raven.compose.ui.geometry.Size(width.toFloat(), height.toFloat())

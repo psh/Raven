@@ -18,5 +18,18 @@ public data class Offset(val x: Float, val y: Float) {
     public companion object {
         /** The origin, or no move. */
         public val Zero: Offset = Offset(0f, 0f)
+
+        /** No offset, as Compose's. */
+        public val Unspecified: Offset = Offset(Float.NaN, Float.NaN)
     }
 }
+
+/** Whether this is an offset, not [Offset.Unspecified]. */
+public val Offset.isSpecified: Boolean get() = !x.isNaN() && !y.isNaN()
+
+/** Whether this is [Offset.Unspecified]. */
+public val Offset.isUnspecified: Boolean get() = !isSpecified
+
+/** The offset [fraction] of the way from [start] to [stop]. */
+public fun lerp(start: Offset, stop: Offset, fraction: Float): Offset =
+    Offset(start.x + (stop.x - start.x) * fraction, start.y + (stop.y - start.y) * fraction)

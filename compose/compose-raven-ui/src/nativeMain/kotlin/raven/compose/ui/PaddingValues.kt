@@ -2,11 +2,12 @@ package raven.compose.ui
 
 import androidx.compose.runtime.Immutable
 import raven.compose.ui.unit.Dp
+import raven.compose.ui.unit.LayoutDirection
 import raven.compose.ui.unit.dp
 
 /**
- * Space on each side of a widget's content, as a button's `contentPadding`. `Start` and `End` are
- * left and right: right-to-left layout isn't exposed yet.
+ * Space on each side of a widget's content, as a button's `contentPadding`: [start] and [end] are
+ * left and right, the other way round right to left (`calculateLeftPadding`).
  */
 @Immutable
 public class PaddingValues(
@@ -21,6 +22,18 @@ public class PaddingValues(
     override fun hashCode(): Int = ((start.hashCode() * 31 + top.hashCode()) * 31 + end.hashCode()) * 31 + bottom.hashCode()
 
     override fun toString(): String = "PaddingValues(start=$start, top=$top, end=$end, bottom=$bottom)"
+
+    /** The padding on the left in [layoutDirection]: the start, or the end right to left. As Compose's. */
+    public fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = if (layoutDirection == LayoutDirection.Ltr) start else end
+
+    /** The padding on the right in [layoutDirection]: the end, or the start right to left. As Compose's. */
+    public fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = if (layoutDirection == LayoutDirection.Ltr) end else start
+
+    /** The padding at the top, as Compose's. */
+    public fun calculateTopPadding(): Dp = top
+
+    /** The padding at the bottom, as Compose's. */
+    public fun calculateBottomPadding(): Dp = bottom
 }
 
 /** [all] on every side. */

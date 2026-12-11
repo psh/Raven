@@ -44,7 +44,7 @@ Alongside, at any point:
 | Item | Reach | Ticket |
 |---|---:|---|
 | Opt-in and preview annotations that do nothing (implementation, no design) | 18.4% | [Compose parity: opt-in and preview annotations](../archive/0444-compose-parity-opt-in-and-preview-annotations.md) |
-| Small fills: `Dp.Hairline`, named colours, `lerp`, `luminance` (implementation, no design) | 11.5% | [Compose parity: small fills](../0445-compose-parity-small-fills.md) |
+| Small fills: `Dp.Hairline`, named colours, `lerp`, `luminance` (implementation, no design) | 11.5% | [Compose parity: small fills](../archive/0445-compose-parity-small-fills.md) |
 | Platform shims: `isSystemInDarkTheme`, `rememberWindowState(width, height)`, `getString`, `Clipboard` | part of 9.3% | [Compose parity: platform shims](../archive/0443-compose-parity-platform-shims.md) |
 | A zero-insets `WindowInsets` | 3.7% | [Compose parity: a zero-insets WindowInsets](../archive/0442-compose-parity-a-zero-insets-windowinsets.md) |
 | Rotation: `rotate` and `graphicsLayer`'s `rotationZ`, a renderer change in Raven | part of 25.6% | [Compose parity: rotation](../archive/0446-compose-parity-rotation.md) |

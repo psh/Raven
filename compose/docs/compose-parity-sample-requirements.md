@@ -94,3 +94,37 @@ How the corpora use them:
 
 What an original sample should show: nothing of its own. It should simply keep its previews and
 opt-ins as Compose code would write them, so they are seen to compile.
+
+## Small fills
+
+[Compose parity: small fills](issues/archive/0445-compose-parity-small-fills.md): `Dp.Hairline`,
+the named colours, `Color.copy`, `hsl`/`hsv`, `lerp`, `luminance`, `compositeOver`, the `Dp` and
+`TextUnit` arithmetic, `Size`/`Offset.Unspecified`, `CornerRadius`, `RoundRect` and `PaddingValues`'
+`calculate*Padding`. The yardstick's rerun took the area from 11.5% of files to 2.0% (the rest are
+the apps' own extensions).
+
+How the corpora use them:
+
+- **Hairlines** (`Dp.Hairline`, 105 uses, all in hammer-editor, about half in its design system and
+  the rest across its screens): the width of a separator or an outline that should be as thin as
+  the screen allows, on dividers, section borders and grid lines.
+- **A colour made from another** (`copy(alpha = …)`, 154 uses across the corpora): a theme colour
+  faded for a disabled state, a scrim, a pressed or hovered tint, or a secondary text colour.
+- **Colours mixed and judged**: `lerp` between two colours for a state that changes gradually (a
+  colour following a scroll or an animation), `luminance` to choose light or dark text over a
+  colour the data gives (or whether the theme's surface is light at all), and `compositeOver` to
+  flatten a translucent tint over a surface into one colour (tivi).
+- **Lengths kept in range**: `coerceIn`/`coerceAtMost` and `max`/`min` on `Dp` for a size that
+  follows the window but stays within bounds, and `lerp` on `Dp` for a size that changes with a
+  scroll or an animation.
+- **Padding read back**: `calculateStartPadding`/`calculateEndPadding` with the layout direction,
+  mostly tivi's, to carry the system bars' insets or a scaffold's padding over to content placed
+  by hand.
+
+What an original sample should show:
+
+- Hairline separators and outlines in a dense list or a grid.
+- A disabled or pressed state drawn with a faded copy of a theme colour, and text whose colour is
+  chosen by the luminance of a background the data gives.
+- A colour and a size that change smoothly with a slider or a scroll, through `lerp`.
+- A header lined up with list content by reading the content's start padding.

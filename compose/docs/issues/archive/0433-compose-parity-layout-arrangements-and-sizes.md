@@ -41,5 +41,5 @@ and [Layout: size layers](../0457-layout-size-layers.md).
 - **Ruled out**, each a section 12 row (none passes 0.2%): `requiredSize` and kin, `zIndex`,
   `Box(propagateMinConstraints)`, `alignBy`/`FirstBaseline`, `defaultMinSize`.
 - **Moved**: `PaddingValues`' arithmetic to
-  [Compose parity: small fills](../0445-compose-parity-small-fills.md), `asPaddingValues` to
+  [Compose parity: small fills](0445-compose-parity-small-fills.md), `asPaddingValues` to
   [Compose parity: a zero-insets WindowInsets](0442-compose-parity-a-zero-insets-windowinsets.md).
