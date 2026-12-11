@@ -34,6 +34,7 @@ import raven.cinterop.Rwidget_is_valid
 import raven.cinterop.Rwidget_remove_child
 import raven.cinterop.Rwidget_set_accessible_hidden
 import raven.cinterop.Rwidget_set_accessible_role
+import raven.cinterop.Rwidget_set_clip_radii
 import raven.cinterop.Rwidget_set_clipping
 import raven.cinterop.Rwidget_set_hit_testable
 import raven.cinterop.R_COLOR_BORDER
@@ -187,6 +188,9 @@ internal data class BorderSpec(
 /** A drawing behind the inner layer. */
 internal data class DrawBehindSpec(val element: DrawBehindElement) : DecorationSpec
 
+/** A clip with corners around the inner layer: everything after the `clip` in the chain is cut. */
+internal data class ClipSpec(val shape: Shape) : DecorationSpec
+
 /**
  * A chain split for decorations: [decorations], outermost first, and the [segments] of the chain
  * around them. Segment 0 is what comes before the first decoration, and so is outside it; segment
@@ -228,7 +232,8 @@ internal val Modifier.Element.isInput: Boolean
  * a new one nests inside it when its part is already drawn (a second background), when the part
  * would be drawn below what is already drawn (a background after a border), or when the shape
  * differs; any element other than a drawing or node-wide one ends the run, so the next drawing
- * modifier nests inside it too. `drawBehind` is a decoration of its own.
+ * modifier nests inside it too. `drawBehind` is a decoration of its own, and so is a `clip` with
+ * corners, so that what comes after it, drawings included, is inside its clip.
  */
 internal fun planLayers(modifier: Modifier): LayerPlan {
     val decorations = ArrayList<DecorationSpec>()
@@ -271,6 +276,15 @@ internal fun planLayers(modifier: Modifier): LayerPlan {
                 close()
                 decorations += DrawBehindSpec(if (element is BackgroundBrushElement) element.drawing else element as DrawBehindElement)
                 segments.add(ArrayList())
+            }
+            is ClipElement -> {
+                close()
+                if (element.shape == RectangleShape) {
+                    segments.last() += element
+                } else {
+                    decorations += ClipSpec(element.shape)
+                    segments.add(ArrayList())
+                }
             }
             else -> {
                 if (!element.isNodeWide) close()
@@ -327,6 +341,7 @@ internal sealed class Decoration(protected val node: RavenNode) {
         fun create(spec: DecorationSpec, node: RavenNode): Decoration = when (spec) {
             is BorderSpec -> BorderDecoration(node)
             is DrawBehindSpec -> DrawBehindDecoration(node)
+            is ClipSpec -> ClipDecoration(node)
         }.also { it.update(spec) }
     }
 }
@@ -365,6 +380,25 @@ private class BorderDecoration(node: RavenNode) : Decoration(node) {
             Rborder_set_shadow(outer, elevation, 0f, elevation / 2)
             Rwidget_set_clipping(outer, if (spec.shadow?.clip == true) R_TRUE else R_FALSE)
         }
+    }
+}
+
+/** A transparent `Border` clipping the inner layer to its bounds, with the shape's corners. */
+private class ClipDecoration(node: RavenNode) : Decoration(node) {
+    override val outer: Rid = hidden(Rwidget_create(R_WIDGET_BORDER)).also {
+        CallbackRegistry.register(it, node)
+        Rwidget_set_clipping(it, R_TRUE)
+    }
+    override val inner: Rid get() = outer
+    private var shape: Shape? = null
+
+    override fun accepts(spec: DecorationSpec): Boolean = spec is ClipSpec
+
+    override fun update(spec: DecorationSpec) {
+        spec as ClipSpec
+        if (spec.shape == shape) return
+        shape = spec.shape
+        applyShapeCorners(outer, spec.shape) { r -> Rwidget_set_clip_radii(outer, r[0], r[1], r[2], r[3]) }
     }
 }
 

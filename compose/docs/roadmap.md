@@ -346,7 +346,7 @@ Icons first (`Icon(imageVector)` 6%), then content colour, shapes and paths.
 | Done | Ticket | Built after |
 |:-:|---|---|
 | [x] | [Raven: rounded clipping](issues/archive/0483-raven-rounded-clipping.md) | Raven change 46 |
-| [ ] | [Rounded clipping: clip(shape) and Surface](issues/0485-rounded-clipping-clip-and-surface.md) | Raven: rounded clipping; RoundedCornerShape's forms |
+| [x] | [Rounded clipping: clip(shape) and Surface](issues/archive/0485-rounded-clipping-clip-and-surface.md) | Raven: rounded clipping; RoundedCornerShape's forms |
 
 ### Stage 5: layout and scrolling
 

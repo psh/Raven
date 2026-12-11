@@ -121,6 +121,8 @@ internal data class FoldedModifier(
     val alpha: Float = 1f,
     /** Whether the widget clips its children; off when the chain gives none. */
     val clipToBounds: Boolean = false,
+    /** The shape of the last `clip`, null without one: rounded corners where the chain has no decorations. */
+    val clipShape: raven.compose.ui.graphics.Shape? = null,
     /** The input elements, in chain order: the order they see each event in. */
     val inputs: List<InputElement> = emptyList(),
     /** The graphics layer, run once a frame; the last in the chain wins. */
@@ -238,7 +240,7 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
         is FocusableElement -> folded.copy(focusable = element.enabled)
         is FocusRequesterElement -> folded.copy(focusRequesters = folded.focusRequesters + element.requester)
         is SemanticsElement -> folded.copy(semantics = folded.semantics?.then(element) ?: element)
-        is ClipElement -> folded.copy(clipToBounds = true)
+        is ClipElement -> folded.copy(clipToBounds = true, clipShape = element.shape)
         is TransitionRequesterElement -> folded.copy(transitionRequesters = folded.transitionRequesters + element.requester)
         is WidgetAttachedElement -> folded.copy(attached = folded.attached + element)
         is ScaleElement -> folded.copy(scaleX = folded.scaleX * element.scaleX, scaleY = folded.scaleY * element.scaleY)

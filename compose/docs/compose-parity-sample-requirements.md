@@ -254,3 +254,34 @@ What an original sample should show: a donut or pie chart drawn with arcs and it
 glyphs drawn as paths, a picture with a gradient scrim fading to transparent under its caption, a
 stroked path with round caps and joins, and a card whose background is a gradient in a rounded
 shape, its padding inside the gradient.
+
+## Rounded clipping: clip(shape) and Surface
+
+[Rounded clipping: clip(shape) and Surface](issues/archive/0485-rounded-clipping-clip-and-surface.md),
+on Raven's rounded clip ([Raven: rounded clipping](issues/archive/0483-raven-rounded-clipping.md)):
+`Modifier.clip(RoundedCornerShape | CircleShape)` cutting what follows it, `Surface(shape)`
+cutting its content, and start and end corners mirrored under right-to-left.
+
+How the corpora use it (63 files: kotlinconf-app 32, compose-multiplatform 17, hammer-editor 8,
+tivi 6):
+- **A clip, then a fill**: the commonest chain is a `clip` with a `background` on the next line,
+  then a `clickable` or a `border`. The fill takes the clip's corners, and so does the press
+  highlight.
+- **Theme shapes**: kotlinconf-app clips cards, filter chips, menu rows, search bars and
+  navigation items with its theme's two rounded shapes (8 dp and 16 dp), 30 times; others use
+  `MaterialTheme.shapes`.
+- **Circles** (23 uses): round icon buttons, an overlay button on a picture, avatars and gallery
+  thumbnails (a `Box` or an `Image` clipped to `CircleShape`), and the thumb of a toggle.
+- **Pills by percentage**: a toggle's track and a segmented switcher's items, clipped to 50% or
+  100% corners.
+- **Charts**: bars clipped to a 2 dp rounded rectangle, and a donut chart clipped to a circle.
+- **Shapes of their own**: a triangle edge and a few other `Shape` implementations, which
+  compose-raven doesn't take.
+
+What an original sample should show:
+- a card whose coloured header fills its top edge and is cut by the card's corners;
+- a round avatar cropped from a square picture;
+- a circular icon button whose press highlight stays round;
+- a pill toggle whose thumb is a circle;
+- a list row that turns over to right-to-left, its one rounded side moving with it;
+- a `Surface` with a picture filling it edge to edge, cut at its corners.

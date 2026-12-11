@@ -28,7 +28,7 @@ Resolved on 2026-12-10 by grilling, designed into
 [section 11, change 46](../../spec.md#11-required-raven-changes), and filed as
 [Raven: rounded clipping](0483-raven-rounded-clipping.md) (its upstream proposal
 [on hold](../on-hold/0484-propose-rounded-clipping-upstream.md)) and
-[Rounded clipping: clip(shape) and Surface](../0485-rounded-clipping-clip-and-surface.md).
+[Rounded clipping: clip(shape) and Surface](0485-rounded-clipping-clip-and-surface.md).
 
 - **Worth it**: with `clip` in 12.6% of files, content past a card's corners was the one visible
   difference left. The Raven change: four clip radii in the draw instance, an anti-aliased rounded

@@ -166,6 +166,7 @@ public class RavenNode internal constructor(
         var appliedTransform: RenderTransformElement? = null
         var appliedMaterial: Material? = null
         var appliedClip = false
+        var appliedClipShape: raven.compose.ui.graphics.Shape? = null
     }
 
     private val ownLayer = Layer(widget)
@@ -263,6 +264,17 @@ public class RavenNode internal constructor(
                 drawCalls.setClipping(layer.widget, folded.clipToBounds)
                 layer.appliedClip = folded.clipToBounds
             }
+            // A `clip` in a layer's own part of the chain: only where the node takes no decorations,
+            // as a `clip` with corners is otherwise a decoration of its own (Decorations.kt).
+            val clipShape = folded.clipShape?.takeUnless { it == raven.compose.ui.graphics.RectangleShape }
+            if (clipShape != layer.appliedClipShape) {
+                if (clipShape != null) {
+                    raven.compose.ui.graphics.applyShapeCorners(layer.widget, clipShape) { r -> drawCalls.setClipRadii(layer.widget, r) }
+                } else {
+                    drawCalls.setClipRadii(layer.widget, FloatArray(4))
+                }
+                layer.appliedClipShape = clipShape
+            }
         }
     }
 
@@ -273,9 +285,12 @@ public class RavenNode internal constructor(
         modifier = fold(value)
         val plan = if (decorationsRefused == null) planLayers(value) else LayerPlan.none(value)
         decorationsRefused?.let { reason ->
-            if (planLayers(value).decorations.isNotEmpty()) warnOnce("$name: $reason, so its drawing modifiers are ignored")
+            // (a `clip` stays, on the own widget: only its children are cut)
+            if (planLayers(value).decorations.any { it !is ClipSpec }) warnOnce("$name: $reason, so its drawing modifiers are ignored")
         }
         arrangeLayers(plan.decorations)
+        // (new decorations take the node's direction; see setDirection)
+        if (appliedDirection != R_DIRECTION_INHERIT) layers.forEach { Rwidget_set_direction(it.widget, appliedDirection) }
         // Each layer takes the part of the chain just outside it; an inner layer leaves the node-wide
         // part (its place in the parent, its identity) to the outermost layer and the own widget.
         layers.forEachIndexed { i, layer ->
@@ -626,9 +641,10 @@ public class RavenNode internal constructor(
     /** The widget is laid out in [own] direction, inside widgets laid out in [around]: set where they differ. */
     internal fun setDirection(own: LayoutDirection, around: LayoutDirection) {
         val wanted = if (own == around) R_DIRECTION_INHERIT else if (own == LayoutDirection.Rtl) R_DIRECTION_RTL else R_DIRECTION_LTR
-        // A new widget inherits its parent's.
+        // A new widget inherits its parent's. The node's decorations are the node's, so they take
+        // its direction too: a clip's start corners are on the node's start side.
         if (wanted != appliedDirection) {
-            Rwidget_set_direction(widget, wanted)
+            layers.forEach { Rwidget_set_direction(it.widget, wanted) }
             appliedDirection = wanted
         }
         val rtl = around == LayoutDirection.Rtl

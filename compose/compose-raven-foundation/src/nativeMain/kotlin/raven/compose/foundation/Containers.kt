@@ -10,6 +10,7 @@ import raven.cinterop.R_COLOR_BORDER
 import raven.cinterop.R_COLOR_PANEL
 import raven.cinterop.R_COLOR_TEXT
 import raven.cinterop.R_INVALID_ID
+import raven.cinterop.R_TRUE
 import raven.cinterop.R_WIDGET_BORDER
 import raven.cinterop.R_WIDGET_EXPANDER
 import raven.cinterop.Rborder_set_background
@@ -21,6 +22,8 @@ import raven.cinterop.Rexpander_set_title
 import raven.cinterop.Rid
 import raven.cinterop.Rwidget_clear_color
 import raven.cinterop.Rwidget_get_color
+import raven.cinterop.Rwidget_set_clip_radii
+import raven.cinterop.Rwidget_set_clipping
 import raven.compose.ui.ChildKind
 import raven.compose.ui.ContentKind
 import raven.compose.ui.ExpanderChanged
@@ -31,15 +34,15 @@ import raven.compose.ui.RavenWidget
 import raven.compose.ui.WidgetDescriptor
 import raven.compose.ui.bind
 import raven.compose.ui.graphics.BorderStroke
-import raven.compose.ui.graphics.radiiAt
-import raven.compose.ui.graphics.applyShapeCorners
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.EffectStyle
 import raven.compose.ui.graphics.RectangleShape
 import raven.compose.ui.graphics.RoundedCornerShape
 import raven.compose.ui.graphics.ShaderEffect
 import raven.compose.ui.graphics.Shape
+import raven.compose.ui.graphics.applyShapeCorners
 import raven.compose.ui.graphics.isSpecified
+import raven.compose.ui.graphics.radiiAt
 import raven.compose.ui.graphics.ravenColor
 import raven.compose.ui.graphics.rememberShader
 import raven.compose.ui.graphics.toRaven
@@ -57,8 +60,13 @@ private val SurfaceColor = Property<Color> { widget, color ->
 
 /** Raven's corners are left to right, as `Start` and `End` are. */
 private val SurfaceShape = Property<Shape> { widget, shape ->
-    // A percentage corner follows the Surface's size.
-    applyShapeCorners(widget, shape) { r -> Rborder_set_corner_radius(widget, r[0], r[1], r[2], r[3]) }
+    // A percentage corner follows the Surface's size. Its content is cut to the same corners, as
+    // Compose's Surface clips it; its own fill, outline and shadow are its own drawing, not cut.
+    Rwidget_set_clipping(widget, R_TRUE)
+    applyShapeCorners(widget, shape) { r ->
+        Rborder_set_corner_radius(widget, r[0], r[1], r[2], r[3])
+        Rwidget_set_clip_radii(widget, r[0], r[1], r[2], r[3])
+    }
 }
 
 /** No stroke is Raven's width 0, no outline. An unspecified stroke colour is the theme's border colour. */

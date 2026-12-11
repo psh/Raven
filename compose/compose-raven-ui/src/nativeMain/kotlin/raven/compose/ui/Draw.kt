@@ -5,6 +5,7 @@ package raven.compose.ui
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_TRUE
 import raven.cinterop.Rid
+import raven.cinterop.Rwidget_set_clip_radii
 import raven.cinterop.Rwidget_set_clipping
 import raven.cinterop.Rwidget_set_opacity
 import raven.cinterop.Rwidget_set_render_transform
@@ -36,9 +37,13 @@ public fun Modifier.clipToBounds(): Modifier = this then ClipToBoundsElement
 internal data class ClipElement(val shape: Shape) : Modifier.Element
 
 /**
- * Clips the widget to [shape]. Raven clips children only to a widget's bounds, so on most widgets
- * this is [clipToBounds], corners square; an `Image` rounds its own corners to a
- * [RoundedCornerShape][raven.compose.ui.graphics.RoundedCornerShape] (`Rimage_set_corner_radius`).
+ * Clips what comes after it in the chain, and the composable itself, to [shape], as Compose's: a
+ * [RoundedCornerShape][raven.compose.ui.graphics.RoundedCornerShape] or
+ * [CircleShape][raven.compose.ui.graphics.CircleShape] cuts at its corners, anti-aliased, start and
+ * end mirrored under right-to-left; [RectangleShape][raven.compose.ui.graphics.RectangleShape] is
+ * [clipToBounds]. A shape with corners is a decoration: a hidden clipping `Border` around the rest
+ * (spec section 6, Rounded clipping), so a `background` after it is cut too. An `Image` also rounds
+ * its own corners to it.
  */
 public fun Modifier.clip(shape: Shape): Modifier = this then ClipElement(shape)
 
@@ -54,6 +59,8 @@ internal open class DrawCalls {
         Rwidget_set_render_transform(widget, t.translationX, t.translationY, t.scaleX, t.scaleY, t.originX, t.originY)
 
     open fun setClipping(widget: Rid, clip: Boolean) = Rwidget_set_clipping(widget, if (clip) R_TRUE else R_FALSE)
+
+    open fun setClipRadii(widget: Rid, radii: FloatArray) = Rwidget_set_clip_radii(widget, radii[0], radii[1], radii[2], radii[3])
 }
 
 internal var drawCalls: DrawCalls = DrawCalls()

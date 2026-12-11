@@ -697,10 +697,11 @@ Decided in: [Compose parity: a zero-insets WindowInsets](issues/archive/0442-com
 - **`shadow`** is `Border`'s shadow as `Surface`'s is (blur = elevation, y offset = elevation / 2),
   and clips to the bounds when its elevation is above 0, as Compose's does; `ambientColor` and
   `spotColor` are taken and ignored.
-- **`clip(shape)`** clips to the bounds (Raven clips only to boxes); a rounded `background` or
-  `border` beside it draws the corners. On `Image` it rounds the image's own corners
-  (`Rimage_set_corner_radius`), as now. A rounded clip is in
-  [Rounded clipping](#rounded-clipping-compose-parity).
+- **`clip(shape)`** cuts what comes after it in the chain, and the composable itself, to the
+  shape: with corners it is a decoration of its own, a hidden clipping `Border` with Raven's
+  rounded clip, so a `background` after it is cut too; `RectangleShape` clips the layer to its
+  bounds. On `Image` it also rounds the image's own corners (`Rimage_set_corner_radius`), as now.
+  See [Rounded clipping](#rounded-clipping-compose-parity).
 - **`scale(scale)` and `scale(scaleX, scaleY)`** fold with `graphicsLayer`'s scale into the one
   render transform, on the layer they sit in; no decoration. `rotate` is in
   [Rotation](#rotation-compose-parity).
@@ -767,6 +768,16 @@ Decided in: [Compose parity: rotation](issues/archive/0446-compose-parity-rotati
   scales a clip's radii with its box.
 - **`Surface(shape)`** clips its content to its shape, as Compose's does.
 - `Image`'s own corner radius stays as it is, for an image alone.
+
+As built ([Rounded clipping: clip(shape) and Surface](issues/archive/0485-rounded-clipping-clip-and-surface.md)):
+a `clip` with corners is a decoration (`ClipSpec`), since Raven cuts a clipping widget's
+descendants, not its own painting, and a `background` after the `clip` is a decoration's own fill.
+Where a node takes no decorations (a docked panel, a popup), the `clip` rounds its own widget's
+clip, cutting its children only. `Surface` clips its content to its bounds with its shape's
+corners; its fill, outline and shadow are its own drawing. Start and end corners are mirrored under
+right-to-left for every shape Raven is given (`applyShapeCorners` reads the widget's direction each
+frame for a shape whose sides differ), `background(shape)`, `border` and `Surface` included, which
+they weren't before; and a node's decorations take its layout direction.
 
 Decided in: [Compose parity: rounded clipping](issues/archive/0447-compose-parity-rounded-clipping.md).
 
@@ -2850,8 +2861,8 @@ not how, so the program is Raven's saved form rather than lists the app keys.
     `ColorFilter.textColor()` (a compose-raven extension,
     `Rimage_set_tint_text`) tints it with the text colour where it sits, so an icon follows the
     theme, a button's content colour or a hover colour without recomposing.
-  - `Modifier.clip(RoundedCornerShape(r))` rounds its corners. On other widgets `clip` is
-    `clipToBounds`, corners square, since Raven clips children only to a widget's bounds.
+  - `Modifier.clip(RoundedCornerShape(r))` rounds its corners, and is a rounded clip around it as
+    on any composable ([Rounded clipping](#rounded-clipping-compose-parity)).
   - Formats are PNG, JPEG, BMP, TGA, GIF and PSD, and SVG, which Raven now rasterises into a
     texture (`Rtexture_create_from_svg`) at the size it is shown.
 - **Icons** (`Painter?`): `Item(icon)`, `Tab(icon)`, `TreeView(itemIcon)`, `Window(icon)`, and
@@ -4380,11 +4391,11 @@ each difference that map decides to keep.
 
 | compose-raven | Compose | Section |
 |---|---|---|
+| On a node that takes no decorations (a docked panel, a popup), `clip(shape)` cuts its children, not the node's own drawing | cuts the composable and its content | [6](#rounded-clipping-compose-parity) |
 | `fillMaxWidth`/`fillMaxHeight` on a Row's or Column's main axis behave like `weight(1f)` | takes all the remaining space | [6](#6-layout-and-modifiers) |
 | `fillMax*` has no fraction argument | `fillMaxWidth(0.5f)` | [6](#6-layout-and-modifiers) |
 | `Arrangement` offers only `Top`/`Start` and `spacedBy` | Center, End, SpaceBetween, ... | [6](#6-layout-and-modifiers) |
 | No `aspectRatio`, `wrapContentSize`, `requiredSize` (or its kin), `zIndex`, `rotate`, `toggleable` or `selectable` modifiers | all of them | [6](#6-layout-and-modifiers) |
-| `clip(shape)` clips to the bounds; a rounded `background` or `border` draws the corners (an `Image` rounds its own) | clips to any shape | [6](#modifiers-that-draw-compose-parity) |
 | `Shape` is sealed: `RectangleShape` and `RoundedCornerShape` (`CircleShape` among them) only, no `GenericShape`, `CutCornerShape` or app's own `Shape`; a percentage corner follows a resize a frame late | any `Shape`, its outline made at the size drawn | [6](#drawing-and-colour-compose-parity) |
 | A `Layout`'s children don't measure differently under constraints (their desired size is clamped), and its policy runs twice | children measured under any constraints | [6](#custom-layout-phase-5) |
 | No intrinsics, alignment lines, `SubcomposeLayout` or `Modifier.layout`; `BoxWithConstraints` settles a frame late | all of them | [6](#custom-layout-phase-5) |
