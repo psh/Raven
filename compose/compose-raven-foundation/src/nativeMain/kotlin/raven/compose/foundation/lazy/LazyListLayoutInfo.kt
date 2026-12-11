@@ -12,7 +12,8 @@ public data class LazyListItemInfo(val index: Int, val key: Any, val offset: Int
 
 /**
  * Where a lazy list's items are, as Compose's: the items in view, how many there are in all, and
- * the viewport, in dp along the list's axis. Read once a frame, once the list is laid out.
+ * the viewport, in dp along the list's axis, its start at minus the padding before the first item.
+ * Read once a frame, once the list is laid out.
  */
 @Immutable
 public data class LazyListLayoutInfo(
@@ -20,6 +21,10 @@ public data class LazyListLayoutInfo(
     val totalItemsCount: Int,
     val viewportStartOffset: Int,
     val viewportEndOffset: Int,
+    /** The list's `contentPadding` before the first item, in dp: the viewport starts that far before 0. */
+    val beforeContentPadding: Int = 0,
+    /** The list's `contentPadding` after the last item, in dp. */
+    val afterContentPadding: Int = 0,
 ) {
     internal companion object {
         val Empty: LazyListLayoutInfo = LazyListLayoutInfo(emptyList(), 0, 0, 0)

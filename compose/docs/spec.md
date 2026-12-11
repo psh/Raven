@@ -664,6 +664,18 @@ hook that takes every scroll the user makes. The test API's `performScrollBy` sc
 scroll layer (`RavenNode.scrollWidget`). `FlingBehavior` is an empty interface, as nothing honours
 one.
 
+As built ([Scrolling: content padding and scroll state](issues/archive/0459-scrolling-content-padding-and-scroll-state.md)):
+`contentPadding` is the ScrollBox's content padding, its start given as the left for Raven's mirror
+to place. `LazyListState` keeps the box's offset as its scroll position, the items' places measured
+from where the first starts after the padding, so `scrollToItem(0)` shows the padding as in Compose;
+the window knows the padding, clamping to items plus padding and composing what the view shows of
+it. A grid's cells share what the padding across leaves. `fillParentMax*` sizes an item from the
+list's size, which the state reads each frame, as Raven's viewport fraction can't reach an item's
+content inside its item box. `ScrollState` reads `maxValue` and `viewportSize` from its box's
+children, as Raven reports no content size. `isScrollInProgress` is true while the box glides or
+moved since the last frame (not for the state's own jumps), and keeps frames coming until it
+clears.
+
 Decided in: [Compose parity: scrolling and lazy lists](issues/archive/0440-compose-parity-scrolling-and-lazy-lists.md).
 
 ### Window insets (Compose parity)
@@ -4452,7 +4464,12 @@ each difference that map decides to keep.
 | `verticalScroll`'s and `horizontalScroll`'s `flingBehavior` and `reverseScrolling` are taken and ignored | a custom fling; content scrolled from the end | [6](#scrolling-and-lazy-lists-compose-parity) |
 | `verticalScroll(enabled = false)` stops the wheel and a finger, not a drag of Raven's scrollbar or the keys | no user scrolling at all | [6](#scrolling-and-lazy-lists-compose-parity) |
 | The scrollbars take no `interactionSource` | an `interactionSource` for hover and drag | [6](#scrolling-and-lazy-lists-compose-parity) |
-| `ScrollState` has no `maxValue` or `isScrollInProgress`, and has `scrollToEnd()`; `LazyListState` has no `isScrollInProgress`; `animateScrollTo` glides with Raven's spring (no `AnimationSpec`), and `animateScrollToItem` glides only to an item already composed, jumping further | the full scroll state, animated by any spec | [8](#scroll-position-phase-3), [8](#lazy-virtualisation-phase-5) |
+| `ScrollState` has `scrollToEnd()`; `animateScrollTo` and `animateScrollBy` glide with Raven's spring (an `AnimationSpec` is taken and ignored), and `animateScrollToItem` glides only to an item already composed, jumping further; `ScrollableState` has `dispatchRawDelta`, `scrollBy` and `animateScrollBy`, not `scroll { }` or `stopScroll` | the full scroll state, animated by any spec | [8](#scroll-position-phase-3), [8](#lazy-virtualisation-phase-5) |
+| No staggered grids (`LazyVerticalStaggeredGrid`, `LazyHorizontalStaggeredGrid`) | staggered grids | [6](#scrolling-and-lazy-lists-compose-parity) |
+| No snapping (`rememberSnapFlingBehavior`), and a `flingBehavior` does nothing | snapping and custom flings | [6](#scrolling-and-lazy-lists-compose-parity) |
+| No `reverseLayout` on the lazy lists and grids | lists laid out from the end | [6](#scrolling-and-lazy-lists-compose-parity) |
+| `rememberPagerState` takes no `initialPageOffsetFraction` | a pager starting between pages | [6](#scrolling-and-lazy-lists-compose-parity) |
+| `fillParentMax*` is a fixed size from the list's size read each frame (one frame filling the item before the list is measured), and not in a sticky header | a constraint from the list's | [6](#scrolling-and-lazy-lists-compose-parity) |
 | `ListView` takes a `ListViewState` that can only reveal a row | n/a (no `ListView` in Compose) | [8](#scroll-position-phase-3) |
 | `bringIntoView()` takes no `rect`, brings the whole widget and jumps | `bringIntoView(rect)` animates to show a part of it | [8](#scroll-position-phase-3) |
 | `DatePicker` is a field with a drop-down calendar, controlled by a `LocalDate`; `TimePicker` a 24-hour field controlled by a `LocalTime` | Material 3's inline calendar and clock dial, driven by `DatePickerState` (UTC milliseconds) and `TimePickerState(is24Hour)` | [8](#date-and-time-pickers-phase-5) |

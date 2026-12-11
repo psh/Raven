@@ -1,5 +1,6 @@
 package raven.compose.foundation.lazy
 
+import raven.compose.ui.PaddingValues
 import raven.compose.ui.unit.IntOffset
 import raven.compose.animation.core.AnimationSpec
 import androidx.compose.runtime.Composable
@@ -55,6 +56,34 @@ public interface LazyItemScope {
         placementSpec: AnimationSpec<IntOffset>? = DefaultItemPlacementSpec,
         fadeOutSpec: AnimationSpec<Float>? = DefaultItemFadeSpec,
     ): Modifier = this
+
+    /**
+     * [fraction] of the list's width, as Compose's: in a [LazyRow] that share of the viewport along
+     * it, in a [LazyColumn] of its width across. From the list's size read each frame.
+     */
+    public fun Modifier.fillParentMaxWidth(fraction: Float = 1f): Modifier = this then parentFraction(this@LazyItemScope, fraction, horizontal = true)
+
+    /** [fraction] of the list's height, as [fillParentMaxWidth]: in a [LazyColumn], one screenful at 1. */
+    public fun Modifier.fillParentMaxHeight(fraction: Float = 1f): Modifier = this then parentFraction(this@LazyItemScope, fraction, horizontal = false)
+
+    /** [fraction] of the list's width and height. */
+    public fun Modifier.fillParentMaxSize(fraction: Float = 1f): Modifier =
+        this then parentFraction(this@LazyItemScope, fraction, horizontal = true) then parentFraction(this@LazyItemScope, fraction, horizontal = false)
+}
+
+/**
+ * That share of the list's size on one axis, from its state's measured size; before the list is
+ * measured (or for a sticky header, whose scope doesn't know the list) it fills its item instead.
+ */
+private fun parentFraction(scope: LazyItemScope, fraction: Float, horizontal: Boolean): Modifier {
+    require(fraction in 0f..1f) { "fraction must be from 0 to 1, not $fraction" }
+    val state = (scope as? AnimatedItemScope)?.animator?.listState
+    val size = if (horizontal) state?.listWidth else state?.listHeight
+    return when {
+        size != null && size > 0f -> if (horizontal) Modifier.width((size * fraction).dp) else Modifier.height((size * fraction).dp)
+        horizontal -> Modifier.fillMaxWidth()
+        else -> Modifier.fillMaxHeight()
+    }
 }
 
 private object LazyItemScopeInstance : LazyItemScope
@@ -335,6 +364,7 @@ private fun LazyList(
         awaitCancellation()
     }
     state.onPlaced = animator::placed
+    animator.listState = state
     // The ghosts of removed items go before the slot of the item now at their index (or last).
     val windowKeys = window.slots.mapNotNull { (it as? LazySlot.Item)?.let { slot -> items.keyOf(slot.index) to slot.index } }.toMap()
     val ghostsBefore = ghostPositions(window, animator.ghostsFor(items, windowKeys))
@@ -425,12 +455,14 @@ private data class PlaceKey(val index: Int)
 public fun LazyColumn(
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: LazyListScope.() -> Unit,
 ) {
+    state.padding(contentPadding.top.value, contentPadding.bottom.value)
     LazyList(vertical = true, state, verticalArrangement.spacing.value, content, modifier) { scrollModifier, slots ->
-        VerticalScroll(scrollModifier, state, verticalArrangement, horizontalAlignment) { slots() }
+        VerticalScroll(scrollModifier, state, verticalArrangement, horizontalAlignment, contentPadding) { slots() }
     }
 }
 
@@ -439,11 +471,13 @@ public fun LazyColumn(
 public fun LazyRow(
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     verticalAlignment: Alignment.Vertical = Alignment.Top,
     content: LazyListScope.() -> Unit,
 ) {
+    state.padding(contentPadding.start.value, contentPadding.end.value)
     LazyList(vertical = false, state, horizontalArrangement.spacing.value, content, modifier) { scrollModifier, slots ->
-        HorizontalScroll(scrollModifier, state, horizontalArrangement, verticalAlignment) { slots() }
+        HorizontalScroll(scrollModifier, state, horizontalArrangement, verticalAlignment, contentPadding) { slots() }
     }
 }

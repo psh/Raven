@@ -17,7 +17,7 @@ class LazyListWindowTest {
         viewport: Float = 100f,
         gap: Float = 0f,
         pinned: Int? = null,
-    ) = lazyListWindow(count, { it }, sizes, gap, anchor, viewport, pinned)
+    ) = lazyListWindow(count, { it }, sizes, gap, anchor, viewport, pinned = pinned)
 
     @Test
     fun unmeasuredItemsCountAs48UntilAnyIsMeasuredThenAsTheAverage() {

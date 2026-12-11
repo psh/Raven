@@ -3,6 +3,7 @@ package raven.compose.foundation.lazy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
@@ -41,7 +42,7 @@ import kotlin.math.roundToInt
  * is. Remember it with [rememberLazyListState], which saves it.
  */
 @Stable
-public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrollOffset: Int = 0) : ScrollTarget {
+public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrollOffset: Int = 0) : ScrollTarget, raven.compose.foundation.gestures.ScrollableState {
     public var firstVisibleItemIndex: Int by mutableIntStateOf(firstVisibleItemIndex)
         private set
 
@@ -53,11 +54,11 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
         private set
 
     /** Whether there is content past the viewport's end to scroll to. */
-    public var canScrollForward: Boolean by mutableStateOf(false)
+    override var canScrollForward: Boolean by mutableStateOf(false)
         private set
 
     /** Whether the list is scrolled past its start. */
-    public var canScrollBackward: Boolean by mutableStateOf(false)
+    override var canScrollBackward: Boolean by mutableStateOf(false)
         private set
 
     // Where the viewport starts, by index and, once known, by key.
@@ -91,8 +92,57 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
     private var box: Rid? = null
     private var vertical = true
 
+    /** True while the box glides towards where it was sent, or the user's wheel or finger moves it; read once a frame. */
+    override var isScrollInProgress: Boolean by mutableStateOf(false)
+        private set
+    private var lastDrawn = Float.NaN
+    private var lastTarget = Float.NaN
+
+    /** Scrolls by [delta] dp at once, as far as the content allows, and returns how far it moved. */
+    override fun dispatchRawDelta(delta: Float): Float {
+        val box = box?.takeIf(::canScroll) ?: return 0f
+        val before = drawnScrollOffset(box, vertical)
+        setScrollOffset(box, vertical, scrollOffset(box, vertical) + delta)
+        // (its own scrolling isn't the user's) and the state reads it at once, as at a frame
+        lastDrawn = drawnScrollOffset(box, vertical)
+        observe(box)
+        return lastDrawn - before
+    }
+
+    /** Scrolls by [delta] dp with the box's glide and returns how far it moved once it settles. */
+    public suspend fun animateScrollBy(delta: Float): Float {
+        val box = box?.takeIf(::canScroll) ?: return 0f
+        val before = drawnScrollOffset(box, vertical)
+        glideScrollOffset(box, vertical, scrollOffset(box, vertical) + delta)
+        return drawnScrollOffset(box, vertical) - before
+    }
+
     // The box's offset as this state left it, to tell the user's scrolling; null until placed.
     private var placedOffset: Float? = null
+
+    // The list's contentPadding along its axis, before the first item and after the last, in dp.
+    // The items' places are measured from where the first starts, after the padding before, so at
+    // the box's offset 0 the first item is at 0, drawn below the padding, as in Compose.
+    private var padBefore = 0f
+    private var padAfter = 0f
+
+    /** The list's size, in dp, for `fillParentMax*`: read once a frame. */
+    internal var listWidth: Float by mutableFloatStateOf(0f)
+        private set
+    internal var listHeight: Float by mutableFloatStateOf(0f)
+        private set
+
+    /** The list's `contentPadding` along its axis; set as it composes. */
+    internal fun padding(before: Float, after: Float) {
+        padBefore = before
+        padAfter = after
+    }
+
+    private fun offsetIn(widget: Rid): Float = scrollOffset(widget, vertical)
+
+    private fun drawnIn(widget: Rid): Float = drawnScrollOffset(widget, vertical)
+
+    private fun setOffsetIn(widget: Rid, offset: Float) = setScrollOffset(widget, vertical, offset)
 
     /** Puts the item at [index] at the top (or the start), [scrollOffset] dp past it, as far as the content allows. */
     public suspend fun scrollToItem(index: Int, scrollOffset: Int = 0) {
@@ -124,8 +174,8 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
         generation++
         val box = box?.takeIf(::canScroll) ?: return
         if (composed == null) return
-        setScrollOffset(box, vertical, windowOf(composed.items, composed.gap).offset)
-        placedOffset = scrollOffset(box, vertical)
+        setOffsetIn(box, windowOf(composed.items, composed.gap).offset)
+        placedOffset = offsetIn(box)
     }
 
     /** The size along the axis of the item of [key]: measured, or the estimate. */
@@ -146,7 +196,7 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
     private fun windowOf(items: LazyListItems, gap: Float): LazyWindow {
         val index = anchorKey?.let(items::indexOf) ?: anchor.index
         val pinned = pinnedKey?.let { items.indexOf(it) ?: pinnedIndex?.takeIf { i -> i < items.count } }
-        return lazyListWindow(items.count, items::keyOf, sizes, gap, LazyAnchor(index, anchor.offset), viewport, pinned, keyNear = items::keyNear)
+        return lazyListWindow(items.count, items::keyOf, sizes, gap, LazyAnchor(index, anchor.offset), viewport, padBefore, padAfter, pinned, keyNear = items::keyNear)
     }
 
     /** The list [owner] applied [window] over [items]: its box's children are the window's slots now. */
@@ -188,6 +238,9 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
         placedOffset = null
     }
 
+    /** Marked as scrolling while the box's target stays put: more frames until the mark clears (a coast doesn't hold the host). */
+    override fun isBehind(widget: Rid): Boolean = isScrollInProgress && scrollOffset(widget, vertical) == lastTarget
+
     /** At the start of the frame: the user's scrolling, the viewport, the focus and the sizes, for the window to compose. */
     override fun follow(widget: Rid) {
         if (canScroll(widget)) observe(widget)
@@ -200,13 +253,13 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
         val spans = spans(widget, composed)
         val target = spans?.firstOrNull { it.slot == LazySlot.Item(anchor.index) }?.let { it.start + anchor.offset }
             ?: windowOf(composed.items, composed.gap).offset
-        if (abs(target - scrollOffset(widget, vertical)) >= 0.5f) setScrollOffset(widget, vertical, target)
-        val offset = scrollOffset(widget, vertical)
+        if (abs(target - offsetIn(widget)) >= 0.5f) setOffsetIn(widget, target)
+        val offset = offsetIn(widget)
         placedOffset = offset
         // Clamped to the content: the start is somewhere else now.
         if (abs(offset - target) >= 0.5f) anchorAt(offset, composed, spans)
         // What is reported is where the content is drawn, so it moves with a glide.
-        val drawn = drawnScrollOffset(widget, vertical)
+        val drawn = drawnIn(widget)
         readFirstVisible(drawn, composed, spans)
         readLayout(drawn, span(widget).let { it.second - it.first }, composed, spans)
         onPlaced?.let { placed ->
@@ -235,12 +288,19 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
             viewport = size
             changed = true
         }
+        memScoped {
+            val w = alloc<FloatVar>()
+            val h = alloc<FloatVar>()
+            Rwidget_get_rect(widget, null, null, w.ptr, h.ptr)
+            if (w.value != listWidth) listWidth = w.value
+            if (h.value != listHeight) listHeight = h.value
+        }
         val spans = spans(widget, composed)
         spans?.forEach { span ->
             val slot = span.slot
             if (slot is LazySlot.Item && sizes.put(composed.items.keyOf(slot.index), span.end - span.start)) changed = true
         }
-        val offset = scrollOffset(widget, vertical)
+        val offset = offsetIn(widget)
         val placed = placedOffset
         if (placed != null && abs(offset - placed) >= 0.5f) {
             // The user's scrolling (or Raven's, bringing something into view).
@@ -249,7 +309,13 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
             changed = true
         }
         // Where the content is drawn, every frame while it glides.
-        readFirstVisible(drawnScrollOffset(widget, vertical), composed, spans)
+        readFirstVisible(drawnIn(widget), composed, spans)
+        val drawnNow = drawnScrollOffset(widget, vertical)
+        val target = scrollOffset(widget, vertical)
+        val moving = drawnNow != target || (!lastDrawn.isNaN() && drawnNow != lastDrawn)
+        lastDrawn = drawnNow
+        lastTarget = target
+        if (moving != isScrollInProgress) isScrollInProgress = moving
         val focused = focusedKey(widget, composed)
         if (focused != pinnedKey) {
             pinnedKey = focused
@@ -266,7 +332,7 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
     private fun spans(widget: Rid, composed: Composed): List<Span>? {
         val slots = composed.window.slots
         if (Rwidget_get_child_count(widget) != composed.childCount) return null
-        val origin = span(widget).first - scrollOffset(widget, vertical)
+        val origin = span(widget).first - offsetIn(widget) + padBefore
         return slots.mapIndexed { i, slot ->
             val (start, end) = span(Rwidget_get_child(widget, composed.childOf(i)))
             Span(slot, start - origin, end - origin)
@@ -308,20 +374,25 @@ public class LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
     }
 
     /** The items composed in the [viewport] from [offset], by their real places, and whether there is more each way. */
-    private fun readLayout(offset: Float, viewport: Float, composed: Composed, spans: List<Span>?) {
+    private fun readLayout(scrolled: Float, viewport: Float, composed: Composed, spans: List<Span>?) {
         val items = composed.items
+        // the view, in the items' places: it starts the padding before the scroll offset
+        val offset = scrolled - padBefore
         val end = offset + viewport
         val visible = if (spans != null) {
             spans.filter { it.slot is LazySlot.Item && it.end > offset && it.start < end }.map {
                 val index = (it.slot as LazySlot.Item).index
-                LazyListItemInfo(index, items.keyOf(index), (it.start - offset).roundToInt(), (it.end - it.start).roundToInt())
+                LazyListItemInfo(index, items.keyOf(index), (it.start - scrolled).roundToInt(), (it.end - it.start).roundToInt())
             }
         } else {
             windowOf(items, composed.gap).visibleItems.map { LazyListItemInfo(it.index, it.key, it.offset.roundToInt(), it.size.roundToInt()) }
         }
-        layoutInfo = LazyListLayoutInfo(visible, items.count, 0, viewport.roundToInt())
-        canScrollBackward = offset >= 0.5f
-        canScrollForward = (spans?.lastOrNull()?.end ?: composed.window.totalSize) > end + 0.5f
+        layoutInfo = LazyListLayoutInfo(
+            visible, items.count, (-padBefore).roundToInt(), (viewport - padBefore).roundToInt(),
+            beforeContentPadding = padBefore.roundToInt(), afterContentPadding = padAfter.roundToInt(),
+        )
+        canScrollBackward = scrolled >= 0.5f
+        canScrollForward = (spans?.lastOrNull()?.end ?: composed.window.totalSize) + padAfter > end + 0.5f
     }
 
     /** The key of the item holding the window's focus, if one does. */

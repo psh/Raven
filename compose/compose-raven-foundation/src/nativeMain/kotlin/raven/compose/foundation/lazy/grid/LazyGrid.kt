@@ -39,6 +39,7 @@ import raven.compose.foundation.layout.sizeIn
 import raven.compose.foundation.layout.width
 import raven.compose.foundation.lazy.LazyColumn
 import raven.compose.foundation.lazy.LazyListState
+import raven.compose.ui.PaddingValues
 import raven.compose.ui.ChildKind
 import raven.compose.ui.Modifier
 import raven.compose.ui.PanelLayout
@@ -350,7 +351,7 @@ public data class LazyGridLayoutInfo(
 
 /** The position of a [LazyVerticalGrid], as Compose's `LazyGridState`: over the list of its lines. */
 @Stable
-public class LazyGridState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrollOffset: Int = 0) {
+public class LazyGridState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrollOffset: Int = 0) : raven.compose.foundation.gestures.ScrollableState {
     internal val lineState = LazyListState(0, firstVisibleItemScrollOffset)
     private var pendingIndex: Int? = firstVisibleItemIndex.takeIf { it > 0 }
     internal var lines: GridLines? by mutableStateOf(null)
@@ -364,8 +365,15 @@ public class LazyGridState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrol
     /** How far that line is scrolled past, in dp. */
     public val firstVisibleItemScrollOffset: Int get() = lineState.firstVisibleItemScrollOffset
 
-    public val canScrollForward: Boolean get() = lineState.canScrollForward
-    public val canScrollBackward: Boolean get() = lineState.canScrollBackward
+    override val canScrollForward: Boolean get() = lineState.canScrollForward
+    override val canScrollBackward: Boolean get() = lineState.canScrollBackward
+    override val isScrollInProgress: Boolean get() = lineState.isScrollInProgress
+
+    /** Scrolls by [delta] dp at once, as far as the content allows, and returns how far it moved. */
+    override fun dispatchRawDelta(delta: Float): Float = lineState.dispatchRawDelta(delta)
+
+    /** Scrolls by [delta] dp with the box's glide and returns how far it moved once it settles. */
+    public suspend fun animateScrollBy(delta: Float): Float = lineState.animateScrollBy(delta)
 
     /** Puts the line of the item at [index] at the start, [scrollOffset] dp past it. */
     public suspend fun scrollToItem(index: Int, scrollOffset: Int = 0) {
@@ -435,12 +443,13 @@ public fun LazyVerticalGrid(
     columns: GridCells,
     modifier: Modifier = Modifier,
     state: LazyGridState = rememberLazyGridState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     minCellSize: DpSize? = null,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     content: LazyGridScope.() -> Unit,
 ) {
-    LazyGrid(true, columns, modifier, state, minCellSize, verticalArrangement.spacing.value, horizontalArrangement.spacing.value, content)
+    LazyGrid(true, columns, modifier, state, contentPadding, minCellSize, verticalArrangement.spacing.value, horizontalArrangement.spacing.value, content)
 }
 
 /**
@@ -452,12 +461,13 @@ public fun LazyHorizontalGrid(
     rows: GridCells,
     modifier: Modifier = Modifier,
     state: LazyGridState = rememberLazyGridState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     minCellSize: DpSize? = null,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: LazyGridScope.() -> Unit,
 ) {
-    LazyGrid(false, rows, modifier, state, minCellSize, horizontalArrangement.spacing.value, verticalArrangement.spacing.value, content)
+    LazyGrid(false, rows, modifier, state, contentPadding, minCellSize, horizontalArrangement.spacing.value, verticalArrangement.spacing.value, content)
 }
 
 /** A grid along [vertical] (lines down) or across: [lineGap] between lines, [cellGap] between cells in one. */
@@ -467,6 +477,7 @@ private fun LazyGrid(
     cells: GridCells,
     modifier: Modifier,
     state: LazyGridState,
+    contentPadding: PaddingValues,
     minCellSize: DpSize?,
     lineGap: Float,
     cellGap: Float,
@@ -475,7 +486,9 @@ private fun LazyGrid(
     val latest = rememberUpdatedState(content)
     val gridContent by remember { derivedStateOf { LazyGridContent(latest.value) } }
     val extent = remember { ExtentFollower(vertical) }
-    val (count, cellSize) = cells.layout(extent.extent, cellGap)
+    // the cells share what the padding across leaves
+    val across = if (vertical) contentPadding.start.value + contentPadding.end.value else contentPadding.top.value + contentPadding.bottom.value
+    val (count, cellSize) = cells.layout((extent.extent - across).coerceAtLeast(0f), cellGap)
     val lines = remember(gridContent, count) { GridLines(gridContent, count) }
     val animator = remember { GridItemAnimator() }
     LaunchedEffect(animator) {
@@ -506,7 +519,7 @@ private fun LazyGrid(
     }
     MeasuredBox(outer, extent) {
         if (vertical) {
-            LazyColumn(inner.fillMaxSize(), state.lineState, Arrangement.spacedBy(lineGap.dp)) {
+            LazyColumn(inner.fillMaxSize(), state.lineState, contentPadding, verticalArrangement = Arrangement.spacedBy(lineGap.dp)) {
                 items(lines.count, key = { lines.keyOfLine(it) }) { line ->
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(cellGap.dp)) {
                         for (index in lines.start(line) until lines.end(line)) cell(index)
@@ -514,7 +527,7 @@ private fun LazyGrid(
                 }
             }
         } else {
-            LazyRow(inner.fillMaxSize(), state.lineState, Arrangement.spacedBy(lineGap.dp)) {
+            LazyRow(inner.fillMaxSize(), state.lineState, contentPadding, horizontalArrangement = Arrangement.spacedBy(lineGap.dp)) {
                 items(lines.count, key = { lines.keyOfLine(it) }) { line ->
                     Column(Modifier.fillMaxHeight(), Arrangement.spacedBy(cellGap.dp)) {
                         for (index in lines.start(line) until lines.end(line)) cell(index)

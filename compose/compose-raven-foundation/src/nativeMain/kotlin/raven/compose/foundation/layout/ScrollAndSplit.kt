@@ -43,6 +43,14 @@ private val HorizontalScrollWidget = WidgetDescriptor("HorizontalScroll", R_WIDG
 private val HorizontalSplitterWidget = WidgetDescriptor("HorizontalSplitter", R_WIDGET_SPLITTER, ChildKind.Many)
 private val VerticalSplitterWidget = WidgetDescriptor("VerticalSplitter", R_WIDGET_SPLITTER, ChildKind.Many)
 
+/**
+ * A lazy list's `contentPadding`, as Raven's content padding (`Rscroll_box_set_content_padding`): its
+ * start given as the left, which Raven's mirror puts on the right under right-to-left.
+ */
+private val ScrollContentPadding = Property<raven.compose.ui.PaddingValues> { widget, p ->
+    raven.cinterop.Rscroll_box_set_content_padding(widget, p.start.value, p.top.value, p.end.value, p.bottom.value)
+}
+
 private val ScrollOrientation = Property<ROrientation> { widget, orientation -> Rscroll_box_set_orientation(widget, orientation) }
 /** How small the user can drag a pane (24 by default), at most half the splitter. */
 private val MinPaneSize = Property<Dp> { widget, size -> Rsplitter_set_min_pane_size(widget, size.value) }
@@ -60,7 +68,7 @@ public fun VerticalScroll(
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    VerticalScroll(modifier, state as ScrollTarget?, verticalArrangement, horizontalAlignment, content)
+    VerticalScroll(modifier, state as ScrollTarget?, verticalArrangement, horizontalAlignment, null, content)
 }
 
 /** A [VerticalScroll] following [target]: a [ScrollState], or a lazy list's state. */
@@ -70,6 +78,7 @@ internal fun VerticalScroll(
     target: ScrollTarget?,
     verticalArrangement: Arrangement.Vertical,
     horizontalAlignment: Alignment.Horizontal,
+    contentPadding: raven.compose.ui.PaddingValues?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val follower = remember { ScrollFollower(vertical = true) }
@@ -80,6 +89,7 @@ internal fun VerticalScroll(
         bind(PanelLayout(LayoutAxis.Vertical, horizontal = horizontalAlignment, mainAxis = MainAxis.Scrolling))
         bind(verticalArrangement.spacing, PanelSpacing)
         bind(verticalArrangement.justify, PanelJustify)
+        if (contentPadding != null) bind(contentPadding, ScrollContentPadding)
     }) { ColumnScopeInstance.content() }
 }
 
@@ -92,7 +102,7 @@ public fun HorizontalScroll(
     verticalAlignment: Alignment.Vertical = Alignment.Top,
     content: @Composable RowScope.() -> Unit,
 ) {
-    HorizontalScroll(modifier, state as ScrollTarget?, horizontalArrangement, verticalAlignment, content)
+    HorizontalScroll(modifier, state as ScrollTarget?, horizontalArrangement, verticalAlignment, null, content)
 }
 
 /** A [HorizontalScroll] following [target]: a [ScrollState], or a lazy list's state. */
@@ -102,6 +112,7 @@ internal fun HorizontalScroll(
     target: ScrollTarget?,
     horizontalArrangement: Arrangement.Horizontal,
     verticalAlignment: Alignment.Vertical,
+    contentPadding: raven.compose.ui.PaddingValues?,
     content: @Composable RowScope.() -> Unit,
 ) {
     val follower = remember { ScrollFollower(vertical = false) }
@@ -112,6 +123,7 @@ internal fun HorizontalScroll(
         bind(PanelLayout(LayoutAxis.Horizontal, vertical = verticalAlignment, mainAxis = MainAxis.Scrolling))
         bind(horizontalArrangement.spacing, PanelSpacing)
         bind(horizontalArrangement.justify, PanelJustify)
+        if (contentPadding != null) bind(contentPadding, ScrollContentPadding)
     }) { RowScopeInstance.content() }
 }
 

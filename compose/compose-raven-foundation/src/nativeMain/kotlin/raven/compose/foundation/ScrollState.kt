@@ -1,40 +1,44 @@
 package raven.compose.foundation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
+import kotlinx.coroutines.currentCoroutineContext
 import raven.cinterop.R_INVALID_ID
 import raven.cinterop.R_TRUE
 import raven.cinterop.Rid
 import raven.cinterop.Rlist_view_scroll_to_item
-import raven.cinterop.Rscroll_box_get_offset
-import raven.cinterop.Rscroll_box_scroll_to_end
 import raven.cinterop.Rscroll_box_animate_offset
 import raven.cinterop.Rscroll_box_get_drawn_offset
+import raven.cinterop.Rscroll_box_get_offset
 import raven.cinterop.Rscroll_box_jump_to_offset
+import raven.cinterop.Rscroll_box_scroll_to_end
+import raven.cinterop.Rwidget_get_child
+import raven.cinterop.Rwidget_get_child_count
+import raven.cinterop.Rwidget_get_rect
 import raven.cinterop.Rwidget_get_window
 import raven.cinterop.Rwidget_is_valid
+import raven.compose.foundation.lazy.LazyListState
 import raven.compose.ui.ScrollsToIndex
 import raven.compose.ui.WidgetFollower
 import raven.compose.ui.input.nestedscroll.installNestedScroll
 import raven.compose.ui.input.nestedscroll.uninstallNestedScroll
-import raven.compose.foundation.lazy.LazyListState
 import raven.compose.ui.layoutWarningSink
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import androidx.compose.runtime.MonotonicFrameClock
-import androidx.compose.runtime.withFrameNanos
-import kotlinx.coroutines.currentCoroutineContext
 
 /** A state that follows one scroll box: attached, read once a frame, and detached. */
 internal interface ScrollTarget {
@@ -144,6 +148,26 @@ internal suspend fun glideScrollOffset(box: Rid, vertical: Boolean, offset: Floa
     while (canScroll(box) && drawnScrollOffset(box, vertical) != scrollOffset(box, vertical)) withFrameNanos { }
 }
 
+/**
+ * How long a scroll box's content is along its axis, and its view, in dp: from its children's
+ * places, the content starting where the box's start was before it scrolled.
+ */
+internal fun scrollExtent(box: Rid, vertical: Boolean): Pair<Float, Float> = memScoped {
+    val x = alloc<FloatVar>()
+    val y = alloc<FloatVar>()
+    val w = alloc<FloatVar>()
+    val h = alloc<FloatVar>()
+    Rwidget_get_rect(box, x.ptr, y.ptr, w.ptr, h.ptr)
+    val start = (if (vertical) y.value else x.value) - scrollOffset(box, vertical)
+    val view = if (vertical) h.value else w.value
+    var end = start
+    for (i in 0 until Rwidget_get_child_count(box)) {
+        Rwidget_get_rect(Rwidget_get_child(box, i), x.ptr, y.ptr, w.ptr, h.ptr)
+        end = maxOf(end, if (vertical) y.value + h.value else x.value + w.value)
+    }
+    (end - start) to view
+}
+
 /** Whether [box] can be scrolled now: Raven lays out its window first, which a box in none has not. */
 internal fun canScroll(box: Rid): Boolean = Rwidget_is_valid(box) == R_TRUE && Rwidget_get_window(box) != R_INVALID_ID
 
@@ -157,13 +181,52 @@ internal fun warnSecondScrollable(state: String) =
  * box is shown is applied once it is. Remember it with [rememberScrollState], which saves it.
  */
 @Stable
-public class ScrollState(initial: Int) : ScrollTarget {
+public class ScrollState(initial: Int) : ScrollTarget, raven.compose.foundation.gestures.ScrollableState {
     /** The offset in dp, along the box's axis: the one drawn, so it moves frame by frame while the box glides. */
     public var value: Int by mutableIntStateOf(initial)
         private set
 
+    /** The largest [value]: how far the content is longer than the view, in dp; read once a frame. */
+    public var maxValue: Int by mutableIntStateOf(Int.MAX_VALUE)
+        private set
+
+    /** The view's length along the axis, in dp; read once a frame. */
+    public var viewportSize: Int by mutableIntStateOf(0)
+        private set
+
+    override var isScrollInProgress: Boolean by mutableStateOf(false)
+        private set
+
+    override val canScrollForward: Boolean get() = value < maxValue
+
+    override val canScrollBackward: Boolean get() = value > 0
+
     private var box: Rid? = null
     private var vertical = true
+    private var lastDrawn = Float.NaN
+    private var lastTarget = Float.NaN
+
+    /** Scrolls by [delta] dp at once, as far as the content allows, and returns how far it moved. */
+    override fun dispatchRawDelta(delta: Float): Float {
+        val box = box?.takeIf(::canScroll) ?: run {
+            pending = ((pending ?: value) + delta).roundToInt().coerceAtLeast(0)
+            return 0f
+        }
+        val before = drawnScrollOffset(box, vertical)
+        setScrollOffset(box, vertical, scrollOffset(box, vertical) + delta)
+        settled(box)
+        read(box)
+        return drawnScrollOffset(box, vertical) - before
+    }
+
+    /** Scrolls by [delta] dp with the box's glide and returns how far it moved once it settles. */
+    public suspend fun animateScrollBy(delta: Float): Float {
+        val box = box?.takeIf(::canScroll) ?: return dispatchRawDelta(delta)
+        val before = drawnScrollOffset(box, vertical)
+        glideScrollOffset(box, vertical, scrollOffset(box, vertical) + delta)
+        read(box)
+        return drawnScrollOffset(box, vertical) - before
+    }
 
     // What was asked for while it couldn't be applied: an offset, or the end.
     private var pending: Int? = initial.takeIf { it > 0 }
@@ -178,6 +241,7 @@ public class ScrollState(initial: Int) : ScrollTarget {
         }
         val before = this.value
         setScrollOffset(box, vertical, value.toFloat())
+        settled(box)
         read(box)
         return (this.value - before).toFloat()
     }
@@ -204,6 +268,7 @@ public class ScrollState(initial: Int) : ScrollTarget {
         }
         Rscroll_box_scroll_to_end(box)
         snapScroll(box)
+        settled(box)
         read(box)
     }
 
@@ -231,17 +296,37 @@ public class ScrollState(initial: Int) : ScrollTarget {
             Rscroll_box_scroll_to_end(widget)
             snapScroll(widget)
         }
+        if (pending != null || pendingEnd) settled(widget)
         pending = null
         pendingEnd = false
         read(widget)
     }
 
-    override fun isBehind(widget: Rid): Boolean = drawnScrollOffset(widget, vertical).roundToInt() != value
+    // Marked as scrolling while the box's target stays put (a glide settling, or stopped): more frames
+    // until the mark clears. A coast moves its target each frame and doesn't hold the host, as before.
+    override fun isBehind(widget: Rid): Boolean =
+        drawnScrollOffset(widget, vertical).roundToInt() != value || (isScrollInProgress && scrollOffset(widget, vertical) == lastTarget)
 
-    /** Reads the offset drawn, so effects that follow [value] move with the content while it glides. */
+    /** The state moved the box itself, at once: not the user's scrolling, so not a scroll in progress. */
+    private fun settled(widget: Rid) {
+        lastDrawn = drawnScrollOffset(widget, vertical)
+    }
+
+    /** Reads the offset drawn, so effects that follow [value] move with the content while it glides; and the extents. */
     private fun read(widget: Rid) {
-        val offset = drawnScrollOffset(widget, vertical).roundToInt()
+        val drawn = drawnScrollOffset(widget, vertical)
+        val offset = drawn.roundToInt()
         if (offset != value) value = offset
+        val (content, view) = scrollExtent(widget, vertical)
+        val max = (content - view).coerceAtLeast(0f).roundToInt()
+        if (max != maxValue) maxValue = max
+        if (view.roundToInt() != viewportSize) viewportSize = view.roundToInt()
+        // gliding, or moved since the last frame (a finger, a wheel)
+        val target = scrollOffset(widget, vertical)
+        val moving = drawn != target || (!lastDrawn.isNaN() && drawn != lastDrawn)
+        lastDrawn = drawn
+        lastTarget = target
+        if (moving != isScrollInProgress) isScrollInProgress = moving
     }
 
     public companion object {

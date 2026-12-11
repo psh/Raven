@@ -31,6 +31,9 @@ internal data class LazyGhost(val key: Any, val index: Int)
 
 /** The animations of one list's items, by key. */
 internal class LazyItemAnimator {
+    /** The list's state, for its items' `fillParentMax*`: the list's size. */
+    var listState: LazyListState? = null
+
     /** Where the animations run: the list's effect scope, once it has started. */
     var scope: CoroutineScope? = null
 

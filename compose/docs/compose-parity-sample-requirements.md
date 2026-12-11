@@ -378,3 +378,34 @@ What an original sample should show:
 - a chip strip with `horizontalScroll`;
 - a file list in a `Box` with a `VerticalScrollbar` beside it, as desktop code writes it, which
   compose-raven shows with Raven's own bar, once.
+
+## Content padding, fillParentMax and scroll state
+
+[Scrolling: content padding and scroll state](issues/archive/0459-scrolling-content-padding-and-scroll-state.md):
+`contentPadding` on the lazy lists and grids, `LazyItemScope`'s `fillParentMax*`, and the scroll
+states' `maxValue`, `viewportSize`, `canScrollForward`, `canScrollBackward`,
+`isScrollInProgress`, `scrollBy` and `animateScrollBy` as `ScrollableState`.
+
+How the corpora use them:
+- **`contentPadding`** on a lazy list or grid in 39 files (hammer-editor 21, tivi 11):
+  - Most often passed down from the screen's own `contentPadding` parameter, so the list scrolls
+    under a top bar or a bottom bar and still starts and ends clear of it.
+  - Otherwise a fixed padding, often vertical only, so the first and last items sit away from the
+    edges without a gap that stays when scrolled.
+  - A few use the bottom inset.
+- **`fillParentMax*`** (3 files, tivi's): a season row as wide as the list, and a poster at a fifth
+  of the list's width in a horizontal row (alongside `aspectRatio(2 / 3f)`).
+- **Scroll state**:
+  - `scrollBy` (21 uses), mostly to scroll by a step from keys or buttons.
+  - `canScrollForward` and `isScrollInProgress` (8 each), to show or hide an arrow, a shadow or a
+    button while there is more to scroll or while scrolling, read in `if` blocks, a
+    `LaunchedEffect` or a `snapshotFlow`.
+  - `maxValue` (7), to tell when a scroll has reached its end.
+
+What an original sample should show:
+- a screen whose list scrolls under a translucent top bar, its `contentPadding` keeping the first
+  item clear of the bar at rest;
+- a horizontal row of posters each a fifth of the row's width;
+- "more below" and "back to top" controls that appear from `canScrollForward` and
+  `canScrollBackward`, and a header that hides while `isScrollInProgress`;
+- keyboard paging with `scrollBy`.

@@ -134,6 +134,8 @@ internal fun lazyListWindow(
     gap: Float,
     anchor: LazyAnchor,
     viewport: Float,
+    padBefore: Float = 0f,
+    padAfter: Float = 0f,
     pinned: Int? = null,
     beyond: Int = 1,
     keyNear: (Int) -> Any? = keyOf,
@@ -143,13 +145,15 @@ internal fun lazyListWindow(
     val places = LazyPlaces(count, gap) { index -> keyNear(index)?.let(sizes::sizeOf) ?: sizes.estimate }
     val index = anchor.index.coerceIn(0, count - 1)
     val wanted = places.start(index) + anchor.offset
-    val offset = wanted.coerceIn(0f, (places.total - viewport).coerceAtLeast(0f))
+    // the box scrolls the padding too; the view shows items from the padding before the offset
+    val offset = wanted.coerceIn(0f, (places.total + padBefore + padAfter - viewport).coerceAtLeast(0f))
+    val seen = (offset - padBefore).coerceAtLeast(0f)
     // Clamped, the start is somewhere else; a gap's offset stays with the item after it.
     val kept = if (offset == wanted) LazyAnchor(index, anchor.offset) else places.anchorAt(offset)
 
-    val first = places.itemAt(offset)
+    val first = places.itemAt(seen)
     var last = first
-    while (last + 1 < count && places.start(last + 1) < offset + viewport) last++
+    while (last + 1 < count && places.start(last + 1) < offset - padBefore + viewport) last++
     val from = (first - beyond).coerceAtLeast(0)
     val to = (last + beyond).coerceAtMost(count - 1)
 
