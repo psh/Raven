@@ -692,8 +692,8 @@ Decided in: [Compose parity: a zero-insets WindowInsets](issues/archive/0442-com
   `spotColor` are taken and ignored.
 - **`clip(shape)`** clips to the bounds (Raven clips only to boxes); a rounded `background` or
   `border` beside it draws the corners. On `Image` it rounds the image's own corners
-  (`Rimage_set_corner_radius`), as now. A rounded clip is
-  [Compose parity: rounded clipping](issues/0447-compose-parity-rounded-clipping.md).
+  (`Rimage_set_corner_radius`), as now. A rounded clip is in
+  [Rounded clipping](#rounded-clipping-compose-parity).
 - **`scale(scale)` and `scale(scaleX, scaleY)`** fold with `graphicsLayer`'s scale into the one
   render transform, on the layer they sit in; no decoration. `rotate` is in
   [Rotation](#rotation-compose-parity).
@@ -727,6 +727,21 @@ Decided in: [Compose parity: modifiers that draw](issues/archive/0434-compose-pa
   `cameraDistance`.
 
 Decided in: [Compose parity: rotation](issues/archive/0446-compose-parity-rotation.md).
+
+### Rounded clipping (Compose parity)
+
+- **`Modifier.clip(shape)` cuts its content to the shape**: `RoundedCornerShape` (each corner its
+  own radius, start and end mirrored under right-to-left, percentages resolved at the size) and
+  `CircleShape`. The clipping widget's subtree clips to its rounded bounds through Raven's rounded
+  clip ([change 46](#11-required-raven-changes)), anti-aliased at the corners in every backend.
+  `RectangleShape` clips to the box, as now.
+- **One rounded clip at a time**: box clips intersect as before, and the innermost rounded clip
+  cuts its corners; an outer rounded clip around it cuts only by its box. The render transform
+  scales a clip's radii with its box.
+- **`Surface(shape)`** clips its content to its shape, as Compose's does.
+- `Image`'s own corner radius stays as it is, for an image alone.
+
+Decided in: [Compose parity: rounded clipping](issues/archive/0447-compose-parity-rounded-clipping.md).
 
 ### Drawing and colour (Compose parity)
 
@@ -4198,6 +4213,16 @@ for change 6, which only a real macOS window reaches.
     `Rdraw_image_rotated`; 0 by default, so nothing changes. Its layout and hit-testing stay
     unturned. With a C test. Planned in [Compose parity: rotation](issues/archive/0446-compose-parity-rotation.md),
     built in [Raven: image rotation](issues/0480-raven-image-rotation.md).
+46. **Rounded clipping** (required for `Modifier.clip(shape)` and `Surface(shape)` cutting their
+    content): `RDrawInstance` gains `clip_radii[4]` (top-left, top-right, bottom-right,
+    bottom-left), 0 by default, and every backend's shader (Metal, Vulkan, WebGL; the null
+    backend ignores it) fades the clip's corners with an anti-aliased rounded-rectangle test;
+    `Rwidget_set_clip_radii(Rid widget, float tl, float tr, float br, float bl)` makes a clipping
+    widget (`Rwidget_set_clipping`) clip its subtree to its rounded bounds, 0 by default, so
+    nothing changes. The painter keeps one rounded clip, the innermost, intersected with the box
+    clips; the render transform scales its radii. With C tests. Planned in
+    [Compose parity: rounded clipping](issues/archive/0447-compose-parity-rounded-clipping.md),
+    built in [Raven: rounded clipping](issues/0483-raven-rounded-clipping.md).
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),

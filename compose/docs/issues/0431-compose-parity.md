@@ -42,7 +42,7 @@ Alongside, at any point:
 | Platform shims: `isSystemInDarkTheme`, `rememberWindowState(width, height)`, `getString`, `Clipboard` | part of 9.3% | [Compose parity: platform shims](archive/0443-compose-parity-platform-shims.md) |
 | A zero-insets `WindowInsets` | 3.7% | [Compose parity: a zero-insets WindowInsets](archive/0442-compose-parity-a-zero-insets-windowinsets.md) |
 | Rotation: `rotate` and `graphicsLayer`'s `rotationZ`, a renderer change in Raven | part of 25.6% | [Compose parity: rotation](archive/0446-compose-parity-rotation.md) |
-| Rounded clipping: `clip(shape)` to a rounded rectangle, a renderer change in Raven | part of 25.6% | [Compose parity: rounded clipping](0447-compose-parity-rounded-clipping.md) |
+| Rounded clipping: `clip(shape)` to a rounded rectangle, a renderer change in Raven | part of 25.6% | [Compose parity: rounded clipping](archive/0447-compose-parity-rounded-clipping.md) |
 | Material Icons: `Icons.Default`, `Icons.Filled` and the rest as `ImageVector`s (on hold, with Material 3) | 10.9% | [Compose parity: Material Icons](on-hold/0449-compose-parity-material-icons.md) |
 
 ## Notes
@@ -98,6 +98,7 @@ Alongside, at any point:
 - [Compose parity: platform shims](archive/0443-compose-parity-platform-shims.md): `isSystemInDarkTheme` from the desktop's dark mode, and `dismissOnClickOutside` (Compose's default on), through one Raven change, 44; the window overloads, `getString` outside composition, `Clipboard`/`ClipEntry` without AWT, and a no-op keyboard controller with no Raven change. Built by [Raven: the desktop's dark mode and dialogs dismissed from outside](0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md), [Platform shims: dark theme, windows and dialogs](0477-platform-shims-dark-theme-windows-and-dialogs.md) and [Platform shims: strings, clipboard and keyboard](0478-platform-shims-strings-clipboard-and-keyboard.md).
 - [Compose parity: a zero-insets WindowInsets](archive/0442-compose-parity-a-zero-insets-windowinsets.md): Compose's whole insets API with every system inset zero, as desktop Compose has it, and an app's own insets working; insets as behaviour stay out of scope. Built by [Window insets: zero on the desktop](0479-window-insets-zero-on-the-desktop.md).
 - [Compose parity: rotation](archive/0446-compose-parity-rotation.md): only images and icons turn, through one small Raven change (45) on Raven's existing rotated image draw; `DrawScope.rotate` with no Raven change; other composables ignore `rotate` with a warning, and layout and input stay unturned. Built by [Raven: image rotation](0480-raven-image-rotation.md) and [Rotation: images, icons and DrawScope](0482-rotation-images-icons-and-drawscope.md).
+- [Compose parity: rounded clipping](archive/0447-compose-parity-rounded-clipping.md): `clip(shape)` and `Surface(shape)` cut their content to rounded corners (four radii) or a circle, through one Raven renderer change (46): clip radii in the draw instance and every backend's shader, one rounded clip at a time. Built by [Raven: rounded clipping](0483-raven-rounded-clipping.md) and [Rounded clipping: clip(shape) and Surface](0485-rounded-clipping-clip-and-surface.md).
 
 ## Not yet specified
 
