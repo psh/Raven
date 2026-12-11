@@ -702,7 +702,7 @@ Decided in: [Compose parity: a zero-insets WindowInsets](issues/archive/0442-com
 - **`Surface`** is unchanged: its `Border` is its own widget, and a drawing modifier on it
   decorates it as on any composable.
 - Not offered: `blur` (no corpus reaches it, and Raven's `BackgroundBlur` blurs what is behind);
-  `drawWithContent`, which needs Raven to draw over a widget's children, waits on its reach.
+  `drawWithContent` is in [drawWithContent](#drawwithcontent-compose-parity).
   `background(brush)` and `RoundedCornerShape`'s percent forms are in
   [Drawing and colour](#drawing-and-colour-compose-parity).
 
@@ -742,6 +742,22 @@ Decided in: [Compose parity: rotation](issues/archive/0446-compose-parity-rotati
 - `Image`'s own corner radius stays as it is, for an image alone.
 
 Decided in: [Compose parity: rounded clipping](issues/archive/0447-compose-parity-rounded-clipping.md).
+
+### drawWithContent (Compose parity)
+
+- **`Modifier.drawWithContent { … drawContent() … }`** draws in two decorations around the
+  composable's own widget, with no Raven change: a **behind** custom widget under it, as
+  `drawBehind`'s, and an **over** custom widget above it in an Overlay layer, filling the layer,
+  asking for no size, taking no input (`Rwidget_set_hit_testable`) and hidden from screen readers.
+  The lambda runs in both paints: the behind one draws what comes before `drawContent()`, the over
+  one what comes after. `ContentDrawScope` is `DrawScope` with `drawContent()`.
+- **`Modifier.drawWithCache { … onDrawBehind { } | onDrawWithContent { } }`**: the cache block
+  runs again only when the size or state it read changes; its results are kept for the draws, which
+  are `drawBehind`'s and `drawWithContent`'s.
+- A section 12 row: a lambda that never calls `drawContent()` still has its content drawn, as Raven
+  paints the children regardless; hiding content is `alpha(0f)`'s.
+
+Decided in: [Compose parity: drawWithContent](issues/archive/0487-compose-parity-drawwithcontent.md).
 
 ### Drawing and colour (Compose parity)
 
