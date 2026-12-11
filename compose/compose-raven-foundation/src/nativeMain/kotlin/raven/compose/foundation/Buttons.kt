@@ -110,7 +110,11 @@ private fun RavenButton(
         bind(roleColors, WidgetColors)
         bind(contentPadding, kind.contentPadding)
         bind(onClick, ButtonClicked)
-    }) { ProvideTextStyle(RavenTheme.typography.label) { RowScopeInstance.content() } }
+    }) {
+        ProvideTextStyle(RavenTheme.typography.label) {
+            ProvideNativeContentColor(colors.contentColor) { RowScopeInstance.content() }
+        }
+    }
 }
 
 /**

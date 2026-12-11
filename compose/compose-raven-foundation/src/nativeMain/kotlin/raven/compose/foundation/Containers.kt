@@ -140,7 +140,7 @@ public fun Surface(
         bind(border, SurfaceBorder)
         bind(shadowElevation, SurfaceShadow)
         bind(SurfaceEffect(shader, effectStyle, radius), SurfaceEffectProperty)
-    }, content)
+    }) { ProvideNativeContentColor(contentColor, content) }
 }
 
 /**

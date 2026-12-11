@@ -842,6 +842,14 @@ Decided in: [Compose parity: drawWithContent](issues/archive/0487-compose-parity
   composition. A vector's `tintColor` paints every path. Clip paths are written but Raven's SVG
   reader ignores them, and trim paths aren't written.
 
+- *As built* ([Drawing and colour: LocalContentColor](issues/archive/0451-drawing-and-colour-localcontentcolor.md)):
+  `LocalContentColor` is in `raven.compose.ui.theme`, a computed default (the app theme's text
+  colour), and `raven.compose.material3.LocalContentColor` and `raven.compose.material.LocalContentColor`
+  are it under Material's names. `Surface(contentColor)` and the buttons provide their content
+  colour as *native* (`LocalNativeContentColor`): readable, but left to Raven, so it keeps its
+  states and a disabled button fades it. `Text` and `Icon` take the content colour only when it is
+  neither the theme's text colour nor a native one (`providedContentColor()`).
+
 Decided in: [Compose parity: drawing and colour](issues/archive/0438-compose-parity-drawing-and-colour.md).
 
 ### Custom layout (phase 5)
@@ -4405,7 +4413,7 @@ each difference that map decides to keep.
 | The look can only be set by the outermost `RavenTheme`, and `RavenTheme.colors` shows only the app theme | nested themes are fully independent | [8](#8-component-vocabulary) |
 | No style classes; theme rules by class don't apply | no such concept | [8](#8-component-vocabulary) |
 | Buttons, `Checkbox`, `RadioButton` and `Slider` colours take explicit hovered and pressed colours | hover and press come from `interactionSource` and indication | [8](#phase-2-theming) |
-| `ColorFilter.textColor()` tints an image with the text colour around it; there is no `LocalContentColor` | `Icon(tint = LocalContentColor.current)` | [8](#images-and-resources-phase-3) |
+| `LocalContentColor` reads as the theme's text colour where nothing provides one, and `Text` and `Icon` follow Raven's text colour there (and a `Surface`'s or a button's content colour), with its hover, pressed and disabled states; only a colour an app provides is given them explicitly | the content colour is what is provided, and every `Text` and `Icon` takes it | [6](#drawing-and-colour-compose-parity) |
 | `Icon`'s `tint = Color.Unspecified` is the text colour where it sits; an untinted icon is an `Image` | `Unspecified` draws the icon untinted, and the default is `LocalContentColor.current` | [8](#images-and-resources-phase-3) |
 | No bundled icons (`Icons.Default`, `Icons.Filled` and the rest): an app ships the SVG files it downloads or writes its own `ImageVector`s, with `materialIcon` and `materialPath` | `Icons.*` from the material-icons libraries | [6](#drawing-and-colour-compose-parity) |
 | No `PointerEventPass`: Raven only bubbles events, Compose's Main pass | Initial, Main and Final passes | [7](#gestures-phase-5) |

@@ -197,3 +197,22 @@ What an original sample should show: a handful of icons written in code with `ma
 (including one with `autoMirror` that flips right to left), shown with `Icon` in buttons and rows
 that change colour on hover and when disabled, the same vector shown in its own colours with
 `Image` at two sizes, sharp at both.
+
+## LocalContentColor
+
+[Drawing and colour: LocalContentColor](issues/archive/0451-drawing-and-colour-localcontentcolor.md):
+the content colour, readable everywhere and colouring `Text` and `Icon` where provided.
+
+How the corpora use it (about 3.5% of files):
+
+- **Secondary text and icons**: the content colour read and faded, `copy(alpha = 0.6f)` most often
+  (0.3 to 0.7 elsewhere), for captions, hints and inactive icons that should follow whatever colour
+  their container gives.
+- **An icon matching its container**: an `Icon` tinted with the content colour read explicitly,
+  inside buttons, chips and bars that set it.
+- **A custom container providing it**: a component of the app's own that provides its content
+  colour to what it holds, as Material's containers do (cmp-examples and tivi).
+
+What an original sample should show: a card of the app's own that provides a content colour to
+its title, caption and icon, the caption a faded copy of it; the same card in a disabled state
+inside a button, fading as Raven fades it; and an icon beside a label that changes with them.

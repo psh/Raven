@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import raven.compose.foundation.layout.size
 import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.Modifier
+import raven.compose.ui.theme.providedContentColor
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.ColorFilter
 import raven.compose.ui.graphics.isSpecified
@@ -40,7 +41,9 @@ public fun Icon(
     modifier: Modifier = Modifier,
     tint: Color = Color.Unspecified,
 ) {
-    val filter = remember(tint) { if (tint.isSpecified) ColorFilter.tint(tint) else ColorFilter.textColor() }
+    // Without a tint, the content colour an ancestor provided, else the text colour where it sits.
+    val colour = if (tint.isSpecified) tint else providedContentColor()
+    val filter = remember(colour) { if (colour.isSpecified) ColorFilter.tint(colour) else ColorFilter.textColor() }
     // The last size in a chain wins, so the modifier's own size replaces the default.
     Image(painter.mask ?: painter, contentDescription, Modifier.size(IconDefaultSize).then(modifier), ContentScale.Fit, filter)
 }

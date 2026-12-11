@@ -20,6 +20,7 @@ import raven.cinterop.Rlabel_set_wrap
 import raven.cinterop.Rwidget_clear_color
 import raven.compose.foundation.text.selection.LocalTextSelectable
 import raven.compose.ui.Modifier
+import raven.compose.ui.theme.providedContentColor
 import raven.compose.ui.Property
 import raven.compose.ui.RavenWidget
 import raven.compose.ui.WidgetDescriptor
@@ -85,7 +86,10 @@ public fun Text(
     softWrap: Boolean = false,
     style: TextStyle = LocalTextStyle.current,
 ) {
-    val merged = style.merge(TextStyle(color, fontSize, fontFamily, fontWeight, fontStyle, textAlign))
+    val styled = style.merge(TextStyle(color, fontSize, fontFamily, fontWeight, fontStyle, textAlign))
+    // Without a colour of its own, the content colour an ancestor provided (spec section 6).
+    val contentColor = providedContentColor()
+    val merged = if (styled.color.isSpecified || !contentColor.isSpecified) styled else styled.merge(TextStyle(color = contentColor))
     val font = rememberRavenFont(merged.fontFamily, merged.fontWeight, merged.fontStyle)
     val selectable = LocalTextSelectable.current
     RavenWidget(TextWidget, modifier, {
