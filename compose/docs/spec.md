@@ -653,6 +653,13 @@ Decided in: [Compose parity: scrolling and lazy lists](issues/archive/0440-compo
 - Insets as behaviour (system bars or the IME taking room) stay out of scope: compose-raven targets
   the desktop.
 
+- *As built* ([Window insets: zero on the desktop](issues/archive/0479-window-insets-zero-on-the-desktop.md)):
+  in `raven.compose.foundation.layout`, the system insets extensions on `WindowInsets.Companion` as
+  Compose's, so they import by name; `windowInsetsPadding` and the `windowInsets*Height`/`Width`
+  modifiers are `composed`, reading `LocalDensity` and `LocalLayoutDirection`, and add nothing for
+  zero insets. Consumption isn't tracked: compose-raven has no modifier locals for an outer padding
+  to tell the inner one, and with the system insets zero only an app's own insets would show it.
+
 Decided in: [Compose parity: a zero-insets WindowInsets](issues/archive/0442-compose-parity-a-zero-insets-windowinsets.md).
 
 ### Modifiers that draw (Compose parity)
@@ -4366,6 +4373,7 @@ each difference that map decides to keep.
 | A node's input handlers all go to one layer, the decoration (or own widget) at the chain's first input element | each pointer handler acts on the layer it sits in | [6](#modifiers-that-draw-compose-parity) |
 | Compose's opt-in markers (`ExperimentalFoundationApi`, `ExperimentalLayoutApi`, `ExperimentalComposeUiApi`, `ExperimentalMaterial3Api`, `ExperimentalMaterialApi`, `ExperimentalSharedTransitionApi`, `ExperimentalResourceApi`, `InternalComposeUiApi`) and `@Preview`, `@PreviewParameter` and `PreviewParameterProvider` are accepted and do nothing: nothing in compose-raven requires the markers, and a preview renders through the raven skill's `renderPreview` | they mark Compose's own experimental API, and Android Studio renders previews | [8](#8-component-vocabulary) |
 | Drawing modifiers on a docked panel, a node graph's node, a window's island or a popup are ignored, with a warning | they draw | [6](#modifiers-that-draw-compose-parity) |
+| The system insets (`safeDrawing`, `systemBars`, `ime` and the rest) are always zero, as on desktop Compose; `consumeWindowInsets` is accepted but consumption isn't tracked (no modifier locals), so a `windowInsetsPadding` inside another pads by an app's own insets again | insets follow the system, and a consumed inset pads once | [6](#window-insets-compose-parity) |
 | `shadowElevation` and `Modifier.shadow` map to blur and offset as an approximation; `shadow`'s `ambientColor` and `spotColor` are ignored, and its shadow shows only under a `background` beside it | Material elevation, coloured | [8](#8-component-vocabulary) |
 | `Shape` is rounded rectangles only | any `Shape` | [8](#8-component-vocabulary) |
 | `FlowRow` has one spacing for both items and lines, and no `verticalArrangement` | separate arrangements | [8](#8-component-vocabulary) |

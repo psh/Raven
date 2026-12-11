@@ -128,3 +128,24 @@ What an original sample should show:
   chosen by the luminance of a background the data gives.
 - A colour and a size that change smoothly with a slider or a scroll, through `lerp`.
 - A header lined up with list content by reading the content's start padding.
+
+## Window insets
+
+[Window insets: zero on the desktop](issues/archive/0479-window-insets-zero-on-the-desktop.md):
+Compose's insets API, every system inset zero as on desktop Compose.
+
+How the corpora use them (7 to 12 files in each corpus):
+
+- **Padding a screen clear of the system** (`systemBars`, `statusBars`, `safeDrawing`): the top bar
+  padded by the status bar, a screen's content by the system bars, often only on some sides
+  (`only(WindowInsetsSides.Top)` for a header, `Horizontal` for a body).
+- **The keyboard** (`ime`, `imePadding`): a text field or a bottom bar lifted above the on-screen
+  keyboard.
+- **Insets handed on**: a scaffold or a list given `contentWindowInsets`/`windowInsets` (often a
+  hand-made `WindowInsets(...)`, or an app's own "none"), and insets added together (`add`) before
+  being turned into padding.
+
+What an original sample should show: a screen written as mobile-minded common code would write it
+(a header padded by the status bar's insets on top, a body by the system bars' on the sides, a
+field padded by the keyboard's), laid out on the desktop exactly as without them, and one panel
+padded by the app's own `WindowInsets`, so the API is seen to work where an inset isn't zero.

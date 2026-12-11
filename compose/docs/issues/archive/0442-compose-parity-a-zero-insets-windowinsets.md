@@ -16,7 +16,7 @@ Whether compose-raven ships `WindowInsets` that are always zero (`WindowInsets.s
 
 Resolved on 2026-12-10 by grilling, designed into
 [spec section 6, Window insets](../../spec.md#window-insets-compose-parity), and filed as
-[Window insets: zero on the desktop](../0479-window-insets-zero-on-the-desktop.md). No Raven change.
+[Window insets: zero on the desktop](0479-window-insets-zero-on-the-desktop.md). No Raven change.
 
 - **Honest enough**: desktop Compose's own system insets are zero, so compose-raven ships Compose's
   whole insets API with every system inset zero, and an app's own `WindowInsets(…)` working.
