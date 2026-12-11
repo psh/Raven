@@ -34,7 +34,8 @@ Raven allows.
     `toSvg` is skipped. `Icons.Filled.Search` stays a real `ImageVector`, for API parity.
   - The source is Google's Apache-2.0 SVGs, vendored into the repository as a checked-in input.
     Gradle generates from them offline, with no network at build time.
-  - The scope is the core set in every style. The extended set waits on the size question.
+  - The scope is the core set in every style. The extended set is now its own ticket,
+    [Icons: the extended set](0504-icons-the-extended-set.md).
   - The generator is reusable (a `ravenIcons { }`-style task beside
     [`RavenXml.kt`](../../build-logic/src/main/kotlin/RavenXml.kt)), but only Material icons are in
     scope here.
@@ -49,13 +50,11 @@ Raven allows.
 <!-- one line per closed ticket -->
 
 - [Icons: Google's Material SVGs as the source](archive/0497-icons-googles-material-svgs-as-the-source.md): the core set is 49 names × 5 styles (245 drawings, 7 AutoMirrored), pinned at `material-design-icons@10ecc147`. The Android vector drawables are the cleaner input, a choice now open in the generator ticket. They are Apache-2.0, added with a `THIRD_PARTY.md` row and no NOTICE change.
+- [Icons: what a baked icon costs in a native binary](archive/0499-icons-what-a-baked-icon-costs-in-a-native-binary.md): release builds strip unused icons entirely, even across klibs. A used icon costs about 1.9 KB as a `const` string and 2.6 KB as builder code, so the string form wins. The extended set's cost is build time and debug size, not release size.
 - [Icons: what Raven's SVG reader takes and costs](archive/0498-icons-what-ravens-svg-reader-takes-and-costs.md): baking the text saves only `toSvg`. The cost is rasterising, so the wins are a lazy colour texture, one texture per single-colour icon, and textures shared between call sites; never write `<clipPath>`.
 
 ## Not yet specified
 
-- **The extended set** (`Visibility`, `VisibilityOff`, …: ~2,000 icons a style, from the same pinned repository). Whether it ships, and
-  as what, hangs on what a baked icon costs in a Kotlin/Native binary when unused, and whether it's
-  stripped.
 - **An app's own SVGs** through the same generator, and how it meets `vectorResource` (2.4% of
   files, which reads Android's vector XML). If the generator reads vector drawables, as the
   source research suggests, it may cover `vectorResource` at build time as well. This is in scope only as far as the generator's shape
