@@ -24,6 +24,7 @@ import raven.cinterop.Rwidget_set_metric
 import raven.compose.ui.PaddingValues
 import raven.compose.ui.Property
 import raven.compose.ui.graphics.Color
+import raven.compose.ui.graphics.applyShapeCorners
 import raven.compose.ui.graphics.RectangleShape
 import raven.compose.ui.graphics.RoundedCornerShape
 import raven.compose.ui.graphics.Shape
@@ -167,7 +168,7 @@ internal fun cornerRadiusProperty(name: String): Property<Shape?> = Property { w
             if (setOf(shape.topStart, shape.topEnd, shape.bottomEnd, shape.bottomStart).size > 1) {
                 layoutWarningSink("$name: Raven rounds every corner alike, so the shape's topStart ${shape.topStart} is used for all four")
             }
-            Rwidget_set_metric(widget, R_METRIC_CORNER_RADIUS, shape.topStart.value)
+            applyShapeCorners(widget, shape) { r -> Rwidget_set_metric(widget, R_METRIC_CORNER_RADIUS, r[0]) }
         }
     }
 }

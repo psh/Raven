@@ -2,11 +2,13 @@
 
 package raven.compose.foundation
 
+import raven.compose.ui.BackgroundBrushElement
 import raven.compose.ui.BackgroundElement
 import raven.compose.ui.BorderElement
 import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.Modifier
 import raven.compose.ui.graphics.BorderStroke
+import raven.compose.ui.graphics.Brush
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.RectangleShape
 import raven.compose.ui.graphics.Shape
@@ -27,3 +29,11 @@ public fun Modifier.border(width: Dp, color: Color, shape: Shape = RectangleShap
 
 /** Draws [border]'s outline around the content, in [shape], as Compose's. */
 public fun Modifier.border(border: BorderStroke, shape: Shape = RectangleShape): Modifier = border(border.width, border.color, shape)
+
+/**
+ * Draws [brush] (a gradient, say) in [shape] behind the content at [alpha], as Compose's: in a
+ * drawing decoration, through Raven's SVG reader, as a `Border` fills with one colour only. Its
+ * place in the chain decides what it covers, as [background]'s does.
+ */
+public fun Modifier.background(brush: Brush, shape: Shape = RectangleShape, alpha: Float = 1f): Modifier =
+    this then BackgroundBrushElement(brush, shape, alpha)

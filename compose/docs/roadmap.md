@@ -336,8 +336,8 @@ Icons first (`Icon(imageVector)` 6%), then content colour, shapes and paths.
 |:-:|---|---|
 | [x] | [Drawing and colour: ImageVector](issues/archive/0450-drawing-and-colour-imagevector.md) |  |
 | [x] | [Drawing and colour: LocalContentColor](issues/archive/0451-drawing-and-colour-localcontentcolor.md) |  |
-| [ ] | [Drawing and colour: RoundedCornerShape's forms](issues/0453-drawing-and-colour-roundedcornershape-forms.md) |  |
-| [ ] | [Drawing and colour: Path and Brush](issues/0452-drawing-and-colour-path-and-brush.md) | ImageVector |
+| [x] | [Drawing and colour: RoundedCornerShape's forms](issues/archive/0453-drawing-and-colour-roundedcornershape-forms.md) |  |
+| [x] | [Drawing and colour: Path and Brush](issues/archive/0452-drawing-and-colour-path-and-brush.md) | ImageVector |
 
 ### Stage 4: rounded clipping
 

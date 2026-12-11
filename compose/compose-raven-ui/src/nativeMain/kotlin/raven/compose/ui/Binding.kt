@@ -1413,7 +1413,7 @@ public val ViewportResized: Event<(width: Int, height: Int) -> Unit> = Event { w
 
 private val onCustomPaint = staticCFunction { widget: Rid, painter: CPointer<RPainter>?, width: Float, height: Float, userData: COpaquePointer? ->
     val host = userData!!.callbackTarget<RavenNode>().host
-    if (painter != null && host != null) dispatchEvent(userData, CustomPaint) { it(DrawScope(painter, host, Size(width, height), if (Rwidget_get_direction(widget) == R_DIRECTION_RTL) LayoutDirection.Rtl else LayoutDirection.Ltr)) }
+    if (painter != null && host != null) dispatchEvent(userData, CustomPaint) { it(DrawScope(painter, host, Size(width, height), if (Rwidget_get_direction(widget) == R_DIRECTION_RTL) LayoutDirection.Rtl else LayoutDirection.Ltr, widget)) }
 }
 
 private val onViewportResized = staticCFunction { _: Rid, width: Int, height: Int, userData: COpaquePointer? ->

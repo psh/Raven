@@ -216,3 +216,41 @@ How the corpora use it (about 3.5% of files):
 What an original sample should show: a card of the app's own that provides a content colour to
 its title, caption and icon, the caption a faded copy of it; the same card in a disabled state
 inside a button, fading as Raven fades it; and an icon beside a label that changes with them.
+
+## RoundedCornerShape's forms
+
+[Drawing and colour: RoundedCornerShape's forms](issues/archive/0453-drawing-and-colour-roundedcornershape-forms.md):
+`RoundedCornerShape(percent)`, its per-corner percentages and `size`, and `CircleShape` as 50%.
+
+How the corpora use them (7 files, all kotlinconf-app): pills and rounded badges given a
+percentage so they stay rounded whatever their length (`RoundedCornerShape(percent = …)`), a shape
+rounded on one side only by per-corner percentages (top end and bottom end), and a few sizes given
+as a plain length (`size = …`).
+
+What an original sample should show: a pill whose label changes length and stays a pill, a tab
+rounded on its end side only, and a card that grows when expanded, its percentage corners growing
+with it.
+
+## Path and Brush
+
+[Drawing and colour: Path and Brush](issues/archive/0452-drawing-and-colour-path-and-brush.md):
+`Path`, `drawPath`, `SolidColor` and the linear gradients, brush draws, and `background(brush)`.
+
+How the corpora use them:
+
+- **Charts and diagrams drawn by hand**: hammer-editor draws a donut chart, a timeline and
+  illustrations with paths and arcs (`composeUi/.../HdDonutChart.kt`, `TimelinePainter.kt`,
+  `IntroIllustrations.kt`); cmp-examples' map view draws over its tiles (`imageviewer/mapview-desktop/.../MapView.kt`).
+- **Small glyphs**: status glyphs and markers drawn as paths beside text (hammer-editor's
+  `HdStatusGlyph.kt`, its encyclopedia entries).
+- **Gradient scrims and fades**: tivi's gradient scrim over images and its home screen's fade
+  (`common/ui/compose/.../GradientScrim.kt`, `ui/root/.../Home.kt`), a vertical gradient most
+  often, from a colour to transparent.
+- **Decorative gradients**: kotlinconf-app's feedback form and party animation, and its colour
+  values (`app/ui-components/.../FeedbackForm.kt`, `PartyAnimation.kt`, `ColorValues.kt`);
+  hammer-editor's markdown cards.
+
+What an original sample should show: a donut or pie chart drawn with arcs and its legend's
+glyphs drawn as paths, a picture with a gradient scrim fading to transparent under its caption, a
+stroked path with round caps and joins, and a card whose background is a gradient in a rounded
+shape, its padding inside the gradient.

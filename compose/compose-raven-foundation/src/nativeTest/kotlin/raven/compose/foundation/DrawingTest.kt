@@ -1,5 +1,6 @@
 package raven.compose.foundation
 
+import raven.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
