@@ -12,4 +12,4 @@ Build `Modifier.onSizeChanged` and `onGloballyPositioned` with `LayoutCoordinate
 - [ ] `LayoutCoordinates` with `size`, `positionInRoot()`, `positionInWindow()`, `boundsInRoot()`, `boundsInWindow()` and `isAttached`, in dp as `Constraints` are, under right-to-left unmirrored.
 - [ ] Tests: a resize reported once, a move reported by `onGloballyPositioned` only, a node leaving the composition no longer read.
 - [ ] Spec section 12: the row "`Viewport(onSizeChanged)` reports its pixel size; there is no generic `Modifier.onSizeChanged`…" rewritten to what stays (the `Density` part).
-- [ ] Proved by the yardstick: these out of the gaps.
+- [ ] Proved by the yardstick: these out of the gaps, and how the corpora use them written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md).

@@ -706,6 +706,26 @@ Decided in: [Compose parity: a zero-insets WindowInsets](issues/archive/0442-com
   `background(brush)` and `RoundedCornerShape`'s percent forms are in
   [Drawing and colour](#drawing-and-colour-compose-parity).
 
+- *As built* ([Modifiers that draw: decorations](issues/archive/0448-modifiers-that-draw-decorations.md)):
+  the elements and `planLayers` are in `compose-raven-ui`'s `Decorations.kt`, `background` and
+  `border` in `raven.compose.foundation`, `shadow`, `drawBehind`, `scale` and `composed` beside
+  `alpha` and `clip` in `raven.compose.ui`. A node's **outer widget** (`RavenNode.outerWidget`) is
+  its outermost decoration, or its own widget: the Applier, custom `Layout` and every parent use it.
+  Three refinements of the rules above: the node-wide placement (alignment, `fillMax*`, weight,
+  cell) always goes to the outermost layer, wherever it is in the chain, so
+  `background(c).fillMaxWidth()` fills; identity elements and the placement neither take a layer
+  nor break a run; and a node's input handlers all go to one layer, the one at the first input
+  element in the chain, which gets `clickable { }.background(c).padding(16.dp)` right with one
+  dispatcher per node. A decoration starts transparent (a fresh `Border` draws the theme's panel),
+  has no accessible role, takes no pointer unless it holds the input, and has the node as its user
+  handle; `drawBehind` is an Overlay holding a sizeless custom widget under the inner layer, its
+  drawing observed as `Canvas`'s is. Rebuilding decorations gives the focus back to the own widget
+  (or one inside it) that had it, as Raven drops it when a widget leaves its parent. Docked panels,
+  a node graph's nodes, a window's island (which Raven destroys on replacing) and popups refuse
+  decorations, with a warning. `composed` parts are keyed by their place in the chain. The
+  yardstick's rerun takes the area from 25.6% of files to 3.4%: `drawWithContent`, `rotate`,
+  `drawWithCache` and `background(brush)` (later tickets), and `paint` and `DrawScope.scale(pivot)`.
+
 Decided in: [Compose parity: modifiers that draw](issues/archive/0434-compose-parity-modifiers-that-draw.md).
 
 ### Rotation (Compose parity)
@@ -4302,8 +4322,7 @@ each difference that map decides to keep.
 | `fillMaxWidth`/`fillMaxHeight` on a Row's or Column's main axis behave like `weight(1f)` | takes all the remaining space | [6](#6-layout-and-modifiers) |
 | `fillMax*` has no fraction argument | `fillMaxWidth(0.5f)` | [6](#6-layout-and-modifiers) |
 | `Arrangement` offers only `Top`/`Start` and `spacedBy` | Center, End, SpaceBetween, ... | [6](#6-layout-and-modifiers) |
-| No `aspectRatio`, `wrapContentSize`, `requiredSize` (or its kin), `zIndex`, `rotate`, `scale`, `toggleable` or `selectable` modifiers | all of them | [6](#6-layout-and-modifiers) |
-| `padding` is always outside the widget (no drawing modifiers) | position in the chain decides | [6](#6-layout-and-modifiers) |
+| No `aspectRatio`, `wrapContentSize`, `requiredSize` (or its kin), `zIndex`, `rotate`, `toggleable` or `selectable` modifiers | all of them | [6](#6-layout-and-modifiers) |
 | `clip(shape)` clips to the bounds; a rounded `background` or `border` draws the corners (an `Image` rounds its own) | clips to any shape | [6](#modifiers-that-draw-compose-parity) |
 | A `Layout`'s children don't measure differently under constraints (their desired size is clamped), and its policy runs twice | children measured under any constraints | [6](#custom-layout-phase-5) |
 | No intrinsics, alignment lines, `SubcomposeLayout` or `Modifier.layout`; `BoxWithConstraints` settles a frame late | all of them | [6](#custom-layout-phase-5) |
@@ -4343,8 +4362,10 @@ each difference that map decides to keep.
 | `CodeEditor`, `HorizontalSplitter`, `VerticalSplitter`, `ComboBox`, `SpinBox` | no counterpart in Compose Foundation | [8](#8-component-vocabulary) |
 | `ColorPicker` | no counterpart in Compose Foundation | [8](#colorpicker-phase-3) |
 | `SpinBox` shows 2 decimals unless told otherwise (Raven's default) | none | [8](#8-component-vocabulary) |
-| `Surface` container for background, border, corners and shadow; no `Modifier.background`, `.border`, `.shadow`, `.blur`, `drawBehind` or `drawWithContent` (`clip` and `clipToBounds` only) | `Modifier.background` / `.border` / `.clip` / `.shadow` | [8](#8-component-vocabulary) |
-| `shadowElevation` maps to blur and offset as an approximation | Material elevation | [8](#8-component-vocabulary) |
+| No `Modifier.blur`, `drawWithContent`, `drawWithCache` or `paint`, and `DrawScope.scale` has no `pivot` | all of them | [6](#modifiers-that-draw-compose-parity) |
+| A node's input handlers all go to one layer, the decoration (or own widget) at the chain's first input element | each pointer handler acts on the layer it sits in | [6](#modifiers-that-draw-compose-parity) |
+| Drawing modifiers on a docked panel, a node graph's node, a window's island or a popup are ignored, with a warning | they draw | [6](#modifiers-that-draw-compose-parity) |
+| `shadowElevation` and `Modifier.shadow` map to blur and offset as an approximation; `shadow`'s `ambientColor` and `spotColor` are ignored, and its shadow shows only under a `background` beside it | Material elevation, coloured | [8](#8-component-vocabulary) |
 | `Shape` is rounded rectangles only | any `Shape` | [8](#8-component-vocabulary) |
 | `FlowRow` has one spacing for both items and lines, and no `verticalArrangement` | separate arrangements | [8](#8-component-vocabulary) |
 | `Expander` | no counterpart | [8](#8-component-vocabulary) |

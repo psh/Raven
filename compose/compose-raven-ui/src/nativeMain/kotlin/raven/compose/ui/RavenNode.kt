@@ -44,6 +44,13 @@ import raven.cinterop.R_WIDGET_WRAP_BOX
 import raven.cinterop.Rid
 import raven.cinterop.Rslot_set_halign
 import raven.cinterop.Rwidget_destroy
+import raven.cinterop.Rwidget_focus
+import raven.cinterop.Rwindow_get_focused_widget
+import raven.cinterop.Rwidget_get_window
+import raven.cinterop.Rwidget_remove_child
+import raven.cinterop.Rwidget_insert_child
+import raven.cinterop.Rwidget_get_child_count
+import raven.cinterop.Rwidget_get_child
 import raven.cinterop.Rwidget_get_parent
 import raven.cinterop.Rwidget_get_type
 import raven.cinterop.Rwidget_is_valid
@@ -144,8 +151,52 @@ public class RavenNode internal constructor(
 
     private var modifier = FoldedModifier()
 
-    // What Raven was last told about this widget's slot and size.
-    private var appliedLayout = SlotLayout.RavenDefault
+    // The chain as given, to plan its layers again when decorations are refused after it was set.
+    private var chain: Modifier = Modifier
+
+    /**
+     * One widget of the node, its own or a decoration's, with the part of the chain placed on it and
+     * what Raven was last told about it. A widget's slot stays with it when it moves to another
+     * parent, so what was applied stays true.
+     */
+    internal class Layer(val widget: Rid) {
+        var folded = FoldedModifier()
+        var appliedSlot = SlotLayout.RavenDefault
+        var appliedAlpha = 1f
+        var appliedTransform: RenderTransformElement? = null
+        var appliedMaterial: Material? = null
+        var appliedClip = false
+    }
+
+    private val ownLayer = Layer(widget)
+
+    // The node's decorations, outermost first, and its layers: theirs, then its own widget's.
+    private var decorations: List<Decoration> = emptyList()
+    private var layers: List<Layer> = listOf(ownLayer)
+
+    /**
+     * The widget the parent holds: the outermost decoration, or the node's own widget when its
+     * chain draws nothing. Everything about the node's place (inserting, moving, measuring) uses it.
+     */
+    @InternalComposeRavenApi
+    public val outerWidget: Rid get() = layers.first().widget
+
+    /** The widget that takes the node's input: the layer of the first input element in the chain. */
+    internal var inputWidget: Rid = widget
+        private set
+
+    // Why this node keeps its own widget alone (a docked panel), or null when it may have decorations.
+    private var decorationsRefused: String? = if (isContentNode || isPopup) "Raven places it itself" else null
+
+    /**
+     * Keeps the node's own widget alone, for a parent that holds it by identity (a docked panel, a
+     * node graph's node, a window's island): its drawing modifiers are ignored, with a warning.
+     */
+    internal fun refuseDecorations(reason: String) {
+        if (decorationsRefused != null) return
+        decorationsRefused = reason
+        if (decorations.isNotEmpty()) setModifier(chain)
+    }
 
     /** What a `Layout` measures and places its children by; null for any other node. */
     internal var measurePolicy: raven.compose.ui.layout.MeasurePolicy? = null
@@ -156,54 +207,90 @@ public class RavenNode internal constructor(
     /** The tag of `Modifier.testTag`, for test finders. */
     public val testTag: String? get() = modifier.testTag
 
-    /** The opacity last given the widget (1 without one): Raven has no getter, for tests. */
+    /** The opacity last given the node's own widget (1 without one): Raven has no getter, for tests. */
     @InternalComposeRavenApi
-    public var appliedAlpha: Float = 1f
-        private set
+    public val appliedAlpha: Float get() = ownLayer.appliedAlpha
 
-    /** The render transform last given the widget, null for none: Raven has no getter, for tests. */
+    /** The render transform last given the node's own widget, null for none: Raven has no getter, for tests. */
     @InternalComposeRavenApi
-    public var appliedRenderTransform: RenderTransformElement? = null
-        private set
+    public val appliedRenderTransform: RenderTransformElement? get() = ownLayer.appliedTransform
+
+    /** The widgets of the node's decorations, outermost first; none when its chain draws nothing. For tests. */
+    @InternalComposeRavenApi
+    public val decorationWidgets: List<Rid> get() = layers.dropLast(1).map { it.widget }
 
     /**
-     * Gives Raven the opacity and render transform the chain makes now: its alpha times its graphics
-     * layer's, and the layer's transform (run now, its origin a fraction of the widget's size) or else
-     * the chain's own. Run as the chain changes, and once a frame for a node with a layer.
+     * Gives Raven, for each layer, the opacity, render transform, material and clipping the part of
+     * the chain on it makes now: its alpha times its graphics layer's, and the layer's transform (run
+     * now, its origin a fraction of the widget's size) or else the chain's own, scaled by `scale`
+     * about the middle (or the layer's origin). Run as the chain changes, and once a frame for a node
+     * with a graphics layer or a scale.
      */
     internal fun applyDrawing() {
-        var alpha = modifier.alpha
-        var transform = modifier.renderTransform
-        modifier.layer?.let { layer ->
-            val values = raven.compose.ui.graphics.GraphicsLayerValues().apply(layer.block)
-            alpha *= values.alpha.coerceIn(0f, 1f)
-            val (w, h) = widgetSize().let { it.width.toFloat() to it.height.toFloat() }
-            transform = RenderTransformElement(
-                values.translationX, values.translationY, values.scaleX, values.scaleY,
-                values.transformOrigin.pivotFractionX * w, values.transformOrigin.pivotFractionY * h,
-            ).takeUnless { it.isIdentity }
-        }
-        if (alpha != appliedAlpha) {
-            drawCalls.setAlpha(widget, alpha)
-            appliedAlpha = alpha
-        }
-        if (transform != appliedRenderTransform) {
-            drawCalls.setRenderTransform(widget, transform ?: RenderTransformElement())
-            appliedRenderTransform = transform
+        for (layer in layers) {
+            val folded = layer.folded
+            var alpha = folded.alpha
+            var transform = folded.renderTransform
+            val size by lazy { widgetSize(layer.widget).let { it.width.toFloat() to it.height.toFloat() } }
+            folded.layer?.let { graphics ->
+                val values = raven.compose.ui.graphics.GraphicsLayerValues().apply(graphics.block)
+                alpha *= values.alpha.coerceIn(0f, 1f)
+                val (w, h) = size
+                transform = RenderTransformElement(
+                    values.translationX, values.translationY, values.scaleX, values.scaleY,
+                    values.transformOrigin.pivotFractionX * w, values.transformOrigin.pivotFractionY * h,
+                ).takeUnless { it.isIdentity }
+            }
+            if (folded.scaleX != 1f || folded.scaleY != 1f) {
+                val (w, h) = size
+                val base = transform ?: RenderTransformElement(originX = w / 2, originY = h / 2)
+                transform = base.copy(scaleX = base.scaleX * folded.scaleX, scaleY = base.scaleY * folded.scaleY).takeUnless { it.isIdentity }
+            }
+            if (alpha != layer.appliedAlpha) {
+                drawCalls.setAlpha(layer.widget, alpha)
+                layer.appliedAlpha = alpha
+            }
+            if (transform != layer.appliedTransform) {
+                drawCalls.setRenderTransform(layer.widget, transform ?: RenderTransformElement())
+                layer.appliedTransform = transform
+            }
+            // A material left out of the chain is the theme's again.
+            if (folded.material != layer.appliedMaterial) {
+                Rwidget_set_material(layer.widget, (folded.material ?: Material.Default).toRaven())
+                layer.appliedMaterial = folded.material
+            }
+            if (folded.clipToBounds != layer.appliedClip) {
+                drawCalls.setClipping(layer.widget, folded.clipToBounds)
+                layer.appliedClip = folded.clipToBounds
+            }
         }
     }
 
     internal fun setModifier(value: Modifier) {
+        chain = value
         val previous = modifier
+        val previousOuter = outerWidget
         modifier = fold(value)
-        if (modifier.tooltip != previous.tooltip) Rwidget_set_tooltip(widget, modifier.tooltip)
-        // A material left out of the chain is the theme's again.
-        if (modifier.material != previous.material) Rwidget_set_material(widget, (modifier.material ?: Material.Default).toRaven())
-        if (modifier.appearTransition != previous.appearTransition) setAppearTransition(modifier.appearTransition)
-        if (modifier.layer != null) host?.layerNodes?.add(this) else host?.layerNodes?.remove(this)
+        val plan = if (decorationsRefused == null) planLayers(value) else LayerPlan.none(value)
+        decorationsRefused?.let { reason ->
+            if (planLayers(value).decorations.isNotEmpty()) warnOnce("$name: $reason, so its drawing modifiers are ignored")
+        }
+        arrangeLayers(plan.decorations)
+        // Each layer takes the part of the chain just outside it; an inner layer leaves the node-wide
+        // part (its place in the parent, its identity) to the outermost layer and the own widget.
+        layers.forEachIndexed { i, layer ->
+            val segment = plan.segments[i].let { if (i == 0) it else it.filterNot { element -> element.isNodeWide } }
+            layer.folded = fold(segment.fold(Modifier as Modifier) { chain, element -> chain then element })
+        }
+        val outerChanged = outerWidget != previousOuter
+        if (modifier.appearTransition != previous.appearTransition || outerChanged) {
+            if (outerChanged && previous.appearTransition != null && Rwidget_is_valid(previousOuter) == R_TRUE) appearCalls.set(previousOuter, null, Duration.ZERO)
+            setAppearTransition(modifier.appearTransition)
+        }
+        if (layers.any { it.folded.layer != null || it.folded.scaleX != 1f || it.folded.scaleY != 1f }) host?.layerNodes?.add(this) else host?.layerNodes?.remove(this)
         applyDrawing()
-        if (modifier.clipToBounds != previous.clipToBounds) drawCalls.setClipping(widget, modifier.clipToBounds)
-        applyInput(previous)
+        val firstInput = plan.segments.indexOfFirst { segment -> segment.any { it.isInput } }
+        applyInput(previous, layers[if (firstInput < 0) layers.lastIndex else firstInput].widget)
         applySemantics(previous)
         if (modifier.transitionRequesters != previous.transitionRequesters) {
             previous.transitionRequesters.forEach { if (it.widget == widget) it.widget = null }
@@ -214,6 +301,53 @@ public class RavenNode internal constructor(
             modifier.attached.forEach { it.attach(widget) }
         }
         applyLayout()
+    }
+
+    /**
+     * Makes the node's decorations those [specs] describe: updated in place when they are the same
+     * kinds in the same order, or else made again, with the own widget moved into the innermost (or
+     * back into the parent) and the new outer widget put where the old one was in the parent, so the
+     * own widget and its state (text, caret, focus, scroll) survive.
+     */
+    private fun arrangeLayers(specs: List<DecorationSpec>) {
+        if (specs.size == decorations.size && specs.indices.all { decorations[it].accepts(specs[it]) }) {
+            decorations.forEachIndexed { i, decoration -> decoration.update(specs[i]) }
+            return
+        }
+        val oldOuter = outerWidget
+        // Raven drops the focus of a widget taken out of its parent: the own widget, or a widget in
+        // it, that has it takes it back once it is in place again.
+        val focused = focusedWithin()
+        // Where the old outer widget is in the parent, taken out of it.
+        val parentWidget = parent?.widget
+        val at = if (parentWidget != null && Rwidget_get_parent(oldOuter) == parentWidget) {
+            (0 until Rwidget_get_child_count(parentWidget)).first { Rwidget_get_child(parentWidget, it) == oldOuter }.also {
+                Rwidget_remove_child(parentWidget, oldOuter)
+            }
+        } else {
+            null
+        }
+        decorations.lastOrNull()?.release()
+        destroyDecorations(decorations)
+        decorations = specs.map { Decoration.create(it, this) }
+        decorations.zipWithNext { outer, inner -> outer.hold(inner.outer) }
+        decorations.lastOrNull()?.hold(widget)
+        layers = decorations.map { Layer(it.outer) } + ownLayer
+        if (at != null && parentWidget != null) Rwidget_insert_child(parentWidget, outerWidget, at)
+        if (focused != null && Rwidget_is_valid(focused) == R_TRUE) Rwidget_focus(focused)
+    }
+
+    /** The focused widget when it is the own widget or inside it, else null. */
+    private fun focusedWithin(): Rid? {
+        val window = Rwidget_get_window(widget)
+        if (window == R_INVALID_ID || window == 0u) return null
+        var walk = Rwindow_get_focused_widget(window)
+        val focused = walk
+        while (walk != R_INVALID_ID && walk != 0u) {
+            if (walk == widget) return focused
+            walk = Rwidget_get_parent(walk)
+        }
+        return null
     }
 
     /**
@@ -273,22 +407,37 @@ public class RavenNode internal constructor(
     }
 
     /**
-     * Registers Raven's event callback while the chain has an input element, and gives Raven the
-     * pointer icon and focusability that changed. Raven has no getters for a widget's own cursor,
+     * Registers Raven's event callback on [target] while the chain has an input element, and gives
+     * Raven the tooltip, pointer icon and focusability that changed: the input on [target] (the own
+     * widget, or the decoration at the chain's first input element), the focus on the own widget. A
+     * new target takes the input from the old one. Raven has no getters for a widget's own cursor,
      * focusability and hit testing, so a chain that drops them leaves the widget with its parent's
      * cursor and no focus, and still taking the pointer.
      */
-    private fun applyInput(previous: FoldedModifier) {
+    private fun applyInput(previous: FoldedModifier, target: Rid) {
+        var before = previous
+        if (target != inputWidget) {
+            val old = inputWidget
+            if (Rwidget_is_valid(old) == R_TRUE) {
+                if (previous.handlesInput) Rwidget_set_event_callback(old, null, userData)
+                if (previous.pointerIcon != null) Rwidget_set_cursor(old, NO_CURSOR)
+                if (previous.tooltip != null) Rwidget_set_tooltip(old, null)
+                if (old != widget) Rwidget_set_hit_testable(old, R_FALSE)
+            }
+            inputWidget = target
+            before = previous.copy(inputs = emptyList(), pointerHandlers = emptyList(), pointerIcon = null, tooltip = null)
+        }
         val handlesInput = modifier.handlesInput
-        if (handlesInput != previous.handlesInput) {
-            Rwidget_set_event_callback(widget, if (handlesInput) onWidgetInput else null, userData)
+        if (handlesInput != before.handlesInput) {
+            Rwidget_set_event_callback(inputWidget, if (handlesInput) onWidgetInput else null, userData)
         }
         reconcilePointerSessions()
         // Panels and labels let the pointer through to what is under them. One that handles input,
         // or that a click can focus, takes it.
-        val takesPointer = handlesInput || modifier.focusable == true
-        if (takesPointer && !(previous.handlesInput || previous.focusable == true)) Rwidget_set_hit_testable(widget, R_TRUE)
-        if (modifier.pointerIcon != previous.pointerIcon) Rwidget_set_cursor(widget, modifier.pointerIcon?.cursor ?: NO_CURSOR)
+        if (handlesInput && !before.handlesInput) Rwidget_set_hit_testable(inputWidget, R_TRUE)
+        if (modifier.focusable == true && previous.focusable != true) Rwidget_set_hit_testable(widget, R_TRUE)
+        if (modifier.tooltip != before.tooltip) Rwidget_set_tooltip(inputWidget, modifier.tooltip)
+        if (modifier.pointerIcon != before.pointerIcon) Rwidget_set_cursor(inputWidget, modifier.pointerIcon?.cursor ?: NO_CURSOR)
         if (modifier.focusable != previous.focusable) Rwidget_set_focusable(widget, if (modifier.focusable == true) R_TRUE else R_FALSE)
         if (modifier.focusRequesters != previous.focusRequesters) {
             previous.focusRequesters.forEach { it.detach(widget) }
@@ -404,11 +553,11 @@ public class RavenNode internal constructor(
         return taken
     }
 
-    /** The widget's size, in logical units. */
-    internal fun widgetSize(): IntSize = memScoped {
+    /** The size of [of], the node's own widget unless told, in logical units. */
+    internal fun widgetSize(of: Rid = widget): IntSize = memScoped {
         val w = alloc<FloatVar>()
         val h = alloc<FloatVar>()
-        Rwidget_get_rect(widget, null, null, w.ptr, h.ptr)
+        Rwidget_get_rect(of, null, null, w.ptr, h.ptr)
         IntSize(w.value.toInt(), h.value.toInt())
     }
 
@@ -460,8 +609,8 @@ public class RavenNode internal constructor(
      * it again as the widget appears; a later one, on a widget that has appeared, must not replay.
      */
     private fun setAppearTransition(appear: AppearTransitionElement?) {
-        appearCalls.set(widget, appear?.transition, appear?.delay ?: Duration.ZERO)
-        if (appear != null && parent != null) appearCalls.stop(widget)
+        appearCalls.set(outerWidget, appear?.transition, appear?.delay ?: Duration.ZERO)
+        if (appear != null && parent != null) appearCalls.stop(outerWidget)
     }
 
     /**
@@ -490,18 +639,41 @@ public class RavenNode internal constructor(
     }
 
     internal fun applyLayout() {
+        applyInnerLayout()
         val parent = parent ?: return
         if (isContentNode) return
         if (isPopup) {
             if (resolve(modifier, PanelLayout.Box).slot != resolve(FoldedModifier(), PanelLayout.Box).slot) warnOnce("$name: Raven places a popup itself, so its size and placement modifiers are ignored")
             return
         }
-        val resolved = resolve(modifier, parent.panelLayout, parentRtl)
+        // The outermost layer is placed by its part of the chain and by the node-wide placement
+        // (alignment, fill, weight, cell), wherever that is in the chain: it is the parent's.
+        val outer = layers.first()
+        val placement = outer.folded.copy(
+            horizontal = modifier.horizontal,
+            horizontalAbsolute = modifier.horizontalAbsolute,
+            vertical = modifier.vertical,
+            weight = modifier.weight,
+            gridCell = modifier.gridCell,
+        )
+        val resolved = resolve(placement, parent.panelLayout, parentRtl)
         resolved.warnings.forEach { warnOnce("$name: $it, so it is ignored") }
-        resolved.slot.applyChanges(appliedLayout, RavenSlotTarget(widget))
-        appliedLayout = resolved.slot
+        resolved.slot.applyChanges(outer.appliedSlot, RavenSlotTarget(outer.widget))
+        outer.appliedSlot = resolved.slot
         parent.fitContent()
     }
+
+    /** Places each inner layer in the decoration around it: filling it, with its part of the chain's padding and size. */
+    private fun applyInnerLayout() {
+        for (layer in layers.drop(1)) {
+            val slot = resolve(layer.folded, PanelLayout.Fill, parentRtl).slot
+            slot.applyChanges(layer.appliedSlot, RavenSlotTarget(layer.widget))
+            layer.appliedSlot = slot
+        }
+    }
+
+    /** What Raven was last told about the slot of the widget the parent holds. */
+    private val appliedLayout: SlotLayout get() = layers.first().appliedSlot
 
     // Whether this button's content row stretches across the button.
     private var stretched = false
@@ -579,9 +751,9 @@ public class RavenNode internal constructor(
             if (value == null) host.followedNodes -= this else host.followedNodes += this
         }
 
-    /** True when this node's widget is alive and attached to [parent]'s widget. */
+    /** True when this node's outer widget is alive and attached to [parent]'s widget. */
     internal fun isAttachedTo(parent: RavenNode): Boolean =
-        Rwidget_is_valid(widget) == R_TRUE && Rwidget_get_parent(widget) == parent.widget
+        Rwidget_is_valid(outerWidget) == R_TRUE && Rwidget_get_parent(outerWidget) == parent.widget
 
     override fun onRelease() {
         host?.layerNodes?.remove(this)
@@ -591,8 +763,10 @@ public class RavenNode internal constructor(
         modifier.focusRequesters.forEach { it.detach(widget) }
         modifier.transitionRequesters.forEach { if (it.widget == widget) it.widget = null }
         modifier.attached.forEach { it.detach(widget) }
-        // Destroying an ancestor first has already destroyed this widget with it.
-        if (Rwidget_is_valid(widget) == R_TRUE) Rwidget_destroy(widget)
+        decorations.forEach { it.dispose() }
+        // Destroying an ancestor first has already destroyed this widget with it. The outermost
+        // decoration holds the others and the own widget.
+        if (Rwidget_is_valid(outerWidget) == R_TRUE) Rwidget_destroy(outerWidget) else if (Rwidget_is_valid(widget) == R_TRUE) Rwidget_destroy(widget)
     }
 
     // Phase 1 has no node reuse (no ReusableComposeNode).

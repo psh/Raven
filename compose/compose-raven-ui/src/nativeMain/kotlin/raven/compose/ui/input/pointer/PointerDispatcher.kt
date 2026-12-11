@@ -56,13 +56,13 @@ internal class PointerDispatcher(private val nowMillis: () -> Long) {
     fun eventFor(raw: CPointer<REvent>, node: RavenNode): PointerEvent? {
         val r = raw.pointed
         if (r.type.toPointerEventType() == null) return null
-        if (!continuesDelivery(raw.rawValue.toLong(), r.type, r.target, node.widget)) {
+        if (!continuesDelivery(raw.rawValue.toLong(), r.type, r.target, node.inputWidget)) {
             deliveryEvent = raw.rawValue.toLong()
             deliveryType = r.type
             deliveryTarget = r.target
             current = build(raw)
         }
-        lastReceiver = node.widget
+        lastReceiver = node.inputWidget
         val event = current!!
         // (r.x, r.y) is in the window, (local_x, local_y) in the widget receiving it now.
         return event.translated(Offset(r.x - r.local_x, r.y - r.local_y))
@@ -131,7 +131,7 @@ internal class PointerDispatcher(private val nowMillis: () -> Long) {
      * saw the press receives the event being delivered once more, all consumed, so it gives up.
      */
     fun claim(node: RavenNode, session: PointerInputSession) {
-        Rwidget_capture_pointer(node.widget)
+        Rwidget_capture_pointer(node.inputWidget)
         val event = current
         val others = participants.filter { it !== session }
         participants.retainAll { it === session }

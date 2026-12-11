@@ -1,0 +1,407 @@
+@file:OptIn(InternalComposeRavenApi::class)
+
+package raven.compose.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.snapshots.SnapshotStateObserver
+import kotlinx.cinterop.COpaquePointer
+import kotlinx.cinterop.CPointer
+import kotlinx.cinterop.staticCFunction
+import cnames.structs.RPainter
+import raven.cinterop.R_DIRECTION_RTL
+import raven.cinterop.R_FALSE
+import raven.cinterop.R_ROLE_NONE
+import raven.cinterop.R_TRUE
+import raven.cinterop.R_WIDGET_BORDER
+import raven.cinterop.R_WIDGET_CUSTOM
+import raven.cinterop.R_WIDGET_OVERLAY
+import raven.cinterop.Rborder_set_background
+import raven.cinterop.Rborder_set_corner_radius
+import raven.cinterop.Rborder_set_outline
+import raven.cinterop.Rborder_set_shadow
+import raven.cinterop.Rcustom_set_paint_callback
+import raven.cinterop.Rid
+import raven.cinterop.Rwidget_create
+import raven.cinterop.Rwidget_destroy
+import raven.cinterop.Rwidget_get_child
+import raven.cinterop.Rwidget_get_child_count
+import raven.cinterop.Rwidget_get_color
+import raven.cinterop.Rwidget_get_direction
+import raven.cinterop.Rwidget_insert_child
+import raven.cinterop.Rwidget_invalidate
+import raven.cinterop.Rwidget_is_valid
+import raven.cinterop.Rwidget_remove_child
+import raven.cinterop.Rwidget_set_accessible_hidden
+import raven.cinterop.Rwidget_set_accessible_role
+import raven.cinterop.Rwidget_set_clipping
+import raven.cinterop.Rwidget_set_hit_testable
+import raven.cinterop.R_COLOR_BORDER
+import raven.compose.animation.TransitionRequesterElement
+import raven.compose.ui.focus.FocusRequesterElement
+import raven.compose.ui.focus.FocusableElement
+import raven.compose.ui.geometry.Size
+import raven.compose.ui.graphics.Color
+import raven.compose.ui.graphics.RectangleShape
+import raven.compose.ui.graphics.RoundedCornerShape
+import raven.compose.ui.graphics.Shape
+import raven.compose.ui.graphics.drawscope.DrawScope
+import raven.compose.ui.graphics.isSpecified
+import raven.compose.ui.graphics.ravenColor
+import raven.compose.ui.graphics.toRaven
+import raven.compose.ui.input.pointer.PointerHandlerElement
+import raven.compose.ui.input.pointer.PointerHoverIconElement
+import raven.compose.ui.layout.LayoutIdElement
+import raven.compose.ui.semantics.SemanticsElement
+import raven.compose.ui.unit.Dp
+import raven.compose.ui.unit.LayoutDirection
+import raven.compose.ui.unit.dp
+import raven.native.CallbackRegistry
+import raven.native.callbackTarget
+
+// Modifiers that draw (spec section 6): `background`, `border`, `shadow` and `drawBehind` draw in
+// decorations, hidden widgets around a composable's own widget, one per run of drawing modifiers.
+
+/** A background of [color] in [shape]. Foundation's `Modifier.background` makes it. */
+@InternalComposeRavenApi
+public data class BackgroundElement(val color: Color, val shape: Shape) : Modifier.Element
+
+/** An outline [width] wide of [color] (unspecified: the theme's border colour) in [shape]. Foundation's `Modifier.border` makes it. */
+@InternalComposeRavenApi
+public data class BorderElement(val width: Dp, val color: Color, val shape: Shape) : Modifier.Element
+
+/** A shadow under [shape], as `Surface`'s: blur = elevation, offset down by half of it. */
+@InternalComposeRavenApi
+public data class ShadowElement(val elevation: Dp, val shape: Shape, val clip: Boolean) : Modifier.Element
+
+/** A drawing behind the content. */
+@InternalComposeRavenApi
+public class DrawBehindElement(public val onDraw: DrawScope.() -> Unit) : Modifier.Element {
+    // A lambda compares by identity, so a new one redraws the decoration (which it is kept for).
+    override fun equals(other: Any?): Boolean = other is DrawBehindElement && onDraw == other.onDraw
+
+    override fun hashCode(): Int = onDraw.hashCode()
+}
+
+/** A scale of what the widget draws, about its middle (or its graphics layer's origin). */
+internal data class ScaleElement(val scaleX: Float, val scaleY: Float) : Modifier.Element
+
+/**
+ * Draws a shadow under [shape], as Compose's: here `Surface`'s approximation, blur = [elevation]
+ * and offset down by half of it, in the theme's shadow colour. With [clip] (true whenever there is
+ * an elevation), the content is clipped to the bounds. [ambientColor] and [spotColor] are taken and
+ * ignored. Raven's border draws its shadow only under what it draws, so a shadow wants a
+ * `background` beside it.
+ */
+public fun Modifier.shadow(
+    elevation: Dp,
+    shape: Shape = RectangleShape,
+    clip: Boolean = elevation > 0.dp,
+    @Suppress("UNUSED_PARAMETER") ambientColor: Color = Color.Black,
+    @Suppress("UNUSED_PARAMETER") spotColor: Color = Color.Black,
+): Modifier = if (elevation.value <= 0f && !clip) this else this then ShadowElement(elevation, shape, clip)
+
+/**
+ * Draws [onDraw] behind the content, as Compose's: a hidden canvas under the widget, sized as the
+ * place the chain gives it. State [onDraw] reads draws it again when it changes.
+ */
+public fun Modifier.drawBehind(onDraw: DrawScope.() -> Unit): Modifier = this then DrawBehindElement(onDraw)
+
+/** Scales what the widget and its children draw by [scale] about the middle; layout and input are unchanged. */
+public fun Modifier.scale(scale: Float): Modifier = this.scale(scale, scale)
+
+/** Scales what the widget and its children draw by [scaleX] and [scaleY] about the middle; layout and input are unchanged. */
+public fun Modifier.scale(scaleX: Float, scaleY: Float): Modifier =
+    if (scaleX == 1f && scaleY == 1f) this else this then ScaleElement(scaleX, scaleY)
+
+/** A part of a chain made as it composes. */
+internal class ComposedElement(val factory: @Composable Modifier.() -> Modifier) : Modifier.Element
+
+/**
+ * A part of the chain made as the composable composes, so [factory] may `remember` and read
+ * composition locals, as Compose's `composed`.
+ */
+public fun Modifier.composed(factory: @Composable Modifier.() -> Modifier): Modifier = this then ComposedElement(factory)
+
+/**
+ * The chain with each `composed` part made: `RavenWidget` expands it before the node folds it. Each
+ * part is known by its place in the chain, as Compose's is, so what it remembers survives a new lambda.
+ */
+@Composable
+internal fun Modifier.materialize(): Modifier {
+    val elements = foldIn(ArrayList<Modifier.Element>()) { list, element -> list.apply { add(element) } }
+    if (elements.none { it is ComposedElement }) return this
+    var result: Modifier = Modifier
+    elements.forEachIndexed { i, element ->
+        result = result then if (element is ComposedElement) key(i) { element.factory(Modifier).materialize() } else element
+    }
+    return result
+}
+
+// ------------------------------------------------------------------------------------------------
+// The plan: a chain split into decorations and the parts of the chain between them.
+
+/** What one decoration draws. */
+internal sealed interface DecorationSpec
+
+/** A Raven `Border`: its shadow, background and outline, drawn in that order, with one shape. */
+internal data class BorderSpec(
+    val shape: Shape,
+    val shadow: ShadowElement? = null,
+    val background: BackgroundElement? = null,
+    val outline: BorderElement? = null,
+) : DecorationSpec {
+    /** The highest part drawn so far: 0 shadow, 1 background, 2 outline, -1 none. */
+    val highest: Int get() = if (outline != null) 2 else if (background != null) 1 else if (shadow != null) 0 else -1
+
+    fun has(part: Int): Boolean = when (part) {
+        0 -> shadow != null
+        1 -> background != null
+        else -> outline != null
+    }
+}
+
+/** A drawing behind the inner layer. */
+internal data class DrawBehindSpec(val element: DrawBehindElement) : DecorationSpec
+
+/**
+ * A chain split for decorations: [decorations], outermost first, and the [segments] of the chain
+ * around them. Segment 0 is what comes before the first decoration, and so is outside it; segment
+ * `i` comes after decoration `i - 1`, and is the place of the layer inside it: decoration `i`, or the
+ * own widget for the last. So there is always one segment more than decorations.
+ */
+internal class LayerPlan(val decorations: List<DecorationSpec>, val segments: List<List<Modifier.Element>>) {
+    init {
+        require(segments.size == decorations.size + 1)
+    }
+
+    companion object {
+        /** The chain on the own widget alone, as without drawing modifiers. */
+        fun none(modifier: Modifier): LayerPlan = LayerPlan(emptyList(), listOf(modifier.elements().filterNot { it.isDrawing }))
+    }
+}
+
+private fun Modifier.elements(): List<Modifier.Element> = foldIn(ArrayList()) { list, element -> list.apply { add(element) } }
+
+private val Modifier.Element.isDrawing: Boolean
+    get() = this is BackgroundElement || this is BorderElement || this is ShadowElement || this is DrawBehindElement
+
+/**
+ * Elements that act on the node wherever they are in the chain: what identifies it (its tag,
+ * semantics, focus, requesters, layout id) and how its parent places it (alignment, fill, weight,
+ * cell). They neither take a layer of their own nor break a run of drawing modifiers.
+ */
+internal val Modifier.Element.isNodeWide: Boolean
+    get() = this is TestTagElement || this is SemanticsElement || this is FocusableElement || this is FocusRequesterElement ||
+        this is TransitionRequesterElement || this is WidgetAttachedElement || this is LayoutIdElement ||
+        this is AlignElement || this is FillElement || this is WeightElement || this is GridCellElement
+
+/** Elements that take the pointer or show something under it: a node's input goes to the layer of the first. */
+internal val Modifier.Element.isInput: Boolean
+    get() = this is InputElement || this is PointerHandlerElement || this is PointerHoverIconElement || this is TooltipElement
+
+/**
+ * Splits [modifier] into decorations. Walking from the left, drawing modifiers fill one `Border`:
+ * a new one nests inside it when its part is already drawn (a second background), when the part
+ * would be drawn below what is already drawn (a background after a border), or when the shape
+ * differs; any element other than a drawing or node-wide one ends the run, so the next drawing
+ * modifier nests inside it too. `drawBehind` is a decoration of its own.
+ */
+internal fun planLayers(modifier: Modifier): LayerPlan {
+    val decorations = ArrayList<DecorationSpec>()
+    val segments = arrayListOf(ArrayList<Modifier.Element>())
+    var open: BorderSpec? = null
+
+    fun close() {
+        open?.let { decorations[decorations.lastIndex] = it }
+        open = null
+    }
+
+    fun startBorder(shape: Shape): BorderSpec {
+        close()
+        val spec = BorderSpec(shape)
+        decorations += spec
+        segments.add(ArrayList())
+        return spec
+    }
+
+    for (element in modifier.elements()) {
+        when (element) {
+            is ShadowElement, is BackgroundElement, is BorderElement -> {
+                val (part, shape) = when (element) {
+                    is ShadowElement -> 0 to element.shape
+                    is BackgroundElement -> 1 to element.shape
+                    is BorderElement -> 2 to element.shape
+                    else -> error("unreachable")
+                }
+                var spec = open
+                if (spec == null || spec.has(part) || part < spec.highest || spec.shape != shape) spec = startBorder(shape)
+                open = when (element) {
+                    is ShadowElement -> spec.copy(shadow = element)
+                    is BackgroundElement -> spec.copy(background = element)
+                    is BorderElement -> spec.copy(outline = element)
+                    else -> error("unreachable")
+                }
+                decorations[decorations.lastIndex] = open!!
+            }
+            is DrawBehindElement -> {
+                close()
+                decorations += DrawBehindSpec(element)
+                segments.add(ArrayList())
+            }
+            else -> {
+                if (!element.isNodeWide) close()
+                segments.last() += element
+            }
+        }
+    }
+    close()
+    return LayerPlan(decorations, segments)
+}
+
+// ------------------------------------------------------------------------------------------------
+// The widgets a decoration is made of.
+
+/**
+ * The Raven widgets of one decoration. [outer] is what holds it in place (in its parent, or in the
+ * decoration around it), and [inner] is what the next layer goes in. A decoration is hidden from
+ * screen readers (its children are its parent's), takes no input unless the node's input is put on
+ * it, and has a reference to its [node] as its user handle, so a widget found under the pointer
+ * leads to the node.
+ */
+internal sealed class Decoration(protected val node: RavenNode) {
+    abstract val outer: Rid
+    protected abstract val inner: Rid
+
+    /** Whether this decoration can show [spec] by updating it in place. */
+    abstract fun accepts(spec: DecorationSpec): Boolean
+
+    abstract fun update(spec: DecorationSpec)
+
+    /** Puts [widget] in this decoration, in place of the layer it held. */
+    fun hold(widget: Rid) {
+        release()
+        Rwidget_insert_child(inner, widget, heldIndex)
+    }
+
+    /** Takes the layer it holds out, leaving it alive. */
+    fun release() {
+        if (Rwidget_is_valid(inner) != R_TRUE) return
+        if (Rwidget_get_child_count(inner) > heldIndex) Rwidget_remove_child(inner, Rwidget_get_child(inner, heldIndex))
+    }
+
+    protected open val heldIndex: Int = 0
+
+    /** Frees what isn't a Raven widget. The widgets go when the outermost decoration is destroyed. */
+    open fun dispose() {}
+
+    protected fun hidden(widget: Rid): Rid = widget.also {
+        Rwidget_set_accessible_role(it, R_ROLE_NONE)
+        Rwidget_set_hit_testable(it, R_FALSE)
+    }
+
+    companion object {
+        fun create(spec: DecorationSpec, node: RavenNode): Decoration = when (spec) {
+            is BorderSpec -> BorderDecoration(node)
+            is DrawBehindSpec -> DrawBehindDecoration(node)
+        }.also { it.update(spec) }
+    }
+}
+
+/** A `Border` drawing a shadow, a background and an outline, transparent where the chain draws none. */
+private class BorderDecoration(node: RavenNode) : Decoration(node) {
+    override val outer: Rid = hidden(Rwidget_create(R_WIDGET_BORDER)).also { CallbackRegistry.register(it, node) }
+    override val inner: Rid get() = outer
+    private var spec: BorderSpec? = null
+
+    override fun accepts(spec: DecorationSpec): Boolean = spec is BorderSpec
+
+    override fun update(spec: DecorationSpec) {
+        spec as BorderSpec
+        val before = this.spec
+        this.spec = spec
+        if (spec.background != before?.background) {
+            val color = spec.background?.color?.takeIf { it.isSpecified } ?: Color.Transparent
+            color.toRaven { r, g, b, a -> Rborder_set_background(outer, r, g, b, a) }
+        }
+        if (spec.outline != before?.outline) {
+            val outline = spec.outline
+            if (outline == null) {
+                Rborder_set_outline(outer, 0f, 0f, 0f, 0f, 0f)
+            } else {
+                val color = if (outline.color.isSpecified) outline.color else ravenColor { r, g, b, a -> Rwidget_get_color(outer, R_COLOR_BORDER, r, g, b, a) }
+                color.toRaven { r, g, b, a -> Rborder_set_outline(outer, outline.width.value, r, g, b, a) }
+            }
+        }
+        if (spec.shape != before?.shape) {
+            // Raven's corners are left to right, as `Start` and `End` are (as `Surface`'s).
+            when (val shape = spec.shape) {
+                RectangleShape -> Rborder_set_corner_radius(outer, 0f, 0f, 0f, 0f)
+                is RoundedCornerShape -> Rborder_set_corner_radius(outer, shape.topStart.value, shape.topEnd.value, shape.bottomEnd.value, shape.bottomStart.value)
+            }
+        }
+        if (spec.shadow != before?.shadow) {
+            val elevation = spec.shadow?.elevation?.value ?: 0f
+            Rborder_set_shadow(outer, elevation, 0f, elevation / 2)
+            Rwidget_set_clipping(outer, if (spec.shadow?.clip == true) R_TRUE else R_FALSE)
+        }
+    }
+}
+
+/**
+ * An `Overlay` holding a custom widget that runs the drawing, under the inner layer. The custom
+ * widget asks for no size, so the Overlay is as large as the layer, and the drawing fills it.
+ */
+private class DrawBehindDecoration(node: RavenNode) : Decoration(node) {
+    override val outer: Rid = hidden(Rwidget_create(R_WIDGET_OVERLAY)).also { CallbackRegistry.register(it, node) }
+    override val inner: Rid get() = outer
+    override val heldIndex: Int = 1
+    private val canvas: Rid = hidden(Rwidget_create(R_WIDGET_CUSTOM))
+    private val observer = SnapshotStateObserver { it() }
+    private var onDraw: DrawScope.() -> Unit = {}
+    private val invalidate: (Unit) -> Unit = { if (Rwidget_is_valid(canvas) == R_TRUE) Rwidget_invalidate(canvas) }
+
+    init {
+        Rwidget_set_accessible_hidden(canvas, R_TRUE)
+        Rwidget_insert_child(outer, canvas, 0)
+        Rcustom_set_paint_callback(canvas, onPaint, CallbackRegistry.register(canvas, this))
+        observer.start()
+    }
+
+    override fun accepts(spec: DecorationSpec): Boolean = spec is DrawBehindSpec
+
+    override fun update(spec: DecorationSpec) {
+        val draw = (spec as DrawBehindSpec).element.onDraw
+        if (draw == onDraw) return
+        onDraw = draw
+        Rwidget_invalidate(canvas)
+    }
+
+    fun paint(painter: CPointer<RPainter>, width: Float, height: Float) {
+        val host = node.host ?: return
+        try {
+            val direction = if (Rwidget_get_direction(canvas) == R_DIRECTION_RTL) LayoutDirection.Rtl else LayoutDirection.Ltr
+            val scope = DrawScope(painter, host, Size(width, height), direction)
+            observer.observeReads(Unit, invalidate) { scope.onDraw() }
+        } catch (t: Throwable) {
+            host.reportError(t)
+        }
+    }
+
+    override fun dispose() {
+        observer.stop()
+        observer.clear()
+    }
+
+    companion object {
+        private val onPaint = staticCFunction { _: Rid, painter: CPointer<RPainter>?, width: Float, height: Float, userData: COpaquePointer? ->
+            if (painter != null) userData!!.callbackTarget<DrawBehindDecoration>().paint(painter, width, height)
+        }
+    }
+}
+
+/** Destroys [decorations], outermost first, freeing what isn't a widget: the outermost takes the others with it. */
+internal fun destroyDecorations(decorations: List<Decoration>) {
+    decorations.forEach { it.dispose() }
+    decorations.firstOrNull()?.outer?.let { if (Rwidget_is_valid(it) == R_TRUE) Rwidget_destroy(it) }
+}

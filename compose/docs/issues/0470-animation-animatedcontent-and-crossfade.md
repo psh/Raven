@@ -13,4 +13,4 @@ Build `AnimatedContent` and `Crossfade` as [Animation](../spec.md#animation-comp
 - [ ] `Crossfade(targetState, modifier, animationSpec, label) { }`.
 - [ ] Headless tests with `mainClock.autoAdvance` off: values partway, a size transform, an interruption, rapid target changes, and a test tag inside the content found only while it shows.
 - [ ] Spec section 12: `AnimatedContent` and `Crossfade` out of the missing-animations row; a row in for `targetContentZIndex` ignored.
-- [ ] Proved by the yardstick: `run.sh` on `research/compose-parity-yardstick` rerun, these out of the gaps, and a corpus file with `AnimatedContent` and `togetherWith` lifted into a compose-raven sample, built and run.
+- [ ] Proved by the yardstick: `run.sh` on `research/compose-parity-yardstick` rerun, these out of the gaps, and how the corpora use it (a corpus file with `AnimatedContent` and `togetherWith`, for one) written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md), for an original sample later.

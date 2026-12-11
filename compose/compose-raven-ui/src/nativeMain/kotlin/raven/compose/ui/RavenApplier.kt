@@ -44,6 +44,7 @@ internal class RavenApplier(
         val parent = current
         changedParents += parent
         if (parent === root && rootSlot != null) {
+            instance.refuseDecorations("a window's island holds its own widget")
             rootSlot.attach(instance)
             parent.children.add(index, instance)
             instance.parent = parent
@@ -57,15 +58,21 @@ internal class RavenApplier(
             instance.applyLayout()
             return
         }
+        // A parent that holds its children by identity keeps each one's own widget alone.
+        when (parent.childKind) {
+            ChildKind.Docked -> instance.refuseDecorations("a docked panel is its own widget")
+            ChildKind.Placed -> instance.refuseDecorations("its parent places its own widget")
+            else -> Unit
+        }
         when (parent.childKind) {
             ChildKind.None -> error("a ${Rwidget_get_type(parent.widget)} widget takes no children")
             ChildKind.Single -> {
                 // A second insert would make Raven destroy the attached child, which another node owns.
                 detachAllRavenChildren(parent)
-                Rwidget_insert_child(parent.widget, instance.widget, 0)
+                Rwidget_insert_child(parent.widget, instance.outerWidget, 0)
                 changedSingleParents += parent
             }
-            ChildKind.Many -> Rwidget_insert_child(parent.widget, instance.widget, ravenIndex(parent, index))
+            ChildKind.Many -> Rwidget_insert_child(parent.widget, instance.outerWidget, ravenIndex(parent, index))
             ChildKind.Docked -> Rwidget_add_child(parent.widget, instance.widget)
             ChildKind.Placed -> Unit
         }
@@ -87,12 +94,12 @@ internal class RavenApplier(
             }
             if (child.isPopup) continue
             when (parent.childKind) {
-                ChildKind.Many -> Rwidget_remove_child(parent.widget, child.widget)
+                ChildKind.Many -> Rwidget_remove_child(parent.widget, child.outerWidget)
                 // A torn-off panel is in a window of its own: it goes when the node is released.
                 ChildKind.Docked -> if (Rwidget_get_parent(child.widget) == parent.widget) Rwidget_remove_child(parent.widget, child.widget)
                 ChildKind.Placed -> parent.childPlacer?.unplace(parent, child, child.slotKey)
                 // A child that an insert has detached since is no longer in Raven's tree.
-                else -> if (child.isAttachedTo(parent)) Rwidget_remove_child(parent.widget, child.widget)
+                else -> if (child.isAttachedTo(parent)) Rwidget_remove_child(parent.widget, child.outerWidget)
             }
         }
         parent.children.remove(index, count)
@@ -125,7 +132,7 @@ internal class RavenApplier(
     private fun reorderRavenChildren(parent: RavenNode) {
         parent.children.filterNot { it.isPopup }.forEachIndexed { wanted, child ->
             // The children before `wanted` are in place already, so this one is at `wanted` or after.
-            val at = (wanted until Rwidget_get_child_count(parent.widget)).first { Rwidget_get_child(parent.widget, it) == child.widget }
+            val at = (wanted until Rwidget_get_child_count(parent.widget)).first { Rwidget_get_child(parent.widget, it) == child.outerWidget }
             if (at != wanted) Rwidget_move_child(parent.widget, at, wanted)
         }
     }
@@ -135,7 +142,7 @@ internal class RavenApplier(
             if (rootSlot != null) {
                 rootSlot.detach(child)
             } else if (child.isAttachedTo(root)) {
-                Rwidget_remove_child(root.widget, child.widget)
+                Rwidget_remove_child(root.widget, child.outerWidget)
             }
             child.parent = null
         }
@@ -147,7 +154,7 @@ internal class RavenApplier(
         // insert that has since been removed may have detached.
         for (parent in changedSingleParents) {
             val only = parent.children.filterNot { it.isPopup }.singleOrNull() ?: continue
-            if (!only.isAttachedTo(parent)) Rwidget_insert_child(parent.widget, only.widget, 0)
+            if (!only.isAttachedTo(parent)) Rwidget_insert_child(parent.widget, only.outerWidget, 0)
         }
         changedSingleParents.clear()
         changedParents.forEach { it.labelInputs() }

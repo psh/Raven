@@ -300,6 +300,10 @@ tickets in ten stages, after [samples/sqlite-browser: lay the diagram out in lay
 - **Tracking**: tick a ticket here when it closes and moves to `archive/`, and point its link there.
   A stage is done when its tickets are ticked and the yardstick's rerun (`run.sh` on
   `research/compose-parity-yardstick`) shows its gaps gone.
+- **The proof, without corpus code**: in place of lifting corpus files into a sample, each ticket
+  adds a section to [Compose parity: requirements for an original sample](compose-parity-sample-requirements.md),
+  how the corpora use what it built, so a later ideation session can design an original sample
+  from them. No corpus code comes into this repository.
 - **Not in the plan**: [Compose parity: Material 3](issues/on-hold/0439-compose-parity-material-3.md)
   and [Compose parity: Material Icons](issues/on-hold/0449-compose-parity-material-icons.md), on hold
   to restart as their own effort, and the upstream proposals, on hold until releases go beyond this
@@ -311,7 +315,7 @@ The layer machinery the later stages build on, and the yardstick's largest gap (
 
 | Done | Ticket | Built after |
 |:-:|---|---|
-| [ ] | [Modifiers that draw: decorations](issues/0448-modifiers-that-draw-decorations.md) |  |
+| [x] | [Modifiers that draw: decorations](issues/archive/0448-modifiers-that-draw-decorations.md) |  |
 
 ### Stage 2: quick wins
 

@@ -12,4 +12,4 @@ Build `getString` and `getPluralString` outside composition, Compose's `Clipboar
 - [ ] `Clipboard` (`suspend getClipEntry()`, `setClipEntry(entry)`, `nativeClipboard` as Raven's) and `LocalClipboard`; `ClipEntry` with `ClipEntry.withPlainText(text)` and `getPlainText()`, and HTML and MIME forms over the existing `ClipboardManager` calls. `ClipboardManager.setText(AnnotatedString)` and an `AnnotatedString` `getText`, as plain text, once [Text: maxLines, AnnotatedString and em](0462-text-maxlines-annotatedstring-and-em.md) has built `AnnotatedString`.
 - [ ] `LocalSoftwareKeyboardController` providing `SoftwareKeyboardController` whose `show()` and `hide()` do nothing.
 - [ ] Spec section 12: the row "`ClipboardManager` takes and returns `String`…" rewritten; rows in for `getStringArray` and `ClipEntry(Transferable)` not offered.
-- [ ] Proved by the yardstick: these out of the gaps.
+- [ ] Proved by the yardstick: these out of the gaps, and how the corpora use them written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md).

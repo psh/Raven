@@ -12,4 +12,4 @@ Make `Modifier.clip(shape)` and `Surface(shape)` cut their content to a rounded 
 - [ ] `Surface(shape)` clipping its content to the shape. Every sample checked by eye for content now cut at a rounded `Surface`'s corners.
 - [ ] Tests (headless pixels): a card whose header colour follows its top corners, a circle-clipped box, a top-only rounded shape, right-to-left.
 - [ ] Spec section 12: the row on `clip(shape)` clipping to the bounds out; the "Modifiers that draw" bullet on `clip` rewritten as built.
-- [ ] Proved by the yardstick: a corpus file with a clipped card lifted into a compose-raven sample, built and run.
+- [ ] Proved by the yardstick: these out of the gaps, and how the corpora use it (a clipped card, for one) written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md), for an original sample later.

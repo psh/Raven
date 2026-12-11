@@ -12,4 +12,4 @@ Build `isSystemInDarkTheme` with `LocalSystemTheme`, the window shims and `Dialo
 - [ ] `rememberWindowState(placement, isMinimized, position, width, height)`, `WindowState(…, width, height)` and `singleWindowApplication(icon)`.
 - [ ] `DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true, usePlatformDefaultWidth = true)`: the second through `Rdialog_set_dismiss_on_click_outside`, the third taken and ignored. Every sample's dialogs checked: a scrim click now dismisses them.
 - [ ] Spec section 12: rows in for `WindowPlacement.Fullscreen` and `usePlatformDefaultWidth` ignored; the dialog text in section 4 rewritten as built.
-- [ ] Proved by the yardstick: these out of the gaps.
+- [ ] Proved by the yardstick: these out of the gaps, and how the corpora use them written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md).

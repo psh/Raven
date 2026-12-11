@@ -12,4 +12,4 @@ Build `Modifier.rotate` and `graphicsLayer { rotationZ }` on `Image` and `Icon`,
 - [ ] `DrawScope.rotate(degrees, pivot) { }` and `withTransform { rotate(…) }`: images and text through Raven's rotated draws, paths with the turn baked into their SVG, rects, rounded rects and lines as paths while turned; the Raven extensions drawn unturned with a one-time warning.
 - [ ] Tests: a chevron turned by `animateFloatAsState`, a spinner on an infinite transition, a turned rect and text in a `Canvas` (headless pixels), the warning on a `Box`.
 - [ ] Spec section 12: `rotate` out of the missing-modifiers row; rows in for other composables not turning, and for `rotationX`, `rotationY` and `cameraDistance`.
-- [ ] Proved by the yardstick: these out of the gaps.
+- [ ] Proved by the yardstick: these out of the gaps, and how the corpora use them written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md).

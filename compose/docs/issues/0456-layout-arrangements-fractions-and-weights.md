@@ -14,4 +14,4 @@ Build the Raven-backed half of [Layout, arrangements and sizes](../spec.md#layou
 - [ ] `weight(weight, fill = false)` as a loose fill slot.
 - [ ] `BoxScope.matchParentSize()` as a fill-aligned, unmeasured slot.
 - [ ] Spec section 12: the rows "`fillMax*` has no fraction argument", "`Arrangement` offers only `Top`/`Start` and `spacedBy`" and "`FlowRow` has one spacing…" out; the main-axis `fillMax*` row kept, saying that a fraction is of the panel.
-- [ ] Proved by the yardstick: `run.sh` on `research/compose-parity-yardstick` rerun, these out of the gaps, and a few of the files it lists for them lifted into a compose-raven sample, imports changed, built and run.
+- [ ] Proved by the yardstick: `run.sh` on `research/compose-parity-yardstick` rerun, these out of the gaps, and how the corpora use it (a few of the files it lists for them, for one) written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md), for an original sample later.

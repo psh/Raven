@@ -12,4 +12,4 @@ Build Compose's insets API with every system inset zero, as [Window insets](../s
 - [ ] `Modifier.windowInsetsPadding`, `safeDrawingPadding`, `safeContentPadding`, `systemBarsPadding`, `statusBarsPadding`, `navigationBarsPadding`, `imePadding`, `consumeWindowInsets`, and `windowInsetsTopHeight`/`BottomHeight`/`StartWidth`/`EndWidth`, padding or sizing by the insets (start and end following right-to-left).
 - [ ] Tests: an app's own insets padding a box, `only` and `add`, consumption keeping a nested padding from doubling, the system insets adding nothing.
 - [ ] Spec section 12: a row for the system insets always being zero, as on desktop Compose.
-- [ ] Proved by the yardstick: these out of the gaps, and a corpus file padding by `safeDrawing` lifted into a compose-raven sample, built and run.
+- [ ] Proved by the yardstick: these out of the gaps, and how the corpora use it (a corpus file padding by `safeDrawing`, for one) written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md), for an original sample later.

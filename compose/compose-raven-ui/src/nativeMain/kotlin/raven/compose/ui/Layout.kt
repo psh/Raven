@@ -143,6 +143,9 @@ internal data class FoldedModifier(
     val transitionRequesters: List<TransitionRequester> = emptyList(),
     /** The elements told which widget they are on, in the chain's order. */
     val attached: List<WidgetAttachedElement> = emptyList(),
+    /** `Modifier.scale`'s scale of the drawing, about the middle; every one in the chain multiplies. */
+    val scaleX: Float = 1f,
+    val scaleY: Float = 1f,
 ) {
     /** Whether the widget needs Raven's event callback: the chain has an input element or a pointer handler. */
     val handlesInput: Boolean get() = inputs.isNotEmpty() || pointerHandlers.isNotEmpty()
@@ -238,6 +241,7 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
         is ClipElement -> folded.copy(clipToBounds = true)
         is TransitionRequesterElement -> folded.copy(transitionRequesters = folded.transitionRequesters + element.requester)
         is WidgetAttachedElement -> folded.copy(attached = folded.attached + element)
+        is ScaleElement -> folded.copy(scaleX = folded.scaleX * element.scaleX, scaleY = folded.scaleY * element.scaleY)
         else -> folded
     }
 }

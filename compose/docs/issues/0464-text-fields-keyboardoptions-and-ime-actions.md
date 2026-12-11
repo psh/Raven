@@ -12,4 +12,4 @@ Build `KeyboardOptions` and the full `KeyboardActions` as [Text](../spec.md#text
 - [ ] `keyboardType` to `Rtext_input_set_input_type` (and `Password` to a password field), `imeAction` to `Rtext_input_set_return_key`, `autoCorrectEnabled` to spell checking, `capitalization` taken and ignored.
 - [ ] `KeyboardActions(onDone, onGo, onNext, onPrevious, onSearch, onSend)`: Enter calls the one `imeAction` names (`Default` and `None` calling `onDone`, as now); `onNext` and `onPrevious` with no callback move the focus. Tests for each.
 - [ ] Spec section 12: the row "`KeyboardActions` has only `onDone`…" out, and one in for `capitalization` ignored on desktop.
-- [ ] Proved by the yardstick: these out of the gaps.
+- [ ] Proved by the yardstick: these out of the gaps, and how the corpora use them written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md).

@@ -122,9 +122,9 @@ public abstract class SuspendingPointerInputElement : PointerHandlerElement {
 @InternalComposeRavenApi
 public val PointerInputScope.currentElement: SuspendingPointerInputElement get() = (this as PointerInputSession).element
 
-/** The Raven widget the coroutine running in this scope handles the pointer of. */
+/** The Raven widget the coroutine running in this scope handles the pointer of: the node's input widget. */
 @InternalComposeRavenApi
-public val PointerInputScope.widget: raven.cinterop.Rid get() = (this as PointerInputSession).node.widget
+public val PointerInputScope.widget: raven.cinterop.Rid get() = (this as PointerInputSession).node.inputWidget
 
 private class PointerInputElement(override val keys: List<Any?>, override val block: suspend PointerInputScope.() -> Unit) : SuspendingPointerInputElement()
 
@@ -160,7 +160,7 @@ internal class PointerInputSession(internal val node: RavenNode, var element: Su
     var windowOffset: raven.compose.ui.geometry.Offset = raven.compose.ui.geometry.Offset.Zero
         private set
 
-    override val size: IntSize get() = node.widgetSize()
+    override val size: IntSize get() = node.widgetSize(node.inputWidget)
     override val viewConfiguration: ViewConfiguration get() = ViewConfiguration.Default
 
     /**

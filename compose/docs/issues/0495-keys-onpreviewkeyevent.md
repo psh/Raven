@@ -11,4 +11,4 @@ Build `Modifier.onPreviewKeyEvent` over Raven's window key filter, as [Keys and 
 - [ ] `Modifier.onPreviewKeyEvent { KeyEvent -> Boolean }` in Compose's package; each window's composition sets one key filter, which walks the focused node's ancestors root to leaf calling their handlers, a true consuming the key.
 - [ ] Tests through the test API's key injection: Enter caught before a `TextField`, a parent's preview before a child's, an unconsumed key reaching `onKeyEvent` as before.
 - [ ] Spec section 12: the row "No `onPreviewKeyEvent`…" out.
-- [ ] Proved by the yardstick: out of the gaps.
+- [ ] Proved by the yardstick: out of the gaps, and how the corpora use it written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md).

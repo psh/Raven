@@ -12,4 +12,4 @@ Build `rememberInfiniteTransition` and the small animation fills as [Animation](
 - [ ] Compose's named easings and `CubicBezierEasing`, with Compose's control points; `AnimationConstants`; the `VisibilityThreshold`s; `animateIntAsState`, `animateIntOffsetAsState`, `animateSizeAsState` and `animateRectAsState`.
 - [ ] Tests on the test clock: a repeat's restart and reverse, a start offset, an infinite animation stopping when it leaves the composition, and idle-waiting (`waitForIdle`) not hanging on an infinite one.
 - [ ] Spec section 12: the row "No `AnimatedContent`, … `rememberInfiniteTransition`; `animate*AsState` for `Float`, `Dp`, `Color` and `Offset` only" rewritten to what stays out: `updateTransition`, `MutableTransitionState`, `animateEnterExit`, and shared elements.
-- [ ] Proved by the yardstick: these out of the gaps.
+- [ ] Proved by the yardstick: these out of the gaps, and how the corpora use them written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md).

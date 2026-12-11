@@ -1,0 +1,74 @@
+# Compose parity: requirements for an original sample
+
+An ongoing record, one section per [Compose parity](roadmap.md#8-compose-parity) implementation
+ticket, of **how real apps use the feature the ticket builds**, taken from the yardstick's corpora
+([Compose parity: a yardstick](issues/archive/0432-compose-parity-a-yardstick.md)). It stands in for
+the tickets' "lift a few corpus files into a sample" deliverable: no corpus code is copied into this
+repository. A later grilling or ideation session reads it to design an **original** sample that
+captures the essence of what the corpora do, written from scratch.
+
+- **What goes in a section**: the patterns, in our own words (what is drawn, where in the chain,
+  why the app wants it), each with the corpus files it was seen in as a reference, never their code;
+  and what the original sample should show to prove the feature behaves as the corpora expect.
+- **The corpora**, at the commits the yardstick pins: JetBrains' compose-multiplatform `examples/`
+  (`cmp-examples`), chrisbanes' tivi, JetBrains' kotlinconf-app and Wavesonics' hammer-editor.
+  Paths below are relative to each repository.
+- **Each ticket adds its section** when it closes, beside the yardstick's rerun, and the sample
+  session takes the sections built so far.
+
+## Modifiers that draw: decorations
+
+[Modifiers that draw: decorations](issues/archive/0448-modifiers-that-draw-decorations.md):
+`background`, `border`, `shadow`, `drawBehind`, `scale` and `composed`. The yardstick's rerun took
+the area from 25.6% of files to 3.4% (what is left is later tickets').
+
+How the corpora use them:
+
+- **Backgrounds from the theme, on screens and sections** (most of the 193 files using
+  `background`): a whole screen or a scrolling column filled with the theme's background or
+  surface-container colour, usually right after `fillMaxSize()`; tiles and list rows with a tile
+  colour. In kotlinconf-app's screens (`app/ui-components`, `app/shared`) and hammer-editor's
+  `composeUi`, often with the colour read from the app's own theme object rather than Material's.
+- **Colour from data**: a small tag or label whose background comes from what it labels (a colour
+  per tag source in hammer-editor's project statistics, `composeUi/.../projecthome/ProjectStatsUi.kt`),
+  in a rounded or rectangle shape, padding inside it so the text sits within the colour.
+- **Outlines on round and custom shapes**: a one-unit `border` in a pale stroke colour around a
+  `CircleShape` avatar or icon button, and around buttons with the app's own corner shape
+  (kotlinconf-app's `app/ui-components/.../Button.kt`, `OverlayIconButton.kt`, `HeaderToggleButton.kt`,
+  `Switcher.kt`, `LargeSearchBar.kt`); hammer-editor outlines
+  sections and inputs the same way, the border's colour from its theme.
+- **Hairlines and rails drawn behind content** (`drawBehind`, 13 files): hammer-editor's design
+  system (`composeUi/.../designsystem/HdHairlineSection.kt`, `HdHairlineGrid.kt`, `HdIndentRails.kt`,
+  `HdEngravingPlaceholder.kt`) draws thin separator lines, a faint grid, and vertical rails marking
+  indentation depth behind rows of content; kotlinconf-app draws a toggle's circle and a feedback
+  form's decoration behind them (`app/ui-components/.../Toggle.kt`, `FeedbackForm.kt`).
+- **Shadows on moving and floating things** (`shadow`, 3 files, all in cmp-examples'
+  `graphics-2d`): a falling ball given a large soft shadow and then clipped to a circle
+  (`fallingballs/Piece.kt`), and a panel filling the window, inset by padding, with a small rounded
+  shadow, which reacts to the mouse moving over it (`visualeffects/WaveEffect.kt`, `HappyNY.kt`).
+- **App-made modifiers with `composed`** (9 files): tivi's `common/ui/compose` builds a gradient
+  scrim, a clickable variant, a modifier reporting when a composable's position in its parent
+  changes (remembering the last one, `ui/Position.kt`), and a body width padded by the window's
+  side insets (`Layout.kt`);
+  hammer-editor builds a bottom-border and other border modifiers (`composeUi/.../bottomBorder.kt`,
+  `borders.kt`) and an interactive row that tracks its own hover and press state
+  (`designsystem/HdInteractiveRow.kt`, a surface tint on hover and a stronger one on press); cmp-examples' image viewer wraps input handling
+  (`imageviewer/.../utils/EventUtils.kt`).
+- **`scale`** is rare (most `.scale(` calls in the corpora scale a bitmap or a density, not a
+  modifier): a picture or a control drawn larger or smaller without changing the layout.
+
+What an original sample should show:
+
+- A screen filled by a theme background, holding sections with their own surface colours, and
+  rows whose tags are coloured by their data, with padding inside the colour.
+- Round avatars and custom-shaped buttons outlined in a pale stroke, the outline following the
+  corners; a rounded panel with a shadow, spaced by padding outside it, and a round moving piece
+  with a soft shadow.
+- Padding both sides of a background in one chain, so it is plain which padding the colour covers.
+- A clickable whose padding is inside its background, taking clicks across the whole coloured
+  area.
+- A `drawBehind` drawing hairlines or indentation rails behind a list, redrawn when the state it
+  reads changes.
+- An app-made modifier written with `composed` that remembers something (a hover highlight, a
+  debounced click), used on several composables.
+- A control that scales its drawing (on hover or press) without moving its neighbours.

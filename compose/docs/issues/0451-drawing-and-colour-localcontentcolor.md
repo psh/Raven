@@ -12,4 +12,4 @@ Build `LocalContentColor` as [Drawing and colour](../spec.md#drawing-and-colour-
 - [ ] Providing it, by `CompositionLocalProvider`, `Surface(contentColor)` or a button's content (its `contentColor`), colours the `Text`s and `Icon`s below that have no colour of their own. Where none is provided they follow Raven's text colour as now. Tests for both, and for a nested provider winning.
 - [ ] A disabled button's provided content colour still fades: check it, and make it so if it doesn't.
 - [ ] Spec section 12: the row "`ColorFilter.textColor()`… there is no `LocalContentColor`" replaced by one for the difference kept (no content colour provided means Raven's text colour, with its states); the `Icon` tint row checked against what is built.
-- [ ] Proved by the yardstick: `LocalContentColor` out of the gaps, and a corpus file that reads it lifted into a compose-raven sample, built and run.
+- [ ] Proved by the yardstick: `LocalContentColor` out of the gaps, and how the corpora use it (a corpus file that reads it, for one) written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md), for an original sample later.

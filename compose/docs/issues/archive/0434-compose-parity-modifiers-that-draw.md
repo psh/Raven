@@ -16,7 +16,7 @@ How compose-raven offers Compose's modifiers that draw: `background`, `border`, 
 
 Resolved on 2026-12-10 by grilling, designed into
 [spec section 6, Modifiers that draw](../../spec.md#modifiers-that-draw-compose-parity) and built
-by [Modifiers that draw: decorations](../0448-modifiers-that-draw-decorations.md).
+by [Modifiers that draw: decorations](0448-modifiers-that-draw-decorations.md).
 
 - **Decorations, not widget properties or `Surface`**: drawing modifiers draw in hidden widgets
   compose-raven puts around the composable's own widget, only while the chain needs them. Only

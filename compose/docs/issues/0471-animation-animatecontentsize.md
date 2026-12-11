@@ -11,4 +11,4 @@ Build `Modifier.animateContentSize` as a size layer that follows its content's d
 - [ ] `Modifier.animateContentSize(animationSpec = spring(…), finishedListener)` in Compose's package: a size layer at its place in the chain whose size animates to its content's desired size when that changes, clipping while it moves, and with no animation on the first layout.
 - [ ] Tests: text growing and shrinking, an interruption turning round from where it is, padding before it outside the animation and after it inside, `finishedListener` called with the initial and target sizes.
 - [ ] Spec section 12: `animateContentSize` out of the missing-animations row.
-- [ ] Proved by the yardstick: out of the gaps, and a corpus file with an expanding card lifted into a compose-raven sample, built and run.
+- [ ] Proved by the yardstick: out of the gaps, and how the corpora use it (a corpus file with an expanding card, for one) written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md), for an original sample later.

@@ -375,9 +375,11 @@ public fun RavenWidget(
     // A direction other than the one around (a CompositionLocalProvider's) is set on this widget, and inherited inside.
     val direction = LocalLayoutDirection.current
     val inherited = LocalWidgetDirection.current
+    // `composed` parts are made here, as the composable composes, before the node folds the chain.
+    val chain = modifier.materialize()
     val updateWithModifier: Updater<RavenNode>.() -> Unit = {
         set(direction to inherited) { (own, around) -> setDirection(own, around) }
-        set(modifier) { setModifier(it) }
+        set(chain) { setModifier(it) }
         set(subtree) { setSubtreeSettings(it) }
         update()
     }

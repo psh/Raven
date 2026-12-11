@@ -12,4 +12,4 @@ Build composable tooltips on `Popup`, as [Keys and tooltips](../spec.md#keys-and
 - [ ] `BasicTooltipBox(positionProvider, tooltip, state, modifier, focusable, enableUserInput) { }`, `BasicTooltipState` and `rememberBasicTooltipState(initialIsVisible, isPersistent)`, with `show()`/`dismiss()`.
 - [ ] Tests on the test clock: shown after the delay, not before, hidden on leave; placement at the cursor and beside the component; a test finder seeing the tooltip's content while it shows.
 - [ ] Spec section 12: the row "`Modifier.tooltip(text)` is text only…" rewritten: `tooltip(text)` is Raven's own beside the composable ones.
-- [ ] Proved by the yardstick: these out of the gaps.
+- [ ] Proved by the yardstick: these out of the gaps, and how the corpora use them written up in [Compose parity: requirements for an original sample](../compose-parity-sample-requirements.md).
