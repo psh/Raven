@@ -44,6 +44,7 @@ import raven.compose.ui.geometry.Size
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.RectangleShape
 import raven.compose.ui.graphics.applyShapeCorners
+import raven.compose.ui.graphics.radiiAt
 import raven.compose.ui.graphics.RoundedCornerShape
 import raven.compose.ui.graphics.Shape
 import raven.compose.ui.graphics.drawscope.DrawScope
@@ -82,6 +83,27 @@ public class DrawBehindElement(public val onDraw: DrawScope.() -> Unit) : Modifi
     override fun equals(other: Any?): Boolean = other is DrawBehindElement && onDraw == other.onDraw
 
     override fun hashCode(): Int = onDraw.hashCode()
+}
+
+/**
+ * A background of [brush] in [shape] at [alpha]: a drawing decoration, as `drawBehind`'s, since a
+ * `Border` fills with one colour only. Foundation's `Modifier.background(brush)` makes it.
+ */
+@InternalComposeRavenApi
+public data class BackgroundBrushElement(val brush: raven.compose.ui.graphics.Brush, val shape: Shape, val alpha: Float) : Modifier.Element {
+    /** The drawing, made once per element, so an unchanged background doesn't draw again. */
+    internal val drawing: DrawBehindElement by lazy {
+        DrawBehindElement {
+            val r = shape.radiiAt(size.width, size.height)
+            val bounds = raven.compose.ui.geometry.Rect(0f, 0f, size.width, size.height)
+            val corners = raven.compose.ui.geometry.RoundRect(
+                bounds.left, bounds.top, bounds.right, bounds.bottom,
+                raven.compose.ui.geometry.CornerRadius(r[0]), raven.compose.ui.geometry.CornerRadius(r[1]),
+                raven.compose.ui.geometry.CornerRadius(r[2]), raven.compose.ui.geometry.CornerRadius(r[3]),
+            )
+            drawPath(raven.compose.ui.graphics.Path().apply { addRoundRect(corners) }, brush, alpha)
+        }
+    }
 }
 
 /** A scale of what the widget draws, about its middle (or its graphics layer's origin). */
@@ -185,7 +207,7 @@ internal class LayerPlan(val decorations: List<DecorationSpec>, val segments: Li
 private fun Modifier.elements(): List<Modifier.Element> = foldIn(ArrayList()) { list, element -> list.apply { add(element) } }
 
 private val Modifier.Element.isDrawing: Boolean
-    get() = this is BackgroundElement || this is BorderElement || this is ShadowElement || this is DrawBehindElement
+    get() = this is BackgroundElement || this is BorderElement || this is ShadowElement || this is DrawBehindElement || this is BackgroundBrushElement
 
 /**
  * Elements that act on the node wherever they are in the chain: what identifies it (its tag,
@@ -245,9 +267,9 @@ internal fun planLayers(modifier: Modifier): LayerPlan {
                 }
                 decorations[decorations.lastIndex] = open!!
             }
-            is DrawBehindElement -> {
+            is DrawBehindElement, is BackgroundBrushElement -> {
                 close()
-                decorations += DrawBehindSpec(element)
+                decorations += DrawBehindSpec(if (element is BackgroundBrushElement) element.drawing else element as DrawBehindElement)
                 segments.add(ArrayList())
             }
             else -> {
@@ -379,7 +401,7 @@ private class DrawBehindDecoration(node: RavenNode) : Decoration(node) {
         val host = node.host ?: return
         try {
             val direction = if (Rwidget_get_direction(canvas) == R_DIRECTION_RTL) LayoutDirection.Rtl else LayoutDirection.Ltr
-            val scope = DrawScope(painter, host, Size(width, height), direction)
+            val scope = DrawScope(painter, host, Size(width, height), direction, canvas)
             observer.observeReads(Unit, invalidate) { scope.onDraw() }
         } catch (t: Throwable) {
             host.reportError(t)

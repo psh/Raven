@@ -2,6 +2,8 @@
 
 package raven.compose.ui.graphics.drawscope
 
+import raven.cinterop.Rid
+import raven.compose.ui.geometry.Rect
 import raven.cinterop.Rdraw_shadow
 import raven.compose.ui.unit.LayoutDirection
 import cnames.structs.RPainter
@@ -62,8 +64,17 @@ public sealed interface DrawStyle
 /** The shape filled. */
 public data object Fill : DrawStyle
 
-/** The shape's outline, [width] thick, drawn inside its bounds. */
-public data class Stroke(val width: Float = 1f) : DrawStyle {
+/**
+ * The shape's outline, [width] thick, as Compose's: a rectangle's and a circle's drawn inside their
+ * bounds, a path's and a brush's centred on the outline, its corners joined by [join] (sharp up to
+ * [miter] widths) and its ends by [cap].
+ */
+public data class Stroke(
+    val width: Float = 1f,
+    val miter: Float = 4f,
+    val cap: raven.compose.ui.graphics.StrokeCap = raven.compose.ui.graphics.StrokeCap.Butt,
+    val join: raven.compose.ui.graphics.StrokeJoin = raven.compose.ui.graphics.StrokeJoin.Miter,
+) : DrawStyle {
     init {
         require(width > 0f) { "a stroke's width must be positive, not $width" }
     }
@@ -81,7 +92,80 @@ public class DrawScope internal constructor(
     public val size: Size,
     /** The direction the widget is laid out in. Drawing isn't mirrored: a drawing that should be reads this. */
     public val layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+    // The widget drawn on, whose shapes drawn through SVG are kept between paints; none keeps none.
+    private val widget: Rid = R_INVALID_ID,
 ) {
+    // A new paint frees the shapes the last one drew and this one doesn't.
+    init {
+        if (widget != R_INVALID_ID) host.svgShapes[widget]?.beginPaint()
+    }
+
+    private val shapes: SvgShapeCache by lazy {
+        if (widget == R_INVALID_ID) SvgShapeCache() else host.svgShapes.getOrPut(widget) { SvgShapeCache() }
+    }
+
+    /**
+     * [path] filled or stroked with [color] at [alpha], as Compose's `drawPath`: drawn through
+     * Raven's SVG reader (spec section 6, Drawing and colour), kept until the path or the paint changes.
+     */
+    public fun drawPath(path: raven.compose.ui.graphics.Path, color: Color, alpha: Float = 1f, style: DrawStyle = Fill): Unit =
+        drawPath(path, raven.compose.ui.graphics.SolidColor(color), alpha, style)
+
+    /** [path] filled or stroked with [brush] at [alpha]: a gradient's coordinates are the canvas's. */
+    public fun drawPath(path: raven.compose.ui.graphics.Path, brush: raven.compose.ui.graphics.Brush, alpha: Float = 1f, style: DrawStyle = Fill) {
+        if (path.isEmpty) return
+        drawSvgShape(raven.compose.ui.graphics.vector.pathData(path.nodes), path.fillType, brush, alpha, style, path.getBounds(), Rect(0f, 0f, size.width, size.height))
+    }
+
+    /** A rectangle filled or stroked with [brush], as Compose's; a gradient's infinite end is the rectangle's far side. */
+    public fun drawRect(brush: raven.compose.ui.graphics.Brush, topLeft: Offset = Offset.Zero, size: Size = this.size, alpha: Float = 1f, style: DrawStyle = Fill) {
+        val rect = Rect(topLeft, size)
+        val path = raven.compose.ui.graphics.Path().apply { addRect(rect) }
+        drawSvgShape(raven.compose.ui.graphics.vector.pathData(path.nodes), path.fillType, brush, alpha, style, rect, rect)
+    }
+
+    /** A rectangle with corners of [cornerRadius], filled or stroked with [brush]. */
+    public fun drawRoundRect(
+        brush: raven.compose.ui.graphics.Brush,
+        topLeft: Offset = Offset.Zero,
+        size: Size = this.size,
+        cornerRadius: raven.compose.ui.geometry.CornerRadius = raven.compose.ui.geometry.CornerRadius.Zero,
+        alpha: Float = 1f,
+        style: DrawStyle = Fill,
+    ) {
+        val rect = Rect(topLeft, size)
+        val path = raven.compose.ui.graphics.Path().apply { addRoundRect(raven.compose.ui.geometry.RoundRect(rect, cornerRadius)) }
+        drawSvgShape(raven.compose.ui.graphics.vector.pathData(path.nodes), path.fillType, brush, alpha, style, rect, rect)
+    }
+
+    /** A circle filled or stroked with [brush]. */
+    public fun drawCircle(
+        brush: raven.compose.ui.graphics.Brush,
+        radius: Float = size.minDimension / 2,
+        center: Offset = this.center,
+        alpha: Float = 1f,
+        style: DrawStyle = Fill,
+    ) {
+        val rect = Rect(center.x - radius, center.y - radius, center.x + radius, center.y + radius)
+        val path = raven.compose.ui.graphics.Path().apply { addOval(rect) }
+        drawSvgShape(raven.compose.ui.graphics.vector.pathData(path.nodes), path.fillType, brush, alpha, style, rect, rect)
+    }
+
+    private fun drawSvgShape(
+        data: String,
+        fillType: raven.compose.ui.graphics.PathFillType,
+        brush: raven.compose.ui.graphics.Brush,
+        alpha: Float,
+        style: DrawStyle,
+        bounds: Rect,
+        area: Rect,
+    ) {
+        val drawn = drawnBounds(bounds, style)
+        if (drawn.width <= 0f || drawn.height <= 0f) return
+        val texture = shapes.texture(shapeSvg(data, fillType, brush, style, drawn, area)) ?: return
+        Rdraw_image(painter, texture.texture, drawn.left, drawn.top, drawn.width, drawn.height, 1f, 1f, 1f, alpha.coerceIn(0f, 1f))
+    }
+
     /** The middle of the widget. */
     public val center: Offset get() = size.center
 
@@ -264,25 +348,28 @@ public class DrawScope internal constructor(
         }
     }
 
-    /** Draws [block] clipped to the rectangle from ([left], [top]) to ([right], [bottom]). */
-    public inline fun clipRect(
-        left: Float = 0f,
-        top: Float = 0f,
-        right: Float = size.width,
-        bottom: Float = size.height,
-        block: DrawScope.() -> Unit,
-    ) {
-        pushClip(left, top, right - left, bottom - top)
-        try {
-            block()
-        } finally {
-            popClip()
-        }
-    }
-
     @PublishedApi
     internal fun pushClip(x: Float, y: Float, width: Float, height: Float): Unit = Rdraw_push_clip_rect(painter, x, y, width, height)
 
     @PublishedApi
     internal fun popClip(): Unit = Rdraw_pop_clip_rect(painter)
+}
+
+/**
+ * Draws [block] clipped to the rectangle from ([left], [top]) to ([right], [bottom]), as Compose's
+ * `clipRect`: an extension, as Compose's is, so code that imports it by name compiles.
+ */
+public inline fun DrawScope.clipRect(
+    left: Float = 0f,
+    top: Float = 0f,
+    right: Float = size.width,
+    bottom: Float = size.height,
+    block: DrawScope.() -> Unit,
+) {
+    pushClip(left, top, right - left, bottom - top)
+    try {
+        block()
+    } finally {
+        popClip()
+    }
 }

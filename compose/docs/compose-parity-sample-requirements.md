@@ -230,3 +230,27 @@ as a plain length (`size = …`).
 What an original sample should show: a pill whose label changes length and stays a pill, a tab
 rounded on its end side only, and a card that grows when expanded, its percentage corners growing
 with it.
+
+## Path and Brush
+
+[Drawing and colour: Path and Brush](issues/archive/0452-drawing-and-colour-path-and-brush.md):
+`Path`, `drawPath`, `SolidColor` and the linear gradients, brush draws, and `background(brush)`.
+
+How the corpora use them:
+
+- **Charts and diagrams drawn by hand**: hammer-editor draws a donut chart, a timeline and
+  illustrations with paths and arcs (`composeUi/.../HdDonutChart.kt`, `TimelinePainter.kt`,
+  `IntroIllustrations.kt`); cmp-examples' map view draws over its tiles (`imageviewer/mapview-desktop/.../MapView.kt`).
+- **Small glyphs**: status glyphs and markers drawn as paths beside text (hammer-editor's
+  `HdStatusGlyph.kt`, its encyclopedia entries).
+- **Gradient scrims and fades**: tivi's gradient scrim over images and its home screen's fade
+  (`common/ui/compose/.../GradientScrim.kt`, `ui/root/.../Home.kt`), a vertical gradient most
+  often, from a colour to transparent.
+- **Decorative gradients**: kotlinconf-app's feedback form and party animation, and its colour
+  values (`app/ui-components/.../FeedbackForm.kt`, `PartyAnimation.kt`, `ColorValues.kt`);
+  hammer-editor's markdown cards.
+
+What an original sample should show: a donut or pie chart drawn with arcs and its legend's
+glyphs drawn as paths, a picture with a gradient scrim fading to transparent under its caption, a
+stroked path with round caps and joins, and a card whose background is a gradient in a rounded
+shape, its padding inside the gradient.

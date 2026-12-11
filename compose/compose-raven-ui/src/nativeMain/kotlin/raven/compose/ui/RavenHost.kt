@@ -49,6 +49,7 @@ import raven.cinterop.R_BACKEND_NULL
 import raven.cinterop.R_BACKEND_VULKAN
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_TRUE
+import raven.cinterop.Rwidget_is_valid
 import raven.cinterop.Rdraw_frame
 import raven.cinterop.Rerror_get_last
 import raven.cinterop.Rget_time
@@ -173,6 +174,13 @@ public class RavenHost(
 
     /** The widgets whose shape has a corner that is a percentage of their size, given again as it changes. */
     internal val sizedCorners: MutableMap<raven.cinterop.Rid, raven.compose.ui.graphics.SizedCorners> = LinkedHashMap()
+
+    /** The shapes each canvas drew through SVG, kept between its paints, freed when its widget goes. */
+    internal val svgShapes: MutableMap<raven.cinterop.Rid, raven.compose.ui.graphics.drawscope.SvgShapeCache> = LinkedHashMap()
+
+    /** How many shapes drawn through SVG are kept, over every canvas: for tests. */
+    @InternalComposeRavenApi
+    public val svgShapeCount: Int get() = svgShapes.values.sumOf { it.size }
 
     /** The accessibility settings, which it follows from Raven and, unless told not to, from the system. */
     internal val accessibility: AccessibilityFollower = AccessibilityFollower(
@@ -379,6 +387,7 @@ public class RavenHost(
         followedNodes.clear()
         layerNodes.clear()
         sizedCorners.clear()
+        svgShapes.clear()
         caches.clear()
         HostEpoch.advance()
         dispatcher.close()
@@ -452,6 +461,8 @@ public class RavenHost(
             layerNodes.toList().forEach { it.applyDrawing() }
             // A corner that is a percentage follows the size the last layout gave.
             sizedCorners.entries.removeAll { !it.value.apply() }
+            // A canvas gone takes its shapes with it.
+            svgShapes.entries.removeAll { (widget, shapes) -> (Rwidget_is_valid(widget) != R_TRUE).also { if (it) shapes.close() } }
             checkMarkedInputs()
         } catch (t: Throwable) {
             reportError(t)

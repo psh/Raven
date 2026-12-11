@@ -858,6 +858,19 @@ Decided in: [Compose parity: drawWithContent](issues/archive/0487-compose-parity
   after a resize), for `Surface`, decorations, `Image`'s clip, `BackgroundBlur` and the components'
   shapes.
 
+- *As built* ([Drawing and colour: Path and Brush](issues/archive/0452-drawing-and-colour-path-and-brush.md)):
+  `Path` keeps Compose's commands (with `arcTo` as SVG arcs, two for a sweep past half a turn) and
+  its bounds, control points included. A `drawPath`, and a brush's `drawRect`, `drawRoundRect` and
+  `drawCircle`, is a small SVG over the shape's bounds (a stroke's half width, its miter at sharp
+  joins, past them), drawn by Raven's SVG reader at scale 0 and kept per canvas by its SVG text:
+  each paint frees what the paint before drew and it didn't, and the host frees the rest with the
+  canvas. Gradients are SVG `linearGradient`s, an infinite end the far side of what is drawn,
+  `Mirror` and `Repeated` as SVG's `reflect` and `repeat`. The SVG route was chosen over a shader
+  for one path for shapes and gradients alike; the two were *not* compared by eye for banding, as
+  the tests run headless. `Modifier.background(brush, shape, alpha)` is a drawing decoration, as
+  `drawBehind` is. `Stroke` gains Compose's `miter`, `cap` and `join`, and `clipRect` is an
+  extension, as Compose's, so it imports by name.
+
 Decided in: [Compose parity: drawing and colour](issues/archive/0438-compose-parity-drawing-and-colour.md).
 
 ### Custom layout (phase 5)
@@ -4446,7 +4459,8 @@ each difference that map decides to keep.
 | `MarkdownText`'s links go to `onLinkClick` or `LocalUriHandler`; Raven's `action:` links aren't special | `LinkAnnotation` listeners, then `LocalUriHandler` | [8](#8-component-vocabulary) |
 | In a `SelectionContainer`, each `Text` selects on its own, and Ctrl+A selects the focused one; a selectable text takes the click from a `clickable` around it | one selection runs across every text in the container | [8](#fonts-and-text-styling-phase-3) |
 | `Typography` has eight compose-raven roles (`display` ... `code`), sized by Raven's Markdown factors; Raven-drawn text and Markdown headings don't follow a custom typography | Material's fifteen roles, applied to every component | [8](#8-component-vocabulary) |
-| `Canvas` has no `Path`, but has Raven's cubic curves, triangles, glass and shaders | `Path`, `DrawScope` on Skia | [8](#8-component-vocabulary) |
+| `DrawScope` has no `PathEffect` (dashes), `PathOperation`, `clipPath`, `drawIntoCanvas` or `nativeCanvas`, and no `translate`, `inset` or `withTransform` yet (with rotation); beside Compose's, Raven's cubic curves, triangles, glass and shaders | all of Compose's `DrawScope` on Skia | [8](#8-component-vocabulary) |
+| `Brush` is `SolidColor` and the linear gradients only: no `radialGradient`, `sweepGradient` or `ShaderBrush` | every brush | [6](#drawing-and-colour-compose-parity) |
 | `Viewport(onSizeChanged)` reports its pixel size; there is no generic `Modifier.onSizeChanged`, and `Density` has `density`, `fontScale` (1 in compose-raven's own, as Raven scales text itself), `toPx` and `toDp` only | `Modifier.onSizeChanged` on any element; a full `Density` whose `fontScale` follows the system, with `sp` conversions | [8](#custom-drawing-viewports-and-effects-phase-3) |
 | Shader effects are SPIR-V (`ShaderEffect`) | `RuntimeShader` / AGSL | [8](#8-component-vocabulary) |
 | Native, OpenGL and Metal viewports sit above the UI and aren't clipped | composited like any element | [8](#8-component-vocabulary) |
