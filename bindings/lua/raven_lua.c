@@ -399,6 +399,7 @@ typedef struct rl_table {
 	void (*Rwidget_set_transition)(Rid, RTransition, float);
 	void (*Rwidget_play_transition)(Rid, RTransition, float);
 	void (*Rwidget_set_clipping)(Rid, int);
+	void (*Rwidget_set_clip_radii)(Rid, float, float, float, float);
 	void (*Rwidget_set_tooltip)(Rid, const char*);
 	const char* (*Rwidget_get_tooltip)(Rid);
 	void (*Rwidget_set_cursor)(Rid, RCursor);
@@ -2135,6 +2136,7 @@ static const struct {
 	{"Rwidget_set_transition", offsetof(rl_table, Rwidget_set_transition)},
 	{"Rwidget_play_transition", offsetof(rl_table, Rwidget_play_transition)},
 	{"Rwidget_set_clipping", offsetof(rl_table, Rwidget_set_clipping)},
+	{"Rwidget_set_clip_radii", offsetof(rl_table, Rwidget_set_clip_radii)},
 	{"Rwidget_set_tooltip", offsetof(rl_table, Rwidget_set_tooltip)},
 	{"Rwidget_get_tooltip", offsetof(rl_table, Rwidget_get_tooltip)},
 	{"Rwidget_set_cursor", offsetof(rl_table, Rwidget_set_cursor)},
@@ -14775,6 +14777,24 @@ static int rl_w_Rwidget_set_clipping(lua_State* L) {
 	a0 = rl_u32(L, 1, NULL);
 	a1 = rl_int(L, 2, NULL);
 	RL(Rwidget_set_clipping)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rwidget_set_clip_radii(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	float a3;
+	float a4;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 5);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	a2 = (float)rl_number(L, 3, NULL);
+	a3 = (float)rl_number(L, 4, NULL);
+	a4 = (float)rl_number(L, 5, NULL);
+	RL(Rwidget_set_clip_radii)((Rid)a0, (float)a1, (float)a2, (float)a3, (float)a4);
 	return results_;
 }
 
@@ -36840,6 +36860,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rwidget_set_transition", rl_w_Rwidget_set_transition},
 	{"Rwidget_play_transition", rl_w_Rwidget_play_transition},
 	{"Rwidget_set_clipping", rl_w_Rwidget_set_clipping},
+	{"Rwidget_set_clip_radii", rl_w_Rwidget_set_clip_radii},
 	{"Rwidget_set_tooltip", rl_w_Rwidget_set_tooltip},
 	{"Rwidget_get_tooltip", rl_w_Rwidget_get_tooltip},
 	{"Rwidget_set_cursor", rl_w_Rwidget_set_cursor},

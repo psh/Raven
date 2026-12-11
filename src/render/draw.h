@@ -87,6 +87,9 @@ struct RPainter {
 	float ox, oy;
 	/** Current clip rectangle, in pixels. */
 	rvn_box_t clip;
+	/** The innermost rounded clip, in pixels, and its corner radii in pixels; radii all 0: none. */
+	rvn_box_t round_clip;
+	float round_radii[4];
 	/** Opacity accumulated from the ancestors. */
 	float opacity;
 	/** Text color inherited from the ancestors. */
@@ -277,6 +280,9 @@ typedef enum rvn_icon_t {
 void rvn_paint_icon(RPainter* painter, rvn_icon_t icon, float cx, float cy, float size, rvn_color_t color);
 /** A chevron pointing right, turned clockwise by `angle` radians (a quarter turn points down). */
 void rvn_paint_chevron(RPainter* painter, float cx, float cy, float size, float angle, rvn_color_t color);
+
+/** Copies the painter's clips (the rectangle, and the rounded one) into an instance. */
+void rvn_paint_clip_instance(RDrawInstance* instance, const RPainter* painter);
 
 /** Intersects the clip rectangle with a logical rectangle of the current widget. */
 void rvn_paint_push_clip(RPainter* painter, rvn_rect_t rect);

@@ -24,7 +24,7 @@ constant uint RVN_FLAG_TEXTURED   = 16u;   /* R_INSTANCE_TEXTURED */
 constant uint RVN_FLAG_NO_POINTER = 32u;   /* R_INSTANCE_NO_POINTER */
 
 /*
- * One RDrawInstance, byte for byte (80 bytes, see raven_backend.h):
+ * One RDrawInstance, byte for byte (112 bytes, see raven_backend.h):
  *   offset  0  rect          float[4]
  *   offset 16  uv            float[4]
  *   offset 32  clip          float[4]
@@ -33,9 +33,11 @@ constant uint RVN_FLAG_NO_POINTER = 32u;   /* R_INSTANCE_NO_POINTER */
  *   offset 68  border_color  uint32_t, the same
  *   offset 72  border_width  float
  *   offset 76  flags         uint32_t
+ *   offset 80  round_clip    float[4]  the innermost rounded clip
+ *   offset 96  clip_radii    float[4]  its corners; all 0, none
  * The instances are read from a device buffer (not through a vertex
- * descriptor): the four float4 are 16-byte aligned because 80 is a multiple
- * of 16 and the buffer is bound at a multiple of 80.
+ * descriptor): the float4 are 16-byte aligned because 80 and 112 are
+ * multiples of 16 and the buffer is bound at a multiple of 112.
  */
 struct RvnInstance {
 	float4 rect;
@@ -46,8 +48,10 @@ struct RvnInstance {
 	uint border_color;
 	float border_width;
 	uint flags;
+	float4 round_clip;
+	float4 clip_radii;
 };
-static_assert(sizeof(RvnInstance) == 80, "RvnInstance must match RDrawInstance");
+static_assert(sizeof(RvnInstance) == 112, "RvnInstance must match RDrawInstance");
 
 /*
  * The push constants of the Vulkan UI pipeline (vec2 scale, translate,
@@ -87,6 +91,8 @@ struct RvnVaryings {
 	float4 params       [[user(rvn_params), flat]];        /* location 8: the uv of the instance as they are */
 	float2 inv_size     [[user(rvn_inv_size), flat]];      /* location 9: 1 / size of the target */
 	float4 pointer      [[user(rvn_pointer), flat]];       /* location 10: pointer (pixels), hover, press */
+	float4 round_clip   [[user(rvn_round_clip), flat]];    /* location 11: the innermost rounded clip (pixels) */
+	float4 clip_radii   [[user(rvn_clip_radii), flat]];    /* location 12: its corners; all 0, none */
 };
 
 /* blur.frag's push constants, set with setFragmentBytes (16 bytes) */
@@ -115,4 +121,11 @@ float rvn_sd_round_box(float2 p, float2 half_size, float4 radii) {
 	radius = min(radius, min(half_size.x, half_size.y));
 	float2 q = abs(p) - half_size + radius;
 	return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - radius;
+}
+
+/* How much of a fragment at p the innermost rounded clip keeps (ui.frag's clip_cover): 1 without one. */
+float rvn_round_clip_cover(float2 p, float4 round_clip, float4 clip_radii) {
+	if (all(clip_radii == float4(0.0))) return 1.0;
+	float2 half_size = (round_clip.zw - round_clip.xy) * 0.5;
+	return clamp(0.5 - rvn_sd_round_box(p - (round_clip.xy + round_clip.zw) * 0.5, half_size, clip_radii), 0.0, 1.0);
 }

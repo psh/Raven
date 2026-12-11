@@ -58,6 +58,8 @@ vertex RvnVaryings rvn_ui_vertex(uint vid [[vertex_id]], uint iid [[instance_id]
 
 	out.rect = inst.rect;
 	out.clip = inst.clip;
+	out.round_clip = inst.round_clip;
+	out.clip_radii = inst.clip_radii;
 	out.radii = inst.radii;
 	out.color = float4(in_color.rgb * in_color.a, in_color.a);
 	out.border_color = float4(in_border_color.rgb * in_border_color.a, in_border_color.a);
@@ -273,6 +275,11 @@ fragment float4 rvn_ui_fragment(RvnVaryings in [[stage_in]],
 		discard_fragment();
 		return float4(0.0);
 	}
+	float clip_cover = rvn_round_clip_cover(p, in.round_clip, in.clip_radii);
+	if (clip_cover <= 0.0) {
+		discard_fragment();
+		return float4(0.0);
+	}
 
 	uint kind = in.flags & RVN_PRIM_MASK;
 	float4 color = in.color;
@@ -357,7 +364,7 @@ fragment float4 rvn_ui_fragment(RvnVaryings in [[stage_in]],
 		}
 	}
 
-	return color * coverage;
+	return color * (coverage * clip_cover);
 }
 
 /*
@@ -374,9 +381,14 @@ fragment float4 rvn_shader_fallback_fragment(RvnVaryings in [[stage_in]]) {
 		discard_fragment();
 		return float4(0.0);
 	}
+	float clip_cover = rvn_round_clip_cover(p, in.round_clip, in.clip_radii);
+	if (clip_cover <= 0.0) {
+		discard_fragment();
+		return float4(0.0);
+	}
 	float2 half_size = (in.rect.zw - in.rect.xy) * 0.5;
 	float d = rvn_sd_round_box(p - (in.rect.xy + half_size), half_size, in.radii);
 	float coverage = clamp(0.5 - d, 0.0, 1.0);
 	float opacity = float((in.flags >> 8) & 255u) / 255.0;
-	return in.color * (coverage * opacity);
+	return in.color * (coverage * opacity * clip_cover);
 }

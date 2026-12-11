@@ -275,7 +275,16 @@ static void rvn_widget_paint_scoped(rvn_widget_t* widget, const RPainter* parent
 		/* (text color and opacity changed by the paint function reach the children) */
 		inner.ox += widget->child_shift.x;
 		inner.oy += widget->child_shift.y;
-		if (widget->flags & RVN_WF_CLIP) inner.clip = rvn_box_intersect(inner.clip, bounds);
+		if (widget->flags & RVN_WF_CLIP) {
+			inner.clip = rvn_box_intersect(inner.clip, bounds);
+			/* a rounded clip replaces the one around it, which still cuts by its bounds above */
+			if (widget->clip_radii[0] > 0.0f || widget->clip_radii[1] > 0.0f || widget->clip_radii[2] > 0.0f || widget->clip_radii[3] > 0.0f) {
+				float half = rvn_minf(bounds.x1 - bounds.x0, bounds.y1 - bounds.y0) * 0.5f;
+				int corner;
+				inner.round_clip = bounds;
+				for (corner = 0; corner < 4; corner++) inner.round_radii[corner] = rvn_minf(widget->clip_radii[corner] * painter.scale, half);
+			}
+		}
 		if (!rvn_box_empty(inner.clip)) rvn_paint_children(widget, &inner);
 	}
 

@@ -53,6 +53,7 @@ static const rvn_schema_attribute_t g_widget[] = {
 	B("HitTestable", "false lets the pointer through to what is behind."),
 	B("Focusable", "Can take the keyboard."),
 	B("Clip", "Cuts what is inside at the bounds of the widget."),
+	V("ClipRadius", "Rounds the corners of the cut of Clip: one number, or \"top-left,top-right,bottom-right,bottom-left\"."),
 	B("WindowDrag", "Dragging the widget moves the window (custom header)."),
 	T("Class", "Style classes of the widget, separated by spaces: the styles of the theme that name one of them apply."),
 	C("Theme", "Default|Dark|Light|GlassDark|GlassLight|HighContrastDark|HighContrastLight", "Theme of the widget and of what it contains: a name, or a theme file; Default follows what is around."),

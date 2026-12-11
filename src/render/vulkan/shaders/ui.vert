@@ -3,7 +3,7 @@
 /*
  * Raven - reference vertex shader.
  *
- * Every primitive is one instance (RDrawInstance, 80 bytes). No vertex
+ * Every primitive is one instance (RDrawInstance, 112 bytes). No vertex
  * buffer is bound per vertex: the four corners of a quad are generated from
  * gl_VertexIndex (triangle strip) and the quad is sized to cover the
  * primitive. The fragment shader computes the exact shape analytically.
@@ -38,6 +38,8 @@ layout(location = 4) in vec4 in_color;
 layout(location = 5) in vec4 in_border_color;
 layout(location = 6) in float in_border_width;
 layout(location = 7) in uint in_flags;
+layout(location = 8) in vec4 in_round_clip;
+layout(location = 9) in vec4 in_clip_radii;
 
 layout(location = 0) out vec2 v_uv;
 layout(location = 1) flat out vec4 v_rect;
@@ -54,6 +56,9 @@ layout(location = 8) flat out vec4 v_params;
 layout(location = 9) flat out vec2 v_inv_size;
 /* effects: the pointer (pixels), how much it is over the primitive and how much it is pressed (0..1) */
 layout(location = 10) flat out vec4 v_pointer;
+/* the innermost rounded clip (pixels) and its corners: radii all 0, none */
+layout(location = 11) flat out vec4 v_round_clip;
+layout(location = 12) flat out vec4 v_clip_radii;
 
 void main() {
 	uint kind = in_flags & PRIM_MASK;
@@ -97,6 +102,8 @@ void main() {
 
 	v_rect = in_rect;
 	v_clip = in_clip;
+	v_round_clip = in_round_clip;
+	v_clip_radii = in_clip_radii;
 	v_radii = in_radii;
 	v_color = vec4(in_color.rgb * in_color.a, in_color.a);
 	v_border_color = vec4(in_border_color.rgb * in_border_color.a, in_border_color.a);

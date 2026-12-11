@@ -193,7 +193,7 @@ constant uint RVN_FLAG_TEXTURED   = 16u;   /* R_INSTANCE_TEXTURED */
 constant uint RVN_FLAG_NO_POINTER = 32u;   /* R_INSTANCE_NO_POINTER */
 
 /*
- * One RDrawInstance, byte for byte (80 bytes, see raven_backend.h):
+ * One RDrawInstance, byte for byte (112 bytes, see raven_backend.h):
  *   offset  0  rect          float[4]
  *   offset 16  uv            float[4]
  *   offset 32  clip          float[4]
@@ -202,9 +202,11 @@ constant uint RVN_FLAG_NO_POINTER = 32u;   /* R_INSTANCE_NO_POINTER */
  *   offset 68  border_color  uint32_t, the same
  *   offset 72  border_width  float
  *   offset 76  flags         uint32_t
+ *   offset 80  round_clip    float[4]  the innermost rounded clip
+ *   offset 96  clip_radii    float[4]  its corners; all 0, none
  * The instances are read from a device buffer (not through a vertex
- * descriptor): the four float4 are 16-byte aligned because 80 is a multiple
- * of 16 and the buffer is bound at a multiple of 80.
+ * descriptor): the float4 are 16-byte aligned because 80 and 112 are
+ * multiples of 16 and the buffer is bound at a multiple of 112.
  */
 struct RvnInstance {
 	float4 rect;

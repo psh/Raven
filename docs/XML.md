@@ -117,6 +117,7 @@ these attributes change how, for the window (`Rwindow_set_touch_settings`):
 | `Enabled` | boolean; a disabled widget disables its children |
 | `Opacity` | 0..1, applies to the children too |
 | `Clip` | boolean: children are clipped to the bounds of the widget |
+| `ClipRadius` | numbers: the corners of that clip, one number or `top-left,top-right,bottom-right,bottom-left` (0: square). A `Timeline` keeps its own `ClipRadius`, the corners of its clips |
 | `HitTestable` | boolean: false lets the mouse through to what is behind |
 | `Focusable` | boolean |
 | `Tooltip` | text shown when the cursor rests on the widget |

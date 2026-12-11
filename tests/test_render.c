@@ -145,6 +145,90 @@ static void test_clipping(void) {
 	Rwindow_destroy(window);
 }
 
+static void test_rounded_clipping(void) {
+	static const uint8_t white[16] = { 255, 255, 255, 255,  255, 255, 255, 255,  255, 255, 255, 255,  255, 255, 255, 255 };
+	Rid window = window_from(
+		"<Window Width=\"500\" Height=\"300\" ClearColor=\"#000000\">"
+		"  <Canvas>"
+		/* a coloured child, cut to the corners of 40 */
+		"    <Canvas Slot.Position=\"50,50\" Slot.Size=\"100,100\" Clip=\"true\" ClipRadius=\"40\">"
+		"      <Border Slot.Position=\"-40,-40\" Slot.Size=\"300,300\" Background=\"#FF0000\" CornerRadius=\"0\" BorderWidth=\"0\"/>"
+		"    </Canvas>"
+		/* an image, one corner rounded */
+		"    <Canvas Slot.Position=\"200,50\" Slot.Size=\"100,100\" Clip=\"true\" ClipRadius=\"0,40,0,0\">"
+		"      <Image Name=\"image\" Slot.Position=\"0,0\" Slot.Size=\"100,100\"/>"
+		"    </Canvas>"
+		/* nested: the inner rounded clip cuts, the outer circle only by its bounds */
+		"    <Canvas Slot.Position=\"350,50\" Slot.Size=\"100,100\" Clip=\"true\" ClipRadius=\"50\">"
+		"      <Canvas Slot.Position=\"0,0\" Slot.Size=\"100,100\" Clip=\"true\" ClipRadius=\"10\">"
+		"        <Border Slot.Position=\"0,0\" Slot.Size=\"100,100\" Background=\"#00FF00\" CornerRadius=\"0\" BorderWidth=\"0\"/>"
+		"      </Canvas>"
+		"    </Canvas>"
+		/* radii 0: square, as before */
+		"    <Canvas Slot.Position=\"50,180\" Slot.Size=\"100,100\" Clip=\"true\" ClipRadius=\"0\">"
+		"      <Border Slot.Position=\"-40,-40\" Slot.Size=\"300,300\" Background=\"#FF0000\" CornerRadius=\"0\" BorderWidth=\"0\"/>"
+		"    </Canvas>"
+		/* an effect, cut like the rest; a square clip inside a circle leaves the circle cutting */
+		"    <Canvas Slot.Position=\"200,180\" Slot.Size=\"100,100\" Clip=\"true\" ClipRadius=\"50\">"
+		"      <Canvas Slot.Position=\"0,0\" Slot.Size=\"100,100\" Clip=\"true\">"
+		"        <Border Slot.Position=\"0,0\" Slot.Size=\"100,100\" Effect=\"plasma\" CornerRadius=\"0\"/>"
+		"      </Canvas>"
+		"    </Canvas>"
+		"  </Canvas>"
+		"</Window>");
+	Rid texture = Rtexture_create_from_pixels(white, 2, 2);
+	Rimage_set_texture(Rwidget_find(window, "image"), texture);
+	Rimage_set_stretch(Rwidget_find(window, "image"), R_STRETCH_FILL);
+	capture(window);
+	/* coloured child: the corners are cut, the sides and the middle are not */
+	CHECK_PIXEL(100, 100, 255, 0, 0);
+	CHECK_PIXEL(51, 100, 255, 0, 0);
+	CHECK_PIXEL(100, 51, 255, 0, 0);
+	CHECK_PIXEL(53, 53, 0, 0, 0);
+	CHECK_PIXEL(147, 147, 0, 0, 0);
+	CHECK_PIXEL(147, 53, 0, 0, 0);
+	/* outside the bounds, still the box clip */
+	CHECK_PIXEL(100, 45, 0, 0, 0);
+	/* image: only its top-right corner is rounded */
+	CHECK_PIXEL(250, 100, 255, 255, 255);
+	CHECK_PIXEL(201, 51, 255, 255, 255);
+	CHECK_PIXEL(297, 53, 0, 0, 0);
+	CHECK_PIXEL(201, 148, 255, 255, 255);
+	/* nested: inside the inner corners of 10 but outside the outer circle, drawn */
+	CHECK_PIXEL(362, 52, 0, 255, 0);
+	CHECK_PIXEL(351, 51, 0, 0, 0);
+	CHECK_PIXEL(400, 100, 0, 255, 0);
+	/* radii 0 */
+	CHECK_PIXEL(51, 181, 255, 0, 0);
+	CHECK_PIXEL(149, 279, 255, 0, 0);
+	CHECK_PIXEL(49, 230, 0, 0, 0);
+	/* the effect: the corners of its square are outside the circle */
+	CHECK_PIXEL(203, 183, 0, 0, 0);
+	CHECK_PIXEL(297, 277, 0, 0, 0);
+	Rwindow_destroy(window);
+	Rtexture_destroy(texture);
+
+	/* a render transform scales the rounded clip with its bounds: corners of 20 become 40 */
+	window = window_from(
+		"<Window Width=\"300\" Height=\"300\" ClearColor=\"#000000\">"
+		"  <Canvas>"
+		"    <Canvas Name=\"s\" Slot.Position=\"50,50\" Slot.Size=\"100,100\" Clip=\"true\" ClipRadius=\"20\">"
+		"      <Border Slot.Position=\"-40,-40\" Slot.Size=\"300,300\" Background=\"#FF0000\" CornerRadius=\"0\" BorderWidth=\"0\"/>"
+		"    </Canvas>"
+		"  </Canvas>"
+		"</Window>");
+	capture(window);
+	CHECK_PIXEL(56, 56, 255, 0, 0);
+	Rwidget_set_render_transform(Rwidget_find(window, "s"), 0.0f, 0.0f, 2.0f, 2.0f, 0.0f, 0.0f);
+	capture(window);
+	/* inside corners of 20, outside corners of 40 */
+	CHECK_PIXEL(56, 56, 0, 0, 0);
+	CHECK_PIXEL(150, 150, 255, 0, 0);
+	CHECK_PIXEL(240, 150, 255, 0, 0);
+	CHECK_PIXEL(246, 246, 0, 0, 0);
+	Rwindow_destroy(window);
+}
+
 static void test_textures(void) {
 	/* 2 x 2 texels: red, green / blue, half-transparent white */
 	static const uint8_t texels[16] = {
@@ -1677,6 +1761,7 @@ int main(void) {
 	RUN(test_shapes);
 	RUN(test_render_transform);
 	RUN(test_clipping);
+	RUN(test_rounded_clipping);
 	RUN(test_textures);
 	RUN(test_mipmaps);
 	RUN(test_texture_streaming);

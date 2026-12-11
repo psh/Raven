@@ -725,6 +725,15 @@ void Rwidget_set_clipping(Rid id, int clip) {
 	rvn_widget_invalidate_paint(widget);
 }
 
+void Rwidget_set_clip_radii(Rid id, float top_left, float top_right, float bottom_right, float bottom_left) {
+	RVN_WIDGET_VOID(widget, id, 0);
+	widget->clip_radii[0] = top_left > 0.0f ? top_left : 0.0f;
+	widget->clip_radii[1] = top_right > 0.0f ? top_right : 0.0f;
+	widget->clip_radii[2] = bottom_right > 0.0f ? bottom_right : 0.0f;
+	widget->clip_radii[3] = bottom_left > 0.0f ? bottom_left : 0.0f;
+	rvn_widget_invalidate_paint(widget);
+}
+
 void Rwidget_set_tooltip(Rid id, const char* text) {
 	RVN_WIDGET_VOID(widget, id, 0);
 	rvn_str_set(&widget->tooltip, (text && text[0]) ? text : NULL);

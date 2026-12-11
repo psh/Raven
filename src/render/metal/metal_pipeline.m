@@ -17,7 +17,7 @@
 #include "generated/shaders.h"
 
 _Static_assert(RVN_MTL_EFFECT_COUNT == RVN_MTL_EFFECTS, "one MSL source per built-in effect");
-_Static_assert(sizeof(RDrawInstance) == RVN_MTL_INSTANCE_SIZE, "RvnInstance of common.metal is 80 bytes");
+_Static_assert(sizeof(RDrawInstance) == RVN_MTL_INSTANCE_SIZE, "RvnInstance of common.metal is 112 bytes");
 _Static_assert(sizeof(rvn_mtl_uniforms_t) == 32, "RvnUniforms of common.metal is 32 bytes");
 _Static_assert(sizeof(rvn_mtl_blur_uniforms_t) == 16, "RvnBlurUniforms of common.metal is 16 bytes");
 

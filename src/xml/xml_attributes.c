@@ -459,6 +459,13 @@ int rvn_widget_set_base_attribute(rvn_widget_t* widget, const char* name, const 
 		if (flag) widget->flags |= RVN_WF_CLIP;
 		else widget->flags &= ~RVN_WF_CLIP;
 		rvn_widget_invalidate_paint(widget);
+	} else if (RVN_ATTR("ClipRadius")) {
+		float radii[4];
+		switch (rvn_parse_floats(value, radii, 4)) {
+			case 1: Rwidget_set_clip_radii(widget->id, radii[0], radii[0], radii[0], radii[0]); break;
+			case 4: Rwidget_set_clip_radii(widget->id, radii[0], radii[1], radii[2], radii[3]); break;
+			default: return R_FALSE;
+		}
 	} else if (RVN_ATTR("Opacity")) {
 		if (!rvn_parse_float(value, &number)) return R_FALSE;
 		widget->opacity = rvn_clampf(number, 0.0f, 1.0f);

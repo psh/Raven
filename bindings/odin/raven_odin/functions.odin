@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1228 of the 1728 functions of the C API are here, 32 are written by hand (the other files of this
+// 1229 of the 1729 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 468 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -1785,6 +1785,14 @@ widget_play_transition :: proc(widget: Widget, transition: Transition, delay_sec
 // R_TRUE clips the descendants to the bounds of the widget.
 widget_set_clipping :: proc(widget: Widget, clip: bool) {
 	raw.Rwidget_set_clipping(raw.Rid(widget), (1 if clip else 0))
+}
+
+// Rounds the clip of a clipping widget (Rwidget_set_clipping): its descendants are cut
+// to its bounds with these corners (logical units), anti-aliased. All 0, the default, clip
+// square, as before. The innermost rounded clip around a widget cuts it; an outer one around
+// it cuts only by its bounds. A render transform scales the radii with the bounds.
+widget_set_clip_radii :: proc(widget: Widget, top_left: f32, top_right: f32, bottom_right: f32, bottom_left: f32) {
+	raw.Rwidget_set_clip_radii(raw.Rid(widget), top_left, top_right, bottom_right, bottom_left)
 }
 
 // Text shown when the cursor rests on the widget. NULL removes it. A label, which otherwise

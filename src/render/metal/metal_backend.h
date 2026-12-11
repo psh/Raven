@@ -46,7 +46,7 @@
 #define RVN_MTL_BLUR_BUFFER_UNIFORMS    0
 
 /** Size of one RDrawInstance, which the shaders read from a device buffer (RvnInstance). */
-#define RVN_MTL_INSTANCE_SIZE 80
+#define RVN_MTL_INSTANCE_SIZE 112
 /** Built-in effects (REffect), as RVN_MTL_EFFECT_COUNT of generated/shaders.h. */
 #define RVN_MTL_EFFECTS 8
 

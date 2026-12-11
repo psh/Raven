@@ -127,6 +127,11 @@ fragment float4 rvn_effect_fragment(RvnVaryings in [[stage_in]],
 		discard_fragment();
 		return float4(0.0);
 	}
+	float clip_cover = rvn_round_clip_cover(p, in.round_clip, in.clip_radii);
+	if (clip_cover <= 0.0) {
+		discard_fragment();
+		return float4(0.0);
+	}
 	float2 size = max(in.rect.zw - in.rect.xy, float2(1.0));
 	float2 center = (in.rect.xy + in.rect.zw) * 0.5;
 	float d = rvn_sd_round_box(p - center, size * 0.5, in.radii);
@@ -154,5 +159,5 @@ fragment float4 rvn_effect_fragment(RvnVaryings in [[stage_in]],
 	float4 color = raven_effect(fx, rvn_texture, rvn_texture_sampler, rvn_backdrop, rvn_backdrop_blur, in.inv_size);
 	color = clamp(color, float4(0.0), float4(1.0));
 	float opacity = float((in.flags >> 8) & 255u) / 255.0;
-	return float4(color.rgb * color.a, color.a) * (coverage * opacity);
+	return float4(color.rgb * color.a, color.a) * (coverage * opacity * clip_cover);
 }

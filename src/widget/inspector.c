@@ -259,6 +259,9 @@ static void rvn_inspector_describe(const rvn_widget_t* widget, char* out, size_t
 		(widget->flags & RVN_WF_FOCUSABLE) ? ", focusable" : "");
 	n = rvn_inspector_line(out, size, n, "Mouse", "%s%s", (widget->flags & RVN_WF_NO_HIT) ? "passes through" : "takes it",
 		(widget->flags & RVN_WF_CLIP) ? ", clips its children" : "");
+	if (widget->clip_radii[0] > 0.0f || widget->clip_radii[1] > 0.0f || widget->clip_radii[2] > 0.0f || widget->clip_radii[3] > 0.0f)
+		n = rvn_inspector_line(out, size, n, "ClipRadius", "%.1f %.1f %.1f %.1f%s", widget->clip_radii[0], widget->clip_radii[1],
+			widget->clip_radii[2], widget->clip_radii[3], (widget->flags & RVN_WF_CLIP) ? "" : " (no effect without Clip)");
 	if (widget->opacity < 1.0f) n = rvn_inspector_line(out, size, n, "Opacity", "%.2f", widget->opacity);
 	if (widget->style) n = rvn_inspector_line(out, size, n, "Style", "overridden on the widget (Rwidget_set_style_...)");
 	if (widget->theme_own) n = rvn_inspector_line(out, size, n, "Theme", "its own (Rwidget_set_theme)");

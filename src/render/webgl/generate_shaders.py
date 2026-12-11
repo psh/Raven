@@ -68,7 +68,8 @@ names = {"rvn_v_uv": "v_uv", "rvn_v_rect": "v_rect",
          "rvn_v_color2": "v_border_color", "rvn_v_color": "v_color",
          "rvn_v_time": "v_border_width", "rvn_v_flags": "v_flags",
          "rvn_v_params": "v_params", "rvn_v_inv_size": "v_inv_size",
-         "rvn_v_pointer": "v_pointer", "rvn_texture": "u_texture",
+         "rvn_v_pointer": "v_pointer", "rvn_v_round_clip": "v_round_clip",
+         "rvn_texture": "u_texture",
          "rvn_backdrop_blur": "u_backdrop_blur", "rvn_backdrop": "u_backdrop"}
 for old, new in names.items():
     common = common.replace(old, new)

@@ -1912,6 +1912,7 @@ void Rwidget_set_opacity(Rid widget, float opacity);
 void Rwidget_set_transition(Rid widget, RTransition transition, float delay_seconds);
 void Rwidget_play_transition(Rid widget, RTransition transition, float delay_seconds);
 void Rwidget_set_clipping(Rid widget, int clip);
+void Rwidget_set_clip_radii(Rid widget, float top_left, float top_right, float bottom_right, float bottom_left);
 void Rwidget_set_tooltip(Rid widget, const char* text);
 const char* Rwidget_get_tooltip(Rid widget);
 void Rwidget_set_cursor(Rid widget, RCursor cursor);

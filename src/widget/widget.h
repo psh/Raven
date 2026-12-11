@@ -301,6 +301,8 @@ struct rvn_widget_t {
 	/** Set by the application (Rwidget_set_render_transform): moves and scales what the subtree draws. */
 	int has_render_transform;
 	float render_tx, render_ty, render_sx, render_sy, render_ox, render_oy;
+	/** Set by the application (Rwidget_set_clip_radii): the corners of its clip, logical units; all 0, square. */
+	float clip_radii[4];
 	/** Set by the paint function of the class: offset of the children for this frame (smooth scrolling). */
 	rvn_vec2_t child_shift;
 	/**

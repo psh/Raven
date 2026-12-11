@@ -229,7 +229,7 @@ static int rvn_vk_render_pass_create(VkFormat format, VkAttachmentLoadOp load, i
 static int rvn_vk_pipeline_create(VkRenderPass render_pass, int erase, VkShaderModule fragment, VkPipeline* pipeline) {
 	VkPipelineShaderStageCreateInfo stages[2];
 	VkVertexInputBindingDescription binding;
-	VkVertexInputAttributeDescription attributes[8];
+	VkVertexInputAttributeDescription attributes[10];
 	VkPipelineVertexInputStateCreateInfo vertex_input;
 	VkPipelineInputAssemblyStateCreateInfo assembly;
 	VkPipelineViewportStateCreateInfo viewport;
@@ -241,7 +241,7 @@ static int rvn_vk_pipeline_create(VkRenderPass render_pass, int erase, VkShaderM
 	VkGraphicsPipelineCreateInfo info;
 	static const VkDynamicState dynamic_states[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
 	/* must match RDrawInstance and the inputs of ui.vert */
-	static const struct { VkFormat format; uint32_t offset; } layout[8] = {
+	static const struct { VkFormat format; uint32_t offset; } layout[10] = {
 		{ VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(RDrawInstance, rect) },
 		{ VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(RDrawInstance, uv) },
 		{ VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(RDrawInstance, clip) },
@@ -249,7 +249,9 @@ static int rvn_vk_pipeline_create(VkRenderPass render_pass, int erase, VkShaderM
 		{ VK_FORMAT_R8G8B8A8_UNORM,      offsetof(RDrawInstance, color) },
 		{ VK_FORMAT_R8G8B8A8_UNORM,      offsetof(RDrawInstance, border_color) },
 		{ VK_FORMAT_R32_SFLOAT,          offsetof(RDrawInstance, border_width) },
-		{ VK_FORMAT_R32_UINT,            offsetof(RDrawInstance, flags) }
+		{ VK_FORMAT_R32_UINT,            offsetof(RDrawInstance, flags) },
+		{ VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(RDrawInstance, round_clip) },
+		{ VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(RDrawInstance, clip_radii) }
 	};
 	uint32_t i;
 
@@ -266,7 +268,7 @@ static int rvn_vk_pipeline_create(VkRenderPass render_pass, int erase, VkShaderM
 	binding.binding = 0;
 	binding.stride = sizeof(RDrawInstance);
 	binding.inputRate = VK_VERTEX_INPUT_RATE_INSTANCE;
-	for (i = 0; i < 8; i++) {
+	for (i = 0; i < 10; i++) {
 		attributes[i].location = i;
 		attributes[i].binding = 0;
 		attributes[i].format = layout[i].format;
@@ -276,7 +278,7 @@ static int rvn_vk_pipeline_create(VkRenderPass render_pass, int erase, VkShaderM
 	vertex_input.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
 	vertex_input.vertexBindingDescriptionCount = 1;
 	vertex_input.pVertexBindingDescriptions = &binding;
-	vertex_input.vertexAttributeDescriptionCount = 8;
+	vertex_input.vertexAttributeDescriptionCount = 10;
 	vertex_input.pVertexAttributeDescriptions = attributes;
 
 	memset(&assembly, 0, sizeof(assembly));

@@ -220,6 +220,12 @@ public:
 	/// R_TRUE clips the descendants to the bounds of the widget.
 	void set_clipping(int clip) const { Rwidget_set_clipping(id_, clip); }
 
+	/// Rounds the clip of a clipping widget (Rwidget_set_clipping): its descendants are cut
+	/// to its bounds with these corners (logical units), anti-aliased. All 0, the default, clip
+	/// square, as before. The innermost rounded clip around a widget cuts it; an outer one around
+	/// it cuts only by its bounds. A render transform scales the radii with the bounds.
+	void set_clip_radii(float top_left, float top_right, float bottom_right, float bottom_left) const { Rwidget_set_clip_radii(id_, top_left, top_right, bottom_right, bottom_left); }
+
 	/// Text shown when the cursor rests on the widget. NULL removes it. A label, which otherwise
 	///  lets the mouse through, takes the hover while it has a tooltip (events it does not use still bubble).
 	void set_tooltip(const char* text) const { Rwidget_set_tooltip(id_, text); }

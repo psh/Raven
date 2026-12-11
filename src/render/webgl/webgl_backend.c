@@ -264,10 +264,11 @@ static void rvn_gl_attributes(uint32_t first) {
         offsetof(RDrawInstance, rect), offsetof(RDrawInstance, uv),
         offsetof(RDrawInstance, clip), offsetof(RDrawInstance, radii),
         offsetof(RDrawInstance, color), offsetof(RDrawInstance, border_color),
-        offsetof(RDrawInstance, border_width), offsetof(RDrawInstance, flags)
+        offsetof(RDrawInstance, border_width), offsetof(RDrawInstance, flags),
+        offsetof(RDrawInstance, round_clip), offsetof(RDrawInstance, clip_radii)
     };
     GLuint i;
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < 10; i++) {
         const void* offset = (const void*)((size_t)first * sizeof(RDrawInstance)
                                            + offsets[i]);
         glEnableVertexAttribArray(i);

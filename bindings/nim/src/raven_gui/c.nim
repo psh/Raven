@@ -3814,6 +3814,11 @@ proc Rwidget_play_transition*(widget: Rid, transition: RTransition, delay_second
   ## Plays a transition once, now, whatever the widget was given with Rwidget_set_transition.
 proc Rwidget_set_clipping*(widget: Rid, clip: cint) {.rapi.}
   ## R_TRUE clips the descendants to the bounds of the widget.
+proc Rwidget_set_clip_radii*(widget: Rid, top_left: cfloat, top_right: cfloat, bottom_right: cfloat, bottom_left: cfloat) {.rapi.}
+  ## Rounds the clip of a clipping widget (Rwidget_set_clipping): its descendants are cut
+  ## to its bounds with these corners (logical units), anti-aliased. All 0, the default, clip
+  ## square, as before. The innermost rounded clip around a widget cuts it; an outer one around
+  ## it cuts only by its bounds. A render transform scales the radii with the bounds.
 proc Rwidget_set_tooltip*(widget: Rid, text: cstring) {.rapi.}
   ## Text shown when the cursor rests on the widget. NULL removes it. A label, which otherwise
   ##  lets the mouse through, takes the hover while it has a tooltip (events it does not use still bubble).

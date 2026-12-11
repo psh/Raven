@@ -477,6 +477,7 @@ const _symbols = {
 	Rwidget_set_transition: { args: ["u32", "i32", "f32"], returns: "void" },
 	Rwidget_play_transition: { args: ["u32", "i32", "f32"], returns: "void" },
 	Rwidget_set_clipping: { args: ["u32", "i32"], returns: "void" },
+	Rwidget_set_clip_radii: { args: ["u32", "f32", "f32", "f32", "f32"], returns: "void" },
 	Rwidget_set_tooltip: { args: ["u32", "ptr"], returns: "void" },
 	Rwidget_get_tooltip: { args: ["u32"], returns: "cstring" },
 	Rwidget_set_cursor: { args: ["u32", "i32"], returns: "void" },
@@ -12241,6 +12242,16 @@ export function Rwidget_play_transition(widget: Rid, transition: RTransition, de
 /** R_TRUE clips the descendants to the bounds of the widget. */
 export function Rwidget_set_clipping(widget: Rid, clip: number): void {
 	_lib.Rwidget_set_clipping(widget, clip);
+}
+
+/**
+ * Rounds the clip of a clipping widget (Rwidget_set_clipping): its descendants are cut
+ * to its bounds with these corners (logical units), anti-aliased. All 0, the default, clip
+ * square, as before. The innermost rounded clip around a widget cuts it; an outer one around
+ * it cuts only by its bounds. A render transform scales the radii with the bounds.
+ */
+export function Rwidget_set_clip_radii(widget: Rid, top_left: number, top_right: number, bottom_right: number, bottom_left: number): void {
+	_lib.Rwidget_set_clip_radii(widget, top_left, top_right, bottom_right, bottom_left);
 }
 
 /**

@@ -37,6 +37,9 @@ layout(location = 6) flat in float v_border_width;
 layout(location = 7) flat in uint v_flags;
 layout(location = 8) flat in vec4 v_params;
 layout(location = 9) flat in vec2 v_inv_size;
+/* the innermost rounded clip (pixels) and its corners: radii all 0, none */
+layout(location = 11) flat in vec4 v_round_clip;
+layout(location = 12) flat in vec4 v_clip_radii;
 
 layout(location = 0) out vec4 out_color;
 
@@ -261,6 +264,13 @@ void main() {
 	vec2 uv_dx = dFdx(v_uv), uv_dy = dFdy(v_uv);
 	vec2 p = gl_FragCoord.xy;
 	if (p.x < v_clip.x || p.y < v_clip.y || p.x >= v_clip.z || p.y >= v_clip.w) discard;
+	/* the innermost rounded clip around the primitive, anti-aliased as the shapes' own corners */
+	float clip_cover = 1.0;
+	if (v_clip_radii != vec4(0.0)) {
+		vec2 clip_half = (v_round_clip.zw - v_round_clip.xy) * 0.5;
+		clip_cover = clamp(0.5 - sd_round_box(p - (v_round_clip.xy + v_round_clip.zw) * 0.5, clip_half, v_clip_radii), 0.0, 1.0);
+		if (clip_cover <= 0.0) discard;
+	}
 
 	uint kind = v_flags & PRIM_MASK;
 	vec4 color = v_color;
@@ -361,5 +371,5 @@ void main() {
 		}
 	}
 
-	out_color = color * coverage;
+	out_color = color * (coverage * clip_cover);
 }

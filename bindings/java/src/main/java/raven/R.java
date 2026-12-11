@@ -13917,6 +13917,24 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rwidget_set_clip_radii$;
+
+    /**
+     * Rounds the clip of a clipping widget (Rwidget_set_clipping): its descendants are cut
+     * to its bounds with these corners (logical units), anti-aliased. All 0, the default, clip
+     * square, as before. The innermost rounded clip around a widget cuts it; an outer one around
+     * it cuts only by its bounds. A render transform scales the radii with the bounds.
+     */
+    public static void Rwidget_set_clip_radii(int widget, float top_left, float top_right, float bottom_right, float bottom_left) {
+        MethodHandle $h = Rwidget_set_clip_radii$;
+        if ($h == null) Rwidget_set_clip_radii$ = $h = find("Rwidget_set_clip_radii", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(widget, top_left, top_right, bottom_right, bottom_left);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rwidget_set_tooltip$;
 
     /**

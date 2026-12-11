@@ -353,6 +353,7 @@ static struct {
 	void (*Rwidget_set_transition)(Rid, RTransition, float);
 	void (*Rwidget_play_transition)(Rid, RTransition, float);
 	void (*Rwidget_set_clipping)(Rid, int);
+	void (*Rwidget_set_clip_radii)(Rid, float, float, float, float);
 	void (*Rwidget_set_tooltip)(Rid, const char*);
 	const char* (*Rwidget_get_tooltip)(Rid);
 	void (*Rwidget_set_cursor)(Rid, RCursor);
@@ -2087,6 +2088,7 @@ static const struct {
 	{"Rwidget_set_transition", offsetof(__typeof__(rn), Rwidget_set_transition)},
 	{"Rwidget_play_transition", offsetof(__typeof__(rn), Rwidget_play_transition)},
 	{"Rwidget_set_clipping", offsetof(__typeof__(rn), Rwidget_set_clipping)},
+	{"Rwidget_set_clip_radii", offsetof(__typeof__(rn), Rwidget_set_clip_radii)},
 	{"Rwidget_set_tooltip", offsetof(__typeof__(rn), Rwidget_set_tooltip)},
 	{"Rwidget_get_tooltip", offsetof(__typeof__(rn), Rwidget_get_tooltip)},
 	{"Rwidget_set_cursor", offsetof(__typeof__(rn), Rwidget_set_cursor)},
@@ -11420,6 +11422,26 @@ static napi_value rn_w_Rwidget_set_clipping(napi_env env, napi_callback_info inf
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	if (!rn_get_int(env, argv[1], &a1)) return NULL;
 	rn.Rwidget_set_clipping((Rid)a0, (int)a1);
+	return result_;
+}
+
+static napi_value rn_w_Rwidget_set_clip_radii(napi_env env, napi_callback_info info) {
+	size_t argc = 5;
+	napi_value argv[5];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	float a2;
+	float a3;
+	float a4;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	if (!rn_get_float(env, argv[2], &a2)) return NULL;
+	if (!rn_get_float(env, argv[3], &a3)) return NULL;
+	if (!rn_get_float(env, argv[4], &a4)) return NULL;
+	rn.Rwidget_set_clip_radii((Rid)a0, (float)a1, (float)a2, (float)a3, (float)a4);
 	return result_;
 }
 
@@ -35540,6 +35562,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rwidget_set_transition", NULL, rn_w_Rwidget_set_transition, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_play_transition", NULL, rn_w_Rwidget_play_transition, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_clipping", NULL, rn_w_Rwidget_set_clipping, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwidget_set_clip_radii", NULL, rn_w_Rwidget_set_clip_radii, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_tooltip", NULL, rn_w_Rwidget_set_tooltip, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_get_tooltip", NULL, rn_w_Rwidget_get_tooltip, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_set_cursor", NULL, rn_w_Rwidget_set_cursor, NULL, NULL, NULL, napi_enumerable, NULL},

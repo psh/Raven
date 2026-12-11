@@ -3154,6 +3154,14 @@ func WidgetSetClipping(widget ID, clip int) {
 	C.Rwidget_set_clipping(C.Rid(widget), C.int(clip))
 }
 
+// WidgetSetClipRadii: Rounds the clip of a clipping widget (Rwidget_set_clipping): its descendants are cut to
+// its bounds with these corners (logical units), anti-aliased. All 0, the default, clip square, as before.
+// The innermost rounded clip around a widget cuts it; an outer one around it cuts only by its bounds. A
+// render transform scales the radii with the bounds.
+func WidgetSetClipRadii(widget ID, top_left float32, top_right float32, bottom_right float32, bottom_left float32) {
+	C.Rwidget_set_clip_radii(C.Rid(widget), C.float(top_left), C.float(top_right), C.float(bottom_right), C.float(bottom_left))
+}
+
 // WidgetSetTooltip: Text shown when the cursor rests on the widget. NULL removes it. A label, which otherwise
 // lets the mouse through, takes the hover while it has a tooltip (events it does not use still bubble).
 func WidgetSetTooltip(widget ID, text string) {

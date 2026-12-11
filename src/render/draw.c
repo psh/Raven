@@ -389,6 +389,17 @@ void rvn_drawlist_transform(rvn_drawlist_t* list, uint32_t first_instance, uint3
 		instance->clip[1] = clip.y0;
 		instance->clip[2] = clip.x1;
 		instance->clip[3] = clip.y1;
+		/* the rounded clip moves with what it cuts, its corners scaled as the other lengths are */
+		if (instance->clip_radii[0] > 0.0f || instance->clip_radii[1] > 0.0f || instance->clip_radii[2] > 0.0f || instance->clip_radii[3] > 0.0f) {
+			instance->round_clip[0] = instance->round_clip[0] * sx + tx;
+			instance->round_clip[1] = instance->round_clip[1] * sy + ty;
+			instance->round_clip[2] = instance->round_clip[2] * sx + tx;
+			instance->round_clip[3] = instance->round_clip[3] * sy + ty;
+			instance->clip_radii[0] *= s;
+			instance->clip_radii[1] *= s;
+			instance->clip_radii[2] *= s;
+			instance->clip_radii[3] *= s;
+		}
 	}
 	for (i = first_command; i < list->command_count; i++) {
 		RDrawCommand* command = &list->commands[i];
@@ -430,11 +441,21 @@ static rvn_color_t rvn_paint_color(const RPainter* painter, rvn_color_t color) {
 	return painter->opacity < 0.999f ? rvn_color_fade(color, painter->opacity) : color;
 }
 
-static void rvn_instance_clip(RDrawInstance* instance, const RPainter* painter) {
+void rvn_paint_clip_instance(RDrawInstance* instance, const RPainter* painter) {
+	int i;
 	instance->clip[0] = painter->clip.x0;
 	instance->clip[1] = painter->clip.y0;
 	instance->clip[2] = painter->clip.x1;
 	instance->clip[3] = painter->clip.y1;
+	instance->round_clip[0] = painter->round_clip.x0;
+	instance->round_clip[1] = painter->round_clip.y0;
+	instance->round_clip[2] = painter->round_clip.x1;
+	instance->round_clip[3] = painter->round_clip.y1;
+	for (i = 0; i < 4; i++) instance->clip_radii[i] = painter->round_radii[i];
+}
+
+static void rvn_instance_clip(RDrawInstance* instance, const RPainter* painter) {
+	rvn_paint_clip_instance(instance, painter);
 }
 
 /* Appends an instance unless `bounds` is entirely clipped. */
@@ -614,10 +635,7 @@ void rvn_paint_erase(RPainter* painter, rvn_rect_t rect, const float radii[4], f
 	instance->rect[1] = box.y0;
 	instance->rect[2] = box.x1;
 	instance->rect[3] = box.y1;
-	instance->clip[0] = painter->clip.x0;
-	instance->clip[1] = painter->clip.y0;
-	instance->clip[2] = painter->clip.x1;
-	instance->clip[3] = painter->clip.y1;
+	rvn_paint_clip_instance(instance, painter);
 	for (i = 0; i < 4; i++) instance->radii[i] = radii ? rvn_clampf(radii[i] * painter->scale, 0.0f, half) : 0.0f;
 	/* (only its alpha counts: how much of what is there goes) */
 	instance->color = rvn_rgba(0.0f, 0.0f, 0.0f, amount);
@@ -778,13 +796,19 @@ void rvn_paint_image(RPainter* painter, rvn_rect_t rect, Rid texture, const floa
 void rvn_paint_text(RPainter* painter, Rid font_id, float size, float x, float y,
 	const char* text, int length, rvn_color_t color) {
 	rvn_font_t* font = rvn_font_resolve(font_id);
+	uint32_t first, i;
 	if (!font || !text) return;
 	size = rvn_font_size_resolve(size);
 	color = rvn_paint_color(painter, color);
+	first = painter->list->instance_count;
 	rvn_text_draw(painter->list, font, size * painter->scale,
 		floorf((painter->ox + x) * painter->scale + 0.5f),
 		floorf((painter->oy + y) * painter->scale + 0.5f),
 		text, length, color, painter->clip);
+	/* the glyphs are cut by the rounded clip too */
+	if (painter->round_radii[0] > 0.0f || painter->round_radii[1] > 0.0f || painter->round_radii[2] > 0.0f || painter->round_radii[3] > 0.0f) {
+		for (i = first; i < painter->list->instance_count; i++) rvn_paint_clip_instance(&painter->list->instances[i], painter);
+	}
 }
 
 void rvn_paint_text_in(RPainter* painter, Rid font_id, float size, rvn_rect_t rect, float align,
@@ -1092,10 +1116,7 @@ void Rdraw_text_rotated(RPainter* painter, Rid font, float size, float x, float 
 			instance->radii[1] = sn;
 			instance->radii[2] = px;
 			instance->radii[3] = py;
-			instance->clip[0] = painter->clip.x0;
-			instance->clip[1] = painter->clip.y0;
-			instance->clip[2] = painter->clip.x1;
-			instance->clip[3] = painter->clip.y1;
+			rvn_paint_clip_instance(instance, painter);
 			instance->flags |= R_INSTANCE_ROTATED;
 		}
 		if (!newline) break;

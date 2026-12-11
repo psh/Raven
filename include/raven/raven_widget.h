@@ -349,6 +349,13 @@ extern "C" {
 
 	/** @brief R_TRUE clips the descendants to the bounds of the widget. */
 	RAVEN_API void Rwidget_set_clipping(Rid widget, int clip);
+	/**
+	 * @brief Rounds the clip of a clipping widget (Rwidget_set_clipping): its descendants are cut
+	 * to its bounds with these corners (logical units), anti-aliased. All 0, the default, clip
+	 * square, as before. The innermost rounded clip around a widget cuts it; an outer one around
+	 * it cuts only by its bounds. A render transform scales the radii with the bounds.
+	 */
+	RAVEN_API void Rwidget_set_clip_radii(Rid widget, float top_left, float top_right, float bottom_right, float bottom_left);
 
 	/** @brief Text shown when the cursor rests on the widget. NULL removes it. A label, which otherwise
 	 *  lets the mouse through, takes the hover while it has a tooltip (events it does not use still bubble). */

@@ -7048,6 +7048,18 @@ def Rwidget_set_clipping(widget, clip):
     _lib.Rwidget_set_clipping(widget, clip)
 
 
+_lib.Rwidget_set_clip_radii.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.Rwidget_set_clip_radii.restype = None
+
+
+def Rwidget_set_clip_radii(widget, top_left, top_right, bottom_right, bottom_left):
+    """Rounds the clip of a clipping widget (Rwidget_set_clipping): its descendants are cut
+    to its bounds with these corners (logical units), anti-aliased. All 0, the default, clip
+    square, as before. The innermost rounded clip around a widget cuts it; an outer one around
+    it cuts only by its bounds. A render transform scales the radii with the bounds."""
+    _lib.Rwidget_set_clip_radii(widget, top_left, top_right, bottom_right, bottom_left)
+
+
 _lib.Rwidget_set_tooltip.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
 _lib.Rwidget_set_tooltip.restype = None
 

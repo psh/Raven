@@ -3777,6 +3777,11 @@ pub extern fn Rwidget_set_transition(widget: Rid, transition: RTransition, delay
 pub extern fn Rwidget_play_transition(widget: Rid, transition: RTransition, delay_seconds: f32) void;
 /// R_TRUE clips the descendants to the bounds of the widget.
 pub extern fn Rwidget_set_clipping(widget: Rid, clip: c_int) void;
+/// Rounds the clip of a clipping widget (Rwidget_set_clipping): its descendants are cut
+/// to its bounds with these corners (logical units), anti-aliased. All 0, the default, clip
+/// square, as before. The innermost rounded clip around a widget cuts it; an outer one around
+/// it cuts only by its bounds. A render transform scales the radii with the bounds.
+pub extern fn Rwidget_set_clip_radii(widget: Rid, top_left: f32, top_right: f32, bottom_right: f32, bottom_left: f32) void;
 /// Text shown when the cursor rests on the widget. NULL removes it. A label, which otherwise
 ///  lets the mouse through, takes the hover while it has a tooltip (events it does not use still bubble).
 pub extern fn Rwidget_set_tooltip(widget: Rid, text: ?[*:0]const u8) void;

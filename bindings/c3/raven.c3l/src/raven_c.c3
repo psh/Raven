@@ -3109,7 +3109,11 @@ struct RSharedTextureInfo
    CURVE     ax, ay, dx, dy       see below       bx, by, cx, cy     thickness
    SHADER    x0, y0, x1, y1       params 0..3     tl, tr, br, bl     time (seconds)
 
- Fragments outside `clip` (x0, y0, x1, y1) are discarded.
+ Fragments outside `clip` (x0, y0, x1, y1) are discarded. When any of
+ `clip_radii` (top-left, top-right, bottom-right, bottom-left) is above 0,
+ fragments are also cut, anti-aliased, to `round_clip` (x0, y0, x1, y1)
+ with those corners: the innermost rounded clip around the primitive
+ (Rwidget_set_clip_radii). A backend may ignore it, drawing square clips.
 
  GLASS shows the *backdrop*: the frame as it was when the last
  R_DRAW_BACKDROP command was executed, sharp and blurred. Its fields are
@@ -3175,6 +3179,12 @@ struct RDrawInstance
 	uint border_color;
 	float border_width;
 	uint flags;
+	<*
+	 The innermost rounded clip, in pixels, and its corner radii; all 0: none. Added after the
+	  fields above, which keep their offsets (112 bytes in all).
+	*>
+	float[4] round_clip;
+	float[4] clip_radii;
 }
 
 struct RDrawCommand
@@ -4839,6 +4849,14 @@ extern fn void r_widget_play_transition(Rid widget, RTransition transition, floa
 
 <* R_TRUE clips the descendants to the bounds of the widget. *>
 extern fn void r_widget_set_clipping(Rid widget, CInt clip) @cname("Rwidget_set_clipping");
+
+<*
+ Rounds the clip of a clipping widget (Rwidget_set_clipping): its descendants are cut
+ to its bounds with these corners (logical units), anti-aliased. All 0, the default, clip
+ square, as before. The innermost rounded clip around a widget cuts it; an outer one around
+ it cuts only by its bounds. A render transform scales the radii with the bounds.
+*>
+extern fn void r_widget_set_clip_radii(Rid widget, float top_left, float top_right, float bottom_right, float bottom_left) @cname("Rwidget_set_clip_radii");
 
 <*
  Text shown when the cursor rests on the widget. NULL removes it. A label, which otherwise

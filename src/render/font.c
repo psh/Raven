@@ -845,6 +845,9 @@ void rvn_text_draw(rvn_drawlist_t* list, rvn_font_t* font, float size_px, float 
 						instance->clip[2] = clip.x1;
 						instance->clip[3] = clip.y1;
 						instance->radii[0] = instance->radii[1] = instance->radii[2] = instance->radii[3] = 0.0f;
+						/* (no rounded clip: rvn_paint_text gives the painter's) */
+						memset(instance->round_clip, 0, sizeof(instance->round_clip));
+						memset(instance->clip_radii, 0, sizeof(instance->clip_radii));
 						/* (a picture in color keeps its colors, with the opacity of the text) */
 						instance->color = g_fonts.pages[glyph.page].color ? (0x00FFFFFFu | (color & 0xFF000000u)) : layer_color;
 						instance->border_color = 0;

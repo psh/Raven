@@ -287,10 +287,7 @@ void rvn_paint_shader(RPainter* painter, rvn_rect_t rect, const float radii[4], 
 	}
 	instance = rvn_drawlist_add_shader(painter->list, id, look->texture);
 	memset(instance, 0, sizeof(*instance));
-	instance->clip[0] = painter->clip.x0;
-	instance->clip[1] = painter->clip.y0;
-	instance->clip[2] = painter->clip.x1;
-	instance->clip[3] = painter->clip.y1;
+	rvn_paint_clip_instance(instance, painter);
 	instance->rect[0] = box.x0;
 	instance->rect[1] = box.y0;
 	instance->rect[2] = box.x1;

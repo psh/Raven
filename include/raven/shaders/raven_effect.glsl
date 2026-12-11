@@ -43,6 +43,9 @@ layout(location = 7) flat in uint rvn_v_flags;
 layout(location = 8) flat in vec4 rvn_v_params;
 layout(location = 9) flat in vec2 rvn_v_inv_size;
 layout(location = 10) flat in vec4 rvn_v_pointer;
+/* the innermost rounded clip (pixels) and its corners: radii all 0, none */
+layout(location = 11) flat in vec4 rvn_v_round_clip;
+layout(location = 12) flat in vec4 rvn_v_clip_radii;
 
 layout(location = 0) out vec4 rvn_out;
 
@@ -155,6 +158,12 @@ float raven_sd_round_box(vec2 p, vec2 half_size, vec4 radii) {
 void main() {
 	vec2 p = gl_FragCoord.xy;
 	if (p.x < rvn_v_clip.x || p.y < rvn_v_clip.y || p.x >= rvn_v_clip.z || p.y >= rvn_v_clip.w) discard;
+	float clip_cover = 1.0;
+	if (rvn_v_clip_radii != vec4(0.0)) {
+		vec2 clip_half = (rvn_v_round_clip.zw - rvn_v_round_clip.xy) * 0.5;
+		clip_cover = clamp(0.5 - raven_sd_round_box(p - (rvn_v_round_clip.xy + rvn_v_round_clip.zw) * 0.5, clip_half, rvn_v_clip_radii), 0.0, 1.0);
+		if (clip_cover <= 0.0) discard;
+	}
 	vec2 size = max(rvn_v_rect.zw - rvn_v_rect.xy, vec2(1.0));
 	vec2 center = (rvn_v_rect.xy + rvn_v_rect.zw) * 0.5;
 	float d = raven_sd_round_box(p - center, size * 0.5, rvn_v_radii);
@@ -179,7 +188,7 @@ void main() {
 	vec4 color = raven_effect(fx);
 	color = clamp(color, 0.0, 1.0);
 	float opacity = float((rvn_v_flags >> 8) & 255u) / 255.0;
-	rvn_out = vec4(color.rgb * color.a, color.a) * (coverage * opacity);
+	rvn_out = vec4(color.rgb * color.a, color.a) * (coverage * opacity * clip_cover);
 }
 
 #endif

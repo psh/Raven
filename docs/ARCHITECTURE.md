@@ -125,7 +125,14 @@ task or `Rwake_up`.
 ## Rendering model
 
 `include/raven/raven_backend.h`. The whole UI is a flat array of
-`RDrawInstance` (80 bytes) and a short list of commands.
+`RDrawInstance` (112 bytes) and a short list of commands.
+
+The instance was 80 bytes until rounded clipping (`Rwidget_set_clip_radii`)
+added `round_clip` and `clip_radii` after `flags`; the fields before keep
+their offsets. A backend of its own must take the new size as its stride. It
+may ignore the two fields, drawing every clip square, or cut each fragment
+to `round_clip` with those corners (anti-aliased, as the shapes' own corners)
+as the Metal, Vulkan and WebGL backends do.
 
 - One instance is one primitive: rounded rectangle with optional outline and
   texture, glyph, soft shadow, line, triangle, glass, blur, cubic curve.
