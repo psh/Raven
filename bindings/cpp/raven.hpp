@@ -1230,7 +1230,8 @@ public:
 	float get_spacing() const { return Rpanel_get_spacing(id_); }
 
 	/// Where the room the children leave along the axis goes: a VBox's or HBox's (what its
-	/// fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+	/// fill slots don't take), each line's of a WrapBox, and a ScrollBox's while its content is
+	/// shorter than its view. Added to the spacing. Start and end
 	/// follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
 	void set_justify(RJustify justify) const { Rpanel_set_justify(id_, justify); }
 

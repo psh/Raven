@@ -276,6 +276,7 @@ static void rvn_inspector_describe(const rvn_widget_t* widget, char* out, size_t
 			break;
 		case R_WIDGET_SCROLL_BOX: {
 			const float* p = rvn_scroll_box_content_padding(widget);
+			if (rvn_scroll_box_justify(widget)) n = rvn_inspector_line(out, size, n, "Justify", "%s", rvn_justify_name(rvn_scroll_box_justify(widget)));
 			if (p[0] > 0.0f || p[1] > 0.0f || p[2] > 0.0f || p[3] > 0.0f) n = rvn_inspector_line(out, size, n, "ContentPadding", "%.1f %.1f %.1f %.1f", p[0], p[1], p[2], p[3]);
 			break;
 		}

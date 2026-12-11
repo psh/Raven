@@ -105,6 +105,8 @@ void rvn_justify(int justify, float room, uint32_t count, float* start, float* g
 int rvn_box_panel_justify(const rvn_widget_t* box);
 void rvn_wrap_box_set_justify(rvn_widget_t* wrap_box, int justify);
 int rvn_wrap_box_justify(const rvn_widget_t* wrap_box);
+void rvn_scroll_box_set_justify(rvn_widget_t* scroll_box, int justify);
+int rvn_scroll_box_justify(const rvn_widget_t* scroll_box);
 float rvn_wrap_box_line_spacing(const rvn_widget_t* wrap_box);
 RVAlign rvn_wrap_box_line_alignment(const rvn_widget_t* wrap_box);
 /** A ScrollBox's content padding: left, top, right, bottom. */

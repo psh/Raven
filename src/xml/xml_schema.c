@@ -203,6 +203,7 @@ static const rvn_schema_attribute_t g_scroll_box[] = {
 	C("Orientation", ORIENTATION, "The way the content scrolls and is stacked."),
 	B("ScrollBoth", "Scrolls both ways."),
 	N("Spacing", "Space between the children."),
+	C("Justify", JUSTIFY, "Where the room goes while the content is shorter than the view (default Start)."),
 	V("ContentPadding", "Room around the content that scrolls with it: one number, \"x,y\" or \"left,top,right,bottom\"."),
 };
 static const rvn_schema_attribute_t g_splitter[] = {

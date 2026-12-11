@@ -793,6 +793,18 @@ static void test_scroll_content_padding(void) {
 	Rslot_set_fraction(half, 0.0f, 0.5f);
 	CHECK_RECT(half, 0, 0, 400, 150);
 	CHECK_RECT(other, 0, 150, 400, 100);
+
+	/* content shorter than the view is justified in it; longer, it scrolls from the start as before */
+	Rpanel_set_justify(view, R_JUSTIFY_END);
+	CHECK(Rpanel_get_justify(view) == R_JUSTIFY_END);
+	CHECK_RECT(half, 0, 50, 400, 150);
+	CHECK_RECT(other, 0, 200, 400, 100);
+	Rpanel_set_justify(view, R_JUSTIFY_SPACE_BETWEEN);
+	CHECK_RECT(half, 0, 0, 400, 150);
+	CHECK_RECT(other, 0, 200, 400, 100);
+	Rwidget_add_child(view, block(50, 300));
+	CHECK_RECT(half, 0, 0, 400 - bar, 150);
+	CHECK_RECT(other, 0, 150, 400 - bar, 100);
 }
 
 int main(void) {

@@ -24,6 +24,8 @@ typedef struct rvn_scroll_box_t {
 	void* hook_user;
 	/** Rscroll_box_set_content_padding: left, top, right, bottom. */
 	float content_padding[4];
+	/** Rpanel_set_justify, less R_JUSTIFY_START: where the room goes while the content is shorter than the view. */
+	int justify;
 } rvn_scroll_box_t;
 
 static void rvn_scroll_box_init(rvn_widget_t* widget) {
@@ -94,7 +96,7 @@ static void rvn_scroll_box_arrange(rvn_widget_t* widget) {
 	float view_main = vertical ? widget->rect.h : widget->rect.w;
 	float view_cross = vertical ? widget->rect.w : widget->rect.h;
 	rvn_vec2_t content = rvn_scroll_box_content(widget, view_main);
-	float cross_size, position, main_before, main_after, cross_before, cross_after;
+	float cross_size, position, gap, main_before, main_after, cross_before, cross_after;
 	uint32_t i;
 
 	/* a visible scrollbar takes its thickness from the other axis */
@@ -128,6 +130,15 @@ static void rvn_scroll_box_arrange(rvn_widget_t* widget) {
 	rvn_scroll_box_padding(widget, &main_before, &main_after, &cross_before, &cross_after);
 	cross_size = rvn_maxf(0.0f, cross_size - cross_before - cross_after);
 	position = main_before - box->main_bar.offset;
+	gap = 0.0f;
+	/* content shorter than the view: the room left goes where the justify says */
+	if (box->justify != 0 && content.x < view_main) {
+		float start;
+		uint32_t count = 0;
+		for (i = 0; i < widget->child_count; i++) if (!rvn_widget_collapsed(widget->children[i])) count++;
+		rvn_justify(box->justify, view_main - content.x, count, &start, &gap);
+		position += start;
+	}
 	for (i = 0; i < widget->child_count; i++) {
 		rvn_widget_t* child = widget->children[i];
 		float length, across = cross_before - box->cross_bar.offset;
@@ -135,7 +146,7 @@ static void rvn_scroll_box_arrange(rvn_widget_t* widget) {
 		length = rvn_scroll_box_child_length(widget, child, view_main);
 		if (vertical) rvn_widget_arrange_slot(child, rvn_rect(across, position, cross_size, length));
 		else rvn_widget_arrange_slot(child, rvn_rect(position, across, length, cross_size));
-		position += length + box->spacing;
+		position += length + box->spacing + gap;
 	}
 }
 
@@ -274,6 +285,8 @@ static int rvn_scroll_box_set_attribute(rvn_widget_t* widget, const char* name, 
 		if (!rvn_parse_bool(value, &box->scroll_both)) return R_FALSE;
 	} else if (RVN_ATTR("Spacing")) {
 		if (!rvn_parse_float(value, &box->spacing)) return R_FALSE;
+	} else if (RVN_ATTR("Justify")) {
+		if (!rvn_parse_justify(value, &box->justify)) return R_FALSE;
 	} else if (RVN_ATTR("ContentPadding")) {
 		rvn_margin_t padding;
 		if (!rvn_parse_margin(value, &padding)) return R_FALSE;
@@ -479,4 +492,13 @@ void Rscroll_box_set_content_padding(Rid id, float left, float top, float right,
 
 const float* rvn_scroll_box_content_padding(const rvn_widget_t* widget) {
 	return ((const rvn_scroll_box_t*)widget)->content_padding;
+}
+
+void rvn_scroll_box_set_justify(rvn_widget_t* widget, int justify) {
+	((rvn_scroll_box_t*)widget)->justify = justify;
+	rvn_widget_invalidate_layout(widget);
+}
+
+int rvn_scroll_box_justify(const rvn_widget_t* widget) {
+	return ((const rvn_scroll_box_t*)widget)->justify;
 }

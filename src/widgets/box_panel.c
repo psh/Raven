@@ -241,6 +241,9 @@ void Rpanel_set_justify(Rid id, RJustify justify) {
 		case R_WIDGET_WRAP_BOX:
 			rvn_wrap_box_set_justify(widget, (int)(justify - R_JUSTIFY_START));
 			break;
+		case R_WIDGET_SCROLL_BOX:
+			rvn_scroll_box_set_justify(widget, (int)(justify - R_JUSTIFY_START));
+			break;
 		default:
 			rvn_error(R_ERROR_INVALID_OPERATION, R_SEVERITY_ERROR, "Rpanel_set_justify: a %s has no justify", widget->cls->name);
 			break;
@@ -255,6 +258,8 @@ RJustify Rpanel_get_justify(Rid id) {
 			return (RJustify)(R_JUSTIFY_START + ((rvn_box_panel_t*)widget)->justify);
 		case R_WIDGET_WRAP_BOX:
 			return (RJustify)(R_JUSTIFY_START + rvn_wrap_box_justify(widget));
+		case R_WIDGET_SCROLL_BOX:
+			return (RJustify)(R_JUSTIFY_START + rvn_scroll_box_justify(widget));
 		default:
 			return R_JUSTIFY_START;
 	}

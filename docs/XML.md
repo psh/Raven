@@ -290,7 +290,7 @@ panel uses the attributes that make sense for it.
 | `Border` | one child, with a background | `Padding`, `Background`, `BorderColor`, `BorderWidth`, `CornerRadius` (`r` or `topLeft,topRight,bottomRight,bottomLeft`), `Shadow` (`blur` or `blur,offsetX,offsetY`), `Material` (`Solid`, or `Glass`: a panel that blurs and refracts what is behind it, tinted by `Background` when given) |
 | `SizeBox` (`Box`) | one child with a forced size (`Width`, `Height`...) | `AspectRatio` (width / height) |
 | `Spacer` | none: empty space | `Width`, `Height`, or `Slot.Fill` |
-| `ScrollBox` | scrolled content | `Orientation` (`Vertical` default), `ScrollBoth`, `Spacing`, `ContentPadding` (room that scrolls with the content) |
+| `ScrollBox` | scrolled content | `Orientation` (`Vertical` default), `ScrollBoth`, `Spacing`, `Justify` (while the content is shorter than the view), `ContentPadding` (room that scrolls with the content) |
 | `Splitter` | panes separated by draggable handles | `Orientation` (`Horizontal` = side by side, default), `MinPaneSize` |
 | `WrapBox` | left to right, wrapping to the next line | `Spacing`, `Justify` (each line), `LineSpacing` (negative: `Spacing`), `LineAlignment` (`Top` default, `Center`, `Bottom`, `Fill`) |
 | `Canvas` (`CanvasPanel`) | free placement with anchors | |

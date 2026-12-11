@@ -3976,7 +3976,8 @@ proc Rpanel_set_spacing*(panel: Rid, spacing: cfloat) {.rapi.}
 proc Rpanel_get_spacing*(panel: Rid): cfloat {.rapi.}
 proc Rpanel_set_justify*(panel: Rid, justify: RJustify) {.rapi.}
   ## Where the room the children leave along the axis goes: a VBox's or HBox's (what its
-  ## fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+  ## fill slots don't take), each line's of a WrapBox, and a ScrollBox's while its content is
+  ## shorter than its view. Added to the spacing. Start and end
   ## follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
 proc Rpanel_get_justify*(panel: Rid): RJustify {.rapi.}
 proc Rwrap_box_set_line_spacing*(wrap_box: Rid, spacing: cfloat) {.rapi.}
