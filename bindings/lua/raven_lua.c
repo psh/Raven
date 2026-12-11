@@ -470,6 +470,7 @@ typedef struct rl_table {
 	void (*Rborder_get_shadow)(Rid, float*, float*, float*);
 	void (*Rborder_set_material)(Rid, RMaterial);
 	void (*Rsize_box_set_aspect_ratio)(Rid, float);
+	void (*Rsize_box_set_aspect_sizing)(Rid, RAspectSizing);
 	void (*Rspacer_set_size)(Rid, float, float);
 	void (*Rscroll_box_set_orientation)(Rid, ROrientation);
 	void (*Rscroll_box_set_scroll_both)(Rid, int);
@@ -2215,6 +2216,7 @@ static const struct {
 	{"Rborder_get_shadow", offsetof(rl_table, Rborder_get_shadow)},
 	{"Rborder_set_material", offsetof(rl_table, Rborder_set_material)},
 	{"Rsize_box_set_aspect_ratio", offsetof(rl_table, Rsize_box_set_aspect_ratio)},
+	{"Rsize_box_set_aspect_sizing", offsetof(rl_table, Rsize_box_set_aspect_sizing)},
 	{"Rspacer_set_size", offsetof(rl_table, Rspacer_set_size)},
 	{"Rscroll_box_set_orientation", offsetof(rl_table, Rscroll_box_set_orientation)},
 	{"Rscroll_box_set_scroll_both", offsetof(rl_table, Rscroll_box_set_scroll_both)},
@@ -15885,6 +15887,18 @@ static int rl_w_Rsize_box_set_aspect_ratio(lua_State* L) {
 	a0 = rl_u32(L, 1, NULL);
 	a1 = (float)rl_number(L, 2, NULL);
 	RL(Rsize_box_set_aspect_ratio)((Rid)a0, (float)a1);
+	return results_;
+}
+
+static int rl_w_Rsize_box_set_aspect_sizing(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_enum(L, 2, NULL);
+	RL(Rsize_box_set_aspect_sizing)((Rid)a0, (RAspectSizing)a1);
 	return results_;
 }
 
@@ -37053,6 +37067,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rborder_get_shadow", rl_w_Rborder_get_shadow},
 	{"Rborder_set_material", rl_w_Rborder_set_material},
 	{"Rsize_box_set_aspect_ratio", rl_w_Rsize_box_set_aspect_ratio},
+	{"Rsize_box_set_aspect_sizing", rl_w_Rsize_box_set_aspect_sizing},
 	{"Rspacer_set_size", rl_w_Rspacer_set_size},
 	{"Rscroll_box_set_orientation", rl_w_Rscroll_box_set_orientation},
 	{"Rscroll_box_set_scroll_both", rl_w_Rscroll_box_set_scroll_both},
@@ -38966,6 +38981,9 @@ static const rl_constant rl_constants[] = {
 	{"R_JUSTIFY_SPACE_BETWEEN", 3251.0},
 	{"R_JUSTIFY_SPACE_AROUND", 3252.0},
 	{"R_JUSTIFY_SPACE_EVENLY", 3253.0},
+	{"R_ASPECT_SIZING_CHILD", 3264.0},
+	{"R_ASPECT_SIZING_WIDTH_FIRST", 3265.0},
+	{"R_ASPECT_SIZING_HEIGHT_FIRST", 3266.0},
 	{"R_SCROLL_HOOK_PRE", 3168.0},
 	{"R_SCROLL_HOOK_POST", 3169.0},
 	{"R_SCROLL_SOURCE_WHEEL", 3184.0},

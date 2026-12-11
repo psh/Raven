@@ -1378,6 +1378,20 @@ pattern R_JUSTIFY_SPACE_AROUND = RJustify 3252
 pattern R_JUSTIFY_SPACE_EVENLY :: RJustify
 pattern R_JUSTIFY_SPACE_EVENLY = RJustify 3253
 
+-- | How a SizeBox with an aspect ratio sizes itself (Rsize_box_set_aspect_sizing).
+newtype RAspectSizing = RAspectSizing CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+-- | It is its child's size, and places the child at the ratio inside: the default.
+pattern R_ASPECT_SIZING_CHILD :: RAspectSizing
+pattern R_ASPECT_SIZING_CHILD = RAspectSizing 3264
+-- | Its height follows its width: the width it is given (its fixed size, or the width its parent gave it), else its height.
+pattern R_ASPECT_SIZING_WIDTH_FIRST :: RAspectSizing
+pattern R_ASPECT_SIZING_WIDTH_FIRST = RAspectSizing 3265
+-- | Its width follows its height, the other way round.
+pattern R_ASPECT_SIZING_HEIGHT_FIRST :: RAspectSizing
+pattern R_ASPECT_SIZING_HEIGHT_FIRST = RAspectSizing 3266
+
 -- | When an RScrollHook is called: before the box applies a scroll, or after.
 newtype RScrollHookPhase = RScrollHookPhase CInt
     deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
@@ -7032,6 +7046,13 @@ foreign import ccall safe "Rborder_set_material" rborder_set_material :: Rid -> 
 -- 0 disables it (default). The fixed, minimum and maximum sizes are set
 -- with Rwidget_set_size, Rwidget_set_min_size and Rwidget_set_max_size.
 foreign import ccall safe "Rsize_box_set_aspect_ratio" rsize_box_set_aspect_ratio :: Rid -> CFloat -> IO ()
+
+-- | How the box sizes itself by its aspect ratio. R_ASPECT_SIZING_CHILD (the default)
+-- keeps it its child's size. R_ASPECT_SIZING_WIDTH_FIRST makes its height follow its width:
+-- its fixed width, else its fixed height times the ratio, else the width its parent gave it at
+-- the last layout (it asks for one more pass when that changes). R_ASPECT_SIZING_HEIGHT_FIRST
+-- the other way round.
+foreign import ccall safe "Rsize_box_set_aspect_sizing" rsize_box_set_aspect_sizing :: Rid -> RAspectSizing -> IO ()
 
 foreign import ccall safe "Rspacer_set_size" rspacer_set_size :: Rid -> CFloat -> CFloat -> IO ()
 

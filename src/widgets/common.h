@@ -111,6 +111,9 @@ float rvn_wrap_box_line_spacing(const rvn_widget_t* wrap_box);
 RVAlign rvn_wrap_box_line_alignment(const rvn_widget_t* wrap_box);
 /** A ScrollBox's content padding: left, top, right, bottom. */
 const float* rvn_scroll_box_content_padding(const rvn_widget_t* scroll_box);
+/** A SizeBox's aspect ratio and how it sizes itself by it (inspector). */
+float rvn_size_box_ratio(const rvn_widget_t* size_box);
+const char* rvn_size_box_sizing_name(const rvn_widget_t* size_box);
 
 /** Case-insensitive comparison of an attribute name, inside a set_attribute function. */
 #define RVN_ATTR(literal) (rvn_stricmp(name, (literal)) == 0)

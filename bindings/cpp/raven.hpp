@@ -1331,6 +1331,13 @@ public:
 	/// 0 disables it (default). The fixed, minimum and maximum sizes are set
 	/// with Rwidget_set_size, Rwidget_set_min_size and Rwidget_set_max_size.
 	void set_aspect_ratio(float ratio) const { Rsize_box_set_aspect_ratio(id_, ratio); }
+
+	/// How the box sizes itself by its aspect ratio. R_ASPECT_SIZING_CHILD (the default)
+	/// keeps it its child's size. R_ASPECT_SIZING_WIDTH_FIRST makes its height follow its width:
+	/// its fixed width, else its fixed height times the ratio, else the width its parent gave it at
+	/// the last layout (it asks for one more pass when that changes). R_ASPECT_SIZING_HEIGHT_FIRST
+	/// the other way round.
+	void set_aspect_sizing(RAspectSizing sizing) const { Rsize_box_set_aspect_sizing(id_, sizing); }
 };
 
 class Spacer : public Widget {

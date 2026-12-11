@@ -198,7 +198,10 @@ static const rvn_schema_attribute_t g_border[] = {
 	B("EffectPointer", "The effect follows the pointer: where it is, over the border and pressing it (true by default)."),
 	B("EffectBackdrop", "The .spv effect reads what is behind it (R_SHADER_BACKDROP)."),
 };
-static const rvn_schema_attribute_t g_size_box[] = { V("AspectRatio", "Width over height: \"1.5\" or \"16,9\".") };
+static const rvn_schema_attribute_t g_size_box[] = {
+	V("AspectRatio", "Width over height: \"1.5\" or \"16,9\"."),
+	C("AspectSizing", "Child|WidthFirst|HeightFirst", "Whether the box sizes itself by the ratio: from its width, from its height, or not (Child, the default)."),
+};
 static const rvn_schema_attribute_t g_scroll_box[] = {
 	C("Orientation", ORIENTATION, "The way the content scrolls and is stacked."),
 	B("ScrollBoth", "Scrolls both ways."),

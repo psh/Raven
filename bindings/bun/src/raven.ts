@@ -548,6 +548,7 @@ const _symbols = {
 	Rborder_get_shadow: { args: ["u32", "ptr", "ptr", "ptr"], returns: "void" },
 	Rborder_set_material: { args: ["u32", "i32"], returns: "void" },
 	Rsize_box_set_aspect_ratio: { args: ["u32", "f32"], returns: "void" },
+	Rsize_box_set_aspect_sizing: { args: ["u32", "i32"], returns: "void" },
 	Rspacer_set_size: { args: ["u32", "f32", "f32"], returns: "void" },
 	Rscroll_box_set_orientation: { args: ["u32", "i32"], returns: "void" },
 	Rscroll_box_set_scroll_both: { args: ["u32", "i32"], returns: "void" },
@@ -3297,6 +3298,20 @@ export const R_JUSTIFY_END = RJustify.R_JUSTIFY_END;
 export const R_JUSTIFY_SPACE_BETWEEN = RJustify.R_JUSTIFY_SPACE_BETWEEN;
 export const R_JUSTIFY_SPACE_AROUND = RJustify.R_JUSTIFY_SPACE_AROUND;
 export const R_JUSTIFY_SPACE_EVENLY = RJustify.R_JUSTIFY_SPACE_EVENLY;
+
+/** How a SizeBox with an aspect ratio sizes itself (Rsize_box_set_aspect_sizing). */
+export enum RAspectSizing {
+	/** It is its child's size, and places the child at the ratio inside: the default. */
+	R_ASPECT_SIZING_CHILD = 0x0CC0,
+	/** Its height follows its width: the width it is given (its fixed size, or the width its parent gave it), else its height. */
+	R_ASPECT_SIZING_WIDTH_FIRST = 0x0CC1,
+	/** Its width follows its height, the other way round. */
+	R_ASPECT_SIZING_HEIGHT_FIRST = 0x0CC2,
+}
+
+export const R_ASPECT_SIZING_CHILD = RAspectSizing.R_ASPECT_SIZING_CHILD;
+export const R_ASPECT_SIZING_WIDTH_FIRST = RAspectSizing.R_ASPECT_SIZING_WIDTH_FIRST;
+export const R_ASPECT_SIZING_HEIGHT_FIRST = RAspectSizing.R_ASPECT_SIZING_HEIGHT_FIRST;
 
 /** When an RScrollHook is called: before the box applies a scroll, or after. */
 export enum RScrollHookPhase {
@@ -12755,6 +12770,17 @@ export function Rborder_set_material(border: Rid, material: RMaterial): void {
  */
 export function Rsize_box_set_aspect_ratio(size_box: Rid, ratio: number): void {
 	_lib.Rsize_box_set_aspect_ratio(size_box, ratio);
+}
+
+/**
+ * How the box sizes itself by its aspect ratio. R_ASPECT_SIZING_CHILD (the default)
+ * keeps it its child's size. R_ASPECT_SIZING_WIDTH_FIRST makes its height follow its width:
+ * its fixed width, else its fixed height times the ratio, else the width its parent gave it at
+ * the last layout (it asks for one more pass when that changes). R_ASPECT_SIZING_HEIGHT_FIRST
+ * the other way round.
+ */
+export function Rsize_box_set_aspect_sizing(size_box: Rid, sizing: RAspectSizing): void {
+	_lib.Rsize_box_set_aspect_sizing(size_box, sizing);
 }
 
 export function Rspacer_set_size(spacer: Rid, width: number, height: number): void {

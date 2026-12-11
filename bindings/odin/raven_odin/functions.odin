@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1235 of the 1737 functions of the C API are here, 32 are written by hand (the other files of this
+// 1236 of the 1738 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 470 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -2168,6 +2168,15 @@ border_set_material :: proc(border: Widget, material: Material) {
 // with Rwidget_set_size, Rwidget_set_min_size and Rwidget_set_max_size.
 size_box_set_aspect_ratio :: proc(size_box: Widget, ratio: f32) {
 	raw.Rsize_box_set_aspect_ratio(raw.Rid(size_box), ratio)
+}
+
+// How the box sizes itself by its aspect ratio. R_ASPECT_SIZING_CHILD (the default)
+// keeps it its child's size. R_ASPECT_SIZING_WIDTH_FIRST makes its height follow its width:
+// its fixed width, else its fixed height times the ratio, else the width its parent gave it at
+// the last layout (it asks for one more pass when that changes). R_ASPECT_SIZING_HEIGHT_FIRST
+// the other way round.
+size_box_set_aspect_sizing :: proc(size_box: Widget, sizing: Aspect_Sizing) {
+	raw.Rsize_box_set_aspect_sizing(raw.Rid(size_box), raw.RAspectSizing(sizing))
 }
 
 spacer_set_size :: proc(spacer: Widget, width: f32, height: f32) {

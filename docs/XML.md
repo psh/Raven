@@ -288,7 +288,7 @@ panel uses the attributes that make sense for it.
 | `UniformGrid` (`UniformGridPanel`) | cells of equal size, filled row by row | `Columns` (children fill rows of this many cells; 0 = each child goes to its `Slot.Column` / `Slot.Row`), `MinCellSize` (`size` or `width,height`), `Spacing` |
 | `Overlay` | stacked on top of each other, last on top | |
 | `Border` | one child, with a background | `Padding`, `Background`, `BorderColor`, `BorderWidth`, `CornerRadius` (`r` or `topLeft,topRight,bottomRight,bottomLeft`), `Shadow` (`blur` or `blur,offsetX,offsetY`), `Material` (`Solid`, or `Glass`: a panel that blurs and refracts what is behind it, tinted by `Background` when given) |
-| `SizeBox` (`Box`) | one child with a forced size (`Width`, `Height`...) | `AspectRatio` (width / height) |
+| `SizeBox` (`Box`) | one child with a forced size (`Width`, `Height`...) | `AspectRatio` (width / height), `AspectSizing` (`Child` default: its child's size; `WidthFirst`, `HeightFirst`: sized by the ratio) |
 | `Spacer` | none: empty space | `Width`, `Height`, or `Slot.Fill` |
 | `ScrollBox` | scrolled content | `Orientation` (`Vertical` default), `ScrollBoth`, `Spacing`, `Justify` (while the content is shorter than the view), `ContentPadding` (room that scrolls with the content) |
 | `Splitter` | panes separated by draggable handles | `Orientation` (`Horizontal` = side by side, default), `MinPaneSize` |

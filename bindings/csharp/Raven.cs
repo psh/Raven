@@ -1311,6 +1311,25 @@ namespace Raven
     }
 
     /// <summary>
+    /// How a SizeBox with an aspect ratio sizes itself (Rsize_box_set_aspect_sizing).
+    /// </summary>
+    public enum RAspectSizing : int
+    {
+        /// <summary>
+        /// It is its child's size, and places the child at the ratio inside: the default.
+        /// </summary>
+        R_ASPECT_SIZING_CHILD = 0x0CC0,
+        /// <summary>
+        /// Its height follows its width: the width it is given (its fixed size, or the width its parent gave it), else its height.
+        /// </summary>
+        R_ASPECT_SIZING_WIDTH_FIRST = 0x0CC1,
+        /// <summary>
+        /// Its width follows its height, the other way round.
+        /// </summary>
+        R_ASPECT_SIZING_HEIGHT_FIRST = 0x0CC2,
+    }
+
+    /// <summary>
     /// When an RScrollHook is called: before the box applies a scroll, or after.
     /// </summary>
     public enum RScrollHookPhase : int
@@ -7651,6 +7670,16 @@ namespace Raven
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rsize_box_set_aspect_ratio(uint size_box, float ratio);
+
+        /// <summary>
+        /// How the box sizes itself by its aspect ratio. R_ASPECT_SIZING_CHILD (the default)
+        /// keeps it its child's size. R_ASPECT_SIZING_WIDTH_FIRST makes its height follow its width:
+        /// its fixed width, else its fixed height times the ratio, else the width its parent gave it at
+        /// the last layout (it asks for one more pass when that changes). R_ASPECT_SIZING_HEIGHT_FIRST
+        /// the other way round.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rsize_box_set_aspect_sizing(uint size_box, RAspectSizing sizing);
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rspacer_set_size(uint spacer, float width, float height);

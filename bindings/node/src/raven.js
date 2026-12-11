@@ -752,6 +752,13 @@ export const RJustify = _enum({
 });
 export const { R_JUSTIFY_START, R_JUSTIFY_CENTER, R_JUSTIFY_END, R_JUSTIFY_SPACE_BETWEEN, R_JUSTIFY_SPACE_AROUND, R_JUSTIFY_SPACE_EVENLY } = RJustify;
 
+export const RAspectSizing = _enum({
+	R_ASPECT_SIZING_CHILD: 3264,
+	R_ASPECT_SIZING_WIDTH_FIRST: 3265,
+	R_ASPECT_SIZING_HEIGHT_FIRST: 3266,
+});
+export const { R_ASPECT_SIZING_CHILD, R_ASPECT_SIZING_WIDTH_FIRST, R_ASPECT_SIZING_HEIGHT_FIRST } = RAspectSizing;
+
 export const RScrollHookPhase = _enum({
 	R_SCROLL_HOOK_PRE: 3168,
 	R_SCROLL_HOOK_POST: 3169,
@@ -4795,6 +4802,7 @@ export const Rborder_get_corner_radius = _lib.Rborder_get_corner_radius;
 export const Rborder_get_shadow = _lib.Rborder_get_shadow;
 export const Rborder_set_material = _lib.Rborder_set_material;
 export const Rsize_box_set_aspect_ratio = _lib.Rsize_box_set_aspect_ratio;
+export const Rsize_box_set_aspect_sizing = _lib.Rsize_box_set_aspect_sizing;
 export const Rspacer_set_size = _lib.Rspacer_set_size;
 export const Rscroll_box_set_orientation = _lib.Rscroll_box_set_orientation;
 export const Rscroll_box_set_scroll_both = _lib.Rscroll_box_set_scroll_both;

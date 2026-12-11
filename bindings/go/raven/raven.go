@@ -808,6 +808,15 @@ const (
 	R_JUSTIFY_SPACE_EVENLY  RJustify = 0x0CB5
 )
 
+// RAspectSizing: How a SizeBox with an aspect ratio sizes itself (Rsize_box_set_aspect_sizing).
+type RAspectSizing int32
+
+const (
+	R_ASPECT_SIZING_CHILD        RAspectSizing = 0x0CC0
+	R_ASPECT_SIZING_WIDTH_FIRST  RAspectSizing = 0x0CC1
+	R_ASPECT_SIZING_HEIGHT_FIRST RAspectSizing = 0x0CC2
+)
+
 // RScrollHookPhase: When an RScrollHook is called: before the box applies a scroll, or after.
 type RScrollHookPhase int32
 
@@ -3589,6 +3598,14 @@ func BorderSetMaterial(border ID, material RMaterial) {
 // Rwidget_set_max_size.
 func SizeBoxSetAspectRatio(size_box ID, ratio float32) {
 	C.Rsize_box_set_aspect_ratio(C.Rid(size_box), C.float(ratio))
+}
+
+// SizeBoxSetAspectSizing: How the box sizes itself by its aspect ratio. R_ASPECT_SIZING_CHILD (the default)
+// keeps it its child's size. R_ASPECT_SIZING_WIDTH_FIRST makes its height follow its width: its fixed width,
+// else its fixed height times the ratio, else the width its parent gave it at the last layout (it asks for
+// one more pass when that changes). R_ASPECT_SIZING_HEIGHT_FIRST the other way round.
+func SizeBoxSetAspectSizing(size_box ID, sizing RAspectSizing) {
+	C.Rsize_box_set_aspect_sizing(C.Rid(size_box), C.RAspectSizing(sizing))
 }
 
 func SpacerSetSize(spacer ID, width float32, height float32) {

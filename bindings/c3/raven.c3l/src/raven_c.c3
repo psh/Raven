@@ -904,6 +904,15 @@ const RJustify R_JUSTIFY_SPACE_AROUND = 0x0CB4;
 <* Equal gaps between the children and at both ends. *>
 const RJustify R_JUSTIFY_SPACE_EVENLY = 0x0CB5;
 
+<* How a SizeBox with an aspect ratio sizes itself (Rsize_box_set_aspect_sizing). *>
+alias RAspectSizing = CInt;
+<* It is its child's size, and places the child at the ratio inside: the default. *>
+const RAspectSizing R_ASPECT_SIZING_CHILD = 0x0CC0;
+<* Its height follows its width: the width it is given (its fixed size, or the width its parent gave it), else its height. *>
+const RAspectSizing R_ASPECT_SIZING_WIDTH_FIRST = 0x0CC1;
+<* Its width follows its height, the other way round. *>
+const RAspectSizing R_ASPECT_SIZING_HEIGHT_FIRST = 0x0CC2;
+
 <* When an RScrollHook is called: before the box applies a scroll, or after. *>
 alias RScrollHookPhase = CInt;
 <* Before: what the hook consumes is taken off what the box applies. *>
@@ -5173,6 +5182,15 @@ extern fn void r_border_set_material(Rid border, RMaterial material) @cname("Rbo
  with Rwidget_set_size, Rwidget_set_min_size and Rwidget_set_max_size.
 *>
 extern fn void r_size_box_set_aspect_ratio(Rid size_box, float ratio) @cname("Rsize_box_set_aspect_ratio");
+
+<*
+ How the box sizes itself by its aspect ratio. R_ASPECT_SIZING_CHILD (the default)
+ keeps it its child's size. R_ASPECT_SIZING_WIDTH_FIRST makes its height follow its width:
+ its fixed width, else its fixed height times the ratio, else the width its parent gave it at
+ the last layout (it asks for one more pass when that changes). R_ASPECT_SIZING_HEIGHT_FIRST
+ the other way round.
+*>
+extern fn void r_size_box_set_aspect_sizing(Rid size_box, RAspectSizing sizing) @cname("Rsize_box_set_aspect_sizing");
 
 extern fn void r_spacer_set_size(Rid spacer, float width, float height) @cname("Rspacer_set_size");
 

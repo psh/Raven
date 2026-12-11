@@ -859,6 +859,16 @@ Justify :: enum i32 {
 	Space_Evenly = 0x0CB5,
 }
 
+// How a SizeBox with an aspect ratio sizes itself (Rsize_box_set_aspect_sizing).
+Aspect_Sizing :: enum i32 {
+	// It is its child's size, and places the child at the ratio inside: the default.
+	Child = 0x0CC0,
+	// Its height follows its width: the width it is given (its fixed size, or the width its parent gave it), else its height.
+	Width_First = 0x0CC1,
+	// Its width follows its height, the other way round.
+	Height_First = 0x0CC2,
+}
+
 // When an RScrollHook is called: before the box applies a scroll, or after.
 Scroll_Hook_Phase :: enum i32 {
 	// Before: what the hook consumes is taken off what the box applies.

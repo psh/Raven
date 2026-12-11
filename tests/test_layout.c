@@ -763,6 +763,49 @@ static void test_slot_fractions(void) {
 	}
 }
 
+static void test_aspect_sizing(void) {
+	Rid vbox = Rwidget_create(R_WIDGET_VBOX);
+	Rid box = Rwidget_add_child(vbox, Rwidget_create(R_WIDGET_SIZE_BOX));
+	Rid inner = Rwidget_add_child(box, block(40, 10));
+	Rid hbox, tall, sized;
+	float w, h;
+	Rwindow_set_content(g_window, vbox);
+	Rsize_box_set_aspect_ratio(box, 2.0f);
+
+	/* by default the box is its child's size, the child placed at the ratio inside, as before */
+	CHECK_RECT(box, 0, 0, 400, 10);
+	CHECK_RECT(inner, 190, 0, 20, 10);
+	/* width first: as wide as the VBox makes it, and half as tall */
+	Rsize_box_set_aspect_sizing(box, R_ASPECT_SIZING_WIDTH_FIRST);
+	CHECK_RECT(box, 0, 0, 400, 200);
+	CHECK_RECT(inner, 0, 0, 400, 200);
+	/* a fixed width decides, or a fixed height when no width is given */
+	Rwidget_set_size(box, 100, -1);
+	Rwidget_get_desired_size(box, &w, &h);
+	CHECK_NEAR(w, 100);
+	CHECK_NEAR(h, 50);
+	Rwidget_set_size(box, -1, 30);
+	Rwidget_get_desired_size(box, &w, &h);
+	CHECK_NEAR(w, 60);
+	CHECK_NEAR(h, 30);
+	Rwidget_set_size(box, -1, -1);
+
+	/* height first: as tall as an HBox makes it, twice as wide */
+	hbox = Rwidget_create(R_WIDGET_HBOX);
+	tall = Rwidget_add_child(hbox, Rwidget_create(R_WIDGET_SIZE_BOX));
+	Rwidget_add_child(tall, block(10, 10));
+	sized = Rwidget_add_child(hbox, block(10, 10));
+	Rwindow_set_content(g_window, hbox);
+	Rsize_box_set_aspect_ratio(tall, 0.5f);
+	Rsize_box_set_aspect_sizing(tall, R_ASPECT_SIZING_HEIGHT_FIRST);
+	CHECK_RECT(tall, 0, 0, 150, 300);
+	CHECK_RECT(sized, 150, 0, 10, 300);
+
+	EXPECT_ERRORS_BEGIN();
+	Rsize_box_set_aspect_sizing(tall, (RAspectSizing)7);
+	EXPECT_ERRORS_END(1);
+}
+
 static void test_scroll_content_padding(void) {
 	Rid scroll = Rwidget_create(R_WIDGET_SCROLL_BOX);
 	Rid rows[10], view, half, other;
@@ -833,6 +876,7 @@ int main(void) {
 	RUN(test_wrap_lines);
 	RUN(test_slot_fractions);
 	RUN(test_scroll_content_padding);
+	RUN(test_aspect_sizing);
 
 	Rshutdown();
 	return test_report("test_layout");

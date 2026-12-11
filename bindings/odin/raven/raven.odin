@@ -856,6 +856,15 @@ R_JUSTIFY_SPACE_AROUND :: 0x0CB4
 // Equal gaps between the children and at both ends.
 R_JUSTIFY_SPACE_EVENLY :: 0x0CB5
 
+// How a SizeBox with an aspect ratio sizes itself (Rsize_box_set_aspect_sizing).
+RAspectSizing :: i32
+// It is its child's size, and places the child at the ratio inside: the default.
+R_ASPECT_SIZING_CHILD :: 0x0CC0
+// Its height follows its width: the width it is given (its fixed size, or the width its parent gave it), else its height.
+R_ASPECT_SIZING_WIDTH_FIRST :: 0x0CC1
+// Its width follows its height, the other way round.
+R_ASPECT_SIZING_HEIGHT_FIRST :: 0x0CC2
+
 // When an RScrollHook is called: before the box applies a scroll, or after.
 RScrollHookPhase :: i32
 // Before: what the hook consumes is taken off what the box applies.
@@ -3991,6 +4000,12 @@ foreign lib {
 	// 0 disables it (default). The fixed, minimum and maximum sizes are set
 	// with Rwidget_set_size, Rwidget_set_min_size and Rwidget_set_max_size.
 	Rsize_box_set_aspect_ratio :: proc(size_box: Rid, ratio: f32) ---
+	// How the box sizes itself by its aspect ratio. R_ASPECT_SIZING_CHILD (the default)
+	// keeps it its child's size. R_ASPECT_SIZING_WIDTH_FIRST makes its height follow its width:
+	// its fixed width, else its fixed height times the ratio, else the width its parent gave it at
+	// the last layout (it asks for one more pass when that changes). R_ASPECT_SIZING_HEIGHT_FIRST
+	// the other way round.
+	Rsize_box_set_aspect_sizing :: proc(size_box: Rid, sizing: RAspectSizing) ---
 	Rspacer_set_size :: proc(spacer: Rid, width: f32, height: f32) ---
 	// Direction in which children are stacked and scrolled. Default: R_VERTICAL.
 	Rscroll_box_set_orientation :: proc(scroll_box: Rid, orientation: ROrientation) ---

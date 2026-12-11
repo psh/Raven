@@ -1078,6 +1078,17 @@ constset Justify : CInt
 	SPACE_EVENLY = 0x0CB5,
 }
 
+<* How a SizeBox with an aspect ratio sizes itself (Rsize_box_set_aspect_sizing). *>
+constset AspectSizing : CInt
+{
+	<* It is its child's size, and places the child at the ratio inside: the default. *>
+	CHILD = 0x0CC0,
+	<* Its height follows its width: the width it is given (its fixed size, or the width its parent gave it), else its height. *>
+	WIDTH_FIRST = 0x0CC1,
+	<* Its width follows its height, the other way round. *>
+	HEIGHT_FIRST = 0x0CC2,
+}
+
 <* When an RScrollHook is called: before the box applies a scroll, or after. *>
 constset ScrollHookPhase : CInt
 {
@@ -4879,6 +4890,15 @@ fn SizeBox size_box_create() @inline => (SizeBox)c::r_widget_create(c::R_WIDGET_
  with Rwidget_set_size, Rwidget_set_min_size and Rwidget_set_max_size.
 *>
 fn void SizeBox.set_aspect_ratio(self, float ratio) @inline => c::r_size_box_set_aspect_ratio((c::Rid)self, ratio);
+
+<*
+ How the box sizes itself by its aspect ratio. R_ASPECT_SIZING_CHILD (the default)
+ keeps it its child's size. R_ASPECT_SIZING_WIDTH_FIRST makes its height follow its width:
+ its fixed width, else its fixed height times the ratio, else the width its parent gave it at
+ the last layout (it asks for one more pass when that changes). R_ASPECT_SIZING_HEIGHT_FIRST
+ the other way round.
+*>
+fn void SizeBox.set_aspect_sizing(self, AspectSizing sizing) @inline => c::r_size_box_set_aspect_sizing((c::Rid)self, (c::RAspectSizing)sizing);
 
 // ---- Spacer
 

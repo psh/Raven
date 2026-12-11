@@ -424,6 +424,7 @@ static struct {
 	void (*Rborder_get_shadow)(Rid, float*, float*, float*);
 	void (*Rborder_set_material)(Rid, RMaterial);
 	void (*Rsize_box_set_aspect_ratio)(Rid, float);
+	void (*Rsize_box_set_aspect_sizing)(Rid, RAspectSizing);
 	void (*Rspacer_set_size)(Rid, float, float);
 	void (*Rscroll_box_set_orientation)(Rid, ROrientation);
 	void (*Rscroll_box_set_scroll_both)(Rid, int);
@@ -2167,6 +2168,7 @@ static const struct {
 	{"Rborder_get_shadow", offsetof(__typeof__(rn), Rborder_get_shadow)},
 	{"Rborder_set_material", offsetof(__typeof__(rn), Rborder_set_material)},
 	{"Rsize_box_set_aspect_ratio", offsetof(__typeof__(rn), Rsize_box_set_aspect_ratio)},
+	{"Rsize_box_set_aspect_sizing", offsetof(__typeof__(rn), Rsize_box_set_aspect_sizing)},
 	{"Rspacer_set_size", offsetof(__typeof__(rn), Rspacer_set_size)},
 	{"Rscroll_box_set_orientation", offsetof(__typeof__(rn), Rscroll_box_set_orientation)},
 	{"Rscroll_box_set_scroll_both", offsetof(__typeof__(rn), Rscroll_box_set_scroll_both)},
@@ -12654,6 +12656,20 @@ static napi_value rn_w_Rsize_box_set_aspect_ratio(napi_env env, napi_callback_in
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	if (!rn_get_float(env, argv[1], &a1)) return NULL;
 	rn.Rsize_box_set_aspect_ratio((Rid)a0, (float)a1);
+	return result_;
+}
+
+static napi_value rn_w_Rsize_box_set_aspect_sizing(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a1)) return NULL;
+	rn.Rsize_box_set_aspect_sizing((Rid)a0, (RAspectSizing)a1);
 	return result_;
 }
 
@@ -35770,6 +35786,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rborder_get_shadow", NULL, rn_w_Rborder_get_shadow, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rborder_set_material", NULL, rn_w_Rborder_set_material, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rsize_box_set_aspect_ratio", NULL, rn_w_Rsize_box_set_aspect_ratio, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rsize_box_set_aspect_sizing", NULL, rn_w_Rsize_box_set_aspect_sizing, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rspacer_set_size", NULL, rn_w_Rspacer_set_size, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rscroll_box_set_orientation", NULL, rn_w_Rscroll_box_set_orientation, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rscroll_box_set_scroll_both", NULL, rn_w_Rscroll_box_set_scroll_both, NULL, NULL, NULL, napi_enumerable, NULL},

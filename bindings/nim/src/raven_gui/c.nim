@@ -137,6 +137,8 @@ type
     ## blur of the OS, which sees what is behind the window itself.
   RJustify* = cint
     ## Where a panel puts the room its children leave along its axis (Rpanel_set_justify).
+  RAspectSizing* = cint
+    ## How a SizeBox with an aspect ratio sizes itself (Rsize_box_set_aspect_sizing).
   RScrollHookPhase* = cint
     ## When an RScrollHook is called: before the box applies a scroll, or after.
   RScrollSource* = cint
@@ -2109,6 +2111,14 @@ const
   R_JUSTIFY_SPACE_EVENLY*: RJustify = 0x0CB5
     ## Equal gaps between the children and at both ends.
 
+  # RAspectSizing
+  R_ASPECT_SIZING_CHILD*: RAspectSizing = 0x0CC0
+    ## It is its child's size, and places the child at the ratio inside: the default.
+  R_ASPECT_SIZING_WIDTH_FIRST*: RAspectSizing = 0x0CC1
+    ## Its height follows its width: the width it is given (its fixed size, or the width its parent gave it), else its height.
+  R_ASPECT_SIZING_HEIGHT_FIRST*: RAspectSizing = 0x0CC2
+    ## Its width follows its height, the other way round.
+
   # RScrollHookPhase
   R_SCROLL_HOOK_PRE*: RScrollHookPhase = 0x0C60
     ## Before: what the hook consumes is taken off what the box applies.
@@ -4017,6 +4027,12 @@ proc Rsize_box_set_aspect_ratio*(size_box: Rid, ratio: cfloat) {.rapi.}
   ## Keeps the child at a fixed width / height ratio, as large as fits.
   ## 0 disables it (default). The fixed, minimum and maximum sizes are set
   ## with Rwidget_set_size, Rwidget_set_min_size and Rwidget_set_max_size.
+proc Rsize_box_set_aspect_sizing*(size_box: Rid, sizing: RAspectSizing) {.rapi.}
+  ## How the box sizes itself by its aspect ratio. R_ASPECT_SIZING_CHILD (the default)
+  ## keeps it its child's size. R_ASPECT_SIZING_WIDTH_FIRST makes its height follow its width:
+  ## its fixed width, else its fixed height times the ratio, else the width its parent gave it at
+  ## the last layout (it asks for one more pass when that changes). R_ASPECT_SIZING_HEIGHT_FIRST
+  ## the other way round.
 proc Rspacer_set_size*(spacer: Rid, width: cfloat, height: cfloat) {.rapi.}
 proc Rscroll_box_set_orientation*(scroll_box: Rid, orientation: ROrientation) {.rapi.}
   ## Direction in which children are stacked and scrolled. Default: R_VERTICAL.

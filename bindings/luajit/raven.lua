@@ -553,6 +553,11 @@ typedef enum RJustify {
 	R_JUSTIFY_SPACE_AROUND = 3252,
 	R_JUSTIFY_SPACE_EVENLY = 3253,
 } RJustify;
+typedef enum RAspectSizing {
+	R_ASPECT_SIZING_CHILD = 3264,
+	R_ASPECT_SIZING_WIDTH_FIRST = 3265,
+	R_ASPECT_SIZING_HEIGHT_FIRST = 3266,
+} RAspectSizing;
 typedef enum RScrollHookPhase {
 	R_SCROLL_HOOK_PRE = 3168,
 	R_SCROLL_HOOK_POST = 3169,
@@ -1991,6 +1996,7 @@ void Rborder_get_corner_radius(Rid border, float* top_left, float* top_right, fl
 void Rborder_get_shadow(Rid border, float* blur, float* offset_x, float* offset_y);
 void Rborder_set_material(Rid border, RMaterial material);
 void Rsize_box_set_aspect_ratio(Rid size_box, float ratio);
+void Rsize_box_set_aspect_sizing(Rid size_box, RAspectSizing sizing);
 void Rspacer_set_size(Rid spacer, float width, float height);
 void Rscroll_box_set_orientation(Rid scroll_box, ROrientation orientation);
 void Rscroll_box_set_scroll_both(Rid scroll_box, int enabled);
