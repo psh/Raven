@@ -44,6 +44,9 @@ Alongside, at any point:
 | Rotation: `rotate` and `graphicsLayer`'s `rotationZ`, a renderer change in Raven | part of 25.6% | [Compose parity: rotation](archive/0446-compose-parity-rotation.md) |
 | Rounded clipping: `clip(shape)` to a rounded rectangle, a renderer change in Raven | part of 25.6% | [Compose parity: rounded clipping](archive/0447-compose-parity-rounded-clipping.md) |
 | Material Icons: `Icons.Default`, `Icons.Filled` and the rest as `ImageVector`s (on hold, with Material 3) | 10.9% | [Compose parity: Material Icons](on-hold/0449-compose-parity-material-icons.md) |
+| Dividers and Surface: `HorizontalDivider(thickness)`, `Surface(onClick, tonalElevation)` | 5.1% | [Compose parity: dividers and Surface](archive/0486-compose-parity-dividers-and-surface.md) |
+| `drawWithContent`: drawing over a composable's content | 1.0% | [Compose parity: drawWithContent](0487-compose-parity-drawwithcontent.md) |
+| The rare gaps: `onPreviewKeyEvent`, `TooltipArea`, `FlowColumn`, `ContentScale` modes, `stringArrayResource` | under 0.5% | [Compose parity: the rare gaps](0488-compose-parity-the-rare-gaps.md) |
 
 ## Notes
 
@@ -99,24 +102,12 @@ Alongside, at any point:
 - [Compose parity: a zero-insets WindowInsets](archive/0442-compose-parity-a-zero-insets-windowinsets.md): Compose's whole insets API with every system inset zero, as desktop Compose has it, and an app's own insets working; insets as behaviour stay out of scope. Built by [Window insets: zero on the desktop](0479-window-insets-zero-on-the-desktop.md).
 - [Compose parity: rotation](archive/0446-compose-parity-rotation.md): only images and icons turn, through one small Raven change (45) on Raven's existing rotated image draw; `DrawScope.rotate` with no Raven change; other composables ignore `rotate` with a warning, and layout and input stay unturned. Built by [Raven: image rotation](0480-raven-image-rotation.md) and [Rotation: images, icons and DrawScope](0482-rotation-images-icons-and-drawscope.md).
 - [Compose parity: rounded clipping](archive/0447-compose-parity-rounded-clipping.md): `clip(shape)` and `Surface(shape)` cut their content to rounded corners (four radii) or a circle, through one Raven renderer change (46): clip radii in the draw instance and every backend's shader, one rounded clip at a time. Built by [Raven: rounded clipping](0483-raven-rounded-clipping.md) and [Rounded clipping: clip(shape) and Surface](0485-rounded-clipping-clip-and-surface.md).
+- [Compose parity: dividers and Surface](archive/0486-compose-parity-dividers-and-surface.md): divider `thickness` through a tiny Raven change (47); `Surface`'s `onClick`, `selected` and `checked` overloads on the interaction design; `tonalElevation` ignored. Built by [Raven: separator thickness](0489-raven-separator-thickness.md) and [Dividers and Surface: thickness and clickable surfaces](0491-dividers-and-surface-thickness-and-clickable-surfaces.md).
 
 ## Not yet specified
 
-- Smaller gaps in section 12 that no area takes yet, too rare in the yardstick to rank:
-  `onPreviewKeyEvent`;
-  `TooltipArea` with a composable tooltip; `FlowColumn`; `ContentScale.Inside`, `FillWidth` and
-  `FillHeight`; `stringArrayResource` and qualifiers other than language. A later count, or an
-  area's design, may take them in.
-- Foundation-shaped gaps the Material count turned up, which compose-raven's own composables could
-  take without Material: `HorizontalDivider`/`VerticalDivider(thickness)` (3.8%), `Surface(onClick)`
-  and `Surface(tonalElevation)`. A small ticket may
-  take them in.
-- Material 3's long tail (chips, floating action buttons, the navigation rail, bottom sheets,
-  swipe to dismiss): a later pass once the theme and the most-reached components are designed.
-
-- `drawWithContent`: drawing over a widget's children needs a public paint-overlay hook in Raven
-  (the custom widget paints only before its children). Count its reach, then a small Raven change
-  or out of scope ([Compose parity: modifiers that draw](archive/0434-compose-parity-modifiers-that-draw.md)).
+<!-- Empty since 2026-12-10: the rare gaps, the dividers and Surface, and drawWithContent graduated
+into tickets; Material 3's long tail moved into the on-hold Compose parity: Material 3. -->
 
 ## Out of scope
 

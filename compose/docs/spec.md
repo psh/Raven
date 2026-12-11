@@ -1480,6 +1480,21 @@ Graphics types live in `raven.compose.ui.graphics`:
   [Drawing and colour](#drawing-and-colour-compose-parity).
 - **`BorderStroke(width: Dp, color: Color)`** uses `Rborder_set_outline`.
 
+### Dividers and Surface (Compose parity)
+
+- **`HorizontalDivider(modifier, thickness = 1.dp, color)`** and **`VerticalDivider`**: Raven's
+  separator drawn at that thickness ([change 47](#11-required-raven-changes)), keeping its role
+  colour and its accessible separator role.
+- **`Surface(onClick, modifier, enabled, shape, color, contentColor, tonalElevation,
+  shadowElevation, border, interactionSource) { }`**, **`Surface(selected, onClick, …)`** and
+  **`Surface(checked, onCheckedChange, …)`**: a `Surface` with `clickable`, `selectable` or
+  `toggleable` (role `Button`, `Tab` or `Checkbox`), the default indication and its
+  `interactionSource` ([Interaction and semantics](#interaction-and-semantics-compose-parity)).
+- **`tonalElevation`** is taken and ignored: compose-raven has no tonal palette, and it belongs to
+  [Material 3](issues/on-hold/0439-compose-parity-material-3.md). A section 12 row.
+
+Decided in: [Compose parity: dividers and Surface](issues/archive/0486-compose-parity-dividers-and-surface.md).
+
 ### Phase 2: theming
 
 Added for the `themes` port:
@@ -4223,6 +4238,11 @@ for change 6, which only a real macOS window reaches.
     clips; the render transform scales its radii. With C tests. Planned in
     [Compose parity: rounded clipping](issues/archive/0447-compose-parity-rounded-clipping.md),
     built in [Raven: rounded clipping](issues/0483-raven-rounded-clipping.md).
+47. **`Rseparator_set_thickness(Rid separator, float thickness)`** (required for
+    `HorizontalDivider(thickness)` and `VerticalDivider(thickness)`): the separator's line that
+    thick, measured and painted so, centred as now; 1 by default, so nothing changes. With a C
+    test. Planned in [Compose parity: dividers and Surface](issues/archive/0486-compose-parity-dividers-and-surface.md),
+    built in [Raven: separator thickness](issues/0489-raven-separator-thickness.md).
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
