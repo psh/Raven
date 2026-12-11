@@ -21,7 +21,7 @@ with [section 11, change 41](../../spec.md#11-required-raven-changes), with **si
 [Raven: justify, line spacing and slot sizes](0454-raven-justify-line-spacing-and-slot-sizes.md)
 (its upstream proposal [on hold](../on-hold/0455-propose-justify-line-spacing-and-slot-sizes-upstream.md)),
 [Layout: arrangements, fractions and weights](0456-layout-arrangements-fractions-and-weights.md)
-and [Layout: size layers](../0457-layout-size-layers.md).
+and [Layout: size layers](0457-layout-size-layers.md).
 
 - **Raven changes default to what Raven does now** (the user's rule): every new setting's default
   leaves existing layouts, XML and bindings as they are.

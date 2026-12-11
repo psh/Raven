@@ -16,6 +16,11 @@ import raven.cinterop.R_TRUE
 import raven.cinterop.R_WIDGET_BORDER
 import raven.cinterop.R_WIDGET_CUSTOM
 import raven.cinterop.R_WIDGET_OVERLAY
+import raven.cinterop.R_ASPECT_SIZING_WIDTH_FIRST
+import raven.cinterop.R_ASPECT_SIZING_HEIGHT_FIRST
+import raven.cinterop.Rsize_box_set_aspect_sizing
+import raven.cinterop.Rsize_box_set_aspect_ratio
+import raven.cinterop.R_WIDGET_SIZE_BOX
 import raven.cinterop.Rborder_set_background
 import raven.cinterop.Rborder_set_corner_radius
 import raven.cinterop.Rborder_set_outline
@@ -191,6 +196,12 @@ internal data class DrawBehindSpec(val element: DrawBehindElement) : DecorationS
 /** A clip with corners around the inner layer: everything after the `clip` in the chain is cut. */
 internal data class ClipSpec(val shape: Shape) : DecorationSpec
 
+/** A size layer: the inner layer at its own size, placed by [horizontal] and [vertical] (null: filling). */
+internal data class WrapSpec(val horizontal: Alignment.Horizontal?, val vertical: Alignment.Vertical?) : DecorationSpec
+
+/** A size layer sized by an aspect ratio, a Raven SizeBox. */
+internal data class AspectSpec(val ratio: Float, val heightFirst: Boolean) : DecorationSpec
+
 /**
  * A chain split for decorations: [decorations], outermost first, and the [segments] of the chain
  * around them. Segment 0 is what comes before the first decoration, and so is outside it; segment
@@ -221,7 +232,7 @@ private val Modifier.Element.isDrawing: Boolean
 internal val Modifier.Element.isNodeWide: Boolean
     get() = this is TestTagElement || this is SemanticsElement || this is FocusableElement || this is FocusRequesterElement ||
         this is TransitionRequesterElement || this is WidgetAttachedElement || this is LayoutIdElement ||
-        this is AlignElement || this is FillElement || this is WeightElement || this is GridCellElement
+        this is AlignElement || this is FillElement || this is WeightElement || this is GridCellElement || this is MatchParentSizeElement
 
 /** Elements that take the pointer or show something under it: a node's input goes to the layer of the first. */
 internal val Modifier.Element.isInput: Boolean
@@ -277,6 +288,16 @@ internal fun planLayers(modifier: Modifier): LayerPlan {
                 decorations += DrawBehindSpec(if (element is BackgroundBrushElement) element.drawing else element as DrawBehindElement)
                 segments.add(ArrayList())
             }
+            is WrapContentElement -> {
+                close()
+                decorations += WrapSpec(element.horizontal, element.vertical)
+                segments.add(ArrayList())
+            }
+            is AspectRatioElement -> {
+                close()
+                decorations += AspectSpec(element.ratio, element.matchHeightConstraintsFirst)
+                segments.add(ArrayList())
+            }
             is ClipElement -> {
                 close()
                 if (element.shape == RectangleShape) {
@@ -329,6 +350,9 @@ internal sealed class Decoration(protected val node: RavenNode) {
 
     protected open val heldIndex: Int = 0
 
+    /** How this decoration places the layer it holds: filling it, unless a size layer says otherwise. */
+    open val innerPanel: PanelLayout get() = PanelLayout.Fill
+
     /** Frees what isn't a Raven widget. The widgets go when the outermost decoration is destroyed. */
     open fun dispose() {}
 
@@ -342,6 +366,8 @@ internal sealed class Decoration(protected val node: RavenNode) {
             is BorderSpec -> BorderDecoration(node)
             is DrawBehindSpec -> DrawBehindDecoration(node)
             is ClipSpec -> ClipDecoration(node)
+            is WrapSpec -> WrapDecoration(node)
+            is AspectSpec -> AspectDecoration(node)
         }.also { it.update(spec) }
     }
 }
@@ -380,6 +406,43 @@ private class BorderDecoration(node: RavenNode) : Decoration(node) {
             Rborder_set_shadow(outer, elevation, 0f, elevation / 2)
             Rwidget_set_clipping(outer, if (spec.shadow?.clip == true) R_TRUE else R_FALSE)
         }
+    }
+}
+
+/** An `Overlay` holding the inner layer at its own size, placed by the `wrapContent*` alignment. */
+private class WrapDecoration(node: RavenNode) : Decoration(node) {
+    override val outer: Rid = hidden(Rwidget_create(R_WIDGET_OVERLAY)).also { CallbackRegistry.register(it, node) }
+    override val inner: Rid get() = outer
+    private var panel = PanelLayout.Fill
+
+    override val innerPanel: PanelLayout get() = panel
+
+    override fun accepts(spec: DecorationSpec): Boolean = spec is WrapSpec
+
+    override fun update(spec: DecorationSpec) {
+        spec as WrapSpec
+        panel = PanelLayout(
+            LayoutAxis.None,
+            spec.horizontal ?: PanelLayout.Fill.horizontal,
+            spec.vertical ?: PanelLayout.Fill.vertical,
+        )
+    }
+}
+
+/** A SizeBox sized by its aspect ratio, the inner layer filling it. */
+private class AspectDecoration(node: RavenNode) : Decoration(node) {
+    override val outer: Rid = hidden(Rwidget_create(R_WIDGET_SIZE_BOX)).also { CallbackRegistry.register(it, node) }
+    override val inner: Rid get() = outer
+    private var spec: AspectSpec? = null
+
+    override fun accepts(spec: DecorationSpec): Boolean = spec is AspectSpec
+
+    override fun update(spec: DecorationSpec) {
+        spec as AspectSpec
+        if (spec == this.spec) return
+        this.spec = spec
+        Rsize_box_set_aspect_ratio(outer, spec.ratio)
+        Rsize_box_set_aspect_sizing(outer, if (spec.heightFirst) R_ASPECT_SIZING_HEIGHT_FIRST else R_ASPECT_SIZING_WIDTH_FIRST)
     }
 }
 

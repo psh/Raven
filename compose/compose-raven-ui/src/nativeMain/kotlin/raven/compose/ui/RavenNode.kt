@@ -665,12 +665,19 @@ public class RavenNode internal constructor(
         // The outermost layer is placed by its part of the chain and by the node-wide placement
         // (alignment, fill, weight, cell), wherever that is in the chain: it is the parent's.
         val outer = layers.first()
+        // An aspectRatio with nothing to size it takes what the parent offers along its first axis, as Compose's.
+        val aspect = modifier.aspectFirst
+        val sized = !modifier.width.value.isNaN() || !modifier.height.value.isNaN() || modifier.horizontal != null || modifier.vertical != null || modifier.weight != null
         val placement = outer.folded.copy(
-            horizontal = modifier.horizontal,
+            horizontal = modifier.horizontal ?: if (aspect == LayoutAxis.Horizontal && !sized) HAlign.Fill else null,
             horizontalAbsolute = modifier.horizontalAbsolute,
-            vertical = modifier.vertical,
+            vertical = modifier.vertical ?: if (aspect == LayoutAxis.Vertical && !sized) VAlign.Fill else null,
             weight = modifier.weight,
             gridCell = modifier.gridCell,
+            fractionX = modifier.fractionX,
+            fractionY = modifier.fractionY,
+            weightLoose = modifier.weightLoose,
+            matchParentSize = modifier.matchParentSize,
         )
         val resolved = resolve(placement, parent.panelLayout, parentRtl)
         resolved.warnings.forEach { warnOnce("$name: $it, so it is ignored") }
@@ -681,8 +688,11 @@ public class RavenNode internal constructor(
 
     /** Places each inner layer in the decoration around it: filling it, with its part of the chain's padding and size. */
     private fun applyInnerLayout() {
-        for (layer in layers.drop(1)) {
-            val slot = resolve(layer.folded, PanelLayout.Fill, parentRtl).slot
+        for ((i, layer) in layers.withIndex()) {
+            if (i == 0) continue
+            // the decoration around it says how it places it: filling it, or at its own size (wrapContent*)
+            val panel = decorations.getOrNull(i - 1)?.innerPanel ?: PanelLayout.Fill
+            val slot = resolve(layer.folded, panel, parentRtl).slot
             slot.applyChanges(layer.appliedSlot, RavenSlotTarget(layer.widget))
             layer.appliedSlot = slot
         }

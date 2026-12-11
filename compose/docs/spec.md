@@ -614,6 +614,15 @@ Compose, where it was the items' gap; the samples that relied on that say so now
 fraction is placed by the parent's alignment (a centred Column centres a `fillMaxWidth(0.5f)`), as
 a child of that size would be. `matchParentSize` outside a `Box` is ignored with a warning.
 
+As built ([Layout: size layers](issues/archive/0457-layout-size-layers.md)): `wrapContentSize`,
+`wrapContentWidth` and `wrapContentHeight` are a hidden `Overlay` decoration, placing the layer
+inside it at its own size by the alignment (filling on an axis it doesn't name). `aspectRatio` is a
+hidden SizeBox decoration that sizes itself by the ratio, which needed a Raven change after all
+([change 49](#11-required-raven-changes)): a SizeBox only placed its child at the ratio. With
+nothing in the chain sizing it, the node takes what its parent offers along the first axis (a fill
+slot), as Compose's `aspectRatio` takes the incoming maximum. The outermost layer's placement now
+also carries the chain's fractions, loose weight and `matchParentSize`, wherever they are in it.
+
 Decided in: [Compose parity: layout, arrangements and sizes](issues/archive/0433-compose-parity-layout-arrangements-and-sizes.md).
 
 ### Scrolling and lazy lists (Compose parity)
@@ -4390,6 +4399,16 @@ for change 6, which only a real macOS window reaches.
     it; returning `R_TRUE` consumes it. NULL (the default) for none, so nothing changes. With a C
     test. Planned in [Compose parity: the rare gaps](issues/archive/0488-compose-parity-the-rare-gaps.md),
     built in [Raven: a window's key filter](issues/0493-raven-a-windows-key-filter.md).
+49. **`Rsize_box_set_aspect_sizing(Rid size_box, RAspectSizing sizing)`** (required for
+    `Modifier.aspectRatio`): `R_ASPECT_SIZING_WIDTH_FIRST` makes a SizeBox with an aspect ratio size
+    itself by it, its height following its width (its fixed width, else its fixed height times the
+    ratio, else the width its parent gave it at the last layout, with one more pass when that
+    changes); `R_ASPECT_SIZING_HEIGHT_FIRST` the other way round; `R_ASPECT_SIZING_CHILD`, the
+    default, keeps it its child's size, so nothing changes. XML `AspectSizing`. With a C test
+    (commit `749b5237`). Found while building [Layout: size layers](issues/archive/0457-layout-size-layers.md),
+    which had planned none: a SizeBox only placed its child at the ratio, so `aspectRatio` couldn't
+    size the node as Compose's does. Its upstream proposal is
+    [on hold](issues/on-hold/0505-propose-aspect-sizing-upstream.md).
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
@@ -4407,7 +4426,14 @@ each difference that map decides to keep.
 |---|---|---|
 | On a node that takes no decorations (a docked panel, a popup), `clip(shape)` cuts its children, not the node's own drawing | cuts the composable and its content | [6](#rounded-clipping-compose-parity) |
 | `fillMaxWidth`/`fillMaxHeight` on a Row's or Column's main axis behave like `weight(1f)`, and a fraction under 1 is that share of the whole panel | takes all the remaining space, or that share of the space left when the child is measured | [6](#layout-arrangements-and-sizes-compose-parity) |
-| No `aspectRatio`, `wrapContentSize`, `requiredSize` (or its kin), `zIndex`, `rotate`, `toggleable` or `selectable` modifiers | all of them | [6](#6-layout-and-modifiers) |
+| No `rotate`, `toggleable` or `selectable` modifiers | all of them | [6](#6-layout-and-modifiers) |
+| No `requiredSize`, `requiredWidth`, `requiredHeight` or `requiredSizeIn` | sizes that override the parent's constraints | [6](#layout-arrangements-and-sizes-compose-parity) |
+| No `zIndex`: children draw in their order | `zIndex` reorders drawing | [6](#layout-arrangements-and-sizes-compose-parity) |
+| `Box` has no `propagateMinConstraints` | passes its minimum size to its children | [6](#layout-arrangements-and-sizes-compose-parity) |
+| No `alignBy` or `FirstBaseline`: a Row aligns by its children's boxes | aligns text by its baseline | [6](#layout-arrangements-and-sizes-compose-parity) |
+| No `defaultMinSize` | a minimum that applies when nothing else constrains | [6](#layout-arrangements-and-sizes-compose-parity) |
+| `wrapContentSize(unbounded = true)` changes nothing: Raven never lets content be larger than its room | the content may be larger and overflow | [6](#layout-arrangements-and-sizes-compose-parity) |
+| `aspectRatio` takes the width its parent offers when nothing sizes it (a Row's remaining width, a Column's or Box's width), else its own width or height; it doesn't try further constraints | tries `maxWidth`, `maxHeight`, `minWidth`, `minHeight` in turn | [6](#layout-arrangements-and-sizes-compose-parity) |
 | `Shape` is sealed: `RectangleShape` and `RoundedCornerShape` (`CircleShape` among them) only, no `GenericShape`, `CutCornerShape` or app's own `Shape`; a percentage corner follows a resize a frame late | any `Shape`, its outline made at the size drawn | [6](#drawing-and-colour-compose-parity) |
 | A `Layout`'s children don't measure differently under constraints (their desired size is clamped), and its policy runs twice | children measured under any constraints | [6](#custom-layout-phase-5) |
 | No intrinsics, alignment lines, `SubcomposeLayout` or `Modifier.layout`; `BoxWithConstraints` settles a frame late | all of them | [6](#custom-layout-phase-5) |

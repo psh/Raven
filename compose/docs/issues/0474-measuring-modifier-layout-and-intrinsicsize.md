@@ -4,7 +4,7 @@ status: open
 
 # Measuring: Modifier.layout and IntrinsicSize
 
-Build `Modifier.layout` as a **layout layer** and `IntrinsicSize` as the widget's own size, as [Measuring](../spec.md#measuring-compose-parity) designs them. The yardstick finds `Modifier.layout` in 0.7% of files and `IntrinsicSize` in 0.5%. No Raven change. Built after [Layout: size layers](0457-layout-size-layers.md), whose layers it extends. From [Compose parity: measuring](archive/0435-compose-parity-measuring.md), on [Compose parity](maps/0431-compose-parity.md).
+Build `Modifier.layout` as a **layout layer** and `IntrinsicSize` as the widget's own size, as [Measuring](../spec.md#measuring-compose-parity) designs them. The yardstick finds `Modifier.layout` in 0.7% of files and `IntrinsicSize` in 0.5%. No Raven change. Built after [Layout: size layers](archive/0457-layout-size-layers.md), whose layers it extends. From [Compose parity: measuring](archive/0435-compose-parity-measuring.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

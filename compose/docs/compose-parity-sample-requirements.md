@@ -322,3 +322,34 @@ What an original sample should show:
 - a row whose label column takes at most half the row but stays as short as its text;
 - a card with a gradient scrim behind its text that exactly matches the card's size, wherever its
   content makes it.
+
+## Size layers: aspectRatio and wrapContent
+
+[Layout: size layers](issues/archive/0457-layout-size-layers.md), with Raven's SizeBox sized by its
+ratio (spec section 11, change 49): `aspectRatio` sizing the rest of the chain to a ratio, and
+`wrapContentSize`, `wrapContentWidth` and `wrapContentHeight` letting content be its own size
+inside the room the chain before gives.
+
+How the corpora use them:
+- **`aspectRatio`** (19 files, its 31 calls mostly constant ratios):
+  - Square thumbnails and tiles (`1f`, 12 uses).
+  - Poster-shaped cards at 2:3 (7 uses, the shape of a show's or a film's artwork, in tivi's grids
+    and carousels).
+  - Wide cover images at 16:11 (5 uses, also tivi's).
+  - A few 4:3 and near-square ones.
+  - Most often on a `Card` or `Box` holding an image, in grids and carousels whose column or row
+    decides the width, so the height follows.
+- **`wrapContent*`** (15 files, 19 calls):
+  - `wrapContentHeight()`, sometimes aligned to the centre, on rows and text that would otherwise
+    stretch to their parent's height.
+  - `wrapContentSize(Alignment.Center)` to centre a loading indicator or an error message in all
+    the room.
+  - `wrapContentWidth(Alignment.End)` to push something to the end of a filled row.
+  - `unbounded = true` (4 calls), letting a menu or an overflowing image be larger than its room.
+    compose-raven takes it but can't honour it.
+
+What an original sample should show:
+- a grid of square thumbnails whose size follows the window's width;
+- a horizontal carousel of poster cards at 2:3 under a wide 16:11 header image;
+- a loading spinner centred in the whole screen with `fillMaxSize().wrapContentSize()`;
+- a filled row whose last item is pushed to the end with `wrapContentWidth(Alignment.End)`.

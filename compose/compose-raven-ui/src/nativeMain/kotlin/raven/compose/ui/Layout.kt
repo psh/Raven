@@ -114,6 +114,8 @@ internal data class FoldedModifier(
     val weightLoose: Boolean = false,
     /** `matchParentSize()`. */
     val matchParentSize: Boolean = false,
+    /** The axis the first `aspectRatio` sizes from: Horizontal, width first; Vertical, height first; null for none. */
+    val aspectFirst: LayoutAxis? = null,
     /** The child's cell in a Grid; null when the chain gives none. */
     val gridCell: GridCellElement? = null,
     val testTag: String? = null,
@@ -222,6 +224,7 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
         )
         is WeightElement -> folded.copy(weight = element.weight, weightLoose = !element.fill)
         is MatchParentSizeElement -> folded.copy(matchParentSize = true)
+        is AspectRatioElement -> if (folded.aspectFirst != null) folded else folded.copy(aspectFirst = if (element.matchHeightConstraintsFirst) LayoutAxis.Vertical else LayoutAxis.Horizontal)
         is GridCellElement -> folded.copy(gridCell = element)
         is AbsolutePaddingElement -> folded.copy(
             paddingLeft = folded.paddingLeft + element.left.value,

@@ -1,11 +1,14 @@
 package raven.compose.foundation.layout
 
+import raven.compose.ui.Alignment
+import raven.compose.ui.AspectRatioElement
 import raven.compose.ui.FillElement
 import raven.compose.ui.Modifier
 import raven.compose.ui.OffsetElement
 import raven.compose.ui.PaddingElement
 import raven.compose.ui.SizeElement
 import raven.compose.ui.SizeInElement
+import raven.compose.ui.WrapContentElement
 import raven.compose.ui.unit.Dp
 
 /**
@@ -64,3 +67,30 @@ public fun Modifier.fillMaxHeight(fraction: Float = 1f): Modifier = this then Fi
 
 /** Fills [fraction] of the parent's width and height, as [fillMaxWidth] and [fillMaxHeight] do. */
 public fun Modifier.fillMaxSize(fraction: Float = 1f): Modifier = this then FillElement(horizontal = true, vertical = true, fraction = fraction)
+
+/**
+ * Lets the content be its own size inside the room the chain before gives, placed there by
+ * [align], as Compose's: `fillMaxSize().wrapContentSize(Alignment.Center)` centres the content in
+ * all the room. compose-raven makes it a size layer, an `Overlay` around the rest of the chain
+ * (spec section 6, Layout, arrangements and sizes). Raven never lets content be larger than its
+ * room, so [unbounded] is taken and changes nothing.
+ */
+public fun Modifier.wrapContentSize(align: Alignment = Alignment.Center, unbounded: Boolean = false): Modifier =
+    this then WrapContentElement(align.horizontal, align.vertical, unbounded)
+
+/** As [wrapContentSize], across only: the content its own width, placed by [align]. */
+public fun Modifier.wrapContentWidth(align: Alignment.Horizontal = Alignment.CenterHorizontally, unbounded: Boolean = false): Modifier =
+    this then WrapContentElement(align, null, unbounded)
+
+/** As [wrapContentSize], down only: the content its own height, placed by [align]. */
+public fun Modifier.wrapContentHeight(align: Alignment.Vertical = Alignment.CenterVertically, unbounded: Boolean = false): Modifier =
+    this then WrapContentElement(null, align, unbounded)
+
+/**
+ * Sizes the rest of the chain to [ratio], width over height, as Compose's: from the width it is
+ * given (its own, else all the parent offers), or from the height with
+ * [matchHeightConstraintsFirst]. A size layer, a Raven `SizeBox` sized by its ratio
+ * (`Rsize_box_set_aspect_sizing`).
+ */
+public fun Modifier.aspectRatio(ratio: Float, matchHeightConstraintsFirst: Boolean = false): Modifier =
+    this then AspectRatioElement(ratio, matchHeightConstraintsFirst)

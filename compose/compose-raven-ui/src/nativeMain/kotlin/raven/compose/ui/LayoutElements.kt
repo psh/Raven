@@ -43,6 +43,21 @@ public data class FillElement(val horizontal: Boolean, val vertical: Boolean, va
     }
 }
 
+/**
+ * `wrapContentSize`, `wrapContentWidth` and `wrapContentHeight`: a layer whose content sits at its
+ * own size inside, placed by [horizontal] and [vertical] (null: filling on that axis).
+ */
+@InternalComposeRavenApi
+public data class WrapContentElement(val horizontal: Alignment.Horizontal?, val vertical: Alignment.Vertical?, val unbounded: Boolean) : Modifier.Element
+
+/** `aspectRatio`: a SizeBox layer sized by [ratio], width over height. */
+@InternalComposeRavenApi
+public data class AspectRatioElement(val ratio: Float, val matchHeightConstraintsFirst: Boolean) : Modifier.Element {
+    init {
+        require(ratio > 0f) { "aspectRatio must be above 0, not $ratio" }
+    }
+}
+
 /** `BoxScope.matchParentSize`: fills the Box and is left out of its measuring. */
 @InternalComposeRavenApi
 public data object MatchParentSizeElement : Modifier.Element
