@@ -196,6 +196,9 @@ glass (<code>Color.Control="#FF375F60"</code> is a pink glass button).</p>
 <tr><td><code>Slot.VAlign</code></td><td><code>Fill</code> | <code>Top</code> | <code>Center</code> | <code>Bottom</code></td><td>Where the widget sits down its place.</td></tr>
 <tr><td><code>Slot.Auto</code></td><td>boolean</td><td>Takes its own size (the opposite of Slot.Fill).</td></tr>
 <tr><td><code>Slot.MaxSize</code></td><td>number</td><td>The most a filling widget takes along the panel.</td></tr>
+<tr><td><code>Slot.Fraction</code></td><td>numbers</td><td>The widget that fraction (0..1) of its panel: &quot;width,height&quot;, 0 for none (a ScrollBox: of its view).</td></tr>
+<tr><td><code>Slot.FillLoose</code></td><td>boolean</td><td>A filling widget takes at most its share, otherwise its own size.</td></tr>
+<tr><td><code>Slot.Measured</code></td><td>boolean</td><td>false: the widget doesn&#39;t count in its Overlay&#39;s size, taking the size the others give it.</td></tr>
 <tr><td><code>Slot.Column</code></td><td>number</td><td>Grid: column, from 0.</td></tr>
 <tr><td><code>Slot.Row</code></td><td>number</td><td>Grid: row, from 0.</td></tr>
 <tr><td><code>Slot.ColumnSpan</code></td><td>number</td><td>Grid: number of columns taken.</td></tr>
@@ -282,6 +285,9 @@ glass (<code>Color.Control="#FF375F60"</code> is a pink glass button).</p>
 <tr><td><code>Slot.HAlign</code></td><td>VBox, Grid, Overlay, Border, SizeBox, ScrollBox, Switcher, window content</td></tr>
 <tr><td><code>Slot.VAlign</code></td><td>HBox, Grid, Overlay, Border, SizeBox, ScrollBox, Switcher, window content</td></tr>
 <tr><td><code>Slot.Fill</code>, <code>Slot.Auto</code>, <code>Slot.MaxSize</code></td><td>VBox, HBox (<code>Slot.Fill</code>: also the panes of a Splitter)</td></tr>
+<tr><td><code>Slot.Fraction</code></td><td>VBox, HBox, Overlay, ScrollBox (of its view)</td></tr>
+<tr><td><code>Slot.FillLoose</code></td><td>VBox, HBox</td></tr>
+<tr><td><code>Slot.Measured</code></td><td>Overlay</td></tr>
 <tr><td><code>Slot.Column</code>, <code>Slot.Row</code>, <code>Slot.ColumnSpan</code>, <code>Slot.RowSpan</code></td><td>Grid, UniformGrid</td></tr>
 <tr><td><code>Slot.Anchors</code>, <code>Slot.Position</code>, <code>Slot.Size</code>, <code>Slot.Alignment</code></td><td>Canvas</td></tr>
 <tr><td><code>Slot.Title</code></td><td>TabView, DockArea</td></tr>
@@ -441,11 +447,13 @@ child, in its slot (<a href="#slot-attributes">slot attributes</a>).</p>
 <p>Stacks its children from top to bottom. <small>(also written <code>VerticalBox</code>; any number of child widgets)</small></p>
 <div class="tw"><table class="v"><tr><th>Attribute</th><th>Value</th><th>Meaning</th></tr>
 <tr><td><code>Spacing</code></td><td>number</td><td>Space between the children.</td></tr>
+<tr><td><code>Justify</code></td><td><code>Start</code> | <code>Center</code> | <code>End</code> | <code>SpaceBetween</code> | <code>SpaceAround</code> | <code>SpaceEvenly</code></td><td>Where the room the children leave goes (default Start).</td></tr>
 </table></div>
 <h3 id="tag-HBox">&lt;HBox&gt;</h3>
 <p>Lines its children up from left to right. <small>(also written <code>HorizontalBox</code>; any number of child widgets)</small></p>
 <div class="tw"><table class="v"><tr><th>Attribute</th><th>Value</th><th>Meaning</th></tr>
 <tr><td><code>Spacing</code></td><td>number</td><td>Space between the children.</td></tr>
+<tr><td><code>Justify</code></td><td><code>Start</code> | <code>Center</code> | <code>End</code> | <code>SpaceBetween</code> | <code>SpaceAround</code> | <code>SpaceEvenly</code></td><td>Where the room the children leave goes (default Start).</td></tr>
 </table></div>
 <h3 id="tag-Grid">&lt;Grid&gt;</h3>
 <p>Places its children in rows and columns (Slot.Column, Slot.Row). <small>(also written <code>GridPanel</code>; any number of child widgets)</small></p>
@@ -495,6 +503,7 @@ child, in its slot (<a href="#slot-attributes">slot attributes</a>).</p>
 <tr><td><code>Orientation</code></td><td><code>Horizontal</code> | <code>Vertical</code></td><td>The way the content scrolls and is stacked.</td></tr>
 <tr><td><code>ScrollBoth</code></td><td>boolean</td><td>Scrolls both ways.</td></tr>
 <tr><td><code>Spacing</code></td><td>number</td><td>Space between the children.</td></tr>
+<tr><td><code>ContentPadding</code></td><td>numbers</td><td>Room around the content that scrolls with it: one number, &quot;x,y&quot; or &quot;left,top,right,bottom&quot;.</td></tr>
 </table></div>
 <h3 id="tag-Splitter">&lt;Splitter&gt;</h3>
 <p>Panes separated by bars the user drags. <small>(any number of child widgets)</small></p>
@@ -506,6 +515,9 @@ child, in its slot (<a href="#slot-attributes">slot attributes</a>).</p>
 <p>Lines its children up and continues on the next line. <small>(any number of child widgets)</small></p>
 <div class="tw"><table class="v"><tr><th>Attribute</th><th>Value</th><th>Meaning</th></tr>
 <tr><td><code>Spacing</code></td><td>number</td><td>Space between the children.</td></tr>
+<tr><td><code>Justify</code></td><td><code>Start</code> | <code>Center</code> | <code>End</code> | <code>SpaceBetween</code> | <code>SpaceAround</code> | <code>SpaceEvenly</code></td><td>Where the room each line leaves goes (default Start).</td></tr>
+<tr><td><code>LineSpacing</code></td><td>number</td><td>Space between the lines; negative (the default) is Spacing.</td></tr>
+<tr><td><code>LineAlignment</code></td><td><code>Top</code> | <code>Center</code> | <code>Bottom</code> | <code>Fill</code></td><td>Where an item shorter than its line sits (default Top).</td></tr>
 </table></div>
 <h3 id="tag-Canvas">&lt;Canvas&gt;</h3>
 <p>Places its children freely (Slot.Position, Slot.Size, Slot.Anchors). <small>(also written <code>CanvasPanel</code>; any number of child widgets)</small></p>

@@ -555,6 +555,246 @@ static void test_custom_layout(void) {
 	Rwindow_set_content(g_window, R_INVALID_ID);
 }
 
+static void test_justify(void) {
+	Rid box = Rwidget_create(R_WIDGET_HBOX);
+	Rid a = Rwidget_add_child(box, block(50, 20));
+	Rid b = Rwidget_add_child(box, block(50, 20));
+	Rid c = Rwidget_add_child(box, block(50, 20));
+	Rid vbox, grid;
+	Rwindow_set_content(g_window, box);
+
+	/* 150 of 400 used: 250 left over */
+	CHECK(Rpanel_get_justify(box) == R_JUSTIFY_START);
+	CHECK_RECT(a, 0, 0, 50, 300);
+	CHECK_RECT(c, 100, 0, 50, 300);
+	Rpanel_set_justify(box, R_JUSTIFY_CENTER);
+	CHECK(Rpanel_get_justify(box) == R_JUSTIFY_CENTER);
+	CHECK_RECT(a, 125, 0, 50, 300);
+	CHECK_RECT(c, 225, 0, 50, 300);
+	Rpanel_set_justify(box, R_JUSTIFY_END);
+	CHECK_RECT(a, 250, 0, 50, 300);
+	CHECK_RECT(c, 350, 0, 50, 300);
+	Rpanel_set_justify(box, R_JUSTIFY_SPACE_BETWEEN);
+	CHECK_RECT(a, 0, 0, 50, 300);
+	CHECK_RECT(b, 175, 0, 50, 300);
+	CHECK_RECT(c, 350, 0, 50, 300);
+	Rpanel_set_justify(box, R_JUSTIFY_SPACE_AROUND);
+	CHECK_RECT(a, 250.0f / 6.0f, 0, 50, 300);
+	CHECK_RECT(b, 175, 0, 50, 300);
+	CHECK_RECT(c, 400 - 50 - 250.0f / 6.0f, 0, 50, 300);
+	Rpanel_set_justify(box, R_JUSTIFY_SPACE_EVENLY);
+	CHECK_RECT(a, 62.5f, 0, 50, 300);
+	CHECK_RECT(b, 175, 0, 50, 300);
+	CHECK_RECT(c, 287.5f, 0, 50, 300);
+
+	/* the spacing is kept, the justify adding to it */
+	Rpanel_set_spacing(box, 10);
+	Rpanel_set_justify(box, R_JUSTIFY_CENTER);
+	CHECK_RECT(a, 115, 0, 50, 300);
+	CHECK_RECT(c, 235, 0, 50, 300);
+
+	/* a fill slot takes the room: nothing is left to justify */
+	Rpanel_set_spacing(box, 0);
+	Rpanel_set_justify(box, R_JUSTIFY_SPACE_EVENLY);
+	Rslot_set_fill(b, 1.0f);
+	CHECK_RECT(a, 0, 0, 50, 300);
+	CHECK_RECT(b, 50, 0, 300, 300);
+	CHECK_RECT(c, 350, 0, 50, 300);
+	/* a loose fill takes its child's size when that is less than its share, the rest justified */
+	Rslot_set_fill_loose(b, R_TRUE);
+	CHECK_RECT(a, 62.5f, 0, 50, 300);
+	CHECK_RECT(b, 175, 0, 50, 300);
+	Rpanel_set_justify(box, R_JUSTIFY_START);
+	CHECK_RECT(b, 50, 0, 50, 300);
+	CHECK_RECT(c, 100, 0, 50, 300);
+	/* a loose fill smaller than its child is its share, as a fill */
+	Rslot_set_max_size(b, 20.0f);
+	CHECK_RECT(b, 50, 0, 20, 300);
+	Rslot_set_max_size(b, 0.0f);
+	Rslot_set_fill_loose(b, R_FALSE);
+	Rslot_set_auto(b);
+
+	/* right to left: start and end follow the mirror */
+	Rwidget_set_direction(box, R_DIRECTION_RTL);
+	Rpanel_set_justify(box, R_JUSTIFY_START);
+	CHECK_RECT(a, 350, 0, 50, 300);
+	CHECK_RECT(c, 250, 0, 50, 300);
+	Rpanel_set_justify(box, R_JUSTIFY_END);
+	CHECK_RECT(a, 100, 0, 50, 300);
+	CHECK_RECT(c, 0, 0, 50, 300);
+	Rwidget_set_direction(box, R_DIRECTION_INHERIT);
+
+	/* a VBox justifies down */
+	vbox = Rwidget_create(R_WIDGET_VBOX);
+	a = Rwidget_add_child(vbox, block(50, 20));
+	b = Rwidget_add_child(vbox, block(50, 20));
+	Rwindow_set_content(g_window, vbox);
+	Rpanel_set_justify(vbox, R_JUSTIFY_CENTER);
+	CHECK_RECT(a, 0, 130, 400, 20);
+	CHECK_RECT(b, 0, 150, 400, 20);
+
+	/* a panel with no justify says so */
+	grid = Rwidget_create(R_WIDGET_GRID);
+	EXPECT_ERRORS_BEGIN();
+	Rpanel_set_justify(grid, R_JUSTIFY_CENTER);
+	Rpanel_set_justify(vbox, (RJustify)12345);
+	EXPECT_ERRORS_END(2);
+	CHECK(Rpanel_get_justify(vbox) == R_JUSTIFY_CENTER);
+	Rwidget_destroy(grid);
+}
+
+static void test_wrap_lines(void) {
+	Rid wrap = Rwidget_create(R_WIDGET_WRAP_BOX);
+	Rid items[5];
+	int i;
+	for (i = 0; i < 5; i++) items[i] = Rwidget_add_child(wrap, block(150, i == 1 ? 60 : 40));
+	Rwindow_set_content(g_window, wrap);
+
+	/* lines: 0 and 1 (60 tall), 2 and 3, then 4 */
+	CHECK_RECT(items[0], 0, 0, 150, 40);
+	CHECK_RECT(items[2], 0, 60, 150, 40);
+	/* the line spacing, apart from the spacing between items */
+	Rwrap_box_set_line_spacing(wrap, 10);
+	CHECK_RECT(items[2], 0, 70, 150, 40);
+	CHECK_RECT(items[4], 0, 120, 150, 40);
+	Rpanel_set_spacing(wrap, 4);
+	CHECK_RECT(items[1], 154, 0, 150, 60);
+	CHECK_RECT(items[2], 0, 70, 150, 40);
+	Rwrap_box_set_line_spacing(wrap, -1);
+	CHECK_RECT(items[2], 0, 64, 150, 40);
+	Rpanel_set_spacing(wrap, 0);
+
+	/* where a shorter item sits in its line */
+	Rwrap_box_set_line_alignment(wrap, R_VALIGN_CENTER);
+	CHECK_RECT(items[0], 0, 10, 150, 40);
+	Rwrap_box_set_line_alignment(wrap, R_VALIGN_BOTTOM);
+	CHECK_RECT(items[0], 0, 20, 150, 40);
+	Rwrap_box_set_line_alignment(wrap, R_VALIGN_FILL);
+	CHECK_RECT(items[0], 0, 0, 150, 60);
+	Rwrap_box_set_line_alignment(wrap, R_VALIGN_TOP);
+	CHECK_RECT(items[0], 0, 0, 150, 40);
+
+	/* each line justified in the width */
+	Rpanel_set_justify(wrap, R_JUSTIFY_CENTER);
+	CHECK(Rpanel_get_justify(wrap) == R_JUSTIFY_CENTER);
+	CHECK_RECT(items[0], 50, 0, 150, 40);
+	CHECK_RECT(items[1], 200, 0, 150, 60);
+	CHECK_RECT(items[4], 125, 100, 150, 40);
+	Rpanel_set_justify(wrap, R_JUSTIFY_SPACE_BETWEEN);
+	CHECK_RECT(items[0], 0, 0, 150, 40);
+	CHECK_RECT(items[1], 250, 0, 150, 60);
+	/* under right to left, mirrored */
+	Rpanel_set_justify(wrap, R_JUSTIFY_START);
+	Rwidget_set_direction(wrap, R_DIRECTION_RTL);
+	CHECK_RECT(items[0], 250, 0, 150, 40);
+	Rwidget_set_direction(wrap, R_DIRECTION_INHERIT);
+}
+
+static void test_slot_fractions(void) {
+	Rid hbox = Rwidget_create(R_WIDGET_HBOX);
+	Rid a = Rwidget_add_child(hbox, block(50, 20));
+	Rid b = Rwidget_add_child(hbox, block(50, 20));
+	Rid overlay, under, loose, vbox, c;
+	float w, h;
+	Rwindow_set_content(g_window, hbox);
+
+	/* half the panel's width along the axis, half its height across, aligned as a desired size */
+	Rslot_set_fraction(a, 0.5f, 0.5f);
+	CHECK_RECT(a, 0, 0, 200, 150);
+	CHECK_RECT(b, 200, 0, 50, 300);
+	Rslot_set_valign(a, R_VALIGN_CENTER);
+	CHECK_RECT(a, 0, 75, 200, 150);
+	/* the fill slots share what the fractions leave */
+	Rslot_set_fill(b, 1.0f);
+	CHECK_RECT(b, 200, 0, 200, 300);
+	Rslot_set_fraction(a, 0, 0);
+	Rslot_set_valign(a, R_VALIGN_FILL);
+	CHECK_RECT(a, 0, 0, 50, 300);
+
+	/* a VBox: down the axis */
+	vbox = Rwidget_create(R_WIDGET_VBOX);
+	c = Rwidget_add_child(vbox, block(50, 20));
+	Rwindow_set_content(g_window, vbox);
+	Rslot_set_fraction(c, 0.0f, 0.5f);
+	CHECK_RECT(c, 0, 0, 400, 150);
+
+	/* an Overlay: of its size, both ways */
+	overlay = Rwidget_create(R_WIDGET_OVERLAY);
+	c = Rwidget_add_child(overlay, block(50, 20));
+	Rwindow_set_content(g_window, overlay);
+	Rslot_set_fraction(c, 0.25f, 0.5f);
+	Rslot_set_halign(c, R_HALIGN_CENTER);
+	Rslot_set_valign(c, R_VALIGN_CENTER);
+	CHECK_RECT(c, 150, 75, 100, 150);
+
+	/* an unmeasured child takes the Overlay's size as the others make it */
+	hbox = Rwidget_create(R_WIDGET_HBOX);
+	overlay = Rwidget_add_child(hbox, Rwidget_create(R_WIDGET_OVERLAY));
+	Rwidget_add_child(overlay, block(60, 40));
+	under = Rwidget_add_child(overlay, block(200, 200));
+	Rwindow_set_content(g_window, hbox);
+	Rwidget_get_desired_size(overlay, &w, &h);
+	CHECK_NEAR(w, 200);
+	Rslot_set_measured(under, R_FALSE);
+	Rwidget_get_desired_size(overlay, &w, &h);
+	CHECK_NEAR(w, 60);
+	CHECK_NEAR(h, 40);
+	CHECK_RECT(under, 0, 0, 60, 300);
+	Rslot_set_measured(under, R_TRUE);
+	CHECK_RECT(under, 0, 0, 200, 300);
+
+	/* XML */
+	{
+		static const char xml[] =
+			"<HBox Justify=\"SpaceEvenly\">"
+			"  <Spacer Name=\"x\" Width=\"50\" Height=\"20\"/>"
+			"  <Spacer Name=\"y\" Width=\"50\" Height=\"20\" Slot.Fill=\"1\" Slot.FillLoose=\"true\"/>"
+			"  <Spacer Name=\"z\" Width=\"50\" Height=\"20\" Slot.Fraction=\"0.25,0.5\"/>"
+			"</HBox>";
+		Rid root = Rwidget_create_from_xml(xml, sizeof(xml) - 1);
+		CHECK(Rwidget_is_valid(root));
+		Rwindow_set_content(g_window, root);
+		CHECK(Rpanel_get_justify(root) == R_JUSTIFY_SPACE_EVENLY);
+		/* 50 + 50 + 100 of 400: 200 left, in four gaps of 50 */
+		loose = Rwidget_find(root, "y");
+		CHECK_RECT(Rwidget_find(root, "x"), 50, 0, 50, 300);
+		CHECK_RECT(loose, 150, 0, 50, 300);
+		CHECK_RECT(Rwidget_find(root, "z"), 250, 0, 100, 150);
+	}
+}
+
+static void test_scroll_content_padding(void) {
+	Rid scroll = Rwidget_create(R_WIDGET_SCROLL_BOX);
+	Rid rows[10], view, half, other;
+	float x, y, bar = Rtheme_get_metric(R_METRIC_SCROLLBAR_SIZE);
+	int i;
+	for (i = 0; i < 10; i++) rows[i] = Rwidget_add_child(scroll, block(50, 100));
+	Rwindow_set_content(g_window, scroll);
+
+	/* room around the content, scrolling with it */
+	Rscroll_box_set_content_padding(scroll, 5, 20, 7, 30);
+	CHECK_RECT(rows[0], 5, 20, 400 - bar - 12, 100);
+	Rscroll_box_set_offset(scroll, 0, 5000);
+	Rscroll_box_get_offset(scroll, &x, &y);
+	CHECK_NEAR(y, 1050 - 300);
+	Rscroll_box_set_offset(scroll, 0, 0);
+	Rscroll_box_scroll_to_end(scroll);
+	/* the last row ends 30 above the view's end */
+	CHECK_RECT(rows[9], 5, 170, 400 - bar - 12, 100);
+	Rscroll_box_set_content_padding(scroll, 0, 0, 0, 0);
+	Rscroll_box_set_offset(scroll, 0, 0);
+	CHECK_RECT(rows[0], 0, 0, 400 - bar, 100);
+
+	/* a fraction of the viewport */
+	view = Rwidget_create(R_WIDGET_SCROLL_BOX);
+	half = Rwidget_add_child(view, block(50, 20));
+	other = Rwidget_add_child(view, block(50, 100));
+	Rwindow_set_content(g_window, view);
+	Rslot_set_fraction(half, 0.0f, 0.5f);
+	CHECK_RECT(half, 0, 0, 400, 150);
+	CHECK_RECT(other, 0, 150, 400, 100);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("cannot initialize Raven\n");
@@ -577,6 +817,10 @@ int main(void) {
 	RUN(test_tree_api);
 	RUN(test_move_child);
 	RUN(test_custom_layout);
+	RUN(test_justify);
+	RUN(test_wrap_lines);
+	RUN(test_slot_fractions);
+	RUN(test_scroll_content_padding);
 
 	Rshutdown();
 	return test_report("test_layout");

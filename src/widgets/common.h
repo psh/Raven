@@ -97,6 +97,19 @@ typedef struct rvn_spaced_panel_t {
 	float spacing;
 } rvn_spaced_panel_t;
 
+/* Justify (RJustify less R_JUSTIFY_START, 0 = start), shared by box_panel.c and wrap_box.c. */
+int rvn_parse_justify(const char* value, int* justify);
+const char* rvn_justify_name(int justify);
+/** Where the first of `count` children starts and what each gap gains, for `room` left over. */
+void rvn_justify(int justify, float room, uint32_t count, float* start, float* gap);
+int rvn_box_panel_justify(const rvn_widget_t* box);
+void rvn_wrap_box_set_justify(rvn_widget_t* wrap_box, int justify);
+int rvn_wrap_box_justify(const rvn_widget_t* wrap_box);
+float rvn_wrap_box_line_spacing(const rvn_widget_t* wrap_box);
+RVAlign rvn_wrap_box_line_alignment(const rvn_widget_t* wrap_box);
+/** A ScrollBox's content padding: left, top, right, bottom. */
+const float* rvn_scroll_box_content_padding(const rvn_widget_t* scroll_box);
+
 /** Case-insensitive comparison of an attribute name, inside a set_attribute function. */
 #define RVN_ATTR(literal) (rvn_stricmp(name, (literal)) == 0)
 

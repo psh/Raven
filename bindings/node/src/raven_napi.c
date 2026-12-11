@@ -337,6 +337,9 @@ static struct {
 	void (*Rslot_set_auto)(Rid);
 	void (*Rslot_set_fill)(Rid, float);
 	void (*Rslot_set_max_size)(Rid, float);
+	void (*Rslot_set_fraction)(Rid, float, float);
+	void (*Rslot_set_fill_loose)(Rid, int);
+	void (*Rslot_set_measured)(Rid, int);
 	void (*Rslot_set_grid)(Rid, int, int);
 	void (*Rslot_set_grid_span)(Rid, int, int);
 	void (*Rslot_set_anchors)(Rid, float, float, float, float);
@@ -403,6 +406,10 @@ static struct {
 	Rid (*Rwidget_get_font)(Rid);
 	void (*Rpanel_set_spacing)(Rid, float);
 	float (*Rpanel_get_spacing)(Rid);
+	void (*Rpanel_set_justify)(Rid, RJustify);
+	RJustify (*Rpanel_get_justify)(Rid);
+	void (*Rwrap_box_set_line_spacing)(Rid, float);
+	void (*Rwrap_box_set_line_alignment)(Rid, RVAlign);
 	void (*Rgrid_set_column_fill)(Rid, int, float);
 	void (*Rgrid_set_row_fill)(Rid, int, float);
 	void (*Runiform_grid_set_columns)(Rid, int);
@@ -426,6 +433,7 @@ static struct {
 	void (*Rscroll_box_jump_to_offset)(Rid, float, float);
 	void (*Rscroll_box_animate_offset)(Rid, float, float);
 	void (*Rscroll_box_scroll_to_end)(Rid);
+	void (*Rscroll_box_set_content_padding)(Rid, float, float, float, float);
 	void (*Rscroll_box_set_scroll_hook)(Rid, RScrollHook, void*);
 	void (*Rwidget_scroll_into_view)(Rid);
 	void (*Rsplitter_set_orientation)(Rid, ROrientation);
@@ -2072,6 +2080,9 @@ static const struct {
 	{"Rslot_set_auto", offsetof(__typeof__(rn), Rslot_set_auto)},
 	{"Rslot_set_fill", offsetof(__typeof__(rn), Rslot_set_fill)},
 	{"Rslot_set_max_size", offsetof(__typeof__(rn), Rslot_set_max_size)},
+	{"Rslot_set_fraction", offsetof(__typeof__(rn), Rslot_set_fraction)},
+	{"Rslot_set_fill_loose", offsetof(__typeof__(rn), Rslot_set_fill_loose)},
+	{"Rslot_set_measured", offsetof(__typeof__(rn), Rslot_set_measured)},
 	{"Rslot_set_grid", offsetof(__typeof__(rn), Rslot_set_grid)},
 	{"Rslot_set_grid_span", offsetof(__typeof__(rn), Rslot_set_grid_span)},
 	{"Rslot_set_anchors", offsetof(__typeof__(rn), Rslot_set_anchors)},
@@ -2138,6 +2149,10 @@ static const struct {
 	{"Rwidget_get_font", offsetof(__typeof__(rn), Rwidget_get_font)},
 	{"Rpanel_set_spacing", offsetof(__typeof__(rn), Rpanel_set_spacing)},
 	{"Rpanel_get_spacing", offsetof(__typeof__(rn), Rpanel_get_spacing)},
+	{"Rpanel_set_justify", offsetof(__typeof__(rn), Rpanel_set_justify)},
+	{"Rpanel_get_justify", offsetof(__typeof__(rn), Rpanel_get_justify)},
+	{"Rwrap_box_set_line_spacing", offsetof(__typeof__(rn), Rwrap_box_set_line_spacing)},
+	{"Rwrap_box_set_line_alignment", offsetof(__typeof__(rn), Rwrap_box_set_line_alignment)},
 	{"Rgrid_set_column_fill", offsetof(__typeof__(rn), Rgrid_set_column_fill)},
 	{"Rgrid_set_row_fill", offsetof(__typeof__(rn), Rgrid_set_row_fill)},
 	{"Runiform_grid_set_columns", offsetof(__typeof__(rn), Runiform_grid_set_columns)},
@@ -2161,6 +2176,7 @@ static const struct {
 	{"Rscroll_box_jump_to_offset", offsetof(__typeof__(rn), Rscroll_box_jump_to_offset)},
 	{"Rscroll_box_animate_offset", offsetof(__typeof__(rn), Rscroll_box_animate_offset)},
 	{"Rscroll_box_scroll_to_end", offsetof(__typeof__(rn), Rscroll_box_scroll_to_end)},
+	{"Rscroll_box_set_content_padding", offsetof(__typeof__(rn), Rscroll_box_set_content_padding)},
 	{"Rscroll_box_set_scroll_hook", offsetof(__typeof__(rn), Rscroll_box_set_scroll_hook)},
 	{"Rwidget_scroll_into_view", offsetof(__typeof__(rn), Rwidget_scroll_into_view)},
 	{"Rsplitter_set_orientation", offsetof(__typeof__(rn), Rsplitter_set_orientation)},
@@ -11178,6 +11194,50 @@ static napi_value rn_w_Rslot_set_max_size(napi_env env, napi_callback_info info)
 	return result_;
 }
 
+static napi_value rn_w_Rslot_set_fraction(napi_env env, napi_callback_info info) {
+	size_t argc = 3;
+	napi_value argv[3];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	float a2;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	if (!rn_get_float(env, argv[2], &a2)) return NULL;
+	rn.Rslot_set_fraction((Rid)a0, (float)a1, (float)a2);
+	return result_;
+}
+
+static napi_value rn_w_Rslot_set_fill_loose(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a1)) return NULL;
+	rn.Rslot_set_fill_loose((Rid)a0, (int)a1);
+	return result_;
+}
+
+static napi_value rn_w_Rslot_set_measured(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a1)) return NULL;
+	rn.Rslot_set_measured((Rid)a0, (int)a1);
+	return result_;
+}
+
 static napi_value rn_w_Rslot_set_grid(napi_env env, napi_callback_info info) {
 	size_t argc = 3;
 	napi_value argv[3];
@@ -12260,6 +12320,63 @@ static napi_value rn_w_Rpanel_get_spacing(napi_env env, napi_callback_info info)
 	return result_;
 }
 
+static napi_value rn_w_Rpanel_set_justify(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a1)) return NULL;
+	rn.Rpanel_set_justify((Rid)a0, (RJustify)a1);
+	return result_;
+}
+
+static napi_value rn_w_Rpanel_get_justify(napi_env env, napi_callback_info info) {
+	size_t argc = 1;
+	napi_value argv[1];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	{
+		int value_ = (int)rn.Rpanel_get_justify((Rid)a0);
+		napi_create_int32(env, value_, &result_);
+	}
+	return result_;
+}
+
+static napi_value rn_w_Rwrap_box_set_line_spacing(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	rn.Rwrap_box_set_line_spacing((Rid)a0, (float)a1);
+	return result_;
+}
+
+static napi_value rn_w_Rwrap_box_set_line_alignment(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a1)) return NULL;
+	rn.Rwrap_box_set_line_alignment((Rid)a0, (RVAlign)a1);
+	return result_;
+}
+
 static napi_value rn_w_Rgrid_set_column_fill(napi_env env, napi_callback_info info) {
 	size_t argc = 3;
 	napi_value argv[3];
@@ -12689,6 +12806,26 @@ static napi_value rn_w_Rscroll_box_scroll_to_end(napi_env env, napi_callback_inf
 	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	rn.Rscroll_box_scroll_to_end((Rid)a0);
+	return result_;
+}
+
+static napi_value rn_w_Rscroll_box_set_content_padding(napi_env env, napi_callback_info info) {
+	size_t argc = 5;
+	napi_value argv[5];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	float a2;
+	float a3;
+	float a4;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	if (!rn_get_float(env, argv[2], &a2)) return NULL;
+	if (!rn_get_float(env, argv[3], &a3)) return NULL;
+	if (!rn_get_float(env, argv[4], &a4)) return NULL;
+	rn.Rscroll_box_set_content_padding((Rid)a0, (float)a1, (float)a2, (float)a3, (float)a4);
 	return result_;
 }
 
@@ -35546,6 +35683,9 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rslot_set_auto", NULL, rn_w_Rslot_set_auto, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rslot_set_fill", NULL, rn_w_Rslot_set_fill, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rslot_set_max_size", NULL, rn_w_Rslot_set_max_size, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rslot_set_fraction", NULL, rn_w_Rslot_set_fraction, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rslot_set_fill_loose", NULL, rn_w_Rslot_set_fill_loose, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rslot_set_measured", NULL, rn_w_Rslot_set_measured, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rslot_set_grid", NULL, rn_w_Rslot_set_grid, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rslot_set_grid_span", NULL, rn_w_Rslot_set_grid_span, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rslot_set_anchors", NULL, rn_w_Rslot_set_anchors, NULL, NULL, NULL, napi_enumerable, NULL},
@@ -35612,6 +35752,10 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rwidget_get_font", NULL, rn_w_Rwidget_get_font, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rpanel_set_spacing", NULL, rn_w_Rpanel_set_spacing, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rpanel_get_spacing", NULL, rn_w_Rpanel_get_spacing, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rpanel_set_justify", NULL, rn_w_Rpanel_set_justify, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rpanel_get_justify", NULL, rn_w_Rpanel_get_justify, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwrap_box_set_line_spacing", NULL, rn_w_Rwrap_box_set_line_spacing, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwrap_box_set_line_alignment", NULL, rn_w_Rwrap_box_set_line_alignment, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rgrid_set_column_fill", NULL, rn_w_Rgrid_set_column_fill, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rgrid_set_row_fill", NULL, rn_w_Rgrid_set_row_fill, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Runiform_grid_set_columns", NULL, rn_w_Runiform_grid_set_columns, NULL, NULL, NULL, napi_enumerable, NULL},
@@ -35635,6 +35779,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rscroll_box_jump_to_offset", NULL, rn_w_Rscroll_box_jump_to_offset, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rscroll_box_animate_offset", NULL, rn_w_Rscroll_box_animate_offset, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rscroll_box_scroll_to_end", NULL, rn_w_Rscroll_box_scroll_to_end, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rscroll_box_set_content_padding", NULL, rn_w_Rscroll_box_set_content_padding, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rscroll_box_set_scroll_hook", NULL, rn_w_Rscroll_box_set_scroll_hook, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwidget_scroll_into_view", NULL, rn_w_Rwidget_scroll_into_view, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rsplitter_set_orientation", NULL, rn_w_Rsplitter_set_orientation, NULL, NULL, NULL, napi_enumerable, NULL},

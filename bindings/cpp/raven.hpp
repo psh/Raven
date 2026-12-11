@@ -511,6 +511,19 @@ public:
 	/// Upper bound of the slot along the panel direction. 0 = none. VBox, HBox.
 	void slot_set_max_size(float max_size) const { Rslot_set_max_size(id_, max_size); }
 
+	/// The child that fraction (0..1) of its panel's width and height; 0 (the default) for
+	/// none on that axis. VBox, HBox, Overlay; in a ScrollBox, a fraction of its viewport. Along a
+	/// VBox's or HBox's axis it takes that room as an auto slot would.
+	void slot_set_fraction(float width, float height) const { Rslot_set_fraction(id_, width, height); }
+
+	/// R_TRUE: a fill slot takes at most its share, and otherwise its child's desired size,
+	/// leaving the rest to the panel's justify. Default R_FALSE, the whole share. VBox, HBox.
+	void slot_set_fill_loose(int loose) const { Rslot_set_fill_loose(id_, loose); }
+
+	/// R_FALSE leaves the child out of its panel's measuring: it takes the panel's size, as
+	/// the other children make it, without adding to it. Default R_TRUE. Overlay.
+	void slot_set_measured(int measured) const { Rslot_set_measured(id_, measured); }
+
 	/// Cell of the child. Grid, UniformGrid.
 	void slot_set_grid(int column, int row) const { Rslot_set_grid(id_, column, row); }
 
@@ -1215,6 +1228,13 @@ public:
 	void set_spacing(float spacing) const { Rpanel_set_spacing(id_, spacing); }
 
 	float get_spacing() const { return Rpanel_get_spacing(id_); }
+
+	/// Where the room the children leave along the axis goes: a VBox's or HBox's (what its
+	/// fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+	/// follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
+	void set_justify(RJustify justify) const { Rpanel_set_justify(id_, justify); }
+
+	RJustify get_justify() const { return Rpanel_get_justify(id_); }
 };
 
 class UniformGrid : public Widget {
@@ -1359,6 +1379,10 @@ public:
 	void animate_offset(float x, float y) const { Rscroll_box_animate_offset(id_, x, y); }
 
 	void scroll_to_end() const { Rscroll_box_scroll_to_end(id_); }
+
+	/// Room around the content that scrolls with it: counted in the offset range, so the
+	/// end of the content scrolls clear of it, and in Rscroll_box_scroll_to_end. 0 by default.
+	void set_content_padding(float left, float top, float right, float bottom) const { Rscroll_box_set_content_padding(id_, left, top, right, bottom); }
 
 	/// Offers each scroll of the user (the wheel, a finger, a glide's
 	/// steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
@@ -3705,6 +3729,12 @@ inline int icon_get_count() { return Ricon_get_count(); }
 
 /// Returns: The name of an icon, from 0 to Ricon_get_count() - 1, in alphabetical order; NULL out of range.
 inline const char* icon_get_name(int index) { return Ricon_get_name(index); }
+
+/// The gap between a WrapBox's lines; negative (the default) is its spacing.
+inline void wrap_box_set_line_spacing(Rid wrap_box, float spacing) { Rwrap_box_set_line_spacing(wrap_box, spacing); }
+
+/// Where an item shorter than its line sits in it; R_VALIGN_FILL makes it as tall. Default: R_VALIGN_TOP.
+inline void wrap_box_set_line_alignment(Rid wrap_box, RVAlign align) { Rwrap_box_set_line_alignment(wrap_box, align); }
 
 /// Creates a panel that shows what is behind it out of focus,
 /// with one child over it. In XML:

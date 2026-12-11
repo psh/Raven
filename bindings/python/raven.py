@@ -1159,6 +1159,22 @@ R_BLUR_FROSTED = RBlurStyle.R_BLUR_FROSTED
 R_BLUR_GLASS = RBlurStyle.R_BLUR_GLASS
 R_BLUR_NATIVE = RBlurStyle.R_BLUR_NATIVE
 
+class RJustify(enum.IntEnum):
+    """Where a panel puts the room its children leave along its axis (Rpanel_set_justify)."""
+    R_JUSTIFY_START = 0x0CB0
+    R_JUSTIFY_CENTER = 0x0CB1
+    R_JUSTIFY_END = 0x0CB2
+    R_JUSTIFY_SPACE_BETWEEN = 0x0CB3
+    R_JUSTIFY_SPACE_AROUND = 0x0CB4
+    R_JUSTIFY_SPACE_EVENLY = 0x0CB5
+
+R_JUSTIFY_START = RJustify.R_JUSTIFY_START
+R_JUSTIFY_CENTER = RJustify.R_JUSTIFY_CENTER
+R_JUSTIFY_END = RJustify.R_JUSTIFY_END
+R_JUSTIFY_SPACE_BETWEEN = RJustify.R_JUSTIFY_SPACE_BETWEEN
+R_JUSTIFY_SPACE_AROUND = RJustify.R_JUSTIFY_SPACE_AROUND
+R_JUSTIFY_SPACE_EVENLY = RJustify.R_JUSTIFY_SPACE_EVENLY
+
 class RScrollHookPhase(enum.IntEnum):
     """When an RScrollHook is called: before the box applies a scroll, or after."""
     R_SCROLL_HOOK_PRE = 0x0C60
@@ -6901,6 +6917,37 @@ def Rslot_set_max_size(child, max_size):
     _lib.Rslot_set_max_size(child, max_size)
 
 
+_lib.Rslot_set_fraction.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.Rslot_set_fraction.restype = None
+
+
+def Rslot_set_fraction(child, width, height):
+    """The child that fraction (0..1) of its panel's width and height; 0 (the default) for
+    none on that axis. VBox, HBox, Overlay; in a ScrollBox, a fraction of its viewport. Along a
+    VBox's or HBox's axis it takes that room as an auto slot would."""
+    _lib.Rslot_set_fraction(child, width, height)
+
+
+_lib.Rslot_set_fill_loose.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rslot_set_fill_loose.restype = None
+
+
+def Rslot_set_fill_loose(child, loose):
+    """R_TRUE: a fill slot takes at most its share, and otherwise its child's desired size,
+    leaving the rest to the panel's justify. Default R_FALSE, the whole share. VBox, HBox."""
+    _lib.Rslot_set_fill_loose(child, loose)
+
+
+_lib.Rslot_set_measured.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rslot_set_measured.restype = None
+
+
+def Rslot_set_measured(child, measured):
+    """R_FALSE leaves the child out of its panel's measuring: it takes the panel's size, as
+    the other children make it, without adding to it. Default R_TRUE. Overlay."""
+    _lib.Rslot_set_measured(child, measured)
+
+
 _lib.Rslot_set_grid.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int]
 _lib.Rslot_set_grid.restype = None
 
@@ -7547,6 +7594,43 @@ def Rpanel_get_spacing(panel):
     return _lib.Rpanel_get_spacing(panel)
 
 
+_lib.Rpanel_set_justify.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rpanel_set_justify.restype = None
+
+
+def Rpanel_set_justify(panel, justify):
+    """Where the room the children leave along the axis goes: a VBox's or HBox's (what its
+    fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+    follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start."""
+    _lib.Rpanel_set_justify(panel, int(justify))
+
+
+_lib.Rpanel_get_justify.argtypes = [ctypes.c_uint32]
+_lib.Rpanel_get_justify.restype = ctypes.c_int
+
+
+def Rpanel_get_justify(panel):
+    return _e(RJustify, _lib.Rpanel_get_justify(panel))
+
+
+_lib.Rwrap_box_set_line_spacing.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.Rwrap_box_set_line_spacing.restype = None
+
+
+def Rwrap_box_set_line_spacing(wrap_box, spacing):
+    """The gap between a WrapBox's lines; negative (the default) is its spacing."""
+    _lib.Rwrap_box_set_line_spacing(wrap_box, spacing)
+
+
+_lib.Rwrap_box_set_line_alignment.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rwrap_box_set_line_alignment.restype = None
+
+
+def Rwrap_box_set_line_alignment(wrap_box, align):
+    """Where an item shorter than its line sits in it; R_VALIGN_FILL makes it as tall. Default: R_VALIGN_TOP."""
+    _lib.Rwrap_box_set_line_alignment(wrap_box, int(align))
+
+
 _lib.Rgrid_set_column_fill.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_float]
 _lib.Rgrid_set_column_fill.restype = None
 
@@ -7780,6 +7864,16 @@ _lib.Rscroll_box_scroll_to_end.restype = None
 
 def Rscroll_box_scroll_to_end(scroll_box):
     _lib.Rscroll_box_scroll_to_end(scroll_box)
+
+
+_lib.Rscroll_box_set_content_padding.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.Rscroll_box_set_content_padding.restype = None
+
+
+def Rscroll_box_set_content_padding(scroll_box, left, top, right, bottom):
+    """Room around the content that scrolls with it: counted in the offset range, so the
+    end of the content scrolls clear of it, and in Rscroll_box_scroll_to_end. 0 by default."""
+    _lib.Rscroll_box_set_content_padding(scroll_box, left, top, right, bottom)
 
 
 _lib.Rscroll_box_set_scroll_hook.argtypes = [ctypes.c_uint32, RScrollHook, ctypes.c_void_p]

@@ -545,6 +545,14 @@ typedef enum RBlurStyle {
 	R_BLUR_GLASS = 1090,
 	R_BLUR_NATIVE = 1091,
 } RBlurStyle;
+typedef enum RJustify {
+	R_JUSTIFY_START = 3248,
+	R_JUSTIFY_CENTER = 3249,
+	R_JUSTIFY_END = 3250,
+	R_JUSTIFY_SPACE_BETWEEN = 3251,
+	R_JUSTIFY_SPACE_AROUND = 3252,
+	R_JUSTIFY_SPACE_EVENLY = 3253,
+} RJustify;
 typedef enum RScrollHookPhase {
 	R_SCROLL_HOOK_PRE = 3168,
 	R_SCROLL_HOOK_POST = 3169,
@@ -1896,6 +1904,9 @@ void Rslot_set_valign(Rid child, RVAlign align);
 void Rslot_set_auto(Rid child);
 void Rslot_set_fill(Rid child, float coefficient);
 void Rslot_set_max_size(Rid child, float max_size);
+void Rslot_set_fraction(Rid child, float width, float height);
+void Rslot_set_fill_loose(Rid child, int loose);
+void Rslot_set_measured(Rid child, int measured);
 void Rslot_set_grid(Rid child, int column, int row);
 void Rslot_set_grid_span(Rid child, int column_span, int row_span);
 void Rslot_set_anchors(Rid child, float min_x, float min_y, float max_x, float max_y);
@@ -1962,6 +1973,10 @@ void Rwidget_set_font(Rid widget, Rid font);
 Rid Rwidget_get_font(Rid widget);
 void Rpanel_set_spacing(Rid panel, float spacing);
 float Rpanel_get_spacing(Rid panel);
+void Rpanel_set_justify(Rid panel, RJustify justify);
+RJustify Rpanel_get_justify(Rid panel);
+void Rwrap_box_set_line_spacing(Rid wrap_box, float spacing);
+void Rwrap_box_set_line_alignment(Rid wrap_box, RVAlign align);
 void Rgrid_set_column_fill(Rid grid, int column, float coefficient);
 void Rgrid_set_row_fill(Rid grid, int row, float coefficient);
 void Runiform_grid_set_columns(Rid grid, int columns);
@@ -1985,6 +2000,7 @@ void Rscroll_box_get_drawn_offset(Rid scroll_box, float* x, float* y);
 void Rscroll_box_jump_to_offset(Rid scroll_box, float x, float y);
 void Rscroll_box_animate_offset(Rid scroll_box, float x, float y);
 void Rscroll_box_scroll_to_end(Rid scroll_box);
+void Rscroll_box_set_content_padding(Rid scroll_box, float left, float top, float right, float bottom);
 void Rscroll_box_set_scroll_hook(Rid scroll_box, RScrollHook hook, void* user_data);
 void Rwidget_scroll_into_view(Rid widget);
 void Rsplitter_set_orientation(Rid splitter, ROrientation orientation);

@@ -14,38 +14,39 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1229 of the 1729 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 468 are raw only: call them through the package `raven`, imported as `raw`.
+// 1235 of the 1737 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 470 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
-//   a handle that is not known (219):
-//     Rwindow_set_owner Rmenu_add_menu Rvector_map_set_style_json Rvector_map_set_sprite
-//     Rvector_map_set_tile_zoom_range Rvector_map_set_tile_source Rvector_map_set_tile_data
-//     Rvector_map_set_tile_failed Rvector_map_set_tile_path Rvector_map_get_tile_path
-//     Rvector_map_set_tile_capacity Rvector_map_clear_tiles Rvector_map_get_tile_state
-//     Rvector_map_set_center Rvector_map_get_center Rvector_map_set_zoom Rvector_map_get_zoom
-//     Rvector_map_set_zoom_range Rvector_map_get_zoom_range Rvector_map_animate_to
-//     Rvector_map_screen_to_latlon Rvector_map_latlon_to_screen Rvector_map_set_attribution
-//     Rvector_map_get_attribution Rvector_map_get_stats Rvector_map_add_marker Rvector_map_remove_marker
-//     Rvector_map_clear_markers Rvector_map_get_marker_count Rvector_map_set_marker_position
-//     Rvector_map_set_marker_label Rvector_map_set_marker_color Rvector_map_set_marker_clicked_callback
-//     Rvector_map_set_camera_changed_callback Rchart_set_kind Rchart_get_kind Rchart_set_title
-//     Rchart_get_title Rchart_set_format Rchart_set_color Rchart_set_legend Rchart_clear Rchart_get_hovered
-//     Rchart_add_slice Rchart_remove_slice Rchart_get_slice_count Rchart_set_slice_value
-//     Rchart_get_slice_value Rchart_set_slice_label Rchart_get_slice_label Rchart_set_slice_color
-//     Rchart_get_total Rchart_set_selected Rchart_get_selected Rchart_set_hole Rchart_set_center_text
-//     Rchart_set_slice_clicked_callback Rchart_set_range Rchart_get_range Rchart_set_value Rchart_get_value
-//     Rchart_add_band Rchart_clear_bands Rchart_get_band_count Rchart_set_grid Rchart_get_row_count
-//     Rchart_get_column_count Rchart_set_cell Rchart_get_cell Rchart_set_row_labels Rchart_set_column_labels
-//     Rchart_get_row_label Rchart_get_column_label Rchart_set_color_scale Rchart_set_cell_clicked_callback
-//     Rchart_set_values Rchart_push_value Rchart_get_value_count Rchart_get_value_at Rchart_set_fill
-//     Rchart_set_marker Rpdf_view_load_file Rpdf_view_load_memory Rpdf_view_close Rpdf_view_get_status
-//     Rpdf_view_get_page_count Rpdf_view_get_page_size Rpdf_view_set_page Rpdf_view_get_page
-//     Rpdf_view_set_zoom Rpdf_view_get_zoom Rpdf_view_set_fit Rpdf_view_get_fit Rpdf_view_get_title
-//     Rpdf_view_get_page_text Rpdf_view_find Rpdf_view_get_match_count Rpdf_view_set_current_match
-//     Rpdf_view_get_current_match Rpdf_view_get_match_page Rpdf_view_set_link_callback
-//     Rpdf_view_get_outline_count Rpdf_view_get_outline_title Rpdf_view_get_outline_depth
-//     Rpdf_view_get_outline_page Rpdf_view_show_outline_item Rpdf_view_get_page_label Rpdf_view_get_metadata
+//   a handle that is not known (221):
+//     Rwindow_set_owner Rwrap_box_set_line_spacing Rwrap_box_set_line_alignment Rmenu_add_menu
+//     Rvector_map_set_style_json Rvector_map_set_sprite Rvector_map_set_tile_zoom_range
+//     Rvector_map_set_tile_source Rvector_map_set_tile_data Rvector_map_set_tile_failed
+//     Rvector_map_set_tile_path Rvector_map_get_tile_path Rvector_map_set_tile_capacity
+//     Rvector_map_clear_tiles Rvector_map_get_tile_state Rvector_map_set_center Rvector_map_get_center
+//     Rvector_map_set_zoom Rvector_map_get_zoom Rvector_map_set_zoom_range Rvector_map_get_zoom_range
+//     Rvector_map_animate_to Rvector_map_screen_to_latlon Rvector_map_latlon_to_screen
+//     Rvector_map_set_attribution Rvector_map_get_attribution Rvector_map_get_stats Rvector_map_add_marker
+//     Rvector_map_remove_marker Rvector_map_clear_markers Rvector_map_get_marker_count
+//     Rvector_map_set_marker_position Rvector_map_set_marker_label Rvector_map_set_marker_color
+//     Rvector_map_set_marker_clicked_callback Rvector_map_set_camera_changed_callback Rchart_set_kind
+//     Rchart_get_kind Rchart_set_title Rchart_get_title Rchart_set_format Rchart_set_color Rchart_set_legend
+//     Rchart_clear Rchart_get_hovered Rchart_add_slice Rchart_remove_slice Rchart_get_slice_count
+//     Rchart_set_slice_value Rchart_get_slice_value Rchart_set_slice_label Rchart_get_slice_label
+//     Rchart_set_slice_color Rchart_get_total Rchart_set_selected Rchart_get_selected Rchart_set_hole
+//     Rchart_set_center_text Rchart_set_slice_clicked_callback Rchart_set_range Rchart_get_range
+//     Rchart_set_value Rchart_get_value Rchart_add_band Rchart_clear_bands Rchart_get_band_count
+//     Rchart_set_grid Rchart_get_row_count Rchart_get_column_count Rchart_set_cell Rchart_get_cell
+//     Rchart_set_row_labels Rchart_set_column_labels Rchart_get_row_label Rchart_get_column_label
+//     Rchart_set_color_scale Rchart_set_cell_clicked_callback Rchart_set_values Rchart_push_value
+//     Rchart_get_value_count Rchart_get_value_at Rchart_set_fill Rchart_set_marker Rpdf_view_load_file
+//     Rpdf_view_load_memory Rpdf_view_close Rpdf_view_get_status Rpdf_view_get_page_count
+//     Rpdf_view_get_page_size Rpdf_view_set_page Rpdf_view_get_page Rpdf_view_set_zoom Rpdf_view_get_zoom
+//     Rpdf_view_set_fit Rpdf_view_get_fit Rpdf_view_get_title Rpdf_view_get_page_text Rpdf_view_find
+//     Rpdf_view_get_match_count Rpdf_view_set_current_match Rpdf_view_get_current_match
+//     Rpdf_view_get_match_page Rpdf_view_set_link_callback Rpdf_view_get_outline_count
+//     Rpdf_view_get_outline_title Rpdf_view_get_outline_depth Rpdf_view_get_outline_page
+//     Rpdf_view_show_outline_item Rpdf_view_get_page_label Rpdf_view_get_metadata
 //     Rpdf_view_set_page_changed_callback Rpdf_view_set_zoom_changed_callback Rcarousel_set_page
 //     Rcarousel_get_page Rcarousel_get_page_count Rcarousel_next Rcarousel_prev Rcarousel_set_loop
 //     Rcarousel_get_loop Rcarousel_set_autoplay Rcarousel_get_autoplay Rcarousel_set_indicators_visible
@@ -1703,6 +1704,25 @@ slot_set_max_size :: proc(child: Widget, max_size: f32) {
 	raw.Rslot_set_max_size(raw.Rid(child), max_size)
 }
 
+// The child that fraction (0..1) of its panel's width and height; 0 (the default) for
+// none on that axis. VBox, HBox, Overlay; in a ScrollBox, a fraction of its viewport. Along a
+// VBox's or HBox's axis it takes that room as an auto slot would.
+slot_set_fraction :: proc(child: Widget, width: f32, height: f32) {
+	raw.Rslot_set_fraction(raw.Rid(child), width, height)
+}
+
+// R_TRUE: a fill slot takes at most its share, and otherwise its child's desired size,
+// leaving the rest to the panel's justify. Default R_FALSE, the whole share. VBox, HBox.
+slot_set_fill_loose :: proc(child: Widget, loose: i32) {
+	raw.Rslot_set_fill_loose(raw.Rid(child), loose)
+}
+
+// R_FALSE leaves the child out of its panel's measuring: it takes the panel's size, as
+// the other children make it, without adding to it. Default R_TRUE. Overlay.
+slot_set_measured :: proc(child: Widget, measured: i32) {
+	raw.Rslot_set_measured(raw.Rid(child), measured)
+}
+
 // Cell of the child. Grid, UniformGrid.
 slot_set_grid :: proc(child: Widget, column: i32, row: i32) {
 	raw.Rslot_set_grid(raw.Rid(child), column, row)
@@ -2060,6 +2080,17 @@ panel_get_spacing :: proc(panel: Widget) -> f32 {
 	return raw.Rpanel_get_spacing(raw.Rid(panel))
 }
 
+// Where the room the children leave along the axis goes: a VBox's or HBox's (what its
+// fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+// follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
+panel_set_justify :: proc(panel: Widget, justify: Justify) {
+	raw.Rpanel_set_justify(raw.Rid(panel), raw.RJustify(justify))
+}
+
+panel_get_justify :: proc(panel: Widget) -> Justify {
+	return Justify(raw.Rpanel_get_justify(raw.Rid(panel)))
+}
+
 // Lets a column / row grow to take a share of the free space
 // (Slate FillColumn / FillRow). 0 sizes it to its content (default).
 grid_set_column_fill :: proc(grid: Widget, column: i32, coefficient: f32) {
@@ -2185,6 +2216,12 @@ scroll_box_animate_offset :: proc(scroll_box: Widget, x: f32, y: f32) {
 
 scroll_box_scroll_to_end :: proc(scroll_box: Widget) {
 	raw.Rscroll_box_scroll_to_end(raw.Rid(scroll_box))
+}
+
+// Room around the content that scrolls with it: counted in the offset range, so the
+// end of the content scrolls clear of it, and in Rscroll_box_scroll_to_end. 0 by default.
+scroll_box_set_content_padding :: proc(scroll_box: Widget, left: f32, top: f32, right: f32, bottom: f32) {
+	raw.Rscroll_box_set_content_padding(raw.Rid(scroll_box), left, top, right, bottom)
 }
 
 // Scrolls every ScrollBox above the widget so that the widget is

@@ -297,6 +297,23 @@ extern "C" {
 	/** @brief Upper bound of the slot along the panel direction. 0 = none. VBox, HBox. */
 	RAVEN_API void Rslot_set_max_size(Rid child, float max_size);
 
+	/**
+	 * @brief The child that fraction (0..1) of its panel's width and height; 0 (the default) for
+	 * none on that axis. VBox, HBox, Overlay; in a ScrollBox, a fraction of its viewport. Along a
+	 * VBox's or HBox's axis it takes that room as an auto slot would.
+	 */
+	RAVEN_API void Rslot_set_fraction(Rid child, float width, float height);
+	/**
+	 * @brief R_TRUE: a fill slot takes at most its share, and otherwise its child's desired size,
+	 * leaving the rest to the panel's justify. Default R_FALSE, the whole share. VBox, HBox.
+	 */
+	RAVEN_API void Rslot_set_fill_loose(Rid child, int loose);
+	/**
+	 * @brief R_FALSE leaves the child out of its panel's measuring: it takes the panel's size, as
+	 * the other children make it, without adding to it. Default R_TRUE. Overlay.
+	 */
+	RAVEN_API void Rslot_set_measured(Rid child, int measured);
+
 	/** @brief Cell of the child. Grid, UniformGrid. */
 	RAVEN_API void Rslot_set_grid(Rid child, int column, int row);
 	RAVEN_API void Rslot_set_grid_span(Rid child, int column_span, int row_span);

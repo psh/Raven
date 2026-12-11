@@ -1357,6 +1357,27 @@ pattern R_BLUR_GLASS = RBlurStyle 1090
 pattern R_BLUR_NATIVE :: RBlurStyle
 pattern R_BLUR_NATIVE = RBlurStyle 1091
 
+-- | Where a panel puts the room its children leave along its axis (Rpanel_set_justify).
+newtype RJustify = RJustify CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+-- | Packed at the start, as Raven always did: the default.
+pattern R_JUSTIFY_START :: RJustify
+pattern R_JUSTIFY_START = RJustify 3248
+pattern R_JUSTIFY_CENTER :: RJustify
+pattern R_JUSTIFY_CENTER = RJustify 3249
+pattern R_JUSTIFY_END :: RJustify
+pattern R_JUSTIFY_END = RJustify 3250
+-- | The first child at the start, the last at the end, equal gaps between.
+pattern R_JUSTIFY_SPACE_BETWEEN :: RJustify
+pattern R_JUSTIFY_SPACE_BETWEEN = RJustify 3251
+-- | Equal room on both sides of each child: half a gap at the ends.
+pattern R_JUSTIFY_SPACE_AROUND :: RJustify
+pattern R_JUSTIFY_SPACE_AROUND = RJustify 3252
+-- | Equal gaps between the children and at both ends.
+pattern R_JUSTIFY_SPACE_EVENLY :: RJustify
+pattern R_JUSTIFY_SPACE_EVENLY = RJustify 3253
+
 -- | When an RScrollHook is called: before the box applies a scroll, or after.
 newtype RScrollHookPhase = RScrollHookPhase CInt
     deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
@@ -6701,6 +6722,19 @@ foreign import ccall safe "Rslot_set_fill" rslot_set_fill :: Rid -> CFloat -> IO
 -- | Upper bound of the slot along the panel direction. 0 = none. VBox, HBox.
 foreign import ccall safe "Rslot_set_max_size" rslot_set_max_size :: Rid -> CFloat -> IO ()
 
+-- | The child that fraction (0..1) of its panel's width and height; 0 (the default) for
+-- none on that axis. VBox, HBox, Overlay; in a ScrollBox, a fraction of its viewport. Along a
+-- VBox's or HBox's axis it takes that room as an auto slot would.
+foreign import ccall safe "Rslot_set_fraction" rslot_set_fraction :: Rid -> CFloat -> CFloat -> IO ()
+
+-- | R_TRUE: a fill slot takes at most its share, and otherwise its child's desired size,
+-- leaving the rest to the panel's justify. Default R_FALSE, the whole share. VBox, HBox.
+foreign import ccall safe "Rslot_set_fill_loose" rslot_set_fill_loose :: Rid -> CInt -> IO ()
+
+-- | R_FALSE leaves the child out of its panel's measuring: it takes the panel's size, as
+-- the other children make it, without adding to it. Default R_TRUE. Overlay.
+foreign import ccall safe "Rslot_set_measured" rslot_set_measured :: Rid -> CInt -> IO ()
+
 -- | Cell of the child. Grid, UniformGrid.
 foreign import ccall safe "Rslot_set_grid" rslot_set_grid :: Rid -> CInt -> CInt -> IO ()
 
@@ -6938,6 +6972,19 @@ foreign import ccall safe "Rpanel_set_spacing" rpanel_set_spacing :: Rid -> CFlo
 
 foreign import ccall safe "Rpanel_get_spacing" rpanel_get_spacing :: Rid -> IO CFloat
 
+-- | Where the room the children leave along the axis goes: a VBox's or HBox's (what its
+-- fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+-- follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
+foreign import ccall safe "Rpanel_set_justify" rpanel_set_justify :: Rid -> RJustify -> IO ()
+
+foreign import ccall safe "Rpanel_get_justify" rpanel_get_justify :: Rid -> IO RJustify
+
+-- | The gap between a WrapBox's lines; negative (the default) is its spacing.
+foreign import ccall safe "Rwrap_box_set_line_spacing" rwrap_box_set_line_spacing :: Rid -> CFloat -> IO ()
+
+-- | Where an item shorter than its line sits in it; R_VALIGN_FILL makes it as tall. Default: R_VALIGN_TOP.
+foreign import ccall safe "Rwrap_box_set_line_alignment" rwrap_box_set_line_alignment :: Rid -> RVAlign -> IO ()
+
 -- | Lets a column / row grow to take a share of the free space
 -- (Slate FillColumn / FillRow). 0 sizes it to its content (default).
 foreign import ccall safe "Rgrid_set_column_fill" rgrid_set_column_fill :: Rid -> CInt -> CFloat -> IO ()
@@ -7013,6 +7060,10 @@ foreign import ccall safe "Rscroll_box_jump_to_offset" rscroll_box_jump_to_offse
 foreign import ccall safe "Rscroll_box_animate_offset" rscroll_box_animate_offset :: Rid -> CFloat -> CFloat -> IO ()
 
 foreign import ccall safe "Rscroll_box_scroll_to_end" rscroll_box_scroll_to_end :: Rid -> IO ()
+
+-- | Room around the content that scrolls with it: counted in the offset range, so the
+-- end of the content scrolls clear of it, and in Rscroll_box_scroll_to_end. 0 by default.
+foreign import ccall safe "Rscroll_box_set_content_padding" rscroll_box_set_content_padding :: Rid -> CFloat -> CFloat -> CFloat -> CFloat -> IO ()
 
 -- | Offers each scroll of the user (the wheel, a finger, a glide's
 -- steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and

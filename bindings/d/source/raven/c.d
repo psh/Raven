@@ -950,6 +950,22 @@ enum : RBlurStyle
     R_BLUR_NATIVE = 0x0443,
 }
 
+/// Where a panel puts the room its children leave along its axis (Rpanel_set_justify).
+alias RJustify = int;
+enum : RJustify
+{
+    /// Packed at the start, as Raven always did: the default.
+    R_JUSTIFY_START = 0x0CB0,
+    R_JUSTIFY_CENTER = 0x0CB1,
+    R_JUSTIFY_END = 0x0CB2,
+    /// The first child at the start, the last at the end, equal gaps between.
+    R_JUSTIFY_SPACE_BETWEEN = 0x0CB3,
+    /// Equal room on both sides of each child: half a gap at the ends.
+    R_JUSTIFY_SPACE_AROUND = 0x0CB4,
+    /// Equal gaps between the children and at both ends.
+    R_JUSTIFY_SPACE_EVENLY = 0x0CB5,
+}
+
 /// When an RScrollHook is called: before the box applies a scroll, or after.
 alias RScrollHookPhase = int;
 enum : RScrollHookPhase
@@ -4100,6 +4116,16 @@ void Rslot_set_auto(Rid child);
 void Rslot_set_fill(Rid child, float coefficient);
 /// Upper bound of the slot along the panel direction. 0 = none. VBox, HBox.
 void Rslot_set_max_size(Rid child, float max_size);
+/// The child that fraction (0..1) of its panel's width and height; 0 (the default) for
+/// none on that axis. VBox, HBox, Overlay; in a ScrollBox, a fraction of its viewport. Along a
+/// VBox's or HBox's axis it takes that room as an auto slot would.
+void Rslot_set_fraction(Rid child, float width, float height);
+/// R_TRUE: a fill slot takes at most its share, and otherwise its child's desired size,
+/// leaving the rest to the panel's justify. Default R_FALSE, the whole share. VBox, HBox.
+void Rslot_set_fill_loose(Rid child, int loose);
+/// R_FALSE leaves the child out of its panel's measuring: it takes the panel's size, as
+/// the other children make it, without adding to it. Default R_TRUE. Overlay.
+void Rslot_set_measured(Rid child, int measured);
 /// Cell of the child. Grid, UniformGrid.
 void Rslot_set_grid(Rid child, int column, int row);
 void Rslot_set_grid_span(Rid child, int column_span, int row_span);
@@ -4271,6 +4297,15 @@ Rid Rwidget_get_font(Rid widget);
 /// Gap inserted between neighbouring children.
 void Rpanel_set_spacing(Rid panel, float spacing);
 float Rpanel_get_spacing(Rid panel);
+/// Where the room the children leave along the axis goes: a VBox's or HBox's (what its
+/// fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+/// follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
+void Rpanel_set_justify(Rid panel, RJustify justify);
+RJustify Rpanel_get_justify(Rid panel);
+/// The gap between a WrapBox's lines; negative (the default) is its spacing.
+void Rwrap_box_set_line_spacing(Rid wrap_box, float spacing);
+/// Where an item shorter than its line sits in it; R_VALIGN_FILL makes it as tall. Default: R_VALIGN_TOP.
+void Rwrap_box_set_line_alignment(Rid wrap_box, RVAlign align_);
 /// Lets a column / row grow to take a share of the free space
 /// (Slate FillColumn / FillRow). 0 sizes it to its content (default).
 void Rgrid_set_column_fill(Rid grid, int column, float coefficient);
@@ -4324,6 +4359,9 @@ void Rscroll_box_jump_to_offset(Rid scroll_box, float x, float y);
 /// scroll asks for.
 void Rscroll_box_animate_offset(Rid scroll_box, float x, float y);
 void Rscroll_box_scroll_to_end(Rid scroll_box);
+/// Room around the content that scrolls with it: counted in the offset range, so the
+/// end of the content scrolls clear of it, and in Rscroll_box_scroll_to_end. 0 by default.
+void Rscroll_box_set_content_padding(Rid scroll_box, float left, float top, float right, float bottom);
 /// Offers each scroll of the user (the wheel, a finger, a glide's
 /// steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
 /// after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,

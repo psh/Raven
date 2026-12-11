@@ -742,6 +742,16 @@ export const RBlurStyle = _enum({
 });
 export const { R_BLUR_PLAIN, R_BLUR_FROSTED, R_BLUR_GLASS, R_BLUR_NATIVE } = RBlurStyle;
 
+export const RJustify = _enum({
+	R_JUSTIFY_START: 3248,
+	R_JUSTIFY_CENTER: 3249,
+	R_JUSTIFY_END: 3250,
+	R_JUSTIFY_SPACE_BETWEEN: 3251,
+	R_JUSTIFY_SPACE_AROUND: 3252,
+	R_JUSTIFY_SPACE_EVENLY: 3253,
+});
+export const { R_JUSTIFY_START, R_JUSTIFY_CENTER, R_JUSTIFY_END, R_JUSTIFY_SPACE_BETWEEN, R_JUSTIFY_SPACE_AROUND, R_JUSTIFY_SPACE_EVENLY } = RJustify;
+
 export const RScrollHookPhase = _enum({
 	R_SCROLL_HOOK_PRE: 3168,
 	R_SCROLL_HOOK_POST: 3169,
@@ -4694,6 +4704,9 @@ export const Rslot_set_valign = _lib.Rslot_set_valign;
 export const Rslot_set_auto = _lib.Rslot_set_auto;
 export const Rslot_set_fill = _lib.Rslot_set_fill;
 export const Rslot_set_max_size = _lib.Rslot_set_max_size;
+export const Rslot_set_fraction = _lib.Rslot_set_fraction;
+export const Rslot_set_fill_loose = _lib.Rslot_set_fill_loose;
+export const Rslot_set_measured = _lib.Rslot_set_measured;
 export const Rslot_set_grid = _lib.Rslot_set_grid;
 export const Rslot_set_grid_span = _lib.Rslot_set_grid_span;
 export const Rslot_set_anchors = _lib.Rslot_set_anchors;
@@ -4764,6 +4777,10 @@ export const Rwidget_set_font = _lib.Rwidget_set_font;
 export const Rwidget_get_font = _lib.Rwidget_get_font;
 export const Rpanel_set_spacing = _lib.Rpanel_set_spacing;
 export const Rpanel_get_spacing = _lib.Rpanel_get_spacing;
+export const Rpanel_set_justify = _lib.Rpanel_set_justify;
+export const Rpanel_get_justify = _lib.Rpanel_get_justify;
+export const Rwrap_box_set_line_spacing = _lib.Rwrap_box_set_line_spacing;
+export const Rwrap_box_set_line_alignment = _lib.Rwrap_box_set_line_alignment;
 export const Rgrid_set_column_fill = _lib.Rgrid_set_column_fill;
 export const Rgrid_set_row_fill = _lib.Rgrid_set_row_fill;
 export const Runiform_grid_set_columns = _lib.Runiform_grid_set_columns;
@@ -4787,6 +4804,7 @@ export const Rscroll_box_get_drawn_offset = _lib.Rscroll_box_get_drawn_offset;
 export const Rscroll_box_jump_to_offset = _lib.Rscroll_box_jump_to_offset;
 export const Rscroll_box_animate_offset = _lib.Rscroll_box_animate_offset;
 export const Rscroll_box_scroll_to_end = _lib.Rscroll_box_scroll_to_end;
+export const Rscroll_box_set_content_padding = _lib.Rscroll_box_set_content_padding;
 export function Rscroll_box_set_scroll_hook(scroll_box, hook, user_data = null) {
 	return _lib.Rscroll_box_set_scroll_hook(scroll_box, _adapt_RScrollHook(hook), user_data);
 }

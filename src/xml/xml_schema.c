@@ -73,6 +73,9 @@ static const rvn_schema_attribute_t g_slot[] = {
 	C("Slot.VAlign", "Fill|Top|Center|Bottom", "Where the widget sits down its place."),
 	B("Slot.Auto", "Takes its own size (the opposite of Slot.Fill)."),
 	N("Slot.MaxSize", "The most a filling widget takes along the panel."),
+	V("Slot.Fraction", "The widget that fraction (0..1) of its panel: \"width,height\", 0 for none (a ScrollBox: of its view)."),
+	B("Slot.FillLoose", "A filling widget takes at most its share, otherwise its own size."),
+	B("Slot.Measured", "false: the widget doesn't count in its Overlay's size, taking the size the others give it."),
 	N("Slot.Column", "Grid: column, from 0."),
 	N("Slot.Row", "Grid: row, from 0."),
 	N("Slot.ColumnSpan", "Grid: number of columns taken."),
@@ -159,7 +162,17 @@ static const rvn_schema_attribute_t g_window[] = {
 	C("Theme", "Default|Dark|Light|GlassDark|GlassLight|HighContrastDark|HighContrastLight", "Theme of this window only (its content, island, menus and background): a name, or a theme file; the other windows keep the one of the application. Default: the one of the application."),
 };
 
-static const rvn_schema_attribute_t g_box[] = { N("Spacing", "Space between the children.") };
+#define JUSTIFY "Start|Center|End|SpaceBetween|SpaceAround|SpaceEvenly"
+static const rvn_schema_attribute_t g_box[] = {
+	N("Spacing", "Space between the children."),
+	C("Justify", JUSTIFY, "Where the room the children leave goes (default Start)."),
+};
+static const rvn_schema_attribute_t g_wrap_box[] = {
+	N("Spacing", "Space between the children."),
+	C("Justify", JUSTIFY, "Where the room each line leaves goes (default Start)."),
+	N("LineSpacing", "Space between the lines; negative (the default) is Spacing."),
+	C("LineAlignment", "Top|Center|Bottom|Fill", "Where an item shorter than its line sits (default Top)."),
+};
 static const rvn_schema_attribute_t g_grid[] = {
 	T("Columns", "Share of the width of each column: \"0,1,2\" (0 = the size of its content)."),
 	T("Rows", "Share of the height of each row."),
@@ -190,6 +203,7 @@ static const rvn_schema_attribute_t g_scroll_box[] = {
 	C("Orientation", ORIENTATION, "The way the content scrolls and is stacked."),
 	B("ScrollBoth", "Scrolls both ways."),
 	N("Spacing", "Space between the children."),
+	V("ContentPadding", "Room around the content that scrolls with it: one number, \"x,y\" or \"left,top,right,bottom\"."),
 };
 static const rvn_schema_attribute_t g_splitter[] = {
 	C("Orientation", ORIENTATION, "Horizontal puts the panes side by side."),
@@ -634,7 +648,7 @@ static const rvn_schema_tag_t g_tags[] = {
 	TAG_PLAIN("Spacer", "Empty space."),
 	TAG("ScrollBox", g_scroll_box, "Scrolls content that is larger than its place."),
 	TAG("Splitter", g_splitter, "Panes separated by bars the user drags."),
-	TAG("WrapBox", g_box, "Lines its children up and continues on the next line."),
+	TAG("WrapBox", g_wrap_box, "Lines its children up and continues on the next line."),
 	TAG_PLAIN("Canvas", "Places its children freely (Slot.Position, Slot.Size, Slot.Anchors)."),
 	TAG("Switcher", g_switcher, "Shows one of its children."),
 	TAG("TabView", g_tab_view, "Its children as tabs (Slot.Title)."),

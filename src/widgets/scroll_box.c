@@ -22,6 +22,8 @@ typedef struct rvn_scroll_box_t {
 	/** Takes part in the user's scrolling (Rscroll_box_set_scroll_hook). */
 	RScrollHook hook;
 	void* hook_user;
+	/** Rscroll_box_set_content_padding: left, top, right, bottom. */
+	float content_padding[4];
 } rvn_scroll_box_t;
 
 static void rvn_scroll_box_init(rvn_widget_t* widget) {
@@ -32,28 +34,56 @@ static int rvn_scroll_box_vertical(const rvn_widget_t* widget) {
 	return ((const rvn_scroll_box_t*)widget)->orientation == R_VERTICAL;
 }
 
-/* Size of the stacked children: x = along the axis, y = across. */
-static rvn_vec2_t rvn_scroll_box_content(rvn_widget_t* widget) {
+/* The content padding along the axis (before, after) and across it (before, after). */
+static void rvn_scroll_box_padding(const rvn_widget_t* widget, float* main_before, float* main_after, float* cross_before, float* cross_after) {
+	const rvn_scroll_box_t* box = (const rvn_scroll_box_t*)widget;
+	int vertical = rvn_scroll_box_vertical(widget);
+	*main_before = box->content_padding[vertical ? 1 : 0];
+	*main_after = box->content_padding[vertical ? 3 : 2];
+	*cross_before = box->content_padding[vertical ? 0 : 1];
+	*cross_after = box->content_padding[vertical ? 2 : 3];
+}
+
+/* A child's length along the axis, slot padding included: a fraction of the viewport's, or its own. */
+static float rvn_scroll_box_child_length(const rvn_widget_t* widget, rvn_widget_t* child, float view_main) {
+	int vertical = rvn_scroll_box_vertical(widget);
+	rvn_vec2_t size = rvn_widget_measure_slot(child);
+	float fraction = child->slot.fraction[vertical ? 1 : 0];
+	if (fraction > 0.0f) {
+		return fraction * view_main + (vertical ? child->slot.padding.t + child->slot.padding.b : child->slot.padding.l + child->slot.padding.r);
+	}
+	return vertical ? size.y : size.x;
+}
+
+/* Size of the stacked children and the content padding: x = along the axis, y = across. */
+static rvn_vec2_t rvn_scroll_box_content(rvn_widget_t* widget, float view_main) {
 	rvn_scroll_box_t* box = (rvn_scroll_box_t*)widget;
 	int vertical = rvn_scroll_box_vertical(widget);
-	float main = 0.0f, cross = 0.0f;
+	float main = 0.0f, cross = 0.0f, main_before, main_after, cross_before, cross_after;
 	uint32_t i, visible = 0;
 	for (i = 0; i < widget->child_count; i++) {
 		rvn_widget_t* child = widget->children[i];
 		rvn_vec2_t size;
 		if (rvn_widget_collapsed(child)) continue;
 		size = rvn_widget_measure_slot(child);
-		main += vertical ? size.y : size.x;
+		main += rvn_scroll_box_child_length(widget, child, view_main);
 		cross = rvn_maxf(cross, vertical ? size.x : size.y);
 		visible++;
 	}
 	if (visible > 1) main += box->spacing * (float)(visible - 1);
-	return rvn_vec2(main, cross);
+	rvn_scroll_box_padding(widget, &main_before, &main_after, &cross_before, &cross_after);
+	return rvn_vec2(main + main_before + main_after, cross + cross_before + cross_after);
+}
+
+rvn_vec2_t rvn_scroll_box_viewport(const rvn_widget_t* widget) {
+	const rvn_scroll_box_t* box = (const rvn_scroll_box_t*)widget;
+	return rvn_scroll_box_vertical(widget) ? rvn_vec2(box->cross_bar.viewport, box->main_bar.viewport)
+		: rvn_vec2(box->main_bar.viewport, box->cross_bar.viewport);
 }
 
 static rvn_vec2_t rvn_scroll_box_measure(rvn_widget_t* widget) {
 	/* asks for the whole content; it scrolls when the parent gives less */
-	rvn_vec2_t content = rvn_scroll_box_content(widget);
+	rvn_vec2_t content = rvn_scroll_box_content(widget, rvn_scroll_box_vertical(widget) ? widget->rect.h : widget->rect.w);
 	return rvn_scroll_box_vertical(widget) ? rvn_vec2(content.y, content.x) : rvn_vec2(content.x, content.y);
 }
 
@@ -63,8 +93,8 @@ static void rvn_scroll_box_arrange(rvn_widget_t* widget) {
 	float bar_size = rvn_widget_metric(widget, R_METRIC_SCROLLBAR_SIZE);
 	float view_main = vertical ? widget->rect.h : widget->rect.w;
 	float view_cross = vertical ? widget->rect.w : widget->rect.h;
-	rvn_vec2_t content = rvn_scroll_box_content(widget);
-	float cross_size, position;
+	rvn_vec2_t content = rvn_scroll_box_content(widget, view_main);
+	float cross_size, position, main_before, main_after, cross_before, cross_after;
 	uint32_t i;
 
 	/* a visible scrollbar takes its thickness from the other axis */
@@ -94,16 +124,17 @@ static void rvn_scroll_box_arrange(rvn_widget_t* widget) {
 	box->cross_bar.viewport = view_cross;
 	rvn_scrollbar_clamp(&box->cross_bar);
 
-	position = -box->main_bar.offset;
+	/* the content padding scrolls with the children: room before the first, after the last and beside them */
+	rvn_scroll_box_padding(widget, &main_before, &main_after, &cross_before, &cross_after);
+	cross_size = rvn_maxf(0.0f, cross_size - cross_before - cross_after);
+	position = main_before - box->main_bar.offset;
 	for (i = 0; i < widget->child_count; i++) {
 		rvn_widget_t* child = widget->children[i];
-		rvn_vec2_t size;
-		float length;
+		float length, across = cross_before - box->cross_bar.offset;
 		if (rvn_widget_collapsed(child)) continue;
-		size = rvn_widget_measure_slot(child);
-		length = vertical ? size.y : size.x;
-		if (vertical) rvn_widget_arrange_slot(child, rvn_rect(-box->cross_bar.offset, position, cross_size, length));
-		else rvn_widget_arrange_slot(child, rvn_rect(position, -box->cross_bar.offset, length, cross_size));
+		length = rvn_scroll_box_child_length(widget, child, view_main);
+		if (vertical) rvn_widget_arrange_slot(child, rvn_rect(across, position, cross_size, length));
+		else rvn_widget_arrange_slot(child, rvn_rect(position, across, length, cross_size));
 		position += length + box->spacing;
 	}
 }
@@ -243,6 +274,10 @@ static int rvn_scroll_box_set_attribute(rvn_widget_t* widget, const char* name, 
 		if (!rvn_parse_bool(value, &box->scroll_both)) return R_FALSE;
 	} else if (RVN_ATTR("Spacing")) {
 		if (!rvn_parse_float(value, &box->spacing)) return R_FALSE;
+	} else if (RVN_ATTR("ContentPadding")) {
+		rvn_margin_t padding;
+		if (!rvn_parse_margin(value, &padding)) return R_FALSE;
+		Rscroll_box_set_content_padding(widget->id, padding.l, padding.t, padding.r, padding.b);
 	} else {
 		return R_FALSE;
 	}
@@ -430,4 +465,18 @@ void rvn_widget_reveal(rvn_widget_t* widget, float margin) {
 void Rwidget_scroll_into_view(Rid id) {
 	RVN_WIDGET_VOID(widget, id, 0);
 	rvn_widget_reveal(widget, 0.0f);
+}
+
+void Rscroll_box_set_content_padding(Rid id, float left, float top, float right, float bottom) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_SCROLL_BOX);
+	rvn_scroll_box_t* box = (rvn_scroll_box_t*)widget;
+	box->content_padding[0] = rvn_maxf(left, 0.0f);
+	box->content_padding[1] = rvn_maxf(top, 0.0f);
+	box->content_padding[2] = rvn_maxf(right, 0.0f);
+	box->content_padding[3] = rvn_maxf(bottom, 0.0f);
+	rvn_widget_invalidate_layout(widget);
+}
+
+const float* rvn_scroll_box_content_padding(const rvn_widget_t* widget) {
+	return ((const rvn_scroll_box_t*)widget)->content_padding;
 }

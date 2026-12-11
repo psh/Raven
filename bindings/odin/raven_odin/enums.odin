@@ -845,6 +845,20 @@ Blur_Style :: enum i32 {
 	Native = 0x0443,
 }
 
+// Where a panel puts the room its children leave along its axis (Rpanel_set_justify).
+Justify :: enum i32 {
+	// Packed at the start, as Raven always did: the default.
+	Start = 0x0CB0,
+	Center = 0x0CB1,
+	End = 0x0CB2,
+	// The first child at the start, the last at the end, equal gaps between.
+	Space_Between = 0x0CB3,
+	// Equal room on both sides of each child: half a gap at the ends.
+	Space_Around = 0x0CB4,
+	// Equal gaps between the children and at both ends.
+	Space_Evenly = 0x0CB5,
+}
+
 // When an RScrollHook is called: before the box applies a scroll, or after.
 Scroll_Hook_Phase :: enum i32 {
 	// Before: what the hook consumes is taken off what the box applies.

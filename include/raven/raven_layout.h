@@ -57,6 +57,20 @@ typedef enum RBlurStyle{
 	R_BLUR_NATIVE
 }RBlurStyle;
 
+/** Where a panel puts the room its children leave along its axis (Rpanel_set_justify). */
+typedef enum RJustify{
+	/** Packed at the start, as Raven always did: the default. */
+	R_JUSTIFY_START = 0x0CB0,
+	R_JUSTIFY_CENTER,
+	R_JUSTIFY_END,
+	/** The first child at the start, the last at the end, equal gaps between. */
+	R_JUSTIFY_SPACE_BETWEEN,
+	/** Equal room on both sides of each child: half a gap at the ends. */
+	R_JUSTIFY_SPACE_AROUND,
+	/** Equal gaps between the children and at both ends. */
+	R_JUSTIFY_SPACE_EVENLY
+}RJustify;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -66,6 +80,20 @@ extern "C" {
 	/** @brief Gap inserted between neighbouring children. */
 	RAVEN_API void Rpanel_set_spacing(Rid panel, float spacing);
 	RAVEN_API float Rpanel_get_spacing(Rid panel);
+	/**
+	 * @brief Where the room the children leave along the axis goes: a VBox's or HBox's (what its
+	 * fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+	 * follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
+	 */
+	RAVEN_API void Rpanel_set_justify(Rid panel, RJustify justify);
+	RAVEN_API RJustify Rpanel_get_justify(Rid panel);
+
+	/* WRAP_BOX */
+
+	/** @brief The gap between a WrapBox's lines; negative (the default) is its spacing. */
+	RAVEN_API void Rwrap_box_set_line_spacing(Rid wrap_box, float spacing);
+	/** @brief Where an item shorter than its line sits in it; R_VALIGN_FILL makes it as tall. Default: R_VALIGN_TOP. */
+	RAVEN_API void Rwrap_box_set_line_alignment(Rid wrap_box, RVAlign align);
 
 	/* GRID */
 
@@ -151,6 +179,11 @@ extern "C" {
 	 */
 	RAVEN_API void Rscroll_box_animate_offset(Rid scroll_box, float x, float y);
 	RAVEN_API void Rscroll_box_scroll_to_end(Rid scroll_box);
+	/**
+	 * @brief Room around the content that scrolls with it: counted in the offset range, so the
+	 * end of the content scrolls clear of it, and in Rscroll_box_scroll_to_end. 0 by default.
+	 */
+	RAVEN_API void Rscroll_box_set_content_padding(Rid scroll_box, float left, float top, float right, float bottom);
 
 	/** When an RScrollHook is called: before the box applies a scroll, or after. */
 	typedef enum RScrollHookPhase {

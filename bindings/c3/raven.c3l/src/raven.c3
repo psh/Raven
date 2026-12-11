@@ -1063,6 +1063,21 @@ constset BlurStyle : CInt
 	NATIVE = 0x0443,
 }
 
+<* Where a panel puts the room its children leave along its axis (Rpanel_set_justify). *>
+constset Justify : CInt
+{
+	<* Packed at the start, as Raven always did: the default. *>
+	START = 0x0CB0,
+	CENTER = 0x0CB1,
+	END = 0x0CB2,
+	<* The first child at the start, the last at the end, equal gaps between. *>
+	SPACE_BETWEEN = 0x0CB3,
+	<* Equal room on both sides of each child: half a gap at the ends. *>
+	SPACE_AROUND = 0x0CB4,
+	<* Equal gaps between the children and at both ends. *>
+	SPACE_EVENLY = 0x0CB5,
+}
+
 <* When an RScrollHook is called: before the box applies a scroll, or after. *>
 constset ScrollHookPhase : CInt
 {
@@ -4119,6 +4134,25 @@ fn void Widget.slot_set_fill(self, float coefficient) @inline => c::r_slot_set_f
 <* Upper bound of the slot along the panel direction. 0 = none. VBox, HBox. *>
 fn void Widget.slot_set_max_size(self, float max_size) @inline => c::r_slot_set_max_size((c::Rid)self, max_size);
 
+<*
+ The child that fraction (0..1) of its panel's width and height; 0 (the default) for
+ none on that axis. VBox, HBox, Overlay; in a ScrollBox, a fraction of its viewport. Along a
+ VBox's or HBox's axis it takes that room as an auto slot would.
+*>
+fn void Widget.slot_set_fraction(self, float width, float height) @inline => c::r_slot_set_fraction((c::Rid)self, width, height);
+
+<*
+ R_TRUE: a fill slot takes at most its share, and otherwise its child's desired size,
+ leaving the rest to the panel's justify. Default R_FALSE, the whole share. VBox, HBox.
+*>
+fn void Widget.slot_set_fill_loose(self, CInt loose) @inline => c::r_slot_set_fill_loose((c::Rid)self, loose);
+
+<*
+ R_FALSE leaves the child out of its panel's measuring: it takes the panel's size, as
+ the other children make it, without adding to it. Default R_TRUE. Overlay.
+*>
+fn void Widget.slot_set_measured(self, CInt measured) @inline => c::r_slot_set_measured((c::Rid)self, measured);
+
 <* Cell of the child. Grid, UniformGrid. *>
 fn void Widget.slot_set_grid(self, CInt column, CInt row) @inline => c::r_slot_set_grid((c::Rid)self, column, row);
 
@@ -4741,6 +4775,15 @@ fn void Panel.set_spacing(self, float spacing) @inline => c::r_panel_set_spacing
 
 fn float Panel.get_spacing(self) @inline => c::r_panel_get_spacing((c::Rid)self);
 
+<*
+ Where the room the children leave along the axis goes: a VBox's or HBox's (what its
+ fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+ follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
+*>
+fn void Panel.set_justify(self, Justify justify) @inline => c::r_panel_set_justify((c::Rid)self, (c::RJustify)justify);
+
+fn Justify Panel.get_justify(self) @inline => (Justify)c::r_panel_get_justify((c::Rid)self);
+
 // ---- UniformGrid
 
 typedef UniformGrid = inline Widget;
@@ -4882,6 +4925,12 @@ fn void ScrollBox.jump_to_offset(self, float x, float y) @inline => c::r_scroll_
 fn void ScrollBox.animate_offset(self, float x, float y) @inline => c::r_scroll_box_animate_offset((c::Rid)self, x, y);
 
 fn void ScrollBox.scroll_to_end(self) @inline => c::r_scroll_box_scroll_to_end((c::Rid)self);
+
+<*
+ Room around the content that scrolls with it: counted in the offset range, so the
+ end of the content scrolls clear of it, and in Rscroll_box_scroll_to_end. 0 by default.
+*>
+fn void ScrollBox.set_content_padding(self, float left, float top, float right, float bottom) @inline => c::r_scroll_box_set_content_padding((c::Rid)self, left, top, right, bottom);
 
 <*
  Offers each scroll of the user (the wheel, a finger, a glide's
@@ -5649,6 +5698,19 @@ fn void Custom.set_measure_callback(self, MeasureCallback callback, void* user_d
  again. In a right-to-left layout the x given is mirrored, as any parent's.
 *>
 fn void Custom.set_layout_callbacks(self, CustomMeasureCallback measure, CustomArrangeCallback arrange, void* user_data) @inline => c::r_custom_set_layout_callbacks((c::Rid)self, (c::RCustomMeasureCallback)measure, (c::RCustomArrangeCallback)arrange, user_data);
+
+// ---- WrapBox
+
+typedef WrapBox = inline Widget;
+
+<* A new WrapBox (widget_create(WidgetType.WRAP_BOX)). *>
+fn WrapBox wrap_box_create() @inline => (WrapBox)c::r_widget_create(c::R_WIDGET_WRAP_BOX);
+
+<* The gap between a WrapBox's lines; negative (the default) is its spacing. *>
+fn void WrapBox.set_line_spacing(self, float spacing) @inline => c::r_wrap_box_set_line_spacing((c::Rid)self, spacing);
+
+<* Where an item shorter than its line sits in it; R_VALIGN_FILL makes it as tall. Default: R_VALIGN_TOP. *>
+fn void WrapBox.set_line_alignment(self, VAlign align) @inline => c::r_wrap_box_set_line_alignment((c::Rid)self, (c::RVAlign)align);
 
 // ---- MenuBar
 
@@ -8865,9 +8927,6 @@ fn Panel hbox_create() @inline => (Panel)c::r_widget_create(c::R_WIDGET_HBOX);
 
 <* A new overlay widget (widget_create(WidgetType.OVERLAY)). *>
 fn Widget overlay_create() @inline => (Widget)c::r_widget_create(c::R_WIDGET_OVERLAY);
-
-<* A new wrap_box widget (widget_create(WidgetType.WRAP_BOX)). *>
-fn Panel wrap_box_create() @inline => (Panel)c::r_widget_create(c::R_WIDGET_WRAP_BOX);
 
 <* A new canvas widget (widget_create(WidgetType.CANVAS)). *>
 fn Widget canvas_create() @inline => (Widget)c::r_widget_create(c::R_WIDGET_CANVAS);

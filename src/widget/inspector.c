@@ -245,7 +245,9 @@ static void rvn_inspector_describe(const rvn_widget_t* widget, char* out, size_t
 		const rvn_slot_t* slot = &widget->slot;
 		n = rvn_inspector_line(out, size, n, "Slot", "%s / %s, %s", rvn_inspector_halign(slot->halign), rvn_inspector_valign(slot->valign),
 			slot->is_fill ? "fill" : "auto");
-		if (slot->is_fill) n = rvn_inspector_line(out, size, n, "Fill", "%.2f", slot->fill);
+		if (slot->is_fill) n = rvn_inspector_line(out, size, n, "Fill", "%.2f%s", slot->fill, slot->fill_loose ? ", loose" : "");
+		if (slot->fraction[0] > 0.0f || slot->fraction[1] > 0.0f) n = rvn_inspector_line(out, size, n, "Fraction", "%.2f x %.2f", slot->fraction[0], slot->fraction[1]);
+		if (slot->unmeasured) n = rvn_inspector_line(out, size, n, "Measured", "no: left out of its panel's size");
 		if (slot->padding.l != 0.0f || slot->padding.t != 0.0f || slot->padding.r != 0.0f || slot->padding.b != 0.0f) {
 			n = rvn_inspector_line(out, size, n, "Padding", "%.1f %.1f %.1f %.1f", slot->padding.l, slot->padding.t, slot->padding.r, slot->padding.b);
 		}
@@ -262,6 +264,24 @@ static void rvn_inspector_describe(const rvn_widget_t* widget, char* out, size_t
 	if (widget->clip_radii[0] > 0.0f || widget->clip_radii[1] > 0.0f || widget->clip_radii[2] > 0.0f || widget->clip_radii[3] > 0.0f)
 		n = rvn_inspector_line(out, size, n, "ClipRadius", "%.1f %.1f %.1f %.1f%s", widget->clip_radii[0], widget->clip_radii[1],
 			widget->clip_radii[2], widget->clip_radii[3], (widget->flags & RVN_WF_CLIP) ? "" : " (no effect without Clip)");
+	switch (widget->cls->type) {
+		case R_WIDGET_VBOX:
+		case R_WIDGET_HBOX:
+			if (rvn_box_panel_justify(widget)) n = rvn_inspector_line(out, size, n, "Justify", "%s", rvn_justify_name(rvn_box_panel_justify(widget)));
+			break;
+		case R_WIDGET_WRAP_BOX:
+			if (rvn_wrap_box_justify(widget)) n = rvn_inspector_line(out, size, n, "Justify", "%s", rvn_justify_name(rvn_wrap_box_justify(widget)));
+			if (rvn_wrap_box_line_spacing(widget) >= 0.0f) n = rvn_inspector_line(out, size, n, "LineSpacing", "%.1f", rvn_wrap_box_line_spacing(widget));
+			if (rvn_wrap_box_line_alignment(widget) != R_VALIGN_TOP) n = rvn_inspector_line(out, size, n, "LineAlignment", "%s", rvn_inspector_valign(rvn_wrap_box_line_alignment(widget)));
+			break;
+		case R_WIDGET_SCROLL_BOX: {
+			const float* p = rvn_scroll_box_content_padding(widget);
+			if (p[0] > 0.0f || p[1] > 0.0f || p[2] > 0.0f || p[3] > 0.0f) n = rvn_inspector_line(out, size, n, "ContentPadding", "%.1f %.1f %.1f %.1f", p[0], p[1], p[2], p[3]);
+			break;
+		}
+		default:
+			break;
+	}
 	if (widget->opacity < 1.0f) n = rvn_inspector_line(out, size, n, "Opacity", "%.2f", widget->opacity);
 	if (widget->style) n = rvn_inspector_line(out, size, n, "Style", "overridden on the widget (Rwidget_set_style_...)");
 	if (widget->theme_own) n = rvn_inspector_line(out, size, n, "Theme", "its own (Rwidget_set_theme)");

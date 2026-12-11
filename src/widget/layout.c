@@ -42,6 +42,8 @@ static rvn_vec2_t rvn_widget_measure_default(rvn_widget_t* widget) {
 	uint32_t i;
 	for (i = 0; i < widget->child_count; i++) {
 		rvn_vec2_t child = rvn_widget_measure_slot(widget->children[i]);
+		/* (measured all the same: it is aligned by its desired size) */
+		if (widget->children[i]->slot.unmeasured) continue;
 		desired.x = rvn_maxf(desired.x, child.x);
 		desired.y = rvn_maxf(desired.y, child.y);
 	}
@@ -118,11 +120,31 @@ void rvn_widget_arrange(rvn_widget_t* widget, float x, float y, float width, flo
 	}
 }
 
+/* What a slot's fraction is of: the parent's size, or a ScrollBox's viewport. */
+static rvn_vec2_t rvn_slot_fraction_basis(const rvn_widget_t* child) {
+	const rvn_widget_t* parent = child->parent;
+	if (!parent) return rvn_vec2(0.0f, 0.0f);
+	if (parent->cls->type == R_WIDGET_SCROLL_BOX) return rvn_scroll_box_viewport(parent);
+	return rvn_vec2(parent->rect.w, parent->rect.h);
+}
+
 void rvn_widget_arrange_slot(rvn_widget_t* child, rvn_rect_t area) {
 	rvn_vec2_t desired = child->desired;
 	float x, y, width, height;
 
 	area = rvn_rect_inset(area, child->slot.padding);
+	/* a fraction is the child's size on that axis, aligned in the area as a desired size is */
+	if (child->slot.fraction[0] > 0.0f || child->slot.fraction[1] > 0.0f) {
+		rvn_vec2_t basis = rvn_slot_fraction_basis(child);
+		if (child->slot.fraction[0] > 0.0f) {
+			desired.x = child->slot.fraction[0] * basis.x;
+			if (child->slot.halign == R_HALIGN_FILL) area.w = rvn_minf(area.w, desired.x);
+		}
+		if (child->slot.fraction[1] > 0.0f) {
+			desired.y = child->slot.fraction[1] * basis.y;
+			if (child->slot.valign == R_VALIGN_FILL) area.h = rvn_minf(area.h, desired.y);
+		}
+	}
 
 	switch (child->slot.halign) {
 		case R_HALIGN_LEFT:

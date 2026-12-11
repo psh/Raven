@@ -262,6 +262,9 @@ panel uses the attributes that make sense for it.
 | `Slot.Fill` | number: share of the free space along the panel (`1` = one share). Without it the child gets the size it asks for | VBox, HBox; pane size in Splitter |
 | `Slot.Auto` | `true`: back to the size the child asks for | VBox, HBox |
 | `Slot.MaxSize` | limit of a filling child along the panel | VBox, HBox |
+| `Slot.Fraction` | `width,height` (0..1, 0 for none): that fraction of the panel | VBox, HBox, Overlay; ScrollBox, of its view |
+| `Slot.FillLoose` | a filling child takes at most its share, otherwise its own size | VBox, HBox |
+| `Slot.Measured` | `false`: left out of the panel's size, taking the size the others give it | Overlay |
 | `Slot.Column`, `Slot.Row` | cell, from 0 | Grid |
 | `Slot.ColumnSpan`, `Slot.RowSpan` | number of cells covered (default 1) | Grid |
 | `Slot.Anchors` | `x,y` pins to a point of the parent, `minX,minY,maxX,maxY` stretches between two; fractions 0..1 | Canvas |
@@ -279,17 +282,17 @@ panel uses the attributes that make sense for it.
 
 | Tag (aliases) | Children | Attributes |
 |---|---|---|
-| `VBox` (`VerticalBox`) | stacked top to bottom | `Spacing` |
-| `HBox` (`HorizontalBox`) | left to right | `Spacing` |
+| `VBox` (`VerticalBox`) | stacked top to bottom | `Spacing`, `Justify` (`Start` default, `Center`, `End`, `SpaceBetween`, `SpaceAround`, `SpaceEvenly`) |
+| `HBox` (`HorizontalBox`) | left to right | `Spacing`, `Justify` |
 | `Grid` (`GridPanel`) | placed by `Slot.Column` / `Slot.Row` | `Spacing`; `Columns`, `Rows`: one entry per track, `auto` or a fill share, e.g. `Columns="auto,1,2"` |
 | `UniformGrid` (`UniformGridPanel`) | cells of equal size, filled row by row | `Columns` (children fill rows of this many cells; 0 = each child goes to its `Slot.Column` / `Slot.Row`), `MinCellSize` (`size` or `width,height`), `Spacing` |
 | `Overlay` | stacked on top of each other, last on top | |
 | `Border` | one child, with a background | `Padding`, `Background`, `BorderColor`, `BorderWidth`, `CornerRadius` (`r` or `topLeft,topRight,bottomRight,bottomLeft`), `Shadow` (`blur` or `blur,offsetX,offsetY`), `Material` (`Solid`, or `Glass`: a panel that blurs and refracts what is behind it, tinted by `Background` when given) |
 | `SizeBox` (`Box`) | one child with a forced size (`Width`, `Height`...) | `AspectRatio` (width / height) |
 | `Spacer` | none: empty space | `Width`, `Height`, or `Slot.Fill` |
-| `ScrollBox` | scrolled content | `Orientation` (`Vertical` default), `ScrollBoth`, `Spacing` |
+| `ScrollBox` | scrolled content | `Orientation` (`Vertical` default), `ScrollBoth`, `Spacing`, `ContentPadding` (room that scrolls with the content) |
 | `Splitter` | panes separated by draggable handles | `Orientation` (`Horizontal` = side by side, default), `MinPaneSize` |
-| `WrapBox` | left to right, wrapping to the next line | `Spacing` |
+| `WrapBox` | left to right, wrapping to the next line | `Spacing`, `Justify` (each line), `LineSpacing` (negative: `Spacing`), `LineAlignment` (`Top` default, `Center`, `Bottom`, `Fill`) |
 | `Canvas` (`CanvasPanel`) | free placement with anchors | |
 | `Switcher` (`WidgetSwitcher`) | shows one child at a time | `Index` |
 | `TabView` (`Tabs`) | one tab per child (`Slot.Title`) | `ActiveTab` |

@@ -843,6 +843,19 @@ R_BLUR_GLASS :: 0x0442
 // else it is drawn as R_BLUR_FROSTED. The radius is the one of the OS.
 R_BLUR_NATIVE :: 0x0443
 
+// Where a panel puts the room its children leave along its axis (Rpanel_set_justify).
+RJustify :: i32
+// Packed at the start, as Raven always did: the default.
+R_JUSTIFY_START :: 0x0CB0
+R_JUSTIFY_CENTER :: 0x0CB1
+R_JUSTIFY_END :: 0x0CB2
+// The first child at the start, the last at the end, equal gaps between.
+R_JUSTIFY_SPACE_BETWEEN :: 0x0CB3
+// Equal room on both sides of each child: half a gap at the ends.
+R_JUSTIFY_SPACE_AROUND :: 0x0CB4
+// Equal gaps between the children and at both ends.
+R_JUSTIFY_SPACE_EVENLY :: 0x0CB5
+
 // When an RScrollHook is called: before the box applies a scroll, or after.
 RScrollHookPhase :: i32
 // Before: what the hook consumes is taken off what the box applies.
@@ -3754,6 +3767,16 @@ foreign lib {
 	Rslot_set_fill :: proc(child: Rid, coefficient: f32) ---
 	// Upper bound of the slot along the panel direction. 0 = none. VBox, HBox.
 	Rslot_set_max_size :: proc(child: Rid, max_size: f32) ---
+	// The child that fraction (0..1) of its panel's width and height; 0 (the default) for
+	// none on that axis. VBox, HBox, Overlay; in a ScrollBox, a fraction of its viewport. Along a
+	// VBox's or HBox's axis it takes that room as an auto slot would.
+	Rslot_set_fraction :: proc(child: Rid, width: f32, height: f32) ---
+	// R_TRUE: a fill slot takes at most its share, and otherwise its child's desired size,
+	// leaving the rest to the panel's justify. Default R_FALSE, the whole share. VBox, HBox.
+	Rslot_set_fill_loose :: proc(child: Rid, loose: i32) ---
+	// R_FALSE leaves the child out of its panel's measuring: it takes the panel's size, as
+	// the other children make it, without adding to it. Default R_TRUE. Overlay.
+	Rslot_set_measured :: proc(child: Rid, measured: i32) ---
 	// Cell of the child. Grid, UniformGrid.
 	Rslot_set_grid :: proc(child: Rid, column: i32, row: i32) ---
 	Rslot_set_grid_span :: proc(child: Rid, column_span: i32, row_span: i32) ---
@@ -3925,6 +3948,15 @@ foreign lib {
 	// Gap inserted between neighbouring children.
 	Rpanel_set_spacing :: proc(panel: Rid, spacing: f32) ---
 	Rpanel_get_spacing :: proc(panel: Rid) -> f32 ---
+	// Where the room the children leave along the axis goes: a VBox's or HBox's (what its
+	// fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+	// follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
+	Rpanel_set_justify :: proc(panel: Rid, justify: RJustify) ---
+	Rpanel_get_justify :: proc(panel: Rid) -> RJustify ---
+	// The gap between a WrapBox's lines; negative (the default) is its spacing.
+	Rwrap_box_set_line_spacing :: proc(wrap_box: Rid, spacing: f32) ---
+	// Where an item shorter than its line sits in it; R_VALIGN_FILL makes it as tall. Default: R_VALIGN_TOP.
+	Rwrap_box_set_line_alignment :: proc(wrap_box: Rid, align: RVAlign) ---
 	// Lets a column / row grow to take a share of the free space
 	// (Slate FillColumn / FillRow). 0 sizes it to its content (default).
 	Rgrid_set_column_fill :: proc(grid: Rid, column: i32, coefficient: f32) ---
@@ -3978,6 +4010,9 @@ foreign lib {
 	// scroll asks for.
 	Rscroll_box_animate_offset :: proc(scroll_box: Rid, x: f32, y: f32) ---
 	Rscroll_box_scroll_to_end :: proc(scroll_box: Rid) ---
+	// Room around the content that scrolls with it: counted in the offset range, so the
+	// end of the content scrolls clear of it, and in Rscroll_box_scroll_to_end. 0 by default.
+	Rscroll_box_set_content_padding :: proc(scroll_box: Rid, left: f32, top: f32, right: f32, bottom: f32) ---
 	// Offers each scroll of the user (the wheel, a finger, a glide's
 	// steps) to `hook`: before the box applies it (R_SCROLL_HOOK_PRE), and
 	// after with what it could not apply (R_SCROLL_HOOK_POST). Scrollbar drags,

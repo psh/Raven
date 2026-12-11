@@ -70,6 +70,12 @@ typedef struct rvn_slot_t {
 	int is_fill;
 	float fill;
 	float max_size;
+	/** Rslot_set_fraction: of the panel's width and height; 0, none. */
+	float fraction[2];
+	/** Rslot_set_fill_loose. */
+	int fill_loose;
+	/** Rslot_set_measured(R_FALSE): left out of the panel's measuring (the default measure: Overlay). */
+	int unmeasured;
 	int column, row;
 	int column_span, row_span;
 	/** Canvas: min x, min y, max x, max y. */
@@ -403,6 +409,8 @@ rvn_vec2_t rvn_widget_measure_slot(rvn_widget_t* child);
 /** Gives a widget its final bounds, relative to its parent, and arranges its children. */
 void rvn_widget_arrange(rvn_widget_t* widget, float x, float y, float width, float height);
 /** Places a child inside `area` according to its slot padding and alignment. */
+/** A ScrollBox's viewport, its size less its visible scrollbars (widgets/scroll_box.c). */
+rvn_vec2_t rvn_scroll_box_viewport(const rvn_widget_t* scroll_box);
 void rvn_widget_arrange_slot(rvn_widget_t* child, rvn_rect_t area);
 RVN_INLINE int rvn_widget_collapsed(const rvn_widget_t* widget) { return widget->visibility == R_COLLAPSED; }
 

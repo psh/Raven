@@ -1252,6 +1252,26 @@ public final class R {
      */
     public static final int R_BLUR_NATIVE = 0x0443;
 
+    // RJustify: Where a panel puts the room its children leave along its axis (Rpanel_set_justify).
+    /**
+     * Packed at the start, as Raven always did: the default.
+     */
+    public static final int R_JUSTIFY_START = 0x0CB0;
+    public static final int R_JUSTIFY_CENTER = 0x0CB1;
+    public static final int R_JUSTIFY_END = 0x0CB2;
+    /**
+     * The first child at the start, the last at the end, equal gaps between.
+     */
+    public static final int R_JUSTIFY_SPACE_BETWEEN = 0x0CB3;
+    /**
+     * Equal room on both sides of each child: half a gap at the ends.
+     */
+    public static final int R_JUSTIFY_SPACE_AROUND = 0x0CB4;
+    /**
+     * Equal gaps between the children and at both ends.
+     */
+    public static final int R_JUSTIFY_SPACE_EVENLY = 0x0CB5;
+
     // RScrollHookPhase: When an RScrollHook is called: before the box applies a scroll, or after.
     /**
      * Before: what the hook consumes is taken off what the box applies.
@@ -13685,6 +13705,55 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rslot_set_fraction$;
+
+    /**
+     * The child that fraction (0..1) of its panel's width and height; 0 (the default) for
+     * none on that axis. VBox, HBox, Overlay; in a ScrollBox, a fraction of its viewport. Along a
+     * VBox's or HBox's axis it takes that room as an auto slot would.
+     */
+    public static void Rslot_set_fraction(int child, float width, float height) {
+        MethodHandle $h = Rslot_set_fraction$;
+        if ($h == null) Rslot_set_fraction$ = $h = find("Rslot_set_fraction", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(child, width, height);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rslot_set_fill_loose$;
+
+    /**
+     * R_TRUE: a fill slot takes at most its share, and otherwise its child's desired size,
+     * leaving the rest to the panel's justify. Default R_FALSE, the whole share. VBox, HBox.
+     */
+    public static void Rslot_set_fill_loose(int child, int loose) {
+        MethodHandle $h = Rslot_set_fill_loose$;
+        if ($h == null) Rslot_set_fill_loose$ = $h = find("Rslot_set_fill_loose", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(child, loose);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rslot_set_measured$;
+
+    /**
+     * R_FALSE leaves the child out of its panel's measuring: it takes the panel's size, as
+     * the other children make it, without adding to it. Default R_TRUE. Overlay.
+     */
+    public static void Rslot_set_measured(int child, int measured) {
+        MethodHandle $h = Rslot_set_measured$;
+        if ($h == null) Rslot_set_measured$ = $h = find("Rslot_set_measured", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(child, measured);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rslot_set_grid$;
 
     /**
@@ -14726,6 +14795,66 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rpanel_set_justify$;
+
+    /**
+     * Where the room the children leave along the axis goes: a VBox's or HBox's (what its
+     * fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+     * follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
+     */
+    public static void Rpanel_set_justify(int panel, int justify) {
+        MethodHandle $h = Rpanel_set_justify$;
+        if ($h == null) Rpanel_set_justify$ = $h = find("Rpanel_set_justify", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(panel, justify);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rpanel_get_justify$;
+
+    public static int Rpanel_get_justify(int panel) {
+        MethodHandle $h = Rpanel_get_justify$;
+        if ($h == null) Rpanel_get_justify$ = $h = find("Rpanel_get_justify", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(panel);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwrap_box_set_line_spacing$;
+
+    /**
+     * The gap between a WrapBox's lines; negative (the default) is its spacing.
+     */
+    public static void Rwrap_box_set_line_spacing(int wrap_box, float spacing) {
+        MethodHandle $h = Rwrap_box_set_line_spacing$;
+        if ($h == null) Rwrap_box_set_line_spacing$ = $h = find("Rwrap_box_set_line_spacing", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(wrap_box, spacing);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwrap_box_set_line_alignment$;
+
+    /**
+     * Where an item shorter than its line sits in it; R_VALIGN_FILL makes it as tall. Default: R_VALIGN_TOP.
+     */
+    public static void Rwrap_box_set_line_alignment(int wrap_box, int align) {
+        MethodHandle $h = Rwrap_box_set_line_alignment$;
+        if ($h == null) Rwrap_box_set_line_alignment$ = $h = find("Rwrap_box_set_line_alignment", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(wrap_box, align);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rgrid_set_column_fill$;
 
     /**
@@ -15095,6 +15224,22 @@ public final class R {
         if ($h == null) Rscroll_box_scroll_to_end$ = $h = find("Rscroll_box_scroll_to_end", FunctionDescriptor.ofVoid(JAVA_INT));
         try {
             $h.invokeExact(scroll_box);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rscroll_box_set_content_padding$;
+
+    /**
+     * Room around the content that scrolls with it: counted in the offset range, so the
+     * end of the content scrolls clear of it, and in Rscroll_box_scroll_to_end. 0 by default.
+     */
+    public static void Rscroll_box_set_content_padding(int scroll_box, float left, float top, float right, float bottom) {
+        MethodHandle $h = Rscroll_box_set_content_padding$;
+        if ($h == null) Rscroll_box_set_content_padding$ = $h = find("Rscroll_box_set_content_padding", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(scroll_box, left, top, right, bottom);
         } catch (Throwable $t) {
             throw fail($t);
         }

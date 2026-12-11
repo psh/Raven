@@ -611,6 +611,25 @@ void Rslot_set_max_size(Rid id, float max_size) {
 	rvn_slot_changed(child);
 }
 
+void Rslot_set_fraction(Rid id, float width, float height) {
+	RVN_WIDGET_VOID(child, id, 0);
+	child->slot.fraction[0] = rvn_clampf(width, 0.0f, 1.0f);
+	child->slot.fraction[1] = rvn_clampf(height, 0.0f, 1.0f);
+	rvn_slot_changed(child);
+}
+
+void Rslot_set_fill_loose(Rid id, int loose) {
+	RVN_WIDGET_VOID(child, id, 0);
+	child->slot.fill_loose = loose ? R_TRUE : R_FALSE;
+	rvn_slot_changed(child);
+}
+
+void Rslot_set_measured(Rid id, int measured) {
+	RVN_WIDGET_VOID(child, id, 0);
+	child->slot.unmeasured = measured ? R_FALSE : R_TRUE;
+	rvn_slot_changed(child);
+}
+
 void Rslot_set_grid(Rid id, int column, int row) {
 	RVN_WIDGET_VOID(child, id, 0);
 	child->slot.column = rvn_clampi(column, 0, 4095);

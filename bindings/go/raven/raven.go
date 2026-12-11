@@ -796,6 +796,18 @@ const (
 	R_BLUR_NATIVE  RBlurStyle = 0x0443
 )
 
+// RJustify: Where a panel puts the room its children leave along its axis (Rpanel_set_justify).
+type RJustify int32
+
+const (
+	R_JUSTIFY_START         RJustify = 0x0CB0
+	R_JUSTIFY_CENTER        RJustify = 0x0CB1
+	R_JUSTIFY_END           RJustify = 0x0CB2
+	R_JUSTIFY_SPACE_BETWEEN RJustify = 0x0CB3
+	R_JUSTIFY_SPACE_AROUND  RJustify = 0x0CB4
+	R_JUSTIFY_SPACE_EVENLY  RJustify = 0x0CB5
+)
+
 // RScrollHookPhase: When an RScrollHook is called: before the box applies a scroll, or after.
 type RScrollHookPhase int32
 
@@ -3071,6 +3083,25 @@ func SlotSetMaxSize(child ID, max_size float32) {
 	C.Rslot_set_max_size(C.Rid(child), C.float(max_size))
 }
 
+// SlotSetFraction: The child that fraction (0..1) of its panel's width and height; 0 (the default) for none
+// on that axis. VBox, HBox, Overlay; in a ScrollBox, a fraction of its viewport. Along a VBox's or HBox's
+// axis it takes that room as an auto slot would.
+func SlotSetFraction(child ID, width float32, height float32) {
+	C.Rslot_set_fraction(C.Rid(child), C.float(width), C.float(height))
+}
+
+// SlotSetFillLoose: R_TRUE: a fill slot takes at most its share, and otherwise its child's desired size,
+// leaving the rest to the panel's justify. Default R_FALSE, the whole share. VBox, HBox.
+func SlotSetFillLoose(child ID, loose int) {
+	C.Rslot_set_fill_loose(C.Rid(child), C.int(loose))
+}
+
+// SlotSetMeasured: R_FALSE leaves the child out of its panel's measuring: it takes the panel's size, as the
+// other children make it, without adding to it. Default R_TRUE. Overlay.
+func SlotSetMeasured(child ID, measured int) {
+	C.Rslot_set_measured(C.Rid(child), C.int(measured))
+}
+
 // SlotSetGrid: Cell of the child. Grid, UniformGrid.
 func SlotSetGrid(child ID, column int, row int) {
 	C.Rslot_set_grid(C.Rid(child), C.int(column), C.int(row))
@@ -3436,6 +3467,28 @@ func PanelGetSpacing(panel ID) float32 {
 	return float32(C.Rpanel_get_spacing(C.Rid(panel)))
 }
 
+// PanelSetJustify: Where the room the children leave along the axis goes: a VBox's or HBox's (what its fill
+// slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end follow the
+// right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
+func PanelSetJustify(panel ID, justify RJustify) {
+	C.Rpanel_set_justify(C.Rid(panel), C.RJustify(justify))
+}
+
+func PanelGetJustify(panel ID) RJustify {
+	return RJustify(C.Rpanel_get_justify(C.Rid(panel)))
+}
+
+// WrapBoxSetLineSpacing: The gap between a WrapBox's lines; negative (the default) is its spacing.
+func WrapBoxSetLineSpacing(wrap_box ID, spacing float32) {
+	C.Rwrap_box_set_line_spacing(C.Rid(wrap_box), C.float(spacing))
+}
+
+// WrapBoxSetLineAlignment: Where an item shorter than its line sits in it; R_VALIGN_FILL makes it as tall.
+// Default: R_VALIGN_TOP.
+func WrapBoxSetLineAlignment(wrap_box ID, align RVAlign) {
+	C.Rwrap_box_set_line_alignment(C.Rid(wrap_box), C.RVAlign(align))
+}
+
 // GridSetColumnFill: Lets a column / row grow to take a share of the free space (Slate FillColumn / FillRow).
 // 0 sizes it to its content (default).
 func GridSetColumnFill(grid ID, column int, coefficient float32) {
@@ -3592,6 +3645,12 @@ func ScrollBoxAnimateOffset(scroll_box ID, x float32, y float32) {
 
 func ScrollBoxScrollToEnd(scroll_box ID) {
 	C.Rscroll_box_scroll_to_end(C.Rid(scroll_box))
+}
+
+// ScrollBoxSetContentPadding: Room around the content that scrolls with it: counted in the offset range, so
+// the end of the content scrolls clear of it, and in Rscroll_box_scroll_to_end. 0 by default.
+func ScrollBoxSetContentPadding(scroll_box ID, left float32, top float32, right float32, bottom float32) {
+	C.Rscroll_box_set_content_padding(C.Rid(scroll_box), C.float(left), C.float(top), C.float(right), C.float(bottom))
 }
 
 // WidgetScrollIntoView: Scrolls every ScrollBox above the widget so that the widget is visible. The library

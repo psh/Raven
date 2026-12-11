@@ -313,6 +313,18 @@ static int rvn_widget_set_slot_attribute(rvn_widget_t* widget, const char* name,
 		slot->is_fill = !flag;
 	} else if (RVN_ATTR("MaxSize")) {
 		if (!rvn_parse_float(value, &slot->max_size)) return R_FALSE;
+	} else if (RVN_ATTR("Fraction")) {
+		count = rvn_parse_floats(value, values, 2);
+		if (count == 1) values[1] = values[0];
+		else if (count != 2) return R_FALSE;
+		slot->fraction[0] = rvn_clampf(values[0], 0.0f, 1.0f);
+		slot->fraction[1] = rvn_clampf(values[1], 0.0f, 1.0f);
+	} else if (RVN_ATTR("FillLoose")) {
+		if (!rvn_parse_bool(value, &flag)) return R_FALSE;
+		slot->fill_loose = flag ? R_TRUE : R_FALSE;
+	} else if (RVN_ATTR("Measured")) {
+		if (!rvn_parse_bool(value, &flag)) return R_FALSE;
+		slot->unmeasured = flag ? R_FALSE : R_TRUE;
 	} else if (RVN_ATTR("Column")) {
 		/* a rejected value leaves the slot as it is; the limits are those of Rslot_set_grid(_span) */
 		if (!rvn_parse_int(value, &count) || count < 0) return R_FALSE;

@@ -383,6 +383,9 @@ typedef struct rl_table {
 	void (*Rslot_set_auto)(Rid);
 	void (*Rslot_set_fill)(Rid, float);
 	void (*Rslot_set_max_size)(Rid, float);
+	void (*Rslot_set_fraction)(Rid, float, float);
+	void (*Rslot_set_fill_loose)(Rid, int);
+	void (*Rslot_set_measured)(Rid, int);
 	void (*Rslot_set_grid)(Rid, int, int);
 	void (*Rslot_set_grid_span)(Rid, int, int);
 	void (*Rslot_set_anchors)(Rid, float, float, float, float);
@@ -449,6 +452,10 @@ typedef struct rl_table {
 	Rid (*Rwidget_get_font)(Rid);
 	void (*Rpanel_set_spacing)(Rid, float);
 	float (*Rpanel_get_spacing)(Rid);
+	void (*Rpanel_set_justify)(Rid, RJustify);
+	RJustify (*Rpanel_get_justify)(Rid);
+	void (*Rwrap_box_set_line_spacing)(Rid, float);
+	void (*Rwrap_box_set_line_alignment)(Rid, RVAlign);
 	void (*Rgrid_set_column_fill)(Rid, int, float);
 	void (*Rgrid_set_row_fill)(Rid, int, float);
 	void (*Runiform_grid_set_columns)(Rid, int);
@@ -472,6 +479,7 @@ typedef struct rl_table {
 	void (*Rscroll_box_jump_to_offset)(Rid, float, float);
 	void (*Rscroll_box_animate_offset)(Rid, float, float);
 	void (*Rscroll_box_scroll_to_end)(Rid);
+	void (*Rscroll_box_set_content_padding)(Rid, float, float, float, float);
 	void (*Rscroll_box_set_scroll_hook)(Rid, RScrollHook, void*);
 	void (*Rwidget_scroll_into_view)(Rid);
 	void (*Rsplitter_set_orientation)(Rid, ROrientation);
@@ -2120,6 +2128,9 @@ static const struct {
 	{"Rslot_set_auto", offsetof(rl_table, Rslot_set_auto)},
 	{"Rslot_set_fill", offsetof(rl_table, Rslot_set_fill)},
 	{"Rslot_set_max_size", offsetof(rl_table, Rslot_set_max_size)},
+	{"Rslot_set_fraction", offsetof(rl_table, Rslot_set_fraction)},
+	{"Rslot_set_fill_loose", offsetof(rl_table, Rslot_set_fill_loose)},
+	{"Rslot_set_measured", offsetof(rl_table, Rslot_set_measured)},
 	{"Rslot_set_grid", offsetof(rl_table, Rslot_set_grid)},
 	{"Rslot_set_grid_span", offsetof(rl_table, Rslot_set_grid_span)},
 	{"Rslot_set_anchors", offsetof(rl_table, Rslot_set_anchors)},
@@ -2186,6 +2197,10 @@ static const struct {
 	{"Rwidget_get_font", offsetof(rl_table, Rwidget_get_font)},
 	{"Rpanel_set_spacing", offsetof(rl_table, Rpanel_set_spacing)},
 	{"Rpanel_get_spacing", offsetof(rl_table, Rpanel_get_spacing)},
+	{"Rpanel_set_justify", offsetof(rl_table, Rpanel_set_justify)},
+	{"Rpanel_get_justify", offsetof(rl_table, Rpanel_get_justify)},
+	{"Rwrap_box_set_line_spacing", offsetof(rl_table, Rwrap_box_set_line_spacing)},
+	{"Rwrap_box_set_line_alignment", offsetof(rl_table, Rwrap_box_set_line_alignment)},
 	{"Rgrid_set_column_fill", offsetof(rl_table, Rgrid_set_column_fill)},
 	{"Rgrid_set_row_fill", offsetof(rl_table, Rgrid_set_row_fill)},
 	{"Runiform_grid_set_columns", offsetof(rl_table, Runiform_grid_set_columns)},
@@ -2209,6 +2224,7 @@ static const struct {
 	{"Rscroll_box_jump_to_offset", offsetof(rl_table, Rscroll_box_jump_to_offset)},
 	{"Rscroll_box_animate_offset", offsetof(rl_table, Rscroll_box_animate_offset)},
 	{"Rscroll_box_scroll_to_end", offsetof(rl_table, Rscroll_box_scroll_to_end)},
+	{"Rscroll_box_set_content_padding", offsetof(rl_table, Rscroll_box_set_content_padding)},
 	{"Rscroll_box_set_scroll_hook", offsetof(rl_table, Rscroll_box_set_scroll_hook)},
 	{"Rwidget_scroll_into_view", offsetof(rl_table, Rwidget_scroll_into_view)},
 	{"Rsplitter_set_orientation", offsetof(rl_table, Rsplitter_set_orientation)},
@@ -14564,6 +14580,44 @@ static int rl_w_Rslot_set_max_size(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rslot_set_fraction(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	a2 = (float)rl_number(L, 3, NULL);
+	RL(Rslot_set_fraction)((Rid)a0, (float)a1, (float)a2);
+	return results_;
+}
+
+static int rl_w_Rslot_set_fill_loose(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rslot_set_fill_loose)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rslot_set_measured(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rslot_set_measured)((Rid)a0, (int)a1);
+	return results_;
+}
+
 static int rl_w_Rslot_set_grid(lua_State* L) {
 	uint32_t a0;
 	int a1;
@@ -15535,6 +15589,56 @@ static int rl_w_Rpanel_get_spacing(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rpanel_set_justify(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_enum(L, 2, NULL);
+	RL(Rpanel_set_justify)((Rid)a0, (RJustify)a1);
+	return results_;
+}
+
+static int rl_w_Rpanel_get_justify(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		RJustify value_ = RL(Rpanel_get_justify)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rwrap_box_set_line_spacing(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	RL(Rwrap_box_set_line_spacing)((Rid)a0, (float)a1);
+	return results_;
+}
+
+static int rl_w_Rwrap_box_set_line_alignment(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_enum(L, 2, NULL);
+	RL(Rwrap_box_set_line_alignment)((Rid)a0, (RVAlign)a1);
+	return results_;
+}
+
 static int rl_w_Rgrid_set_column_fill(lua_State* L) {
 	uint32_t a0;
 	int a1;
@@ -15909,6 +16013,24 @@ static int rl_w_Rscroll_box_scroll_to_end(lua_State* L) {
 	lua_settop(L, 1);
 	a0 = rl_u32(L, 1, NULL);
 	RL(Rscroll_box_scroll_to_end)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rscroll_box_set_content_padding(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	float a3;
+	float a4;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 5);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	a2 = (float)rl_number(L, 3, NULL);
+	a3 = (float)rl_number(L, 4, NULL);
+	a4 = (float)rl_number(L, 5, NULL);
+	RL(Rscroll_box_set_content_padding)((Rid)a0, (float)a1, (float)a2, (float)a3, (float)a4);
 	return results_;
 }
 
@@ -36844,6 +36966,9 @@ static const luaL_Reg rl_functions[] = {
 	{"Rslot_set_auto", rl_w_Rslot_set_auto},
 	{"Rslot_set_fill", rl_w_Rslot_set_fill},
 	{"Rslot_set_max_size", rl_w_Rslot_set_max_size},
+	{"Rslot_set_fraction", rl_w_Rslot_set_fraction},
+	{"Rslot_set_fill_loose", rl_w_Rslot_set_fill_loose},
+	{"Rslot_set_measured", rl_w_Rslot_set_measured},
 	{"Rslot_set_grid", rl_w_Rslot_set_grid},
 	{"Rslot_set_grid_span", rl_w_Rslot_set_grid_span},
 	{"Rslot_set_anchors", rl_w_Rslot_set_anchors},
@@ -36910,6 +37035,10 @@ static const luaL_Reg rl_functions[] = {
 	{"Rwidget_get_font", rl_w_Rwidget_get_font},
 	{"Rpanel_set_spacing", rl_w_Rpanel_set_spacing},
 	{"Rpanel_get_spacing", rl_w_Rpanel_get_spacing},
+	{"Rpanel_set_justify", rl_w_Rpanel_set_justify},
+	{"Rpanel_get_justify", rl_w_Rpanel_get_justify},
+	{"Rwrap_box_set_line_spacing", rl_w_Rwrap_box_set_line_spacing},
+	{"Rwrap_box_set_line_alignment", rl_w_Rwrap_box_set_line_alignment},
 	{"Rgrid_set_column_fill", rl_w_Rgrid_set_column_fill},
 	{"Rgrid_set_row_fill", rl_w_Rgrid_set_row_fill},
 	{"Runiform_grid_set_columns", rl_w_Runiform_grid_set_columns},
@@ -36933,6 +37062,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rscroll_box_jump_to_offset", rl_w_Rscroll_box_jump_to_offset},
 	{"Rscroll_box_animate_offset", rl_w_Rscroll_box_animate_offset},
 	{"Rscroll_box_scroll_to_end", rl_w_Rscroll_box_scroll_to_end},
+	{"Rscroll_box_set_content_padding", rl_w_Rscroll_box_set_content_padding},
 	{"Rscroll_box_set_scroll_hook", rl_w_Rscroll_box_set_scroll_hook},
 	{"Rwidget_scroll_into_view", rl_w_Rwidget_scroll_into_view},
 	{"Rsplitter_set_orientation", rl_w_Rsplitter_set_orientation},
@@ -38830,6 +38960,12 @@ static const rl_constant rl_constants[] = {
 	{"R_BLUR_FROSTED", 1089.0},
 	{"R_BLUR_GLASS", 1090.0},
 	{"R_BLUR_NATIVE", 1091.0},
+	{"R_JUSTIFY_START", 3248.0},
+	{"R_JUSTIFY_CENTER", 3249.0},
+	{"R_JUSTIFY_END", 3250.0},
+	{"R_JUSTIFY_SPACE_BETWEEN", 3251.0},
+	{"R_JUSTIFY_SPACE_AROUND", 3252.0},
+	{"R_JUSTIFY_SPACE_EVENLY", 3253.0},
 	{"R_SCROLL_HOOK_PRE", 3168.0},
 	{"R_SCROLL_HOOK_POST", 3169.0},
 	{"R_SCROLL_SOURCE_WHEEL", 3184.0},

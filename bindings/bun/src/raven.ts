@@ -461,6 +461,9 @@ const _symbols = {
 	Rslot_set_auto: { args: ["u32"], returns: "void" },
 	Rslot_set_fill: { args: ["u32", "f32"], returns: "void" },
 	Rslot_set_max_size: { args: ["u32", "f32"], returns: "void" },
+	Rslot_set_fraction: { args: ["u32", "f32", "f32"], returns: "void" },
+	Rslot_set_fill_loose: { args: ["u32", "i32"], returns: "void" },
+	Rslot_set_measured: { args: ["u32", "i32"], returns: "void" },
 	Rslot_set_grid: { args: ["u32", "i32", "i32"], returns: "void" },
 	Rslot_set_grid_span: { args: ["u32", "i32", "i32"], returns: "void" },
 	Rslot_set_anchors: { args: ["u32", "f32", "f32", "f32", "f32"], returns: "void" },
@@ -527,6 +530,10 @@ const _symbols = {
 	Rwidget_get_font: { args: ["u32"], returns: "u32" },
 	Rpanel_set_spacing: { args: ["u32", "f32"], returns: "void" },
 	Rpanel_get_spacing: { args: ["u32"], returns: "f32" },
+	Rpanel_set_justify: { args: ["u32", "i32"], returns: "void" },
+	Rpanel_get_justify: { args: ["u32"], returns: "i32" },
+	Rwrap_box_set_line_spacing: { args: ["u32", "f32"], returns: "void" },
+	Rwrap_box_set_line_alignment: { args: ["u32", "i32"], returns: "void" },
 	Rgrid_set_column_fill: { args: ["u32", "i32", "f32"], returns: "void" },
 	Rgrid_set_row_fill: { args: ["u32", "i32", "f32"], returns: "void" },
 	Runiform_grid_set_columns: { args: ["u32", "i32"], returns: "void" },
@@ -550,6 +557,7 @@ const _symbols = {
 	Rscroll_box_jump_to_offset: { args: ["u32", "f32", "f32"], returns: "void" },
 	Rscroll_box_animate_offset: { args: ["u32", "f32", "f32"], returns: "void" },
 	Rscroll_box_scroll_to_end: { args: ["u32"], returns: "void" },
+	Rscroll_box_set_content_padding: { args: ["u32", "f32", "f32", "f32", "f32"], returns: "void" },
 	Rscroll_box_set_scroll_hook: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rwidget_scroll_into_view: { args: ["u32"], returns: "void" },
 	Rsplitter_set_orientation: { args: ["u32", "i32"], returns: "void" },
@@ -3268,6 +3276,27 @@ export const R_BLUR_PLAIN = RBlurStyle.R_BLUR_PLAIN;
 export const R_BLUR_FROSTED = RBlurStyle.R_BLUR_FROSTED;
 export const R_BLUR_GLASS = RBlurStyle.R_BLUR_GLASS;
 export const R_BLUR_NATIVE = RBlurStyle.R_BLUR_NATIVE;
+
+/** Where a panel puts the room its children leave along its axis (Rpanel_set_justify). */
+export enum RJustify {
+	/** Packed at the start, as Raven always did: the default. */
+	R_JUSTIFY_START = 0x0CB0,
+	R_JUSTIFY_CENTER = 0x0CB1,
+	R_JUSTIFY_END = 0x0CB2,
+	/** The first child at the start, the last at the end, equal gaps between. */
+	R_JUSTIFY_SPACE_BETWEEN = 0x0CB3,
+	/** Equal room on both sides of each child: half a gap at the ends. */
+	R_JUSTIFY_SPACE_AROUND = 0x0CB4,
+	/** Equal gaps between the children and at both ends. */
+	R_JUSTIFY_SPACE_EVENLY = 0x0CB5,
+}
+
+export const R_JUSTIFY_START = RJustify.R_JUSTIFY_START;
+export const R_JUSTIFY_CENTER = RJustify.R_JUSTIFY_CENTER;
+export const R_JUSTIFY_END = RJustify.R_JUSTIFY_END;
+export const R_JUSTIFY_SPACE_BETWEEN = RJustify.R_JUSTIFY_SPACE_BETWEEN;
+export const R_JUSTIFY_SPACE_AROUND = RJustify.R_JUSTIFY_SPACE_AROUND;
+export const R_JUSTIFY_SPACE_EVENLY = RJustify.R_JUSTIFY_SPACE_EVENLY;
 
 /** When an RScrollHook is called: before the box applies a scroll, or after. */
 export enum RScrollHookPhase {
@@ -12157,6 +12186,31 @@ export function Rslot_set_max_size(child: Rid, max_size: number): void {
 	_lib.Rslot_set_max_size(child, max_size);
 }
 
+/**
+ * The child that fraction (0..1) of its panel's width and height; 0 (the default) for
+ * none on that axis. VBox, HBox, Overlay; in a ScrollBox, a fraction of its viewport. Along a
+ * VBox's or HBox's axis it takes that room as an auto slot would.
+ */
+export function Rslot_set_fraction(child: Rid, width: number, height: number): void {
+	_lib.Rslot_set_fraction(child, width, height);
+}
+
+/**
+ * R_TRUE: a fill slot takes at most its share, and otherwise its child's desired size,
+ * leaving the rest to the panel's justify. Default R_FALSE, the whole share. VBox, HBox.
+ */
+export function Rslot_set_fill_loose(child: Rid, loose: number): void {
+	_lib.Rslot_set_fill_loose(child, loose);
+}
+
+/**
+ * R_FALSE leaves the child out of its panel's measuring: it takes the panel's size, as
+ * the other children make it, without adding to it. Default R_TRUE. Overlay.
+ */
+export function Rslot_set_measured(child: Rid, measured: number): void {
+	_lib.Rslot_set_measured(child, measured);
+}
+
 /** Cell of the child. Grid, UniformGrid. */
 export function Rslot_set_grid(child: Rid, column: number, row: number): void {
 	_lib.Rslot_set_grid(child, column, row);
@@ -12580,6 +12634,29 @@ export function Rpanel_get_spacing(panel: Rid): number {
 }
 
 /**
+ * Where the room the children leave along the axis goes: a VBox's or HBox's (what its
+ * fill slots don't take), and each line's of a WrapBox. Added to the spacing. Start and end
+ * follow the right-to-left mirror. Default: R_JUSTIFY_START, packed at the start.
+ */
+export function Rpanel_set_justify(panel: Rid, justify: RJustify): void {
+	_lib.Rpanel_set_justify(panel, justify);
+}
+
+export function Rpanel_get_justify(panel: Rid): RJustify {
+	return _lib.Rpanel_get_justify(panel) as RJustify;
+}
+
+/** The gap between a WrapBox's lines; negative (the default) is its spacing. */
+export function Rwrap_box_set_line_spacing(wrap_box: Rid, spacing: number): void {
+	_lib.Rwrap_box_set_line_spacing(wrap_box, spacing);
+}
+
+/** Where an item shorter than its line sits in it; R_VALIGN_FILL makes it as tall. Default: R_VALIGN_TOP. */
+export function Rwrap_box_set_line_alignment(wrap_box: Rid, align: RVAlign): void {
+	_lib.Rwrap_box_set_line_alignment(wrap_box, align);
+}
+
+/**
  * Lets a column / row grow to take a share of the free space
  * (Slate FillColumn / FillRow). 0 sizes it to its content (default).
  */
@@ -12734,6 +12811,14 @@ export function Rscroll_box_animate_offset(scroll_box: Rid, x: number, y: number
 
 export function Rscroll_box_scroll_to_end(scroll_box: Rid): void {
 	_lib.Rscroll_box_scroll_to_end(scroll_box);
+}
+
+/**
+ * Room around the content that scrolls with it: counted in the offset range, so the
+ * end of the content scrolls clear of it, and in Rscroll_box_scroll_to_end. 0 by default.
+ */
+export function Rscroll_box_set_content_padding(scroll_box: Rid, left: number, top: number, right: number, bottom: number): void {
+	_lib.Rscroll_box_set_content_padding(scroll_box, left, top, right, bottom);
 }
 
 /**
