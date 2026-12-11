@@ -16,7 +16,11 @@ The Gradle side:
 
 - **Form.** Is it a `build-logic` plugin and task beside `RavenXml.kt`, written in Kotlin on the JVM,
   or a tool in `compose/tools`?
-- **Input.** What does it take in: the vendored folder's layout, a name list, the styles?
+- **Input.** What does it take in: the vendored folder's layout, a name list, the styles? Should
+  it read Android vector drawables instead of SVGs? Per
+  [the source findings](archive/0497-icons-googles-material-svgs-as-the-source.md), the drawables
+  match upstream exactly, are cleaner, and carry `autoMirrored`.
+- **Sharing.** Drawings identical across styles: is their text shared?
 - **Output.** What does it emit: one file per icon or per style, in the package
   `androidx.compose.material.icons…` or Raven's, with the `Icons.Filled.X` extension properties?
 - **Normalising.** How does it turn SVG into the baked form that
