@@ -1883,6 +1883,20 @@ state edited through a `TextFieldBuffer` that moves the selection with its edits
 `BasicTextField` is the same field with its container and indicator colours transparent, composed
 inside its `decorationBox` (or `TextFieldDecorator`).
 
+As built ([Text fields: KeyboardOptions and IME actions](issues/archive/0464-text-fields-keyboardoptions-and-ime-actions.md)):
+`KeyboardOptions` (in `foundation.text`) with `KeyboardType`, `ImeAction` and `KeyboardCapitalization`
+(in `ui.text.input`) is taken by every `TextField` and `BasicTextField`.
+- `keyboardType` is Raven's input type; `Password` and `NumberPassword` also make a password
+  field, as `PasswordVisualTransformation` does.
+- `imeAction` is the return key.
+- `autoCorrectEnabled`, when given, is the spell checking, over the field's `spellCheck`.
+
+`KeyboardActions` has Compose's six callbacks on a `KeyboardActionScope`, and its
+`KeyboardActions(onAny)`. Enter runs the callback `imeAction` names (`onDone` for `Default`,
+`None` and `Unspecified`). With none, `Next` and `Previous` move the focus through
+`FocusManager.moveFocus`, which `defaultKeyboardAction` also does from a callback; the other
+actions do nothing, and Raven's committed callback is then not set.
+
 Decided in: [Compose parity: text](issues/archive/0436-compose-parity-text.md).
 
 ### Custom drawing, viewports and effects (phase 3)
@@ -4568,7 +4582,8 @@ each difference that map decides to keep.
 | `BasicTextField`'s `cursorBrush` is taken and ignored: Raven's caret takes the text's colour; and its field keeps Raven's padding inside | a caret of any brush, a field with no padding | [6](#text-compose-parity) |
 | `TextField(maxLength)` limits typing and pasting inside the field | no limit; the app filters in `onValueChange` | [7](#7-events-and-state) |
 | `VisualTransformation` is sealed: `None` or `PasswordVisualTransformation` | any `filter(AnnotatedString)` | [7](#7-events-and-state) |
-| `KeyboardActions` has only `onDone`, which Enter calls; no `KeyboardOptions` | `onDone`, `onGo`, `onSearch` and others, picked by `KeyboardOptions.imeAction` | [7](#7-events-and-state) |
+| `KeyboardOptions.capitalization` is taken and ignored: Raven's fields have no capitalization of their own, and a desktop keyboard none | the on-screen keyboard's capitals | [6](#text-compose-parity) |
+| `ImeAction.Previous` shows the on-screen keyboard's Next key: Raven's return keys have no Previous | a Previous key | [6](#text-compose-parity) |
 | `CodeEditor(completions)` is a synchronous `(prefix) -> List<Completion>`, called inside Raven's completion callback | no code editor; completions come from the app's own popup | [8](#phase-2-codeeditors-editing-extras) |
 | A rejected input change can show for a frame before it reverts | never shown | [7](#7-events-and-state) |
 | Plain `Button` is Raven's primary style; `OutlinedButton` is the default style | Material's filled and outlined buttons | [8](#8-component-vocabulary) |

@@ -542,3 +542,25 @@ What an original sample should show:
 - a settings row that takes the focus while its toggle can't;
 - a form whose fields move on with `moveFocus(FocusDirection.Next)` when a field is filled in;
 - a tag field whose chips Tab skips.
+
+## Keyboard options and IME actions
+
+[Text fields: KeyboardOptions and IME actions](issues/archive/0464-text-fields-keyboardoptions-and-ime-actions.md):
+`KeyboardOptions`, `KeyboardType`, `ImeAction`, `KeyboardCapitalization` and the full
+`KeyboardActions`.
+
+How the corpora use them:
+- **`imeAction`**: `Done` (19 uses), `Default` (3), `Search` and `Next` (1 each).
+- **Callbacks**: `onDone` (18) and `onSearch` (8) are most of them; `onGo`, `onNext`,
+  `onPrevious` and `onSend` appear once each.
+- **`keyboardType`**: `Number` (5), `Email` (2), and `Uri`, `Phone`, `Password` and `Ascii` (1
+  each).
+- **`capitalization`**: `None` (24) to stop names and codes being capitalized; `Words` (6) for
+  titles.
+
+What an original sample should show:
+- a search box whose Enter runs `onSearch`;
+- a sign-up form: an email field with `KeyboardType.Email`, a password field with
+  `KeyboardType.Password`, and each field's `ImeAction.Next` moving on to the next, the last one
+  `Done`;
+- a number field with `KeyboardType.Number`.

@@ -1,5 +1,15 @@
 package raven.compose.foundation
 
+import raven.cinterop.RReturnKey
+import raven.cinterop.RTextInputType
+import raven.cinterop.Rtext_input_set_input_type
+import raven.cinterop.Rtext_input_set_return_key
+import raven.compose.foundation.text.KeyboardActionScope
+import raven.compose.foundation.text.KeyboardOptions
+import raven.compose.ui.focus.FocusDirection
+import raven.compose.ui.focus.FocusManager
+import raven.compose.ui.platform.LocalFocusManager
+import raven.compose.ui.text.input.ImeAction
 import raven.compose.foundation.interaction.MutableInteractionSource
 import raven.compose.foundation.interaction.emitInteractions
 import androidx.compose.runtime.Composable
@@ -125,12 +135,18 @@ private val Placeholder = Property<String> { widget, text -> Rtext_input_set_pla
 private val ReadOnly = Property<Boolean> { widget, readOnly -> Rtext_input_set_read_only(widget, if (readOnly) R_TRUE else R_FALSE) }
 private val InputSpellCheck = Property<Boolean> { widget, checked -> Rtext_input_set_spell_check(widget, if (checked) R_TRUE else R_FALSE) }
 private val InputSpellLanguage = Property<String?> { widget, language -> Rtext_input_set_spell_language(widget, language) }
-private val Password = Property<VisualTransformation> { widget, transformation ->
+/** Whether a field hides its text: a password transformation, or a password keyboard type. */
+private data class Hiding(val transformation: VisualTransformation, val byType: Boolean)
+
+private val Password = Property<Hiding> { widget, hiding ->
+    val transformation = hiding.transformation
     if (transformation is PasswordVisualTransformation && transformation.mask != '\u2022') {
         layoutWarningSink("TextField: Raven hides a password with bullets, so the mask '${transformation.mask}' is drawn as one")
     }
-    Rtext_input_set_password(widget, if (transformation is PasswordVisualTransformation) R_TRUE else R_FALSE)
+    Rtext_input_set_password(widget, if (transformation is PasswordVisualTransformation || hiding.byType) R_TRUE else R_FALSE)
 }
+private val InputType = Property<RTextInputType> { widget, type -> Rtext_input_set_input_type(widget, type) }
+private val ReturnKey = Property<RReturnKey> { widget, key -> Rtext_input_set_return_key(widget, key) }
 private val MaxLength = Property<Int?> { widget, maxLength -> Rtext_input_set_max_length(widget, maxLength ?: 0) }
 private val SliderRange = Property<ClosedFloatingPointRange<Float>> { widget, range ->
     Rslider_set_range(widget, range.start, range.endInclusive)
@@ -275,6 +291,7 @@ public fun TextField(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = true,
     maxLength: Int? = null,
@@ -289,7 +306,7 @@ public fun TextField(
     TextFieldBox(
         TextFieldDescriptor,
         { bind(value, TextInputText); bind(onValueChange, TextChanged) },
-        modifier, enabled, readOnly, textStyle, placeholder, leadingIcon, trailingIcon, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage,
+        modifier, enabled, readOnly, textStyle, placeholder, leadingIcon, trailingIcon, visualTransformation, keyboardOptions, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage,
     )
 }
 
@@ -312,6 +329,7 @@ public fun TextField(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = true,
     maxLength: Int? = null,
@@ -326,7 +344,7 @@ public fun TextField(
     TextFieldBox(
         TextValueFieldDescriptor,
         { bind(value, TextInputValue); bind(onValueChange, TextValueChanged) },
-        modifier, enabled, readOnly, textStyle, placeholder, leadingIcon, trailingIcon, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage,
+        modifier, enabled, readOnly, textStyle, placeholder, leadingIcon, trailingIcon, visualTransformation, keyboardOptions, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage,
     )
 }
 
@@ -346,6 +364,7 @@ public fun TextField(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     maxLength: Int? = null,
     shape: Shape? = null,
@@ -360,7 +379,7 @@ public fun TextField(
     TextFieldBox(
         TextValueFieldDescriptor,
         { bind(state.fieldValue, TextInputValue); bind(write, TextValueChanged) },
-        modifier, enabled, readOnly, textStyle, placeholder, leadingIcon, trailingIcon, VisualTransformation.None, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage,
+        modifier, enabled, readOnly, textStyle, placeholder, leadingIcon, trailingIcon, VisualTransformation.None, keyboardOptions, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage,
     )
 }
 
@@ -385,6 +404,7 @@ public fun BasicTextField(
     enabled: Boolean = true,
     readOnly: Boolean = false,
     textStyle: TextStyle = LocalTextStyle.current,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = true,
     maxLines: Int = 1,
@@ -399,7 +419,7 @@ public fun BasicTextField(
         TextFieldBox(
             TextFieldDescriptor,
             { bind(value, TextInputText); bind(onValueChange, TextChanged) },
-            modifier, enabled, readOnly, textStyle, "", null, null, visualTransformation, keyboardActions, null, null, BasicColors, false, null,
+            modifier, enabled, readOnly, textStyle, "", null, null, visualTransformation, keyboardOptions, keyboardActions, null, null, BasicColors, false, null,
         )
     }
 }
@@ -413,6 +433,7 @@ public fun BasicTextField(
     enabled: Boolean = true,
     readOnly: Boolean = false,
     textStyle: TextStyle = LocalTextStyle.current,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = true,
     maxLines: Int = 1,
@@ -427,7 +448,7 @@ public fun BasicTextField(
         TextFieldBox(
             TextValueFieldDescriptor,
             { bind(value, TextInputValue); bind(onValueChange, TextValueChanged) },
-            modifier, enabled, readOnly, textStyle, "", null, null, visualTransformation, keyboardActions, null, null, BasicColors, false, null,
+            modifier, enabled, readOnly, textStyle, "", null, null, visualTransformation, keyboardOptions, keyboardActions, null, null, BasicColors, false, null,
         )
     }
 }
@@ -440,6 +461,7 @@ public fun BasicTextField(
     enabled: Boolean = true,
     readOnly: Boolean = false,
     textStyle: TextStyle = LocalTextStyle.current,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
     @Suppress("UNUSED_PARAMETER") cursorBrush: raven.compose.ui.graphics.Brush? = null,
@@ -453,10 +475,32 @@ public fun BasicTextField(
         TextFieldBox(
             TextValueFieldDescriptor,
             { bind(state.fieldValue, TextInputValue); bind(write, TextValueChanged) },
-            modifier, enabled, readOnly, textStyle, "", null, null, VisualTransformation.None, keyboardActions, null, null, BasicColors, false, null,
+            modifier, enabled, readOnly, textStyle, "", null, null, VisualTransformation.None, keyboardOptions, keyboardActions, null, null, BasicColors, false, null,
         )
     }
     if (decorator != null) decorator.Decoration(field) else field()
+}
+
+/**
+ * What Enter runs in a field: the callback [imeAction] names, else its default (the focus moved for
+ * Next and Previous); null when Enter does nothing, so Raven's committed callback isn't set.
+ */
+private fun enterAction(actions: KeyboardActions, imeAction: ImeAction, focusManager: FocusManager): (() -> Unit)? {
+    val scope = object : KeyboardActionScope {
+        override fun defaultKeyboardAction(imeAction: ImeAction) {
+            when (imeAction) {
+                ImeAction.Next -> focusManager.moveFocus(FocusDirection.Next)
+                ImeAction.Previous -> focusManager.moveFocus(FocusDirection.Previous)
+                else -> {}
+            }
+        }
+    }
+    val callback = actions.forAction(imeAction)
+    return when {
+        callback != null -> { { scope.callback() } }
+        imeAction == ImeAction.Next || imeAction == ImeAction.Previous -> { { scope.defaultKeyboardAction(imeAction) } }
+        else -> null
+    }
 }
 
 /** A field, with its icons over it when it has any: every TextField's and BasicTextField's body. */
@@ -472,6 +516,7 @@ private fun TextFieldBox(
     leadingIcon: (@Composable () -> Unit)?,
     trailingIcon: (@Composable () -> Unit)?,
     visualTransformation: VisualTransformation,
+    keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
     maxLength: Int?,
     shape: Shape?,
@@ -481,13 +526,13 @@ private fun TextFieldBox(
 ) {
     require(maxLength == null || maxLength > 0) { "a TextField's maxLength must be positive, not $maxLength" }
     if (leadingIcon == null && trailingIcon == null) {
-        TextFieldWidget(descriptor, valueBinding, modifier, enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage, insets = null)
+        TextFieldWidget(descriptor, valueBinding, modifier, enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardOptions, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage, insets = null)
         return
     }
     val (outer, inner) = modifier.splitAroundWidget()
     val insets = remember { TextFieldInsets() }
     Box(outer, contentAlignment = Alignment.CenterStart) {
-        TextFieldWidget(descriptor, valueBinding, inner.fillMaxWidth(), enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage, insets)
+        TextFieldWidget(descriptor, valueBinding, inner.fillMaxWidth(), enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardOptions, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage, insets)
         if (leadingIcon != null) {
             Box(Modifier.align(Alignment.CenterStart).padding(start = IconGap).then(IconSlot(insets, leading = true))) { leadingIcon() }
         }
@@ -511,6 +556,7 @@ private fun TextFieldWidget(
     textStyle: TextStyle,
     placeholder: String,
     visualTransformation: VisualTransformation,
+    keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
     maxLength: Int?,
     shape: Shape?,
@@ -530,6 +576,8 @@ private fun TextFieldWidget(
         R_COLOR_BORDER to colors.unfocusedIndicatorColor,
     )
     val font = rememberRavenFont(textStyle.fontFamily, textStyle.fontWeight, textStyle.fontStyle)
+    val focusManager = LocalFocusManager.current
+    val onEnter = remember(keyboardActions, keyboardOptions.imeAction, focusManager) { enterAction(keyboardActions, keyboardOptions.imeAction, focusManager) }
     RavenWidget(descriptor, modifier, {
         // Raven's field has no font setter of its own: the widget's font, which a subtree font
         // also sets, is its font.
@@ -540,12 +588,14 @@ private fun TextFieldWidget(
         bind(shape, TextFieldShape)
         bind(roleColors, WidgetColors)
         bind(placeholder, Placeholder)
-        bind(visualTransformation, Password)
+        bind(Hiding(visualTransformation, keyboardOptions.keyboardType.hidesText), Password)
+        bind(keyboardOptions.keyboardType.raven, InputType)
+        bind(keyboardOptions.imeAction.raven, ReturnKey)
         bind(maxLength, MaxLength)
-        bind(spellCheck, InputSpellCheck)
+        bind(keyboardOptions.autoCorrectEnabled ?: spellCheck, InputSpellCheck)
         bind(spellLanguage, InputSpellLanguage)
         valueBinding()
-        bind(keyboardActions.onDone, TextCommitted)
+        bind(onEnter, TextCommitted)
         bind(insets)
     })
 }

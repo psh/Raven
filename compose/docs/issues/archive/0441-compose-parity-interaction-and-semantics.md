@@ -22,7 +22,7 @@ with [section 11, change 43](../../spec.md#11-required-raven-changes), and filed
 [Interaction: sources and indication](0467-interaction-sources-and-indication.md),
 [Interaction: selectable, toggleable and semantics](0468-interaction-selectable-toggleable-and-semantics.md)
 and [Focus: moveFocus and focusProperties](0469-focus-movefocus-and-focusproperties.md);
-[Text fields: KeyboardOptions and IME actions](../0464-text-fields-keyboardoptions-and-ime-actions.md)
+[Text fields: KeyboardOptions and IME actions](0464-text-fields-keyboardoptions-and-ime-actions.md)
 now waits on the last.
 
 - **Interaction sources** fed from Raven's hover, press and focus events, on the modifiers and
