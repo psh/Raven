@@ -2,6 +2,8 @@
 
 package raven.compose.foundation
 
+import raven.compose.ui.graphics.RectangleShape
+import raven.compose.ui.graphics.Shape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import raven.compose.foundation.gestures.NoPressGesture
@@ -123,6 +125,7 @@ private fun Modifier.clickableWith(
     onClick: () -> Unit,
     onDoubleClick: (() -> Unit)?,
     onLongClick: (() -> Unit)?,
+    indicationShape: Shape = RectangleShape,
 ): Modifier = composed {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val shown = if (indication === UseLocalIndication) LocalIndication.current else indication
@@ -130,7 +133,7 @@ private fun Modifier.clickableWith(
     if (shown === RavenIndication) {
         val hovered by source.collectIsHoveredAsState()
         val pressed by source.collectIsPressedAsState()
-        modifier = modifier then IndicationShadeElement(if (!enabled) 0 else if (pressed) 2 else if (hovered) 1 else 0)
+        modifier = modifier then IndicationShadeElement(if (!enabled) 0 else if (pressed) 2 else if (hovered) 1 else 0, indicationShape)
     } else if (shown != null) {
         layoutWarningSink("clickable: an Indication of the app's own (${shown::class.simpleName}) isn't drawn; compose-raven draws its own or none")
     }
@@ -140,10 +143,21 @@ private fun Modifier.clickableWith(
 }
 
 /**
+ * A clickable whose default indication has [shape]'s corners: a clickable `Surface`'s, so its hover
+ * and press shade follows the Surface's shape.
+ */
+internal fun Modifier.clickableShaped(
+    interactionSource: MutableInteractionSource?,
+    enabled: Boolean,
+    role: Role?,
+    shape: Shape,
+    onClick: () -> Unit,
+): Modifier = clickableWith(interactionSource, UseLocalIndication, enabled, role, onClick, null, null, shape)
+
+/**
  * Lets the widget take the keyboard focus: from a click, from Tab, or from a `FocusRequester`.
- * Raven has no getter for whether a widget takes the focus by itself, so `focusable(false)`, or
- * dropping `focusable()` from a chain, takes it away even from a widget that takes it by itself (a
- * button, a text field).
+ * `focusable(false)` takes it away even from a widget that takes it by itself (a button, a text
+ * field); dropping `focusable()` from a chain gives the widget its own back.
  */
 public fun Modifier.focusable(enabled: Boolean = true, interactionSource: MutableInteractionSource? = null): Modifier =
     if (interactionSource == null) this then FocusableElement(enabled)

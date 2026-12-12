@@ -1684,6 +1684,18 @@ Graphics types live in `raven.compose.ui.graphics`:
 - **`tonalElevation`** is taken and ignored: compose-raven has no tonal palette, and it belongs to
   [Material 3](issues/on-hold/0439-compose-parity-material-3.md). A section 12 row.
 
+As built ([Dividers and Surface: thickness and clickable surfaces](issues/archive/0491-dividers-and-surface-thickness-and-clickable-surfaces.md)):
+- **Dividers**: `HorizontalDivider(modifier, thickness, color)` and `VerticalDivider` take
+  Compose's order and pass the thickness to `Rseparator_set_thickness`; `Dp.Hairline` is 1.
+  `DividerDefaults.Thickness` is 1.dp, and `DividerDefaults.color` the theme's separator colour as
+  it is read; the default colour, `Unspecified`, follows the theme.
+- **`Surface`** takes Compose's order (`tonalElevation`, then `shadowElevation`, then `border`)
+  ahead of compose-raven's `effect` and `effectStyle`.
+- **Clickable surfaces**: the `onClick`, `selected` and `checked` overloads are that `Surface` with
+  a clickable under the button, tab or checkbox role. `selected` and `checked` are its semantics,
+  as `selectable` and `toggleable` give them. The indication shade takes the `Surface`'s shape
+  (`IndicationShadeElement`'s `shape`), so a rounded card's hover follows its corners.
+
 Decided in: [Compose parity: dividers and Surface](issues/archive/0486-compose-parity-dividers-and-surface.md).
 
 ### Phase 2: theming
@@ -4583,6 +4595,8 @@ each difference that map decides to keep.
 | `BasicTextField`'s `cursorBrush` is taken and ignored: Raven's caret takes the text's colour; and its field keeps Raven's padding inside | a caret of any brush, a field with no padding | [6](#text-compose-parity) |
 | `TextField(maxLength)` limits typing and pasting inside the field | no limit; the app filters in `onValueChange` | [7](#7-events-and-state) |
 | `VisualTransformation` is sealed: `None` or `PasswordVisualTransformation` | any `filter(AnnotatedString)` | [7](#7-events-and-state) |
+| `tonalElevation` is taken and ignored on every `Surface`: compose-raven has no tonal palette, which belongs to Material 3 | a surface tinted by its elevation | [6](#dividers-and-surface-compose-parity) |
+| A divider's `Dp.Hairline` thickness is Raven's one-unit line: Raven has no line one pixel thin | one physical pixel | [6](#dividers-and-surface-compose-parity) |
 | `KeyboardOptions.capitalization` is taken and ignored: Raven's fields have no capitalization of their own, and a desktop keyboard none | the on-screen keyboard's capitals | [6](#text-compose-parity) |
 | `ImeAction.Previous` shows the on-screen keyboard's Next key: Raven's return keys have no Previous | a Previous key | [6](#text-compose-parity) |
 | `CodeEditor(completions)` is a synchronous `(prefix) -> List<Completion>`, called inside Raven's completion callback | no code editor; completions come from the app's own popup | [8](#phase-2-codeeditors-editing-extras) |

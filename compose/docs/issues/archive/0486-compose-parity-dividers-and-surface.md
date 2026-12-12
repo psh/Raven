@@ -19,7 +19,7 @@ Resolved on 2026-12-10 by grilling, designed into
 [section 11, change 47](../../spec.md#11-required-raven-changes), and filed as
 [Raven: separator thickness](0489-raven-separator-thickness.md) (its upstream proposal
 [on hold](../on-hold/0490-propose-separator-thickness-upstream.md)) and
-[Dividers and Surface: thickness and clickable surfaces](../0491-dividers-and-surface-thickness-and-clickable-surfaces.md).
+[Dividers and Surface: thickness and clickable surfaces](0491-dividers-and-surface-thickness-and-clickable-surfaces.md).
 
 - **Divider thickness**: a tiny Raven change, the separator's thickness, 1 by default. Chosen over
   a filled box in the separator colour, which would lose the role and the subtree theme.

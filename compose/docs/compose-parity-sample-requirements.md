@@ -564,3 +564,21 @@ What an original sample should show:
   `KeyboardType.Password`, and each field's `ImeAction.Next` moving on to the next, the last one
   `Done`;
 - a number field with `KeyboardType.Number`.
+
+## Dividers and clickable surfaces
+
+[Dividers and Surface: thickness and clickable surfaces](issues/archive/0491-dividers-and-surface-thickness-and-clickable-surfaces.md):
+`HorizontalDivider(thickness)`, `VerticalDivider(thickness)`, `DividerDefaults`, and
+`Surface(onClick)`, `Surface(selected, onClick)` and `Surface(checked, onCheckedChange)`.
+
+How the corpora use them:
+- **Divider thickness**: `Dp.Hairline` (99 uses), `1.dp` (22) and `2.dp` (6). Mostly the
+  thinnest line between list rows and panes, with a heavier one under a header.
+- **`Surface(onClick = …)`**: 2 files, a date-time field and a library surface. Neither corpus
+  uses the `selected` or `checked` forms. `tonalElevation` is given 4 times (0 to 4 dp).
+
+What an original sample should show:
+- a list of rows parted by hairline dividers, with a 2-unit divider under its header;
+- a grid of rounded cards, each a `Surface(onClick)` whose hover shade follows its corners;
+- a filter bar of `Surface(selected, onClick)` chips;
+- a `Surface(checked, onCheckedChange)` setting tile.

@@ -220,7 +220,7 @@ internal data class AspectSpec(val ratio: Float, val heightFirst: Boolean) : Dec
 internal data class ScrollSpec(val element: ScrollLayerElement) : DecorationSpec
 
 /** The default indication over the inner layer: none, hovered or pressed. */
-internal data class IndicationSpec(val level: Int) : DecorationSpec
+internal data class IndicationSpec(val level: Int, val shape: Shape) : DecorationSpec
 
 /**
  * A chain split for decorations: [decorations], outermost first, and the [segments] of the chain
@@ -315,7 +315,7 @@ internal fun planLayers(modifier: Modifier): LayerPlan {
             }
             is IndicationShadeElement -> {
                 close()
-                decorations += IndicationSpec(element.level)
+                decorations += IndicationSpec(element.level, element.shape)
                 segments.add(ArrayList())
             }
             is ScrollLayerElement -> {
@@ -541,11 +541,17 @@ private class IndicationDecoration(node: RavenNode) : Decoration(node) {
     }
     override val own: Rid get() = shade
     private var level = -1
+    private var shape: Shape? = null
 
     override fun accepts(spec: DecorationSpec): Boolean = spec is IndicationSpec
 
     override fun update(spec: DecorationSpec) {
-        val level = (spec as IndicationSpec).level
+        spec as IndicationSpec
+        if (spec.shape != shape) {
+            shape = spec.shape
+            applyShapeCorners(shade, spec.shape) { r -> Rborder_set_corner_radius(shade, r[0], r[1], r[2], r[3]) }
+        }
+        val level = spec.level
         if (level == this.level) return
         this.level = level
         val color = when (level) {

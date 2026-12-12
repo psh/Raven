@@ -1,5 +1,9 @@
 package raven.compose.foundation
 
+import raven.compose.ui.semantics.semantics
+import raven.compose.ui.semantics.ToggleableState
+import raven.compose.ui.semantics.Role
+import raven.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.alloc
@@ -115,9 +119,10 @@ private val ExpanderTitle = Property<String> { widget, title -> Rexpander_set_ti
  * A panel in [color], cut to [shape], outlined by [border] and casting a shadow [shadowElevation]
  * high. [Color.Unspecified] is the theme's panel colour. Its [content] is stacked as in a Box;
  * inner padding is the content's own `Modifier.padding`. [contentColor] is its children's text
- * colour, unless they have their own; [Color.Unspecified] is the theme's. [effect], a shader, is
- * drawn as its background, in [effectStyle], over [color] and under the content; a changed style
- * only replaces its look, so an effect whose colours follow state keeps moving unbroken.
+ * colour, unless they have their own; [Color.Unspecified] is the theme's. [tonalElevation] is
+ * taken and ignored: compose-raven has no tonal palette. [effect], a shader, is drawn as its
+ * background, in [effectStyle], over [color] and under the content; a changed style only replaces
+ * its look, so an effect whose colours follow state keeps moving unbroken.
  */
 @Composable
 public fun Surface(
@@ -125,8 +130,9 @@ public fun Surface(
     shape: Shape = RectangleShape,
     color: Color = Color.Unspecified,
     contentColor: Color = Color.Unspecified,
-    border: BorderStroke? = null,
+    @Suppress("UNUSED_PARAMETER") tonalElevation: Dp = 0.dp,
     shadowElevation: Dp = 0.dp,
+    border: BorderStroke? = null,
     effect: ShaderEffect? = null,
     effectStyle: EffectStyle = EffectStyle(),
     content: @Composable () -> Unit,
@@ -144,6 +150,82 @@ public fun Surface(
         bind(shadowElevation, SurfaceShadow)
         bind(SurfaceEffect(shader, effectStyle, radius), SurfaceEffectProperty)
     }) { ProvideNativeContentColor(contentColor, content) }
+}
+
+/**
+ * A [Surface] that is clicked, as Compose's: [onClick] on a click (or Enter, or a screen reader's
+ * press) while [enabled], with the button role, the default hover and press shade in its [shape],
+ * and its interactions emitted into [interactionSource]. The rest is [Surface]'s.
+ */
+@Composable
+public fun Surface(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = RectangleShape,
+    color: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
+    tonalElevation: Dp = 0.dp,
+    shadowElevation: Dp = 0.dp,
+    border: BorderStroke? = null,
+    interactionSource: MutableInteractionSource? = null,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier.clickableShaped(interactionSource, enabled, Role.Button, shape, onClick),
+        shape, color, contentColor, tonalElevation, shadowElevation, border, content = content,
+    )
+}
+
+/**
+ * A [Surface] that is one of a set, as Compose's: [onClick] on a click, [selected] read by screen
+ * readers, under the tab role, with the default shade in its [shape].
+ */
+@Composable
+public fun Surface(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = RectangleShape,
+    color: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
+    tonalElevation: Dp = 0.dp,
+    shadowElevation: Dp = 0.dp,
+    border: BorderStroke? = null,
+    interactionSource: MutableInteractionSource? = null,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier.semantics { this.selected = selected }.clickableShaped(interactionSource, enabled, Role.Tab, shape, onClick),
+        shape, color, contentColor, tonalElevation, shadowElevation, border, content = content,
+    )
+}
+
+/**
+ * A [Surface] that is on or off, as Compose's: a click calls [onCheckedChange] with the new value,
+ * [checked] read by screen readers, under the checkbox role, with the default shade in its [shape].
+ */
+@Composable
+public fun Surface(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = RectangleShape,
+    color: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
+    tonalElevation: Dp = 0.dp,
+    shadowElevation: Dp = 0.dp,
+    border: BorderStroke? = null,
+    interactionSource: MutableInteractionSource? = null,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier.semantics { toggleableState = if (checked) ToggleableState.On else ToggleableState.Off }
+            .clickableShaped(interactionSource, enabled, Role.Checkbox, shape) { onCheckedChange(!checked) },
+        shape, color, contentColor, tonalElevation, shadowElevation, border, content = content,
+    )
 }
 
 /**

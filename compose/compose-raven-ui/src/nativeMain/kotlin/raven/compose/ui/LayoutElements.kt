@@ -81,10 +81,11 @@ public class ScrollLayerElement(
 
 /**
  * compose-raven's default indication: a shade of the theme's hover (1) or press (2) colour over
- * what follows it in the chain, none at 0. `clickable` gives it from its interactions.
+ * what follows it in the chain, none at 0, its corners [shape]'s. `clickable` gives it from its
+ * interactions; a clickable `Surface` with its shape.
  */
 @InternalComposeRavenApi
-public data class IndicationShadeElement(val level: Int) : Modifier.Element
+public data class IndicationShadeElement(val level: Int, val shape: raven.compose.ui.graphics.Shape = raven.compose.ui.graphics.RectangleShape) : Modifier.Element
 
 /** `BoxScope.matchParentSize`: fills the Box and is left out of its measuring. */
 @InternalComposeRavenApi

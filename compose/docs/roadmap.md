@@ -382,7 +382,7 @@ One Raven change serves both areas (`verticalScroll` 5%, `aspectRatio` 4%, `cont
 | [x] | [Focus: moveFocus and focusProperties](issues/archive/0469-focus-movefocus-and-focusproperties.md) | Raven: moving focus |
 | [x] | [Text fields: KeyboardOptions and IME actions](issues/archive/0464-text-fields-keyboardoptions-and-ime-actions.md) | moveFocus |
 | [x] | [Raven: separator thickness](issues/archive/0489-raven-separator-thickness.md) | Raven change 47 |
-| [ ] | [Dividers and Surface: thickness and clickable surfaces](issues/0491-dividers-and-surface-thickness-and-clickable-surfaces.md) | Raven: separator thickness; selectable |
+| [x] | [Dividers and Surface: thickness and clickable surfaces](issues/archive/0491-dividers-and-surface-thickness-and-clickable-surfaces.md) | Raven: separator thickness; selectable |
 
 ### Stage 8: animation and measuring
 
