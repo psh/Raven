@@ -1,5 +1,12 @@
 package raven.compose.ui
 
+import kotlin.test.assertSame
+import raven.compose.ui.platform.LocalSoftwareKeyboardController
+import raven.compose.ui.platform.SoftwareKeyboardController
+import raven.compose.ui.platform.getPlainText
+import raven.compose.ui.platform.LocalClipboard
+import raven.compose.ui.platform.ClipEntry
+import raven.compose.ui.platform.Clipboard
 import raven.compose.ui.graphics.RgbaImage
 import raven.compose.ui.platform.ClipboardManager
 import raven.compose.ui.platform.LocalClipboardManager
@@ -78,5 +85,58 @@ class ClipboardFormatsTest {
         assertFalse(own.hasData("text/html"))
         assertFalse(own.setImage(RgbaImage(1, 1, ByteArray(4))))
         assertNull(own.getImage())
+    }
+
+    private fun withClipboards(block: (Clipboard, ClipboardManager) -> Unit) {
+        var clipboard: Clipboard? = null
+        var manager: ClipboardManager? = null
+        withHost({
+            Window(onCloseRequest = {}) {
+                clipboard = LocalClipboard.current
+                manager = LocalClipboardManager.current
+            }
+        }) { block(clipboard!!, manager!!) }
+    }
+
+    @Test
+    fun aClipEntryOfPlainTextGoesAndComesBack() = withClipboards { clipboard, manager ->
+        kotlinx.coroutines.runBlocking {
+            clipboard.setClipEntry(ClipEntry.withPlainText("copied"))
+            assertEquals("copied", manager.getText(), "the clipboard copy and paste use")
+            assertEquals("copied", clipboard.getClipEntry()?.getPlainText())
+            assertSame(manager, clipboard.nativeClipboard)
+        }
+    }
+
+    @Test
+    fun aClipEntryKeepsItsHtmlAndOtherFormats() = withClipboards { clipboard, manager ->
+        kotlinx.coroutines.runBlocking {
+            clipboard.setClipEntry(ClipEntry.withHtml("bold", "<b>bold</b>"))
+            assertEquals("<b>bold</b>", manager.getData("text/html")?.decodeToString())
+            val entry = clipboard.getClipEntry()!!
+            assertEquals("bold", entry.getPlainText())
+            assertEquals(listOf("text/plain", "text/html"), entry.data.map { it.mimeType })
+            val json = "{\"card\":7}".encodeToByteArray()
+            clipboard.setClipEntry(ClipEntry(listOf(MimeData.text("Card 7"), MimeData("application/x-board-card", json))))
+            assertContentEquals(json, manager.getData("application/x-board-card"))
+            clipboard.setClipEntry(null)
+            assertNull(clipboard.getClipEntry(), "emptied")
+        }
+    }
+
+    @Test
+    fun anAnnotatedStringGoesAsItsText() = withClipboard { clipboard ->
+        clipboard.setText(raven.compose.ui.text.buildAnnotatedString { append("plain ") ; append("text") })
+        assertEquals("plain text", clipboard.getText())
+    }
+
+    @Test
+    fun theSoftwareKeyboardControllerDoesNothingOnTheDesktop() {
+        var controller: SoftwareKeyboardController? = null
+        withHost({ Window(onCloseRequest = {}) { controller = LocalSoftwareKeyboardController.current } }) {
+            controller!!.show()
+            controller!!.hide()
+        }
+        kotlin.test.assertNotNull(controller)
     }
 }

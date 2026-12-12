@@ -80,4 +80,19 @@ class ResourcesTest {
         onNodeWithTag("only").assertTextEquals("Only in English")
         onNodeWithTag("three").assertTextEquals("3 notes en tout")
     }
+
+    @Test
+    fun getStringReadsOutsideCompositionInTheCurrentLanguage() = runRavenTest {
+        setContent { Text("page") }
+        RavenLocale.language = "en"
+        waitForIdle()
+        assertEquals("Hello, Ada!", kotlinx.coroutines.runBlocking { raven.compose.ui.res.getString(Res.string.greeting, "Ada") })
+        assertEquals("3 notes", kotlinx.coroutines.runBlocking { raven.compose.ui.res.getPluralString(Res.plurals.notes, 3, 3) })
+        RavenLocale.language = "fr"
+        waitForIdle()
+        assertEquals("Bonjour, Ada !", kotlinx.coroutines.runBlocking { raven.compose.ui.res.getString(Res.string.greeting, "Ada") })
+        assertEquals("Only in English", kotlinx.coroutines.runBlocking { raven.compose.ui.res.getString(Res.string.only_english) })
+        assertEquals("3 notes en tout", kotlinx.coroutines.runBlocking { raven.compose.ui.res.getPluralString(Res.plurals.notes, 3, 3) })
+        RavenLocale.language = "en"
+    }
 }

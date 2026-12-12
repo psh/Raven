@@ -138,7 +138,9 @@ import raven.compose.ui.input.key.KeyEvent
 import raven.compose.ui.platform.FrameStats
 import raven.compose.ui.platform.LocalFocusManager
 import raven.compose.ui.platform.LocalUriHandler
+import raven.compose.ui.platform.LocalClipboard
 import raven.compose.ui.platform.LocalClipboardManager
+import raven.compose.ui.platform.RavenClipboard
 import raven.compose.ui.platform.LocalDensity
 import raven.compose.ui.platform.LocalWindowInfo
 import raven.compose.ui.platform.LocalWindowController
@@ -542,6 +544,7 @@ internal class RavenWindow(
             LocalSystemTheme provides SystemThemeState.current,
             LocalUriHandler provides RavenUriHandler,
             LocalClipboardManager provides RavenClipboardManager,
+            LocalClipboard provides RavenClipboard,
             LocalLifecycleOwner provides owners,
             LocalSavedStateRegistryOwner provides owners,
             LocalViewModelStoreOwner provides owners,

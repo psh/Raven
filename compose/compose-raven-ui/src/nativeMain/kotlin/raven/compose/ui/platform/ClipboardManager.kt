@@ -28,8 +28,8 @@ import raven.native.toRavenString
 
 /**
  * The system clipboard, read and written as an app's copy and paste do. Compose's
- * `ClipboardManager` has the first three members, with `AnnotatedString` where compose-raven, which
- * has no `AnnotatedString`, takes a `String`.
+ * `ClipboardManager` has the first three members; [setText] also takes an `AnnotatedString`, as
+ * its plain text, and [getText] returns a `String`, not an `AnnotatedString` (section 12).
  *
  * The others are Raven's: formatted text, pictures, and any format by its MIME type. An app's or a
  * test's own manager need only give the text: by default the others go through it, as far as text
@@ -38,6 +38,9 @@ import raven.native.toRavenString
 public interface ClipboardManager {
     /** Puts [text] on the clipboard, replacing what was there. */
     public fun setText(text: String)
+
+    /** Puts [annotatedString]'s text on the clipboard, as plain text: its styles don't go. */
+    public fun setText(annotatedString: raven.compose.ui.text.AnnotatedString): Unit = setText(annotatedString.text)
 
     /** The clipboard's text, or null when it holds none. */
     public fun getText(): String?
@@ -139,3 +142,6 @@ internal object RavenClipboardManager : ClipboardManager {
 
     override fun hasImage(): Boolean = Rclipboard_has_image() == R_TRUE
 }
+
+/** The host's [Clipboard], over [RavenClipboardManager]. */
+internal val RavenClipboard: Clipboard = ManagerClipboard(RavenClipboardManager)

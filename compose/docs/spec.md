@@ -428,6 +428,18 @@ Decided in: [Frame loop and threading](issues/archive/0008-frame-loop-and-thread
 - Not offered, each a section 12 row: `WindowPlacement.Fullscreen` (Raven has no fullscreen);
   `getStringArray`; `ClipEntry(Transferable)` and `asAwtTransferable` (AWT interop).
 
+- *As built* ([Platform shims: strings, clipboard and keyboard](issues/archive/0478-platform-shims-strings-clipboard-and-keyboard.md)):
+  - **Strings**: `getString` and `getPluralString` sit beside `stringResource`, suspending as
+    Compose's, reading Raven's table in the current language as it reads.
+  - **Clipboard**:
+    - `Clipboard` is `ManagerClipboard` over the window's `ClipboardManager`, so it is the
+      clipboard text fields copy to. `nativeClipboard` is that `ClipboardManager`.
+    - `ClipEntry` holds `MimeData` (`withPlainText`, `withHtml`, or any formats). It goes as text,
+      as text and HTML, or as Raven's formats.
+    - `getClipEntry` gives the text with its HTML when there is some; `setClipEntry(null)` empties
+      it.
+  - **Keyboard**: `LocalSoftwareKeyboardController` defaults to a controller that does nothing.
+
 Decided in: [Compose parity: platform shims](issues/archive/0443-compose-parity-platform-shims.md).
 
 ## 5. Node model and Applier
@@ -4776,7 +4788,8 @@ each difference that map decides to keep.
 | `WindowPlacement.PictureInPicture`; no `Fullscreen` | `Floating`, `Maximized`, `Fullscreen` | [4](#4-application-host) |
 | `WindowPosition.Aligned` only centres | any alignment on the screen | [4](#4-application-host) |
 | `WindowDraggableArea` needs no `WindowScope`, and only drags a `customHeader` window | an extension of `WindowScope` | [4](#4-application-host) |
-| `ClipboardManager` takes and returns `String` | `AnnotatedString`; `ClipboardManager` is deprecated for the suspending `Clipboard` and `ClipEntry` | [4](#4-application-host) |
+| `ClipboardManager.getText()` returns a `String`; `setText` takes an `AnnotatedString` too, as its plain text (the suspending `Clipboard` and `ClipEntry` are offered beside it) | `AnnotatedString` both ways | [4](#4-application-host) |
+| No `getStringArray`, `ClipEntry(Transferable)` or `asAwtTransferable` (AWT interop) | string arrays; AWT's clipboard objects | [6](#platform-shims-compose-parity) |
 | `RavenTheme(metrics)` sets Raven's theme metrics at run time | Material has no metrics; sizes are per component | [8](#phase-2-theming) |
 | `Modifier.tooltip(text)` is text only | `TooltipArea(tooltip = { ... })` takes any composable | [6](#6-layout-and-modifiers) |
 | `Dialog` is a sheet over its window, sized to its content (`DialogProperties.usePlatformDefaultWidth` is taken and ignored) | a separate window on desktop, at the platform's default width | [4](#4-application-host) |

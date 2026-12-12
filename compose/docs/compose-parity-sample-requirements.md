@@ -700,3 +700,24 @@ What an original sample should show:
 - a confirmation dialog that a click outside dismisses, beside one with
   `dismissOnClickOutside = false` that must be answered;
 - a window opened with `rememberWindowState(width = …, height = …)`.
+
+## Strings, clipboard and keyboard
+
+[Platform shims: strings, clipboard and keyboard](issues/archive/0478-platform-shims-strings-clipboard-and-keyboard.md):
+`getString`, `getPluralString`, `Clipboard`, `ClipEntry` and `LocalSoftwareKeyboardController`.
+
+How the corpora use them:
+- **`getString` outside composition** (imported in 14 files), mostly in services and their tests:
+  notification texts, a jump list, a conference service and UI tests that compare a screen's text
+  with its string. A few pass a `ResourceEnvironment` first (`getString(environment, res)`), which
+  compose-raven doesn't offer: the current language is the environment.
+- **`LocalClipboard`** with `setClipEntry(ClipEntry.withPlainText(text))` copies a link or a
+  version string.
+- **`LocalSoftwareKeyboardController.current?.hide()`** closes the keyboard after a search, which
+  does nothing on the desktop.
+
+What an original sample should show:
+- a "copy link" button using `LocalClipboard` and `ClipEntry.withPlainText`;
+- a notification or status message whose text comes from `getString` in a coroutine, in the
+  current language;
+- a search field that hides the software keyboard on submit, harmless on the desktop.

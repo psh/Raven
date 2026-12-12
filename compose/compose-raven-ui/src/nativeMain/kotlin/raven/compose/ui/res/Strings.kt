@@ -69,6 +69,20 @@ public fun pluralStringResource(resource: PluralStringResource, quantity: Int, v
     return formatRavenText(Rtr_plural(resource.key, quantity).toRavenString(), formatArgs)
 }
 
+/**
+ * The text of [resource] in the current language, outside composition, as Compose's: what
+ * [stringResource] gives, from a coroutine (a view model's, a `LaunchedEffect`'s). Call it while a
+ * host runs, on its thread.
+ */
+@Suppress("RedundantSuspendModifier")
+public suspend fun getString(resource: StringResource, vararg formatArgs: Any): String =
+    formatRavenText(Rtr(resource.key).toRavenString(), formatArgs)
+
+/** The plural form of [resource] for [quantity] in the current language, outside composition, as Compose's. */
+@Suppress("RedundantSuspendModifier")
+public suspend fun getPluralString(resource: PluralStringResource, quantity: Int, vararg formatArgs: Any): String =
+    formatRavenText(Rtr_plural(resource.key, quantity).toRavenString(), formatArgs)
+
 /** [text] with `{i}` replaced by the [i]th of [args] and `{{` by a brace. */
 internal fun formatRavenText(text: String, args: Array<out Any>): String = buildString {
     var i = 0

@@ -20,7 +20,7 @@ Resolved on 2026-12-10 by grilling, designed into
 [Raven: the desktop's dark mode and dialogs dismissed from outside](0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md)
 (its upstream proposal [on hold](../on-hold/0476-propose-the-desktops-dark-mode-and-dialogs-dismissed-from-outside-upstream.md)),
 [Platform shims: dark theme, windows and dialogs](0477-platform-shims-dark-theme-windows-and-dialogs.md)
-and [Platform shims: strings, clipboard and keyboard](../0478-platform-shims-strings-clipboard-and-keyboard.md).
+and [Platform shims: strings, clipboard and keyboard](0478-platform-shims-strings-clipboard-and-keyboard.md).
 
 - **`isSystemInDarkTheme`**: Raven reads the desktop's dark mode on macOS, Windows and GNOME (it
   answered -1 on every desktop before) and reports changes; false where unknown.
