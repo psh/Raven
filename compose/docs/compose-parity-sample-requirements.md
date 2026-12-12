@@ -711,9 +711,9 @@ How the corpora use them:
   notification texts, a jump list, a conference service and UI tests that compare a screen's text
   with its string. A few pass a `ResourceEnvironment` first (`getString(environment, res)`), which
   compose-raven doesn't offer: the current language is the environment.
-- **`LocalClipboard`** with `setClipEntry(ClipEntry.withPlainText(text))` copies a link or a
-  version string.
-- **`LocalSoftwareKeyboardController.current?.hide()`** closes the keyboard after a search, which
+- **`LocalClipboard`** with `setClipEntry(…)` of a plain-text entry copies the app's version
+  string and other values.
+- **`LocalSoftwareKeyboardController.current?.hide()`** (once) closes the software keyboard, which
   does nothing on the desktop.
 
 What an original sample should show:
