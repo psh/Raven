@@ -1402,6 +1402,16 @@ reads checked states through Raven's driver (`raven_driver.h`, now in the bindin
 `isOff`, `isSelected`, `isNotSelected`, `isSelectable`, `assertIsOn`, `assertIsOff`,
 `assertIsSelected`, `assertIsNotSelected` and `assertIsToggleable`.
 
+As built ([Focus: moveFocus and focusProperties](issues/archive/0469-focus-movefocus-and-focusproperties.md)):
+`FocusDirection` has Compose's eight values. `FocusManager.moveFocus` is `Rwindow_move_focus` for
+`Next` and `Previous`, and false with a once-a-process warning for the others.
+`focusProperties { canFocus = false }` folds into the chain as one flag that wins over `focusable`
+and over the widget's own, wherever it is in the chain. Taken away, the widget gets back what the
+chain's `focusable` says, else its own, read with `Rwidget_is_focusable`
+([change 50](#11-required-raven-changes)) before compose-raven changed it. A focusable that leaves
+a chain now gives back the widget's own too, where it used to turn focus off.
+`FocusRequester.Default` and `Cancel` exist for `enter` and `exit`, which are ignored.
+
 Decided in: [Compose parity: interaction and semantics](issues/archive/0441-compose-parity-interaction-and-semantics.md).
 
 ### Keys and tooltips (Compose parity)
@@ -4482,6 +4492,13 @@ for change 6, which only a real macOS window reaches.
     which had planned none: a SizeBox only placed its child at the ratio, so `aspectRatio` couldn't
     size the node as Compose's does. Its upstream proposal is
     [on hold](issues/on-hold/0505-propose-aspect-sizing-upstream.md).
+50. **`Rwidget_is_focusable(Rid widget)`** (required for `focusProperties { canFocus }`): whether the
+    widget can take the keyboard focus, its type's default or what `Rwidget_set_focusable` gave it,
+    so compose-raven gives a widget its own back once `canFocus = false` goes. A getter only:
+    nothing changes for an application. With a C check (commit `10c07925`). Found while building
+    [Focus: moveFocus and focusProperties](issues/archive/0469-focus-movefocus-and-focusproperties.md),
+    which had planned none. Its upstream proposal is
+    [on hold](issues/on-hold/0506-propose-a-focusable-getter-upstream.md).
 
 Decided in: [Node model and Applier](issues/archive/0007-node-model-and-applier.md),
 [Testing strategy](issues/archive/0012-testing-strategy.md),
@@ -4641,7 +4658,8 @@ each difference that map decides to keep.
 | `runRavenTest` has no tree dumps (`printToLog`) or `captureToImage`: screenshots come from `renderPreview`, outside a test's window; windows are reached by title (`onWindow`), dialogs and popups by `onDialog` and `onPopup` | `ComposeUiTest` with multiple roots, tree dumps and screenshots | [9](#9-testing) |
 | App-wide theme settings (`look`, `dark`, `material`, app-wide `theme`/`fontFamily`) only at `application` level | any `MaterialTheme` can set anything | [8](#8-component-vocabulary) |
 | A modifier a composable can't honour is ignored with a warning | modifiers always apply | [6](#6-layout-and-modifiers) |
-| Focus traversal is Raven's own; no `moveFocus` | `FocusManager.moveFocus` | [7](#7-events-and-state) |
+| Focus traversal is Raven's own: `moveFocus` moves only `Next` and `Previous`, in Tab's order; `Left`, `Right`, `Up`, `Down`, `Enter` and `Exit` return false with a warning | geometric and group moves | [6](#interaction-and-semantics-compose-parity) |
+| `focusProperties` sets only `canFocus`; `next`, `previous`, `up`, `down`, `start`, `end`, `enter` and `exit` are taken and ignored with a warning: Raven's Tab order is the widgets' order | a custom focus order | [6](#interaction-and-semantics-compose-parity) |
 | `MenuBar` is a layout composable drawn in the window unless `native = true` | a window-level call, the system menu bar on macOS | [8](#8-component-vocabulary) |
 | Shortcuts have no automatic Ctrl-to-Cmd; apps write `meta = true` for macOS | the same in Compose Desktop, but its menus are native | [8](#8-component-vocabulary) |
 | `customHeader = true` keeps the OS's resizing and window behaviour; `undecorated = true` removes all decoration, as in Compose Desktop | only `undecorated` | [4](#4-application-host) |

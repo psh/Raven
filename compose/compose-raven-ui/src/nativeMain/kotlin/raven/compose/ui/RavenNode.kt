@@ -4,6 +4,7 @@ package raven.compose.ui
 
 import raven.native.toRavenString
 import raven.compose.ui.unit.LayoutDirection
+import raven.cinterop.Rwidget_is_focusable
 import raven.cinterop.R_ROLE_NONE
 import raven.cinterop.Rwidget_get_accessible_role
 import raven.cinterop.R_DIRECTION_LTR
@@ -464,6 +465,9 @@ public class RavenNode internal constructor(
 
     private val type by lazy { Rwidget_get_type(widget) }
 
+    // Whether the widget's type lets it take the focus: read at the first modifier applied, before any change.
+    private val ownFocusable by lazy { Rwidget_is_focusable(widget) == R_TRUE }
+
     // The role Raven gives the widget's type, read before any is set (the first semantics applied).
     private val typeRole by lazy { Rwidget_get_accessible_role(widget) }
 
@@ -527,7 +531,11 @@ public class RavenNode internal constructor(
         if (modifier.focusable == true && previous.focusable != true) Rwidget_set_hit_testable(widget, R_TRUE)
         if (modifier.tooltip != before.tooltip) Rwidget_set_tooltip(inputWidget, modifier.tooltip)
         if (modifier.pointerIcon != before.pointerIcon) Rwidget_set_cursor(inputWidget, modifier.pointerIcon?.cursor ?: NO_CURSOR)
-        if (modifier.focusable != previous.focusable) Rwidget_set_focusable(widget, if (modifier.focusable == true) R_TRUE else R_FALSE)
+        // what the chain says, else the widget's own, read before compose-raven changed it
+        val own = ownFocusable
+        val focusNow = if (modifier.cannotFocus) false else modifier.focusable
+        val focusBefore = if (previous.cannotFocus) false else previous.focusable
+        if (focusNow != focusBefore) Rwidget_set_focusable(widget, if (focusNow ?: own) R_TRUE else R_FALSE)
         if (modifier.focusRequesters != previous.focusRequesters) {
             previous.focusRequesters.forEach { it.detach(widget) }
             modifier.focusRequesters.forEach { it.attach(widget) }

@@ -521,3 +521,24 @@ What an original sample should show:
   as one name;
 - a "select all" box built with `triStateToggleable`;
 - a status line that is a live region, announcing "Loading" and then the result.
+
+## Moving focus and focus properties
+
+[Focus: moveFocus and focusProperties](issues/archive/0469-focus-movefocus-and-focusproperties.md):
+`FocusManager.moveFocus(FocusDirection)` and `focusProperties { canFocus }`.
+
+How the corpora use them:
+- **`focusProperties { canFocus = false }`**: in 3 of the 4 files.
+  - On a custom toggle inside a settings row, so the row, not the toggle, takes the keyboard.
+    The toggle's semantics are also cleared there.
+  - On a tag chip in a tag field, so Tab goes on to the field.
+  - Switched on and off with a pane's state, on a pane container.
+- **`next` and `previous`**: in the fourth file, a benchmark, which chains two fields with
+  `focusProperties { next = … }` and `{ previous = … }`. Raven ignores them (section 12).
+- **`moveFocus(FocusDirection.Next | Previous)`**: one file, which moves the focus from a key
+  handler on Tab and Shift+Tab.
+
+What an original sample should show:
+- a settings row that takes the focus while its toggle can't;
+- a form whose fields move on with `moveFocus(FocusDirection.Next)` when a field is filled in;
+- a tag field whose chips Tab skips.

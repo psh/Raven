@@ -58,6 +58,7 @@ import raven.cinterop.Rwidget_set_clipping
 import raven.cinterop.Rwidget_set_hit_testable
 import raven.compose.animation.TransitionRequesterElement
 import raven.compose.ui.focus.FocusRequesterElement
+import raven.compose.ui.focus.FocusPropertiesElement
 import raven.compose.ui.focus.FocusableElement
 import raven.compose.ui.geometry.Size
 import raven.compose.ui.graphics.Color
@@ -249,7 +250,7 @@ private val Modifier.Element.isDrawing: Boolean
  * cell). They neither take a layer of their own nor break a run of drawing modifiers.
  */
 internal val Modifier.Element.isNodeWide: Boolean
-    get() = this is TestTagElement || this is SemanticsElement || this is FocusableElement || this is FocusRequesterElement ||
+    get() = this is TestTagElement || this is SemanticsElement || this is FocusableElement || this is FocusPropertiesElement || this is FocusRequesterElement ||
         this is TransitionRequesterElement || this is WidgetAttachedElement || this is LayoutIdElement ||
         this is AlignElement || this is FillElement || this is WeightElement || this is GridCellElement || this is MatchParentSizeElement
 
