@@ -253,6 +253,9 @@ public:
 
 	void set_focusable(int focusable) const { Rwidget_set_focusable(id_, focusable); }
 
+	/// Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it.
+	int is_focusable() const { return Rwidget_is_focusable(id_); }
+
 	/// R_FALSE: a click on the widget or on anything inside it leaves the
 	/// keyboard focus where it is, as a toolbar button does, while the click
 	/// itself works and Tab still reaches what is focusable inside. For a

@@ -4254,6 +4254,8 @@ void Rwidget_get_rect(Rid widget, float* x, float* y, float* width, float* heigh
 void Rwidget_get_desired_size(Rid widget, float* width, float* height);
 int Rwidget_is_hovered(Rid widget);
 void Rwidget_set_focusable(Rid widget, int focusable);
+/// Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it.
+int Rwidget_is_focusable(Rid widget);
 /// R_FALSE: a click on the widget or on anything inside it leaves the
 /// keyboard focus where it is, as a toolbar button does, while the click
 /// itself works and Tab still reaches what is focusable inside. For a

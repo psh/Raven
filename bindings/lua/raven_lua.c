@@ -414,6 +414,7 @@ typedef struct rl_table {
 	void (*Rwidget_get_desired_size)(Rid, float*, float*);
 	int (*Rwidget_is_hovered)(Rid);
 	void (*Rwidget_set_focusable)(Rid, int);
+	int (*Rwidget_is_focusable)(Rid);
 	void (*Rwidget_set_focus_on_click)(Rid, int);
 	int (*Rwidget_get_focus_on_click)(Rid);
 	void (*Rwidget_focus)(Rid);
@@ -2169,6 +2170,7 @@ static const struct {
 	{"Rwidget_get_desired_size", offsetof(rl_table, Rwidget_get_desired_size)},
 	{"Rwidget_is_hovered", offsetof(rl_table, Rwidget_is_hovered)},
 	{"Rwidget_set_focusable", offsetof(rl_table, Rwidget_set_focusable)},
+	{"Rwidget_is_focusable", offsetof(rl_table, Rwidget_is_focusable)},
 	{"Rwidget_set_focus_on_click", offsetof(rl_table, Rwidget_set_focus_on_click)},
 	{"Rwidget_get_focus_on_click", offsetof(rl_table, Rwidget_get_focus_on_click)},
 	{"Rwidget_focus", offsetof(rl_table, Rwidget_focus)},
@@ -15105,6 +15107,20 @@ static int rl_w_Rwidget_set_focusable(lua_State* L) {
 	a0 = rl_u32(L, 1, NULL);
 	a1 = rl_int(L, 2, NULL);
 	RL(Rwidget_set_focusable)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rwidget_is_focusable(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rwidget_is_focusable)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
 	return results_;
 }
 
@@ -37243,6 +37259,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rwidget_get_desired_size", rl_w_Rwidget_get_desired_size},
 	{"Rwidget_is_hovered", rl_w_Rwidget_is_hovered},
 	{"Rwidget_set_focusable", rl_w_Rwidget_set_focusable},
+	{"Rwidget_is_focusable", rl_w_Rwidget_is_focusable},
 	{"Rwidget_set_focus_on_click", rl_w_Rwidget_set_focus_on_click},
 	{"Rwidget_get_focus_on_click", rl_w_Rwidget_get_focus_on_click},
 	{"Rwidget_focus", rl_w_Rwidget_focus},

@@ -3299,6 +3299,12 @@ func WidgetSetFocusable(widget ID, focusable int) {
 	C.Rwidget_set_focusable(C.Rid(widget), C.int(focusable))
 }
 
+// WidgetIsFocusable: Whether the widget can take the keyboard focus: its type's default, or what
+// Rwidget_set_focusable gave it.
+func WidgetIsFocusable(widget ID) int {
+	return int(C.Rwidget_is_focusable(C.Rid(widget)))
+}
+
 // WidgetSetFocusOnClick: R_FALSE: a click on the widget or on anything inside it leaves the keyboard focus
 // where it is, as a toolbar button does, while the click itself works and Tab still reaches what is focusable
 // inside. For a button over a text field (a password's eye, a clear button), so the typing goes on. Default

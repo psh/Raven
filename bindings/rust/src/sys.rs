@@ -3941,6 +3941,8 @@ extern "C" {
     pub fn Rwidget_get_desired_size(widget: Rid, width: *mut f32, height: *mut f32);
     pub fn Rwidget_is_hovered(widget: Rid) -> c_int;
     pub fn Rwidget_set_focusable(widget: Rid, focusable: c_int);
+    /// Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it.
+    pub fn Rwidget_is_focusable(widget: Rid) -> c_int;
     /// R_FALSE: a click on the widget or on anything inside it leaves the
     /// keyboard focus where it is, as a toolbar button does, while the click
     /// itself works and Tab still reaches what is focusable inside. For a

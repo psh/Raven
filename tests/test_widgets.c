@@ -527,7 +527,11 @@ static void test_move_focus(void) {
 	Rid c = Rwidget_add_child(box, Rwidget_create(R_WIDGET_TEXT_INPUT));
 	Rid empty, dialog, d1, d2;
 	Rwidget_set_enabled(off, R_FALSE);
+	/* a button is focusable by its type, a VBox not; Rwidget_set_focusable changes it */
+	CHECK(Rwidget_is_focusable(plain));
+	CHECK(!Rwidget_is_focusable(box));
 	Rwidget_set_focusable(plain, R_FALSE);
+	CHECK(!Rwidget_is_focusable(plain));
 	Rwindow_set_content(g_window, box);
 	Rdraw_frame();
 

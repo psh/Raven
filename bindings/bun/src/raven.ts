@@ -492,6 +492,7 @@ const _symbols = {
 	Rwidget_get_desired_size: { args: ["u32", "ptr", "ptr"], returns: "void" },
 	Rwidget_is_hovered: { args: ["u32"], returns: "i32" },
 	Rwidget_set_focusable: { args: ["u32", "i32"], returns: "void" },
+	Rwidget_is_focusable: { args: ["u32"], returns: "i32" },
 	Rwidget_set_focus_on_click: { args: ["u32", "i32"], returns: "void" },
 	Rwidget_get_focus_on_click: { args: ["u32"], returns: "i32" },
 	Rwidget_focus: { args: ["u32"], returns: "void" },
@@ -12530,6 +12531,11 @@ export function Rwidget_is_hovered(widget: Rid): number {
 
 export function Rwidget_set_focusable(widget: Rid, focusable: number): void {
 	_lib.Rwidget_set_focusable(widget, focusable);
+}
+
+/** Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it. */
+export function Rwidget_is_focusable(widget: Rid): number {
+	return _lib.Rwidget_is_focusable(widget);
 }
 
 /**

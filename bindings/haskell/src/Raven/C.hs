@@ -6929,6 +6929,9 @@ foreign import ccall safe "Rwidget_is_hovered" rwidget_is_hovered :: Rid -> IO C
 
 foreign import ccall safe "Rwidget_set_focusable" rwidget_set_focusable :: Rid -> CInt -> IO ()
 
+-- | Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it.
+foreign import ccall safe "Rwidget_is_focusable" rwidget_is_focusable :: Rid -> IO CInt
+
 -- | R_FALSE: a click on the widget or on anything inside it leaves the
 -- keyboard focus where it is, as a toolbar button does, while the click
 -- itself works and Tab still reaches what is focusable inside. For a

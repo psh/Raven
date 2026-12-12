@@ -7276,6 +7276,15 @@ def Rwidget_set_focusable(widget, focusable):
     _lib.Rwidget_set_focusable(widget, focusable)
 
 
+_lib.Rwidget_is_focusable.argtypes = [ctypes.c_uint32]
+_lib.Rwidget_is_focusable.restype = ctypes.c_int
+
+
+def Rwidget_is_focusable(widget):
+    """Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it."""
+    return _lib.Rwidget_is_focusable(widget)
+
+
 _lib.Rwidget_set_focus_on_click.argtypes = [ctypes.c_uint32, ctypes.c_int]
 _lib.Rwidget_set_focus_on_click.restype = None
 

@@ -6212,6 +6212,9 @@ export function Rwidget_is_hovered(widget: Rid): number;
 
 export function Rwidget_set_focusable(widget: Rid, focusable: number): void;
 
+/** Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it. */
+export function Rwidget_is_focusable(widget: Rid): number;
+
 /**
  * R_FALSE: a click on the widget or on anything inside it leaves the
  * keyboard focus where it is, as a toolbar button does, while the click

@@ -3891,6 +3891,9 @@ fn bool Widget.is_hovered(self) @inline => c::r_widget_is_hovered((c::Rid)self) 
 
 fn void Widget.set_focusable(self, bool focusable) @inline => c::r_widget_set_focusable((c::Rid)self, (CInt)focusable);
 
+<* Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it. *>
+fn bool Widget.is_focusable(self) @inline => c::r_widget_is_focusable((c::Rid)self) != 0;
+
 <*
  R_FALSE: a click on the widget or on anything inside it leaves the
  keyboard focus where it is, as a toolbar button does, while the click

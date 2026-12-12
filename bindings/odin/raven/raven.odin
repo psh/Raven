@@ -3892,6 +3892,8 @@ foreign lib {
 	Rwidget_get_desired_size :: proc(widget: Rid, width: ^f32, height: ^f32) ---
 	Rwidget_is_hovered :: proc(widget: Rid) -> i32 ---
 	Rwidget_set_focusable :: proc(widget: Rid, focusable: i32) ---
+	// Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it.
+	Rwidget_is_focusable :: proc(widget: Rid) -> i32 ---
 	// R_FALSE: a click on the widget or on anything inside it leaves the
 	// keyboard focus where it is, as a toolbar button does, while the click
 	// itself works and Tab still reaches what is focusable inside. For a

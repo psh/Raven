@@ -14326,6 +14326,22 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rwidget_is_focusable$;
+
+    /**
+     * Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it.
+     */
+    public static int Rwidget_is_focusable(int widget) {
+        MethodHandle $h = Rwidget_is_focusable$;
+        if ($h == null) Rwidget_is_focusable$ = $h = find("Rwidget_is_focusable", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(widget);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rwidget_set_focus_on_click$;
 
     /**

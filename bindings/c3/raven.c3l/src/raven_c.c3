@@ -4983,6 +4983,9 @@ extern fn CInt r_widget_is_hovered(Rid widget) @cname("Rwidget_is_hovered");
 
 extern fn void r_widget_set_focusable(Rid widget, CInt focusable) @cname("Rwidget_set_focusable");
 
+<* Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it. *>
+extern fn CInt r_widget_is_focusable(Rid widget) @cname("Rwidget_is_focusable");
+
 <*
  R_FALSE: a click on the widget or on anything inside it leaves the
  keyboard focus where it is, as a toolbar button does, while the click

@@ -3920,6 +3920,8 @@ proc Rwidget_get_rect*(widget: Rid, x: ptr cfloat, y: ptr cfloat, width: ptr cfl
 proc Rwidget_get_desired_size*(widget: Rid, width: ptr cfloat, height: ptr cfloat) {.rapi.}
 proc Rwidget_is_hovered*(widget: Rid): cint {.rapi.}
 proc Rwidget_set_focusable*(widget: Rid, focusable: cint) {.rapi.}
+proc Rwidget_is_focusable*(widget: Rid): cint {.rapi.}
+  ## Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it.
 proc Rwidget_set_focus_on_click*(widget: Rid, enabled: cint) {.rapi.}
   ## R_FALSE: a click on the widget or on anything inside it leaves the
   ## keyboard focus where it is, as a toolbar button does, while the click

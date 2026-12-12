@@ -835,6 +835,11 @@ void Rwidget_set_focusable(Rid id, int focusable) {
 	}
 }
 
+int Rwidget_is_focusable(Rid id) {
+	RVN_WIDGET(widget, id, 0, R_FALSE);
+	return (widget->flags & RVN_WF_FOCUSABLE) ? R_TRUE : R_FALSE;
+}
+
 void Rwidget_set_focus_on_click(Rid id, int enabled) {
 	RVN_WIDGET_VOID(widget, id, 0);
 	if (enabled) widget->flags &= ~RVN_WF_NO_CLICK_FOCUS;

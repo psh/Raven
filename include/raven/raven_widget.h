@@ -398,6 +398,8 @@ extern "C" {
 	RAVEN_API int Rwidget_is_hovered(Rid widget);
 
 	RAVEN_API void Rwidget_set_focusable(Rid widget, int focusable);
+	/** @brief Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it. */
+	RAVEN_API int Rwidget_is_focusable(Rid widget);
 	/**
 	 * @brief R_FALSE: a click on the widget or on anything inside it leaves the
 	 * keyboard focus where it is, as a toolbar button does, while the click

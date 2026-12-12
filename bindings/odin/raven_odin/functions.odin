@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1243 of the 1747 functions of the C API are here, 32 are written by hand (the other files of this
+// 1244 of the 1748 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 472 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -1867,6 +1867,11 @@ widget_is_hovered :: proc(widget: Widget) -> bool {
 
 widget_set_focusable :: proc(widget: Widget, focusable: bool) {
 	raw.Rwidget_set_focusable(raw.Rid(widget), (1 if focusable else 0))
+}
+
+// Whether the widget can take the keyboard focus: its type's default, or what Rwidget_set_focusable gave it.
+widget_is_focusable :: proc(widget: Widget) -> bool {
+	return raw.Rwidget_is_focusable(raw.Rid(widget)) != 0
 }
 
 // R_FALSE: a click on the widget or on anything inside it leaves the
