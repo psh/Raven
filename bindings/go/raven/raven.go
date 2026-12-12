@@ -2655,17 +2655,19 @@ func ThemeSetDark(dark int) {
 }
 
 // ThemeGetSystemDark: R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform
-// does not tell (desktop today).
+// does not tell. Read on macOS (the application's effective appearance), Windows (AppsUseLightTheme), GNOME
+// and other desktops with the settings portal (color-scheme), iOS and Android; Rhost_set_system_dark
+// overrides it for an embedder or a test.
 func ThemeGetSystemDark() int {
 	return int(C.Rtheme_get_system_dark())
 }
 
 // ThemeFollowSystem: Follows the dark or light mode of the system with the Raven look (R_LOOK_RAVEN_DARK /
-// R_LOOK_RAVEN_LIGHT), now and when it changes. Off by default. Does nothing where the platform does not tell
-// (desktop today). A switch is Rlook_set, except that the sizes given with Rtheme_set_metric stay. Colors and
-// styles set with Rtheme_set_... are those of one mode and are lost; to keep colors, sizes and styles of the
-// application through the switch, put them in a theme that names no look (Rtheme_load_from_memory, then
-// Rtheme_use): it is laid over the new look.
+// R_LOOK_RAVEN_LIGHT), now and when it changes. Off by default. Does nothing where the platform does not
+// tell. A switch is Rlook_set, except that the sizes given with Rtheme_set_metric stay. Colors and styles set
+// with Rtheme_set_... are those of one mode and are lost; to keep colors, sizes and styles of the application
+// through the switch, put them in a theme that names no look (Rtheme_load_from_memory, then Rtheme_use): it
+// is laid over the new look.
 func ThemeFollowSystem(enabled int) {
 	C.Rtheme_follow_system(C.int(enabled))
 }
@@ -9022,6 +9024,13 @@ func DialogClose(widget ID, result int) {
 	C.Rdialog_close(C.Rid(widget), C.int(result))
 }
 
+// DialogSetDismissOnClickOutside: R_TRUE: a click on the veil around the dialog dismisses it, as Escape does
+// (its dismiss callback asked first). `content` is the widget given to Rdialog_open, while its dialog is
+// shown. Default R_FALSE: the dialog stays until it is closed or Escape is pressed.
+func DialogSetDismissOnClickOutside(content ID, enabled int) {
+	C.Rdialog_set_dismiss_on_click_outside(C.Rid(content), C.int(enabled))
+}
+
 // DialogRun: Shows a dialog and waits until it closes. Returns its result.
 func DialogRun(window ID, content ID) int {
 	return int(C.Rdialog_run(C.Rid(window), C.Rid(content)))
@@ -10529,15 +10538,15 @@ func TestGetScriptError() string {
 // Rdrag_set_finished_callback, Rdrag_begin_external, Rdrag_set_image, Rtouch_get_settings
 // Rtouch_set_settings, Rtouch_get_default_settings, Rwindow_set_touch_settings, Rwindow_get_touch_settings
 // Rwidget_set_touch_callback, Rwidget_set_pen_callback, Rwidget_set_gesture_callback
-// Rtexture_create_from_pixels, Rtexture_update, Rimage_decode, Rimage_decode_frame, Rpixels_free
-// Rimage_encode_png, Rimage_save_png, Rwidget_set_user_handle, Rwidget_get_user_handle
-// Rwidget_set_destroy_callback, Rwidget_set_event_callback, Rwidget_set_drop_callback
-// Rscroll_box_set_scroll_hook, Rtab_view_set_changed_callback, Rtab_view_set_close_callback
-// Rexpander_set_changed_callback, Rlabel_set_link_callback, Rlabel_set_spans, Rbutton_set_clicked_callback
-// Rcheckbox_set_changed_callback, Rslider_set_changed_callback, Rimage_set_finished_callback
-// Rtext_input_set_selection_callback, Rtext_input_set_changed_callback, Rtext_input_set_committed_callback
-// Rspin_box_set_changed_callback, Rcombo_box_set_changed_callback, Rcombo_box_set_text_changed_callback
-// Rlist_view_set_virtual_items, Rlist_view_set_item_color_callback
+// Rtheme_set_system_dark_callback, Rtexture_create_from_pixels, Rtexture_update, Rimage_decode
+// Rimage_decode_frame, Rpixels_free, Rimage_encode_png, Rimage_save_png, Rwidget_set_user_handle
+// Rwidget_get_user_handle, Rwidget_set_destroy_callback, Rwidget_set_event_callback
+// Rwidget_set_drop_callback, Rscroll_box_set_scroll_hook, Rtab_view_set_changed_callback
+// Rtab_view_set_close_callback, Rexpander_set_changed_callback, Rlabel_set_link_callback, Rlabel_set_spans
+// Rbutton_set_clicked_callback, Rcheckbox_set_changed_callback, Rslider_set_changed_callback
+// Rimage_set_finished_callback, Rtext_input_set_selection_callback, Rtext_input_set_changed_callback
+// Rtext_input_set_committed_callback, Rspin_box_set_changed_callback, Rcombo_box_set_changed_callback
+// Rcombo_box_set_text_changed_callback, Rlist_view_set_virtual_items, Rlist_view_set_item_color_callback
 // Rlist_view_set_selection_changed_callback, Rlist_view_set_activated_callback, Rtree_item_set_user_handle
 // Rtree_item_get_user_handle, Rtree_view_set_selection_changed_callback, Rtree_view_set_activated_callback
 // Rtree_view_set_expanded_callback, Rtree_view_set_context_callback, Rmenu_item_set_clicked_callback

@@ -4292,6 +4292,9 @@ namespace Raven
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate int RGestureCallback(uint widget, ref RGestureEvent @event, IntPtr user_data);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void RSystemDarkCallback(int dark, IntPtr user_data);
+
     /// <summary>
     /// Called once when the widget is gone: deleted by the application,
     /// with its parent or its window, or by Rshutdown. The place to release
@@ -6713,15 +6716,25 @@ namespace Raven
         public static extern void Rtheme_set_dark(int dark);
 
         /// <summary>
-        /// R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform does not tell (desktop today).
+        /// R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform
+        /// does not tell. Read on macOS (the application's effective appearance), Windows
+        /// (AppsUseLightTheme), GNOME and other desktops with the settings portal (color-scheme),
+        /// iOS and Android; Rhost_set_system_dark overrides it for an embedder or a test.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Rtheme_get_system_dark();
 
         /// <summary>
+        /// Called on the UI thread when the system switches between dark and light, with
+        /// Rtheme_get_system_dark's new answer. NULL, the default: none.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rtheme_set_system_dark_callback(RSystemDarkCallback callback, IntPtr user_data);
+
+        /// <summary>
         /// Follows the dark or light mode of the system with the Raven look
         /// (R_LOOK_RAVEN_DARK / R_LOOK_RAVEN_LIGHT), now and when it changes.
-        /// Off by default. Does nothing where the platform does not tell (desktop today).
+        /// Off by default. Does nothing where the platform does not tell.
         /// 
         /// A switch is Rlook_set, except that the sizes given with
         /// Rtheme_set_metric stay. Colors and styles set with Rtheme_set_... are
@@ -13466,6 +13479,14 @@ namespace Raven
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rdialog_set_dismiss_callback(uint content, RDialogDismissCallback callback, IntPtr user_data);
+
+        /// <summary>
+        /// R_TRUE: a click on the veil around the dialog dismisses it, as Escape does (its
+        /// dismiss callback asked first). `content` is the widget given to Rdialog_open, while its
+        /// dialog is shown. Default R_FALSE: the dialog stays until it is closed or Escape is pressed.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rdialog_set_dismiss_on_click_outside(uint content, int enabled);
 
         /// <summary>
         /// Shows a dialog and waits until it closes. Returns its result.

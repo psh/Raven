@@ -2909,6 +2909,14 @@ def _adapt_RGestureCallback(function):
         return function(widget, event.contents if event else None, user_data) or 0
     return call
 
+RSystemDarkCallback = ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_void_p)
+
+
+def _adapt_RSystemDarkCallback(function):
+    def call(dark, user_data):
+        function(dark, user_data)
+    return call
+
 RWidgetDestroyCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_void_p)
 
 
@@ -6174,8 +6182,21 @@ _lib.Rtheme_get_system_dark.restype = ctypes.c_int
 
 
 def Rtheme_get_system_dark():
-    """R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform does not tell (desktop today)."""
+    """R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform
+    does not tell. Read on macOS (the application's effective appearance), Windows
+    (AppsUseLightTheme), GNOME and other desktops with the settings portal (color-scheme),
+    iOS and Android; Rhost_set_system_dark overrides it for an embedder or a test."""
     return _lib.Rtheme_get_system_dark()
+
+
+_lib.Rtheme_set_system_dark_callback.argtypes = [RSystemDarkCallback, ctypes.c_void_p]
+_lib.Rtheme_set_system_dark_callback.restype = None
+
+
+def Rtheme_set_system_dark_callback(callback, user_data=None):
+    """Called on the UI thread when the system switches between dark and light, with
+    Rtheme_get_system_dark's new answer. NULL, the default: none."""
+    _lib.Rtheme_set_system_dark_callback(_callback(RSystemDarkCallback, _adapt_RSystemDarkCallback, callback), user_data)
 
 
 _lib.Rtheme_follow_system.argtypes = [ctypes.c_int]
@@ -6185,7 +6206,7 @@ _lib.Rtheme_follow_system.restype = None
 def Rtheme_follow_system(enabled):
     """Follows the dark or light mode of the system with the Raven look
     (R_LOOK_RAVEN_DARK / R_LOOK_RAVEN_LIGHT), now and when it changes.
-    Off by default. Does nothing where the platform does not tell (desktop today).
+    Off by default. Does nothing where the platform does not tell.
     
     A switch is Rlook_set, except that the sizes given with
     Rtheme_set_metric stay. Colors and styles set with Rtheme_set_... are
@@ -17599,6 +17620,17 @@ def Rdialog_set_dismiss_callback(content, callback, user_data=None):
     back to closing at once (the default). It is an error when `content` is
     not the content of an open dialog."""
     _lib.Rdialog_set_dismiss_callback(content, _callback(RDialogDismissCallback, _adapt_RDialogDismissCallback, callback), user_data)
+
+
+_lib.Rdialog_set_dismiss_on_click_outside.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rdialog_set_dismiss_on_click_outside.restype = None
+
+
+def Rdialog_set_dismiss_on_click_outside(content, enabled):
+    """R_TRUE: a click on the veil around the dialog dismisses it, as Escape does (its
+    dismiss callback asked first). `content` is the widget given to Rdialog_open, while its
+    dialog is shown. Default R_FALSE: the dialog stays until it is closed or Escape is pressed."""
+    _lib.Rdialog_set_dismiss_on_click_outside(content, enabled)
 
 
 _lib.Rdialog_run.argtypes = [ctypes.c_uint32, ctypes.c_uint32]

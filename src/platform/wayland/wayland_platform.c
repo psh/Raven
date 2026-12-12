@@ -3373,6 +3373,7 @@ const rvn_platform_t* rvn_platform_wayland(void) {
 	static const rvn_platform_t platform = {
 		.name = "Wayland",
 		.system = R_WINDOW_SYSTEM_WAYLAND,
+		.system_dark = rvn_dbus_system_dark,
 		.init = rvn_wl_init,
 		.shutdown = rvn_wl_shutdown,
 		.native_display = rvn_wl_native_display,

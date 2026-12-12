@@ -1172,6 +1172,25 @@ int Rtheme_is_dark(void) {
 }
 
 static int g_rvn_follow_system;
+static RSystemDarkCallback g_rvn_system_dark_callback;
+static void* g_rvn_system_dark_user;
+static int g_rvn_system_dark_told = -2;
+
+void Rtheme_set_system_dark_callback(RSystemDarkCallback callback, void* user_data) {
+	RVN_API_GUARD_VOID();
+	g_rvn_system_dark_callback = callback;
+	g_rvn_system_dark_user = user_data;
+	g_rvn_system_dark_told = Rtheme_get_system_dark();
+}
+
+void rvn_theme_system_appearance_changed(void) {
+	int dark = Rtheme_get_system_dark();
+	rvn_theme_follow_system_apply();
+	/* once per change: a platform may say it changed more than once */
+	if (dark == g_rvn_system_dark_told) return;
+	g_rvn_system_dark_told = dark;
+	if (g_rvn_system_dark_callback) g_rvn_system_dark_callback(dark, g_rvn_system_dark_user);
+}
 
 int Rtheme_get_system_dark(void) {
 	if (!g_rvn.initialized || !g_rvn.platform || !g_rvn.platform->system_dark) return -1;

@@ -389,6 +389,7 @@ const _symbols = {
 	Rtheme_set_accent: { args: ["f32", "f32", "f32"], returns: "void" },
 	Rtheme_set_dark: { args: ["i32"], returns: "void" },
 	Rtheme_get_system_dark: { args: [], returns: "i32" },
+	Rtheme_set_system_dark_callback: { args: ["ptr", "ptr"], returns: "void" },
 	Rtheme_follow_system: { args: ["i32"], returns: "void" },
 	Rtheme_is_dark: { args: [], returns: "i32" },
 	Rtheme_set_wallpaper: { args: ["u32"], returns: "void" },
@@ -1600,6 +1601,7 @@ const _symbols = {
 	Rdialog_open: { args: ["u32", "u32", "ptr", "ptr"], returns: "void" },
 	Rdialog_close: { args: ["u32", "i32"], returns: "void" },
 	Rdialog_set_dismiss_callback: { args: ["u32", "ptr", "ptr"], returns: "void" },
+	Rdialog_set_dismiss_on_click_outside: { args: ["u32", "i32"], returns: "void" },
 	Rdialog_run: { args: ["u32", "u32"], returns: "i32" },
 	Rpopup_open: { args: ["u32", "u32", "f32", "f32", "ptr", "ptr"], returns: "void" },
 	Rpopup_close: { args: ["u32", "i32"], returns: "void" },
@@ -8216,6 +8218,21 @@ function _adapt_RGestureCallback(function_: RGestureCallback | Pointer | null, t
 	}, { args: ["u32", "ptr", "ptr"], returns: "i32", threadsafe }));
 }
 
+export type RSystemDarkCallback = (dark: number, user_data: Pointer | null) => void;
+
+function _adapt_RSystemDarkCallback(function_: RSystemDarkCallback | Pointer | null, threadsafe = false): Pointer | null {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return _keep(new _JSCallback((dark: number, user_data: Pointer | null): void => {
+		try {
+			function_(dark, user_data);
+		} catch (error) {
+			_report(error as Error);
+		}
+	}, { args: ["i32", "ptr"], returns: "void", threadsafe }));
+}
+
 /**
  * Called once when the widget is gone: deleted by the application,
  * with its parent or its window, or by Rshutdown. The place to release
@@ -11766,15 +11783,28 @@ export function Rtheme_set_dark(dark: number): void {
 	_lib.Rtheme_set_dark(dark);
 }
 
-/** R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform does not tell (desktop today). */
+/**
+ * R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform
+ * does not tell. Read on macOS (the application's effective appearance), Windows
+ * (AppsUseLightTheme), GNOME and other desktops with the settings portal (color-scheme),
+ * iOS and Android; Rhost_set_system_dark overrides it for an embedder or a test.
+ */
 export function Rtheme_get_system_dark(): number {
 	return _lib.Rtheme_get_system_dark();
 }
 
 /**
+ * Called on the UI thread when the system switches between dark and light, with
+ * Rtheme_get_system_dark's new answer. NULL, the default: none.
+ */
+export function Rtheme_set_system_dark_callback(callback: RSystemDarkCallback | Pointer | null, user_data: RPointer = null): void {
+	_lib.Rtheme_set_system_dark_callback(_adapt_RSystemDarkCallback(callback), user_data);
+}
+
+/**
  * Follows the dark or light mode of the system with the Raven look
  * (R_LOOK_RAVEN_DARK / R_LOOK_RAVEN_LIGHT), now and when it changes.
- * Off by default. Does nothing where the platform does not tell (desktop today).
+ * Off by default. Does nothing where the platform does not tell.
  *
  * A switch is Rlook_set, except that the sizes given with
  * Rtheme_set_metric stay. Colors and styles set with Rtheme_set_... are
@@ -18842,6 +18872,15 @@ export function Rdialog_close(widget: Rid, result: number): void {
  */
 export function Rdialog_set_dismiss_callback(content: Rid, callback: RDialogDismissCallback | Pointer | null, user_data: RPointer = null): void {
 	_lib.Rdialog_set_dismiss_callback(content, _adapt_RDialogDismissCallback(callback), user_data);
+}
+
+/**
+ * R_TRUE: a click on the veil around the dialog dismisses it, as Escape does (its
+ * dismiss callback asked first). `content` is the widget given to Rdialog_open, while its
+ * dialog is shown. Default R_FALSE: the dialog stays until it is closed or Escape is pressed.
+ */
+export function Rdialog_set_dismiss_on_click_outside(content: Rid, enabled: number): void {
+	_lib.Rdialog_set_dismiss_on_click_outside(content, enabled);
 }
 
 /** Shows a dialog and waits until it closes. Returns its result. */

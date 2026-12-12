@@ -624,9 +624,87 @@ unsigned rvn_dbus_notify_features(void) {
 	return g_dbus.features;
 }
 
+/* ---------------------------------------------------------------------------
+ *  The desktop's dark mode: the settings portal (org.freedesktop.portal.Settings),
+ *  org.freedesktop.appearance color-scheme: 1 dark, 2 light, 0 no preference (light).
+ *  GNOME, KDE and the other desktops with xdg-desktop-portal answer it; read once,
+ *  then followed through its SettingChanged signal (rvn_dbus_notify_dispatch).
+ * ------------------------------------------------------------------------- */
+
+static struct {
+	/* asked once; then R_TRUE dark, R_FALSE light, -1 when no portal answered */
+	int read;
+	int value;
+	/* the bus is listened on for SettingChanged */
+	int watching;
+} g_appearance = { 0, -1, 0 };
+
+/* A color-scheme value, under as many variants as it is wrapped in: 1 dark, else light. */
+static int rvn_portal_scheme(DBusMessageIter* it, uint32_t* scheme) {
+	DBusMessageIter inner;
+	int guard = 0;
+	while (g_dbus.iter_get_arg_type(it) == 'v' && guard++ < 4) {
+		g_dbus.iter_recurse(it, &inner);
+		*it = inner;
+	}
+	if (g_dbus.iter_get_arg_type(it) != 'u') return R_FALSE;
+	g_dbus.iter_get_basic(it, scheme);
+	return R_TRUE;
+}
+
+int rvn_dbus_system_dark(void) {
+	DBusMessage* call;
+	DBusMessage* reply;
+	DBusMessageIter args, it;
+	DBusError error;
+	const char* name_space = "org.freedesktop.appearance";
+	const char* key = "color-scheme";
+	uint32_t scheme = 0;
+	if (g_appearance.read) return g_appearance.value;
+	g_appearance.read = R_TRUE;
+	if (!rvn_notify_connect()) return -1;
+	call = g_dbus.message_new_method_call("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.Settings", "Read");
+	if (!call) return -1;
+	g_dbus.iter_init_append(call, &args);
+	g_dbus.iter_append_basic(&args, 's', &name_space);
+	g_dbus.iter_append_basic(&args, 's', &key);
+	g_dbus.error_init(&error);
+	reply = g_dbus.connection_send_with_reply_and_block(g_dbus.bus, call, 500, &error);
+	g_dbus.error_free(&error);
+	g_dbus.message_unref(call);
+	if (!reply) return -1;
+	if (g_dbus.iter_init(reply, &it) && rvn_portal_scheme(&it, &scheme)) g_appearance.value = scheme == 1 ? R_TRUE : R_FALSE;
+	g_dbus.message_unref(reply);
+	if (g_appearance.value < 0) return -1;
+	g_dbus.error_init(&error);
+	g_dbus.bus_add_match(g_dbus.bus, "type='signal',interface='org.freedesktop.portal.Settings',member='SettingChanged',path='/org/freedesktop/portal/desktop'", &error);
+	g_dbus.error_free(&error);
+	g_appearance.watching = R_TRUE;
+	return g_appearance.value;
+}
+
+/* SettingChanged(namespace s, key s, value v): the color scheme, followed. */
+static void rvn_portal_setting_changed(DBusMessage* message) {
+	DBusMessageIter it;
+	const char* name_space = NULL;
+	const char* key = NULL;
+	uint32_t scheme = 0;
+	int dark;
+	if (!g_dbus.iter_init(message, &it) || g_dbus.iter_get_arg_type(&it) != 's') return;
+	g_dbus.iter_get_basic(&it, &name_space);
+	if (!g_dbus.iter_next(&it) || g_dbus.iter_get_arg_type(&it) != 's') return;
+	g_dbus.iter_get_basic(&it, &key);
+	if (!name_space || !key || strcmp(name_space, "org.freedesktop.appearance") != 0 || strcmp(key, "color-scheme") != 0) return;
+	if (!g_dbus.iter_next(&it) || !rvn_portal_scheme(&it, &scheme)) return;
+	dark = scheme == 1 ? R_TRUE : R_FALSE;
+	if (dark == g_appearance.value) return;
+	g_appearance.value = dark;
+	rvn_system_appearance_event();
+}
+
 int rvn_dbus_notify_fd(void) {
 	int fd = -1;
-	if (!g_dbus.bus || g_shown.count == 0 || !g_dbus.connection_get_unix_fd(g_dbus.bus, &fd)) return -1;
+	if (!g_dbus.bus || (g_shown.count == 0 && !g_appearance.watching) || !g_dbus.connection_get_unix_fd(g_dbus.bus, &fd)) return -1;
 	return fd;
 }
 
@@ -645,7 +723,9 @@ static void rvn_dbus_notify_message(DBusMessage* message) {
 	const char* action = NULL;
 	int index;
 	char* tag;
-	if (g_dbus.message_is_signal(message, "org.freedesktop.Notifications", "ActionInvoked")) {
+	if (g_dbus.message_is_signal(message, "org.freedesktop.portal.Settings", "SettingChanged")) {
+		rvn_portal_setting_changed(message);
+	} else if (g_dbus.message_is_signal(message, "org.freedesktop.Notifications", "ActionInvoked")) {
 		/* ActionInvoked(id u, action_key s): "default" is a click on the notification itself */
 		if (!rvn_dbus_signal_args(message, &id, 's', &action) || !action) return;
 		index = rvn_dbus_shown_by_id(id);
@@ -784,6 +864,9 @@ void rvn_dbus_notify_shutdown(void) {
 	g_dbus.features = 0;
 	while (g_shown.count > 0) rvn_dbus_shown_remove(g_shown.count - 1);
 	memset(&g_launcher, 0, sizeof(g_launcher));
+	g_appearance.read = R_FALSE;
+	g_appearance.value = -1;
+	g_appearance.watching = R_FALSE;
 }
 
 #endif

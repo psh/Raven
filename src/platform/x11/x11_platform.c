@@ -2130,6 +2130,7 @@ const rvn_platform_t* rvn_platform_x11(void) {
 	static const rvn_platform_t platform = {
 		.name = "X11",
 		.system = R_WINDOW_SYSTEM_X11,
+		.system_dark = rvn_dbus_system_dark,
 		.init = rvn_x11_init,
 		.shutdown = rvn_x11_shutdown,
 		.native_display = rvn_x11_native_display,

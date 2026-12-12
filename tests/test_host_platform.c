@@ -520,6 +520,38 @@ static void test_dialog_in_safe_area(void) {
 	Rdraw_frame();
 }
 
+static int g_dark_calls;
+static int g_dark_last;
+
+static void on_system_dark(int dark, void* user_data) {
+	CHECK(user_data == &g_dark_calls);
+	g_dark_calls++;
+	g_dark_last = dark;
+}
+
+/* Rtheme_set_system_dark_callback: told once per change, with the new answer; NULL stops it */
+static void test_system_dark_callback(void) {
+	int dark_look;
+	Rhost_set_system_dark(R_FALSE);
+	dark_look = Rtheme_is_dark();
+	g_dark_calls = 0;
+	Rtheme_set_system_dark_callback(on_system_dark, &g_dark_calls);
+	Rhost_set_system_dark(R_TRUE);
+	CHECK(g_dark_calls == 1 && g_dark_last == R_TRUE);
+	Rhost_set_system_dark(R_TRUE);
+	CHECK(g_dark_calls == 1);
+	Rhost_set_system_dark(R_FALSE);
+	CHECK(g_dark_calls == 2 && g_dark_last == R_FALSE);
+	Rhost_set_system_dark(-1);
+	CHECK(g_dark_calls == 3 && g_dark_last == -1);
+	/* the look doesn't change unless Rtheme_follow_system asked */
+	CHECK(Rtheme_is_dark() == dark_look);
+	Rtheme_set_system_dark_callback(NULL, NULL);
+	Rhost_set_system_dark(R_TRUE);
+	CHECK(g_dark_calls == 3);
+	Rhost_set_system_dark(-1);
+}
+
 /*
  * Rtheme_follow_system: a switch between light and dark keeps the sizes
  * given with Rtheme_set_metric (not the colors); a theme that names no look
@@ -604,6 +636,7 @@ int main(void) {
 	RUN(test_keyboard_reveals_field);
 	RUN(test_dialog_in_safe_area);
 	RUN(test_follow_system_keeps_metrics);
+	RUN(test_system_dark_callback);
 	Rshutdown();
 	/* A callback-free registration owns a process-local clipboard, and can restart cleanly. */
 	memset(&host, 0, sizeof(host));

@@ -945,6 +945,14 @@ static LRESULT CALLBACK rvn_win32_window_proc(HWND handle, UINT message, WPARAM 
 	/* being created or destroyed: the core does not know or no longer knows this window */
 	if (!window) return DefWindowProcW(handle, message, wparam, lparam);
 
+	/* the user switched between dark and light apps (Settings, Personalization, Colors): the
+	 * core asks system_dark again (every top-level window hears it: the core tells once) */
+	if (message == WM_SETTINGCHANGE && lparam && !g_win32.waiting && lstrcmpiW((LPCWSTR)lparam, L"ImmersiveColorSet") == 0) {
+		memset(&event, 0, sizeof(event));
+		event.type = RVN_PEVENT_APPEARANCE;
+		rvn_win32_emit_app(&event);
+	}
+
 	if (g_win32.waiting) {
 		/*
 		 * The UI thread is blocked on the render thread and only answers
@@ -2234,10 +2242,37 @@ static void rvn_win32_web_view_set_parent(rvn_pweb_view_t* view, rvn_pwindow_t* 
 	rvn_wv2_set_parent_window(view, parent ? (void*)parent->handle : NULL);
 }
 
+typedef LONG (WINAPI *rvn_win32_reg_open_t)(HKEY, LPCWSTR, DWORD, REGSAM, PHKEY);
+typedef LONG (WINAPI *rvn_win32_reg_query_t)(HKEY, LPCWSTR, LPDWORD, LPDWORD, LPBYTE, LPDWORD);
+typedef LONG (WINAPI *rvn_win32_reg_close_t)(HKEY);
+
+/* Dark or light apps, as the user chose (HKCU\...\Themes\Personalize, AppsUseLightTheme: 0 dark); -1 before Windows 10 1809. */
+static int rvn_win32_system_dark(void) {
+	HMODULE advapi = LoadLibraryW(L"advapi32.dll");
+	rvn_win32_reg_open_t open_key;
+	rvn_win32_reg_query_t query;
+	rvn_win32_reg_close_t close_key;
+	HKEY key;
+	DWORD value = 1, size = sizeof(value), type = 0;
+	int dark = -1;
+	if (!advapi) return -1;
+	open_key = (rvn_win32_reg_open_t)(void*)GetProcAddress(advapi, "RegOpenKeyExW");
+	query = (rvn_win32_reg_query_t)(void*)GetProcAddress(advapi, "RegQueryValueExW");
+	close_key = (rvn_win32_reg_close_t)(void*)GetProcAddress(advapi, "RegCloseKey");
+	if (open_key && query && close_key &&
+		open_key(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", 0, KEY_READ, &key) == ERROR_SUCCESS) {
+		if (query(key, L"AppsUseLightTheme", NULL, &type, (LPBYTE)&value, &size) == ERROR_SUCCESS && type == REG_DWORD) dark = value == 0 ? R_TRUE : R_FALSE;
+		close_key(key);
+	}
+	FreeLibrary(advapi);
+	return dark;
+}
+
 const rvn_platform_t* rvn_platform_win32(void) {
 	static const rvn_platform_t platform = {
 		.name = "Win32",
 		.system = R_WINDOW_SYSTEM_WIN32,
+		.system_dark = rvn_win32_system_dark,
 		.init = rvn_win32_init,
 		.shutdown = rvn_win32_shutdown,
 		.native_display = rvn_win32_native_display,

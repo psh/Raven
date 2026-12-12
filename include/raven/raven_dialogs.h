@@ -220,6 +220,12 @@ extern "C" {
 	 * not the content of an open dialog.
 	 */
 	RAVEN_API void Rdialog_set_dismiss_callback(Rid content, RDialogDismissCallback callback, void* user_data);
+	/**
+	 * @brief R_TRUE: a click on the veil around the dialog dismisses it, as Escape does (its
+	 * dismiss callback asked first). `content` is the widget given to Rdialog_open, while its
+	 * dialog is shown. Default R_FALSE: the dialog stays until it is closed or Escape is pressed.
+	 */
+	RAVEN_API void Rdialog_set_dismiss_on_click_outside(Rid content, int enabled);
 
 	/** @brief Shows a dialog and waits until it closes. Returns its result. */
 	RAVEN_API int Rdialog_run(Rid window, Rid content);

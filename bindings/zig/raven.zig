@@ -1691,6 +1691,7 @@ pub const RTouchCallback = ?*const fn (widget: Rid, event: ?*const RTouchEvent, 
 pub const RPenCallback = ?*const fn (widget: Rid, event: ?*const RPenEvent, user_data: ?*anyopaque) callconv(.c) c_int;
 /// Return R_TRUE (on R_GESTURE_BEGIN) to take the gesture: nothing zooms, pans or navigates by itself.
 pub const RGestureCallback = ?*const fn (widget: Rid, event: ?*const RGestureEvent, user_data: ?*anyopaque) callconv(.c) c_int;
+pub const RSystemDarkCallback = ?*const fn (dark: c_int, user_data: ?*anyopaque) callconv(.c) void;
 /// Called once when the widget is gone: deleted by the application,
 /// with its parent or its window, or by Rshutdown. The place to release
 /// what belonged to it (a texture, a connection). The handle it receives
@@ -3536,11 +3537,17 @@ pub extern fn Rtheme_set_accent(r: f32, g: f32, b: f32) void;
 /// the glass, the colors of the code and which wallpaper the glass themes
 /// use. Rtheme_apply and the theme files set it.
 pub extern fn Rtheme_set_dark(dark: c_int) void;
-/// R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform does not tell (desktop today).
+/// R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform
+/// does not tell. Read on macOS (the application's effective appearance), Windows
+/// (AppsUseLightTheme), GNOME and other desktops with the settings portal (color-scheme),
+/// iOS and Android; Rhost_set_system_dark overrides it for an embedder or a test.
 pub extern fn Rtheme_get_system_dark() c_int;
+/// Called on the UI thread when the system switches between dark and light, with
+/// Rtheme_get_system_dark's new answer. NULL, the default: none.
+pub extern fn Rtheme_set_system_dark_callback(callback: RSystemDarkCallback, user_data: ?*anyopaque) void;
 /// Follows the dark or light mode of the system with the Raven look
 /// (R_LOOK_RAVEN_DARK / R_LOOK_RAVEN_LIGHT), now and when it changes.
-/// Off by default. Does nothing where the platform does not tell (desktop today).
+/// Off by default. Does nothing where the platform does not tell.
 ///
 /// A switch is Rlook_set, except that the sizes given with
 /// Rtheme_set_metric stay. Colors and styles set with Rtheme_set_... are
@@ -6239,6 +6246,10 @@ pub extern fn Rdialog_close(widget: Rid, result: c_int) void;
 /// back to closing at once (the default). It is an error when `content` is
 /// not the content of an open dialog.
 pub extern fn Rdialog_set_dismiss_callback(content: Rid, callback: RDialogDismissCallback, user_data: ?*anyopaque) void;
+/// R_TRUE: a click on the veil around the dialog dismisses it, as Escape does (its
+/// dismiss callback asked first). `content` is the widget given to Rdialog_open, while its
+/// dialog is shown. Default R_FALSE: the dialog stays until it is closed or Escape is pressed.
+pub extern fn Rdialog_set_dismiss_on_click_outside(content: Rid, enabled: c_int) void;
 /// Shows a dialog and waits until it closes. Returns its result.
 pub extern fn Rdialog_run(window: Rid, content: Rid) c_int;
 /// Shows a widget as a popup over the window, its top-left corner at

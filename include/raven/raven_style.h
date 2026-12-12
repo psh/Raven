@@ -335,12 +335,23 @@ extern "C" {
 	 * use. Rtheme_apply and the theme files set it.
 	 */
 	RAVEN_API void Rtheme_set_dark(int dark);
-	/** @brief R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform does not tell (desktop today). */
+	/**
+	 * @brief R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform
+	 * does not tell. Read on macOS (the application's effective appearance), Windows
+	 * (AppsUseLightTheme), GNOME and other desktops with the settings portal (color-scheme),
+	 * iOS and Android; Rhost_set_system_dark overrides it for an embedder or a test.
+	 */
 	RAVEN_API int Rtheme_get_system_dark(void);
+	typedef void (*RSystemDarkCallback)(int dark, void* user_data);
+	/**
+	 * @brief Called on the UI thread when the system switches between dark and light, with
+	 * Rtheme_get_system_dark's new answer. NULL, the default: none.
+	 */
+	RAVEN_API void Rtheme_set_system_dark_callback(RSystemDarkCallback callback, void* user_data);
 	/**
 	 * @brief Follows the dark or light mode of the system with the Raven look
 	 * (R_LOOK_RAVEN_DARK / R_LOOK_RAVEN_LIGHT), now and when it changes.
-	 * Off by default. Does nothing where the platform does not tell (desktop today).
+	 * Off by default. Does nothing where the platform does not tell.
 	 *
 	 * A switch is Rlook_set, except that the sizes given with
 	 * Rtheme_set_metric stay. Colors and styles set with Rtheme_set_... are

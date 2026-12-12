@@ -1110,6 +1110,7 @@ typedef int (*RWindowEventHook)(Rid window, const REvent* event, void* user_data
 typedef int (*RTouchCallback)(Rid widget, const RTouchEvent* event, void* user_data);
 typedef int (*RPenCallback)(Rid widget, const RPenEvent* event, void* user_data);
 typedef int (*RGestureCallback)(Rid widget, const RGestureEvent* event, void* user_data);
+typedef void (*RSystemDarkCallback)(int dark, void* user_data);
 typedef void (*RWidgetDestroyCallback)(Rid widget, void* user_data);
 typedef int (*RWidgetEventCallback)(Rid widget, const REvent* event, void* user_data);
 typedef void (*RScrollHook)(Rid box, RScrollHookPhase phase, RScrollSource source, float available_x, float available_y, float* consumed_x, float* consumed_y, void* user_data);
@@ -1864,6 +1865,7 @@ Rid Rtheme_get_font(void);
 void Rtheme_set_accent(float r, float g, float b);
 void Rtheme_set_dark(int dark);
 int Rtheme_get_system_dark(void);
+void Rtheme_set_system_dark_callback(RSystemDarkCallback callback, void* user_data);
 void Rtheme_follow_system(int enabled);
 int Rtheme_is_dark(void);
 void Rtheme_set_wallpaper(Rid texture);
@@ -3075,6 +3077,7 @@ void Rdiff_view_set_line_clicked_callback(Rid diff_view, RDiffViewLineCallback c
 void Rdialog_open(Rid window, Rid content, RDialogClosedCallback closed, void* user_data);
 void Rdialog_close(Rid widget, int result);
 void Rdialog_set_dismiss_callback(Rid content, RDialogDismissCallback callback, void* user_data);
+void Rdialog_set_dismiss_on_click_outside(Rid content, int enabled);
 int Rdialog_run(Rid window, Rid content);
 void Rpopup_open(Rid window, Rid content, float x, float y, RDialogClosedCallback closed, void* user_data);
 void Rpopup_close(Rid widget, int result);

@@ -645,6 +645,8 @@ void  rvn_theme_copy(rvn_theme_t* destination, const rvn_theme_t* source);
 void  rvn_theme_changed(void);
 /** Rtheme_follow_system is on: applies the dark or light look of the system. */
 void  rvn_theme_follow_system_apply(void);
+/* The system switched between dark and light: the followed look, then the application's callback. */
+void  rvn_theme_system_appearance_changed(void);
 /** Empties the caches of the styles after a rule or the classes of a widget changed. */
 void  rvn_styles_changed(void);
 /** The accent color and what follows from it. */
@@ -750,6 +752,8 @@ typedef struct rvn_popup_t {
 	/** Dialogs: asked before the user dismisses it (Escape); NULL closes at once. */
 	RDialogDismissCallback dismiss;
 	void* dismiss_user;
+	/** Dialogs: a click on the veil around it dismisses it too (Rdialog_set_dismiss_on_click_outside). */
+	int dismiss_outside;
 	/** Popups (Rpopup_open): asked before a click outside or Escape closes it; NULL closes at once. */
 	RPopupDismissCallback popup_dismiss;
 	void* popup_dismiss_user;

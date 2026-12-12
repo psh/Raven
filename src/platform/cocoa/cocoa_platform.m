@@ -50,6 +50,8 @@ struct rvn_pwindow_t {
 
 static struct {
     rvn_pevent_handler_t handler;
+    /* RavenCocoaAppearanceObserver, watching NSApp's effectiveAppearance */
+    id appearance_observer;
     rvn_pregion_handler_t regions;
     NSAutoreleasePool* pool;
     int initialized;
@@ -903,6 +905,19 @@ static int rvn_cocoa_drag_begin(rvn_pwindow_t* window, const RDataItem* items, i
  *  is sent to the core as RVN_PEVENT_COMMAND with the id of its MenuItem.
  * ------------------------------------------------------------------------- */
 
+/* Watches the application's effective appearance (dark or light), which follows the system's. */
+@interface RavenCocoaAppearanceObserver : NSObject
+@end
+@implementation RavenCocoaAppearanceObserver
+- (void)observeValueForKeyPath:(NSString*)keyPath ofObject:(id)object change:(NSDictionary*)change context:(void*)context {
+    rvn_pevent_t e;
+    (void)keyPath; (void)object; (void)change; (void)context;
+    memset(&e, 0, sizeof(e));
+    e.type = RVN_PEVENT_APPEARANCE;
+    if (g_cocoa.handler) g_cocoa.handler(&e);
+}
+@end
+
 @interface RavenCocoaMenuTarget : NSObject
 - (void)ravenCommand:(id)sender;
 - (void)ravenQuit:(id)sender;
@@ -1337,12 +1352,21 @@ static int rvn_cocoa_init(rvn_pevent_handler_t handler, rvn_pregion_handler_t re
     [NSApp setMainMenu:g_cocoa.default_menu];
     g_cocoa.app_delegate = [[RavenCocoaAppDelegate alloc] init];
     [NSApp setDelegate:g_cocoa.app_delegate];
+    if (@available(macOS 10.14, *)) {
+        g_cocoa.appearance_observer = [[RavenCocoaAppearanceObserver alloc] init];
+        [NSApp addObserver:g_cocoa.appearance_observer forKeyPath:@"effectiveAppearance" options:0 context:NULL];
+    }
     [NSApp finishLaunching];
     [NSApp activateIgnoringOtherApps:YES];
     g_cocoa.initialized = R_TRUE;
     return R_TRUE;
 }
 static void rvn_cocoa_shutdown(void) {
+    if (g_cocoa.appearance_observer) {
+        [NSApp removeObserver:g_cocoa.appearance_observer forKeyPath:@"effectiveAppearance"];
+        [g_cocoa.appearance_observer release];
+        g_cocoa.appearance_observer = nil;
+    }
     [NSApp setMainMenu:nil];
     [NSApp setDelegate:nil];
     if (g_cocoa.app_delegate) { [g_cocoa.app_delegate release]; g_cocoa.app_delegate = nil; }
@@ -2378,9 +2402,18 @@ static unsigned rvn_cocoa_notify_features(void) {
         R_NOTIFICATION_FEATURE_ICON | R_NOTIFICATION_FEATURE_ACTIVATED | R_NOTIFICATION_FEATURE_DISMISSED;
 }
 
+/* Dark or light, as the application's effective appearance says (it follows the system's). */
+static int rvn_cocoa_system_dark(void) {
+    if (@available(macOS 10.14, *)) {
+        NSAppearanceName name = [[NSApp effectiveAppearance] bestMatchFromAppearancesWithNames:@[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]];
+        return [name isEqualToString:NSAppearanceNameDarkAqua] ? R_TRUE : R_FALSE;
+    }
+    return R_FALSE;
+}
+
 const rvn_platform_t* rvn_platform_cocoa(void) {
     static const rvn_platform_t platform = {
-        .name = "Cocoa", .system = R_WINDOW_SYSTEM_COCOA,
+        .name = "Cocoa", .system = R_WINDOW_SYSTEM_COCOA, .system_dark = rvn_cocoa_system_dark,
         .init = rvn_cocoa_init, .shutdown = rvn_cocoa_shutdown, .native_display = rvn_cocoa_native_display,
         .window_create = rvn_cocoa_window_create, .window_destroy = rvn_cocoa_window_destroy,
         .window_set_title = rvn_cocoa_window_set_title, .window_set_size = rvn_cocoa_window_set_size,

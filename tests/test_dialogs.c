@@ -348,6 +348,52 @@ static void quit_application(Rid timer, void* user_data) {
 	Rquit(0);
 }
 
+/* Rdialog_set_dismiss_on_click_outside: a click on the veil dismisses only when asked, a click inside never */
+static void test_dialog_dismiss_outside(void) {
+	Rid window = window_from("<Window Width=\"600\" Height=\"400\"><VBox/></Window>");
+	Rid box = Rlabel_create("Veiled");
+	float x, y, w, h;
+	g_closed = 0;
+	g_dismiss_asked = 0;
+	Rdialog_open(window, box, on_closed, NULL);
+	Rdraw_frame();
+	Rwidget_get_rect(box, &x, &y, &w, &h);
+
+	/* by default a click on the veil does nothing */
+	test_click_at(window, 10.0f, 10.0f);
+	CHECK(Rwindow_has_dialog(window));
+	CHECK(g_closed == 0);
+
+	/* asked for: a click inside still doesn't, one on the veil asks the dismiss callback first */
+	Rdialog_set_dismiss_on_click_outside(box, R_TRUE);
+	Rdialog_set_dismiss_callback(box, on_dismiss, NULL);
+	test_click_at(window, x + w * 0.5f, y + h * 0.5f);
+	CHECK(Rwindow_has_dialog(window));
+	CHECK(g_dismiss_asked == 0);
+	g_dismiss_allow = R_FALSE;
+	test_click_at(window, 10.0f, 10.0f);
+	CHECK(g_dismiss_asked == 1);
+	CHECK(Rwindow_has_dialog(window));
+	g_dismiss_allow = R_TRUE;
+	test_click_at(window, 10.0f, 10.0f);
+	CHECK(g_dismiss_asked == 2);
+	CHECK(g_closed == 1 && g_closed_result == 0);
+	CHECK(!Rwindow_has_dialog(window));
+
+	/* turned off again, and an error for a widget that is no open dialog's content */
+	box = Rlabel_create("Back off");
+	Rdialog_open(window, box, on_closed, NULL);
+	Rdialog_set_dismiss_on_click_outside(box, R_TRUE);
+	Rdialog_set_dismiss_on_click_outside(box, R_FALSE);
+	test_click_at(window, 10.0f, 10.0f);
+	CHECK(Rwindow_has_dialog(window));
+	Rdialog_close(box, 0);
+	EXPECT_ERRORS_BEGIN();
+	Rdialog_set_dismiss_on_click_outside(Rlabel_create("Loose"), R_TRUE);
+	EXPECT_ERRORS_END(1);
+	Rwindow_destroy(window);
+}
+
 static void test_dialog_run(void) {
 	Rid box;
 	g_window = window_from("<Window Width=\"600\" Height=\"400\"><Label>Under</Label></Window>");
@@ -1051,6 +1097,7 @@ int main(void) {
 	RUN(test_files);
 	RUN(test_dialog);
 	RUN(test_dialog_dismiss);
+	RUN(test_dialog_dismiss_outside);
 	RUN(test_dialog_run);
 #if !defined(RAVEN_TEST_SHARED)
 	RUN(test_message_box_window_closed);

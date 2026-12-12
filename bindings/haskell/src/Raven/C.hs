@@ -2822,6 +2822,12 @@ type RGestureCallback = FunPtr (Rid -> Ptr RGestureEvent -> Ptr () -> IO CInt)
 -- no longer calls it.
 foreign import ccall "wrapper" mkRGestureCallback :: (Rid -> Ptr RGestureEvent -> Ptr () -> IO CInt) -> IO RGestureCallback
 
+type RSystemDarkCallback = FunPtr (CInt -> Ptr () -> IO ())
+
+-- | Makes a 'RSystemDarkCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRSystemDarkCallback :: (CInt -> Ptr () -> IO ()) -> IO RSystemDarkCallback
+
 -- | Called once when the widget is gone: deleted by the application,
 -- with its parent or its window, or by Rshutdown. The place to release
 -- what belonged to it (a texture, a connection). The handle it receives
@@ -6481,12 +6487,19 @@ foreign import ccall safe "Rtheme_set_accent" rtheme_set_accent :: CFloat -> CFl
 -- use. Rtheme_apply and the theme files set it.
 foreign import ccall safe "Rtheme_set_dark" rtheme_set_dark :: CInt -> IO ()
 
--- | R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform does not tell (desktop today).
+-- | R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform
+-- does not tell. Read on macOS (the application's effective appearance), Windows
+-- (AppsUseLightTheme), GNOME and other desktops with the settings portal (color-scheme),
+-- iOS and Android; Rhost_set_system_dark overrides it for an embedder or a test.
 foreign import ccall safe "Rtheme_get_system_dark" rtheme_get_system_dark :: IO CInt
+
+-- | Called on the UI thread when the system switches between dark and light, with
+-- Rtheme_get_system_dark's new answer. NULL, the default: none.
+foreign import ccall safe "Rtheme_set_system_dark_callback" rtheme_set_system_dark_callback :: RSystemDarkCallback -> Ptr () -> IO ()
 
 -- | Follows the dark or light mode of the system with the Raven look
 -- (R_LOOK_RAVEN_DARK / R_LOOK_RAVEN_LIGHT), now and when it changes.
--- Off by default. Does nothing where the platform does not tell (desktop today).
+-- Off by default. Does nothing where the platform does not tell.
 --
 -- A switch is Rlook_set, except that the sizes given with
 -- Rtheme_set_metric stay. Colors and styles set with Rtheme_set_... are
@@ -10395,6 +10408,11 @@ foreign import ccall safe "Rdialog_close" rdialog_close :: Rid -> CInt -> IO ()
 -- back to closing at once (the default). It is an error when `content` is
 -- not the content of an open dialog.
 foreign import ccall safe "Rdialog_set_dismiss_callback" rdialog_set_dismiss_callback :: Rid -> RDialogDismissCallback -> Ptr () -> IO ()
+
+-- | R_TRUE: a click on the veil around the dialog dismisses it, as Escape does (its
+-- dismiss callback asked first). `content` is the widget given to Rdialog_open, while its
+-- dialog is shown. Default R_FALSE: the dialog stays until it is closed or Escape is pressed.
+foreign import ccall safe "Rdialog_set_dismiss_on_click_outside" rdialog_set_dismiss_on_click_outside :: Rid -> CInt -> IO ()
 
 -- | Shows a dialog and waits until it closes. Returns its result.
 foreign import ccall safe "Rdialog_run" rdialog_run :: Rid -> Rid -> IO CInt

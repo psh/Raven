@@ -828,6 +828,10 @@ unsigned rvn_dbus_notify_features(void);
 /** The session bus the notifications listen on (-1: none yet), and what came on it (ActionInvoked, NotificationClosed). */
 int  rvn_dbus_notify_fd(void);
 void rvn_dbus_notify_dispatch(void);
+/** The desktop's dark mode, as the settings portal says (R_TRUE, R_FALSE, -1 none), followed through its signal. */
+int  rvn_dbus_system_dark(void);
+/** The core: the system switched between dark and light (a platform that tells it outside its events). */
+void rvn_system_appearance_event(void);
 void rvn_dbus_notify_shutdown(void);
 /*
  * The launchers of Linux desktops (notify.c): com.canonical.Unity.LauncherEntry,

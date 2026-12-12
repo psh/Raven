@@ -338,6 +338,12 @@ void rvn_window_set_float_layer(rvn_window_t* window, rvn_widget_t* widget, int 
 	window->needs_paint = R_TRUE;
 }
 
+/* Whether (x, y), in the window, is within [widget]'s rectangle. */
+static int rvn_window_inside_widget(const rvn_widget_t* widget, float x, float y) {
+	rvn_vec2_t origin = rvn_widget_origin(widget);
+	return x >= origin.x && y >= origin.y && x < origin.x + widget->rect.w && y < origin.y + widget->rect.h;
+}
+
 static rvn_widget_t* rvn_window_hit(rvn_window_t* window, float x, float y, int* popup_index) {
 	uint32_t i;
 	for (i = window->popup_count; i > 0; i--) {
@@ -2187,6 +2193,16 @@ static void rvn_window_mouse_button_send(rvn_window_t* window, RMouseButton butt
 			if (window->dead) return;
 		}
 
+		/* a click on the veil of the dialog on top, when it asked for it, dismisses it as Escape does
+		 * (on the veil: outside the dialog's rectangle, not on a part of it that takes no clicks) */
+		if (!hit && !window->capture && popup_index >= 0 && popup_index == (int)window->popup_count - 1 &&
+			window->popups[popup_index].placement == RVN_POPUP_DIALOG && window->popups[popup_index].dismiss_outside &&
+			!rvn_window_inside_widget(window->popups[popup_index].root, x, y)) {
+			rvn_window_dismiss_dialog(window);
+			if (!window->dead) rvn_window_refresh_hover(window);
+			return;
+		}
+
 		target = window->capture ? window->capture : hit;
 		if (!target) {
 			rvn_window_set_focus(window, NULL);
@@ -2435,6 +2451,12 @@ static int rvn_window_back(rvn_window_t* window) {
 	return window->back_callback(window->id, window->back_user) ? R_TRUE : R_FALSE;
 }
 
+void rvn_system_appearance_event(void) {
+	rvn_dispatch_begin();
+	rvn_theme_system_appearance_changed();
+	rvn_dispatch_end();
+}
+
 /* ---------------------------------------------------------------------------
  *  Platform events
  * ------------------------------------------------------------------------- */
@@ -2467,9 +2489,7 @@ void rvn_window_on_platform_event(const rvn_pevent_t* pevent) {
 	}
 	/* the system switched between dark and light: no window needed */
 	if (pevent->type == RVN_PEVENT_APPEARANCE) {
-		rvn_dispatch_begin();
-		rvn_theme_follow_system_apply();
-		rvn_dispatch_end();
+		rvn_system_appearance_event();
 		return;
 	}
 	/* the menus of the system and the requests to quit do not need a window */

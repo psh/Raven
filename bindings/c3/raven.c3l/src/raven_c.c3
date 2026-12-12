@@ -1834,6 +1834,7 @@ alias RTouchCallback = fn CInt(Rid widget, RTouchEvent* event, void* user_data);
 alias RPenCallback = fn CInt(Rid widget, RPenEvent* event, void* user_data);
 <* Return R_TRUE (on R_GESTURE_BEGIN) to take the gesture: nothing zooms, pans or navigates by itself. *>
 alias RGestureCallback = fn CInt(Rid widget, RGestureEvent* event, void* user_data);
+alias RSystemDarkCallback = fn void(CInt dark, void* user_data);
 <*
  Called once when the widget is gone: deleted by the application,
  with its parent or its window, or by Rshutdown. The place to release
@@ -4473,13 +4474,24 @@ extern fn void r_theme_set_accent(float r, float g, float b) @cname("Rtheme_set_
 *>
 extern fn void r_theme_set_dark(CInt dark) @cname("Rtheme_set_dark");
 
-<* R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform does not tell (desktop today). *>
+<*
+ R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform
+ does not tell. Read on macOS (the application's effective appearance), Windows
+ (AppsUseLightTheme), GNOME and other desktops with the settings portal (color-scheme),
+ iOS and Android; Rhost_set_system_dark overrides it for an embedder or a test.
+*>
 extern fn CInt r_theme_get_system_dark() @cname("Rtheme_get_system_dark");
+
+<*
+ Called on the UI thread when the system switches between dark and light, with
+ Rtheme_get_system_dark's new answer. NULL, the default: none.
+*>
+extern fn void r_theme_set_system_dark_callback(RSystemDarkCallback callback, void* user_data) @cname("Rtheme_set_system_dark_callback");
 
 <*
  Follows the dark or light mode of the system with the Raven look
  (R_LOOK_RAVEN_DARK / R_LOOK_RAVEN_LIGHT), now and when it changes.
- Off by default. Does nothing where the platform does not tell (desktop today).
+ Off by default. Does nothing where the platform does not tell.
 
  A switch is Rlook_set, except that the sizes given with
  Rtheme_set_metric stay. Colors and styles set with Rtheme_set_... are
@@ -8793,6 +8805,13 @@ extern fn void r_dialog_close(Rid widget, CInt result) @cname("Rdialog_close");
  not the content of an open dialog.
 *>
 extern fn void r_dialog_set_dismiss_callback(Rid content, RDialogDismissCallback callback, void* user_data) @cname("Rdialog_set_dismiss_callback");
+
+<*
+ R_TRUE: a click on the veil around the dialog dismisses it, as Escape does (its
+ dismiss callback asked first). `content` is the widget given to Rdialog_open, while its
+ dialog is shown. Default R_FALSE: the dialog stays until it is closed or Escape is pressed.
+*>
+extern fn void r_dialog_set_dismiss_on_click_outside(Rid content, CInt enabled) @cname("Rdialog_set_dismiss_on_click_outside");
 
 <* Shows a dialog and waits until it closes. Returns its result. *>
 extern fn CInt r_dialog_run(Rid window, Rid content) @cname("Rdialog_run");

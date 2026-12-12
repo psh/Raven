@@ -14,8 +14,8 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1245 of the 1749 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 472 are raw only: call them through the package `raven`, imported as `raw`.
+// 1246 of the 1751 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 473 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
 //   a handle that is not known (221):
@@ -79,39 +79,39 @@
 //     Rtest_click_at Rtest_hover_at Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden
 //     Rtest_dump_tree Rtest_save_tree Rtest_save_png
 //
-//   a callback (125):
+//   a callback (126):
 //     Rset_app_event_callback Rtask_post Rtask_run_async Rparallel_for Raction_set_list_callback
 //     Raction_set_default_handler Raction_bind_with_parameters Rset_device_reset_callback
 //     Rwindow_set_keyboard_callback Rwindow_set_back_callback Rwindow_set_close_callback
 //     Rwindow_set_resize_callback Rwindow_set_drop_callback Rwindow_set_event_hook
 //     Rdrag_set_finished_callback Rwidget_set_touch_callback Rwidget_set_pen_callback
-//     Rwidget_set_gesture_callback Rwidget_set_destroy_callback Rwidget_set_event_callback
-//     Rwidget_set_drop_callback Rscroll_box_set_scroll_hook Rtab_view_set_changed_callback
-//     Rtab_view_set_close_callback Rexpander_set_changed_callback Rlabel_set_link_callback
-//     Rbutton_set_clicked_callback Rcheckbox_set_changed_callback Rslider_set_changed_callback
-//     Rimage_set_finished_callback Rtext_input_set_selection_callback Rtext_input_set_changed_callback
-//     Rtext_input_set_committed_callback Rspin_box_set_changed_callback Rcombo_box_set_changed_callback
-//     Rcombo_box_set_text_changed_callback Rlist_view_set_virtual_items Rlist_view_set_item_color_callback
-//     Rlist_view_set_selection_changed_callback Rlist_view_set_activated_callback
-//     Rtree_view_set_selection_changed_callback Rtree_view_set_activated_callback
-//     Rtree_view_set_expanded_callback Rtree_view_set_context_callback Rmenu_item_set_clicked_callback
-//     Rtile_view_set_items Rtile_view_set_sections Rtile_view_set_section_toggled_callback
-//     Rtile_view_set_drag_data_callback Rtile_view_set_drag_out_callback
-//     Rtile_view_set_selection_changed_callback Rtile_view_set_activated_callback
-//     Rtile_view_set_context_callback Rtable_set_virtual_rows Rtable_set_cell_color_callback
-//     Rtable_set_selection_changed_callback Rtable_set_column_resized_callback
-//     Rtable_set_cell_tooltip_callback Rtable_set_activated_callback Rtable_set_sort_callback
-//     Rtable_set_cell_edited_callback Rdate_picker_set_changed_callback Rtime_picker_set_changed_callback
-//     Rtoast_set_action_callback Rtoast_set_message_ended_callback Rbreadcrumb_set_clicked_callback
-//     Rrating_set_changed_callback Rpagination_set_changed_callback Rplot_set_view_changed_callback
-//     Rplot_set_drag_line_callback Rplot_set_series_toggled_callback Rtext_editor_set_zoom_callback
-//     Rtext_editor_set_completion_callback Rtext_editor_set_hover_callback Rtext_editor_set_changed_callback
-//     Rdock_area_set_close_callback Rdock_area_set_float_window Rdock_area_set_changed_callback
-//     Risland_set_changed_callback Rtray_set_clicked_callback Rcolor_picker_set_changed_callback
-//     Rtimeline_set_time_callback Rtimeline_set_changed_callback Rtimeline_set_selection_callback
-//     Rtimeline_set_activated_callback Rtimeline_set_removed_callback Rnode_graph_set_connect_callback
-//     Rnode_graph_set_linked_callback Rnode_graph_set_unlinked_callback Rnode_graph_set_moved_callback
-//     Rnode_graph_set_selection_callback Rnode_graph_set_removed_callback
+//     Rwidget_set_gesture_callback Rtheme_set_system_dark_callback Rwidget_set_destroy_callback
+//     Rwidget_set_event_callback Rwidget_set_drop_callback Rscroll_box_set_scroll_hook
+//     Rtab_view_set_changed_callback Rtab_view_set_close_callback Rexpander_set_changed_callback
+//     Rlabel_set_link_callback Rbutton_set_clicked_callback Rcheckbox_set_changed_callback
+//     Rslider_set_changed_callback Rimage_set_finished_callback Rtext_input_set_selection_callback
+//     Rtext_input_set_changed_callback Rtext_input_set_committed_callback Rspin_box_set_changed_callback
+//     Rcombo_box_set_changed_callback Rcombo_box_set_text_changed_callback Rlist_view_set_virtual_items
+//     Rlist_view_set_item_color_callback Rlist_view_set_selection_changed_callback
+//     Rlist_view_set_activated_callback Rtree_view_set_selection_changed_callback
+//     Rtree_view_set_activated_callback Rtree_view_set_expanded_callback Rtree_view_set_context_callback
+//     Rmenu_item_set_clicked_callback Rtile_view_set_items Rtile_view_set_sections
+//     Rtile_view_set_section_toggled_callback Rtile_view_set_drag_data_callback
+//     Rtile_view_set_drag_out_callback Rtile_view_set_selection_changed_callback
+//     Rtile_view_set_activated_callback Rtile_view_set_context_callback Rtable_set_virtual_rows
+//     Rtable_set_cell_color_callback Rtable_set_selection_changed_callback
+//     Rtable_set_column_resized_callback Rtable_set_cell_tooltip_callback Rtable_set_activated_callback
+//     Rtable_set_sort_callback Rtable_set_cell_edited_callback Rdate_picker_set_changed_callback
+//     Rtime_picker_set_changed_callback Rtoast_set_action_callback Rtoast_set_message_ended_callback
+//     Rbreadcrumb_set_clicked_callback Rrating_set_changed_callback Rpagination_set_changed_callback
+//     Rplot_set_view_changed_callback Rplot_set_drag_line_callback Rplot_set_series_toggled_callback
+//     Rtext_editor_set_zoom_callback Rtext_editor_set_completion_callback Rtext_editor_set_hover_callback
+//     Rtext_editor_set_changed_callback Rdock_area_set_close_callback Rdock_area_set_float_window
+//     Rdock_area_set_changed_callback Risland_set_changed_callback Rtray_set_clicked_callback
+//     Rcolor_picker_set_changed_callback Rtimeline_set_time_callback Rtimeline_set_changed_callback
+//     Rtimeline_set_selection_callback Rtimeline_set_activated_callback Rtimeline_set_removed_callback
+//     Rnode_graph_set_connect_callback Rnode_graph_set_linked_callback Rnode_graph_set_unlinked_callback
+//     Rnode_graph_set_moved_callback Rnode_graph_set_selection_callback Rnode_graph_set_removed_callback
 //     Rnode_graph_set_view_changed_callback Rnode_graph_set_activated_callback
 //     Rnode_graph_set_context_callback Rnode_graph_set_canvas_activated_callback
 //     Rnode_graph_set_wire_dropped_callback Rnode_graph_set_pin_clicked_callback
@@ -1250,14 +1250,17 @@ theme_set_dark :: proc(dark: bool) {
 	raw.Rtheme_set_dark((1 if dark else 0))
 }
 
-// R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform does not tell (desktop today).
+// R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform
+// does not tell. Read on macOS (the application's effective appearance), Windows
+// (AppsUseLightTheme), GNOME and other desktops with the settings portal (color-scheme),
+// iOS and Android; Rhost_set_system_dark overrides it for an embedder or a test.
 theme_get_system_dark :: proc() -> i32 {
 	return raw.Rtheme_get_system_dark()
 }
 
 // Follows the dark or light mode of the system with the Raven look
 // (R_LOOK_RAVEN_DARK / R_LOOK_RAVEN_LIGHT), now and when it changes.
-// Off by default. Does nothing where the platform does not tell (desktop today).
+// Off by default. Does nothing where the platform does not tell.
 //
 // A switch is Rlook_set, except that the sizes given with
 // Rtheme_set_metric stay. Colors and styles set with Rtheme_set_... are
@@ -6144,6 +6147,13 @@ diff_count_changes :: proc(left: string, right: string, flags: u32) -> i32 {
 // result Passed to the closed callback and returned by Rdialog_run.
 dialog_close :: proc(widget: Widget, result: i32) {
 	raw.Rdialog_close(raw.Rid(widget), result)
+}
+
+// R_TRUE: a click on the veil around the dialog dismisses it, as Escape does (its
+// dismiss callback asked first). `content` is the widget given to Rdialog_open, while its
+// dialog is shown. Default R_FALSE: the dialog stays until it is closed or Escape is pressed.
+dialog_set_dismiss_on_click_outside :: proc(content: Widget, enabled: bool) {
+	raw.Rdialog_set_dismiss_on_click_outside(raw.Rid(content), (1 if enabled else 0))
 }
 
 // Shows a dialog and waits until it closes. Returns its result.

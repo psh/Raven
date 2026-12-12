@@ -340,6 +340,7 @@ type
     ## Return R_TRUE (on R_PEN_DOWN) to take the stroke: the pen does not act as a mouse until it is lifted.
   RGestureCallback* = proc (widget: Rid, event: ptr RGestureEvent, user_data: pointer): cint {.cdecl.}
     ## Return R_TRUE (on R_GESTURE_BEGIN) to take the gesture: nothing zooms, pans or navigates by itself.
+  RSystemDarkCallback* = proc (dark: cint, user_data: pointer) {.cdecl.}
   RWidgetDestroyCallback* = proc (widget: Rid, user_data: pointer) {.cdecl.}
     ## Called once when the widget is gone: deleted by the application,
     ## with its parent or its window, or by Rshutdown. The place to release
@@ -3577,11 +3578,17 @@ proc Rtheme_set_dark*(dark: cint) {.rapi.}
   ## the glass, the colors of the code and which wallpaper the glass themes
   ## use. Rtheme_apply and the theme files set it.
 proc Rtheme_get_system_dark*(): cint {.rapi.}
-  ## R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform does not tell (desktop today).
+  ## R_TRUE when the system is in dark mode, R_FALSE in light mode, -1 when the platform
+  ## does not tell. Read on macOS (the application's effective appearance), Windows
+  ## (AppsUseLightTheme), GNOME and other desktops with the settings portal (color-scheme),
+  ## iOS and Android; Rhost_set_system_dark overrides it for an embedder or a test.
+proc Rtheme_set_system_dark_callback*(callback: RSystemDarkCallback, user_data: pointer) {.rapi.}
+  ## Called on the UI thread when the system switches between dark and light, with
+  ## Rtheme_get_system_dark's new answer. NULL, the default: none.
 proc Rtheme_follow_system*(enabled: cint) {.rapi.}
   ## Follows the dark or light mode of the system with the Raven look
   ## (R_LOOK_RAVEN_DARK / R_LOOK_RAVEN_LIGHT), now and when it changes.
-  ## Off by default. Does nothing where the platform does not tell (desktop today).
+  ## Off by default. Does nothing where the platform does not tell.
   ##
   ## A switch is Rlook_set, except that the sizes given with
   ## Rtheme_set_metric stay. Colors and styles set with Rtheme_set_... are
@@ -6279,6 +6286,10 @@ proc Rdialog_set_dismiss_callback*(content: Rid, callback: RDialogDismissCallbac
   ## is the widget given to Rdialog_open, while its dialog is shown. NULL goes
   ## back to closing at once (the default). It is an error when `content` is
   ## not the content of an open dialog.
+proc Rdialog_set_dismiss_on_click_outside*(content: Rid, enabled: cint) {.rapi.}
+  ## R_TRUE: a click on the veil around the dialog dismisses it, as Escape does (its
+  ## dismiss callback asked first). `content` is the widget given to Rdialog_open, while its
+  ## dialog is shown. Default R_FALSE: the dialog stays until it is closed or Escape is pressed.
 proc Rdialog_run*(window: Rid, content: Rid): cint {.rapi.}
   ## Shows a dialog and waits until it closes. Returns its result.
 proc Rpopup_open*(window: Rid, content: Rid, x: cfloat, y: cfloat, closed: RDialogClosedCallback, user_data: pointer) {.rapi.}
