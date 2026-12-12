@@ -1568,7 +1568,19 @@ void Rwindow_advance_touch(Rid id, double seconds) {
 	rvn_touch_state_t* state;
 	if (!window) return;
 	state = rvn_touch_state(window);
-	if (seconds > 0.0) state->advance += seconds;
 	if (window->needs_layout) rvn_window_layout(window);
-	rvn_touch_step(window);
+	if (seconds <= 0.0) {
+		rvn_touch_step(window);
+		return;
+	}
+	/* through all the time given: a step of the inertia takes at most 0.1 s of it, so while
+	 * something coasts it moves a frame's worth at a time; once nothing does, the rest at once
+	 * (a long press that falls due fires) */
+	while (seconds > 0.0) {
+		double step = rvn_touch_animating(window) && seconds > 1.0 / 60.0 ? 1.0 / 60.0 : seconds;
+		state->advance += step;
+		seconds -= step;
+		rvn_touch_step(window);
+		if (window->needs_layout) rvn_window_layout(window);
+	}
 }
