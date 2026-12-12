@@ -1375,6 +1375,20 @@ Decided in: [Touch and pen: pointers from Raven's fingers](issues/archive/0368-t
   `IndicationNodeFactory` (the `Modifier.Node` API); `LocalInputModeManager` and `InputMode`; and
   `PointerEventPass`, taken and ignored, as Raven has no event passes.
 
+As built ([Interaction: sources and indication](issues/archive/0467-interaction-sources-and-indication.md)):
+a composable given an `interactionSource` adds two elements that watch its widget's events
+without consuming them, a pointer listener for hover and press and an input element for focus;
+their state is in a tracker remembered with the composable, so an interaction begun before a
+recomposition ends after it, and what is under way ends when the composable leaves. A press ends
+in a `Release` over the widget, or a `Cancel` when the pointer leaves it (as Compose's tap
+detection does past the bounds) or a drag consumes the pointer. `clickable` is `composed`: it
+emits into its source (one made when none is given), collects hovered and pressed from it, and
+shows the default indication as an `IndicationShadeElement`, a decoration whose hidden shade is
+over what follows in the chain, faint (16% and 26% at most) so the content shows through.
+`hoverable` is new; `focusable` and `draggable` take a source; `Button`, `OutlinedButton`,
+`TextButton`, `Checkbox`, `RadioButton`, `Switch`, `Slider`, `TextField` and `BasicTextField`
+emit into one, drawing their own hover and press as before.
+
 Decided in: [Compose parity: interaction and semantics](issues/archive/0441-compose-parity-interaction-and-semantics.md).
 
 ### Keys and tooltips (Compose parity)
@@ -4538,13 +4552,15 @@ each difference that map decides to keep.
 | `shape` is one corner radius, and `contentPadding` is symmetric | any shape and padding | [8](#8-component-vocabulary) |
 | The look can only be set by the outermost `RavenTheme`, and `RavenTheme.colors` shows only the app theme | nested themes are fully independent | [8](#8-component-vocabulary) |
 | No style classes; theme rules by class don't apply | no such concept | [8](#8-component-vocabulary) |
-| Buttons, `Checkbox`, `RadioButton` and `Slider` colours take explicit hovered and pressed colours | hover and press come from `interactionSource` and indication | [8](#phase-2-theming) |
+| Buttons, `Checkbox`, `RadioButton` and `Slider` colours take explicit hovered and pressed colours, an extra beside their `interactionSource`, which emits Raven's hover, press and focus | hover and press come from `interactionSource` and indication | [8](#phase-2-theming) |
 | `LocalContentColor` reads as the theme's text colour where nothing provides one, and `Text` and `Icon` follow Raven's text colour there (and a `Surface`'s or a button's content colour), with its hover, pressed and disabled states; only a colour an app provides is given them explicitly | the content colour is what is provided, and every `Text` and `Icon` takes it | [6](#drawing-and-colour-compose-parity) |
 | `Icon`'s `tint = Color.Unspecified` is the text colour where it sits; an untinted icon is an `Image` | `Unspecified` draws the icon untinted, and the default is `LocalContentColor.current` | [8](#images-and-resources-phase-3) |
 | No bundled icons (`Icons.Default`, `Icons.Filled` and the rest): an app ships the SVG files it downloads or writes its own `ImageVector`s, with `materialIcon` and `materialPath` | `Icons.*` from the material-icons libraries | [6](#drawing-and-colour-compose-parity) |
-| No `PointerEventPass`: Raven only bubbles events, Compose's Main pass | Initial, Main and Final passes | [7](#gestures-phase-5) |
+| No `PointerEventPass`: Raven only bubbles events, Compose's Main pass; a pass given is taken and ignored | Initial, Main and Final passes | [7](#gestures-phase-5) |
+| `clickable`'s and `combinedClickable`'s `onClickLabel` and `onLongClickLabel` are taken and ignored: Raven's press action has no label | labels read out for the actions | [6](#interaction-and-semantics-compose-parity) |
+| No `Indication` of the app's own, nor `IndicationNodeFactory` (the `Modifier.Node` API): compose-raven draws its default (Raven's hover and press shades) or none | any indication, ripples among them | [6](#interaction-and-semantics-compose-parity) |
 | In a lazy grid, `animateItem` doesn't fade a removed item out: it goes at once | it fades out in place | [8](#lazy-grids-phase-5) |
-| `draggable` has no `interactionSource` or `startDragImmediately`, and its `onDragStopped` velocity is 0 | a `VelocityTracker`'s fling velocity | [7](#gestures-phase-5) |
+| `draggable` has no `startDragImmediately`, and its `onDragStopped` velocity is 0 | a `VelocityTracker`'s fling velocity | [7](#gestures-phase-5) |
 | `combinedClickable`'s `onDoubleClick` follows Raven's click count: the first click calls `onClick` at once | waits the double-tap time before `onClick` | [7](#gestures-phase-5) |
 | A gesture can't start on Raven's own interactive widgets (`Button`, `Slider`, `TextField`) | a parent's drag starts over a button | [7](#gestures-phase-5) |
 | One pointer: fingers and pens ride on Raven's mouse emulation, so no gestures from several raw pointers and no `detectTransformGestures` | multi-pointer `changes` | [7](#touch-and-pen-phase-5) |

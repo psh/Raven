@@ -466,3 +466,32 @@ What an original sample should show:
 - a field drawn as a single underline with a leading label in its `decorationBox`;
 - a field that rewrites what is typed (uppercase codes, or a formatted number) without moving the
   caret.
+
+## Interaction sources and indication
+
+[Interaction: sources and indication](issues/archive/0467-interaction-sources-and-indication.md):
+`MutableInteractionSource` and its interactions, `collectIsHoveredAsState`,
+`collectIsPressedAsState` and `collectIsFocusedAsState`, `hoverable`, `interactionSource` on
+`clickable`, `focusable`, `draggable` and the controls, `Indication` with `LocalIndication`, and
+`clickable(role)`.
+
+How the corpora use them:
+- **`MutableInteractionSource`** in 22 files across all four corpora. Most often it is made only
+  to pass to `clickable` with `indication = null` (18 uses), for a clickable area that draws its
+  own state or none.
+- **Collected states** shape a composable by its interaction:
+  - A file tree's rows, an interactive row and a resize handle change their colour or background
+    with hover, often animated (`animateColorAsState`).
+  - A large search bar reacts to its field's focus.
+- **`indication = LocalIndication.current`** (4 uses): a clickable keeping the default while
+  passing its own source.
+- **`clickable(role = …)`**: `Button` (14), `Tab` (8), `Switch` (5), `RadioButton` and `Checkbox`
+  (3 each), on custom-drawn controls whose accessible role must say what they are.
+
+What an original sample should show:
+- a file tree whose rows tint under the pointer from `collectIsHoveredAsState`, with the tint
+  animated;
+- a draggable split handle that highlights while hovered and while dragged;
+- a custom tab strip of clickable boxes with `role = Role.Tab` and the default hover and press
+  shade;
+- a card clickable with `indication = null` that shows its own pressed scale instead.

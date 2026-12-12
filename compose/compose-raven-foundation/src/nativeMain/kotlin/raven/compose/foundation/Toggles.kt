@@ -1,5 +1,7 @@
 package raven.compose.foundation
 
+import raven.compose.foundation.interaction.MutableInteractionSource
+import raven.compose.foundation.interaction.emitInteractions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import raven.cinterop.RCheckboxStyle
@@ -117,7 +119,9 @@ public fun Checkbox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: CheckboxColors = CheckboxDefaults.colors(),
+    interactionSource: MutableInteractionSource? = null,
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     val roleColors = roleColors(
         R_COLOR_ACCENT to colors.checkedColor,
         R_COLOR_CONTROL_BORDER to colors.uncheckedColor,
@@ -136,7 +140,9 @@ public fun Switch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: SwitchColors = SwitchDefaults.colors(),
+    interactionSource: MutableInteractionSource? = null,
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     val roleColors = roleColors(
         R_COLOR_SWITCH to colors.checkedTrackColor,
         R_COLOR_TRACK to colors.uncheckedTrackColor,
@@ -175,7 +181,9 @@ public fun RadioButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: RadioButtonColors = RadioButtonDefaults.colors(),
+    interactionSource: MutableInteractionSource? = null,
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     val roleColors = roleColors(
         R_COLOR_ACCENT to colors.selectedColor,
         R_COLOR_CONTROL_BORDER to colors.unselectedColor,

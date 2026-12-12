@@ -1,5 +1,7 @@
 package raven.compose.foundation
 
+import raven.compose.foundation.interaction.MutableInteractionSource
+import raven.compose.foundation.interaction.emitInteractions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -280,7 +282,9 @@ public fun TextField(
     colors: TextFieldColors = TextFieldDefaults.colors(),
     spellCheck: Boolean = false,
     spellLanguage: String? = null,
+    interactionSource: MutableInteractionSource? = null,
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     require(singleLine) { "TextField is single-line only; CodeEditor edits several lines" }
     TextFieldBox(
         TextFieldDescriptor,
@@ -315,7 +319,9 @@ public fun TextField(
     colors: TextFieldColors = TextFieldDefaults.colors(),
     spellCheck: Boolean = false,
     spellLanguage: String? = null,
+    interactionSource: MutableInteractionSource? = null,
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     require(singleLine) { "TextField is single-line only; CodeEditor edits several lines" }
     TextFieldBox(
         TextValueFieldDescriptor,
@@ -346,7 +352,9 @@ public fun TextField(
     colors: TextFieldColors = TextFieldDefaults.colors(),
     spellCheck: Boolean = false,
     spellLanguage: String? = null,
+    interactionSource: MutableInteractionSource? = null,
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     require(lineLimits == TextFieldLineLimits.SingleLine) { "TextField is single-line only; CodeEditor edits several lines" }
     val write = remember(state) { { value: TextFieldValue -> state.fieldValue = value } }
     TextFieldBox(
@@ -382,8 +390,10 @@ public fun BasicTextField(
     maxLines: Int = 1,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     @Suppress("UNUSED_PARAMETER") cursorBrush: raven.compose.ui.graphics.Brush? = null,
+    interactionSource: MutableInteractionSource? = null,
     decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit = { it() },
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     require(singleLine && maxLines == 1) { "BasicTextField is single-line only; CodeEditor edits several lines" }
     decorationBox {
         TextFieldBox(
@@ -408,8 +418,10 @@ public fun BasicTextField(
     maxLines: Int = 1,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     @Suppress("UNUSED_PARAMETER") cursorBrush: raven.compose.ui.graphics.Brush? = null,
+    interactionSource: MutableInteractionSource? = null,
     decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit = { it() },
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     require(singleLine && maxLines == 1) { "BasicTextField is single-line only; CodeEditor edits several lines" }
     decorationBox {
         TextFieldBox(
@@ -431,8 +443,10 @@ public fun BasicTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
     @Suppress("UNUSED_PARAMETER") cursorBrush: raven.compose.ui.graphics.Brush? = null,
+    interactionSource: MutableInteractionSource? = null,
     decorator: TextFieldDecorator? = null,
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     require(lineLimits == TextFieldLineLimits.SingleLine) { "BasicTextField is single-line only; CodeEditor edits several lines" }
     val write = remember(state) { { value: TextFieldValue -> state.fieldValue = value } }
     val field: @Composable () -> Unit = {
@@ -592,7 +606,9 @@ public fun Slider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     colors: SliderColors = SliderDefaults.colors(),
+    interactionSource: MutableInteractionSource? = null,
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     RavenSlider(R_HORIZONTAL, value, onValueChange, modifier, enabled, valueRange, steps, colors)
 }
 

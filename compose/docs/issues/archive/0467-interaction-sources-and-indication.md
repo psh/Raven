@@ -1,0 +1,29 @@
+---
+status: closed
+---
+
+# Interaction: sources and indication
+
+Build interaction sources and the default indication as [Interaction and semantics](../../spec.md#interaction-and-semantics-compose-parity) designs them: `MutableInteractionSource` fed from Raven's hover, press and focus events, `collectIs*AsState`, and `clickable`'s default indication drawn in a decoration. The yardstick finds `MutableInteractionSource` in 4.0% of files, the area's largest gap, and `clickable`'s `role`/`indication`/`interactionSource` in 3.0%. No Raven change. Built after [Modifiers that draw: decorations](0448-modifiers-that-draw-decorations.md), whose decorations the indication draws in. From [Compose parity: interaction and semantics](0441-compose-parity-interaction-and-semantics.md), on [Compose parity](../maps/0431-compose-parity.md).
+
+## Deliverables
+
+- [x] `Interaction`, `InteractionSource`, `MutableInteractionSource` (`interactions`, `emit`, `tryEmit`), `HoverInteraction`, `PressInteraction`, `FocusInteraction`, `DragInteraction`, and `collectIsHoveredAsState`, `collectIsPressedAsState`, `collectIsFocusedAsState`, in Compose's packages.
+- [x] `interactionSource` on `clickable`, `combinedClickable`, `hoverable` (new), `focusable`, `draggable`, `Button`, `OutlinedButton`, `TextButton`, `Checkbox`, `RadioButton`, `Switch`, `Slider` and `TextField`, emitting from the widget's events; a press cancelled when the pointer leaves or a drag takes it; one source shared by two composables. Tests for each interaction, driven by the test API's pointer and keys.
+- [x] `Indication`, `LocalIndication` and compose-raven's default: Raven's `rowHovered` and `controlPressed` shades over the composable in a decoration while hovered or pressed; `indication = null` none. `clickable(interactionSource, indication, role, onClickLabel)` and `combinedClickable`'s same, `role` the accessible role, the labels ignored.
+- [x] Every sample checked by eye for clickables that now show hover and press, and any that shouldn't given `indication = null`.
+- [x] Spec section 12: `draggable`'s row loses "no `interactionSource`"; the hovered/pressed colours row says they are an extra beside interactions; rows in for the click labels ignored, a custom `Indication`/`IndicationNodeFactory`, and `PointerEventPass` ignored.
+- [x] Proved by the yardstick: `run.sh` on `research/compose-parity-yardstick` rerun, these out of the gaps, and how the corpora use it (a corpus file collecting hover from a `MutableInteractionSource`, for one) written up in [Compose parity: requirements for an original sample](../../compose-parity-sample-requirements.md), for an original sample later.
+
+## As built
+
+- **Interactions** (`foundation.interaction`): `Interaction`, `InteractionSource`, `MutableInteractionSource` (a `MutableSharedFlow` with room for 16, so `tryEmit` from Raven's callbacks never suspends) and `MutableInteractionSource()`. Also `HoverInteraction`, `PressInteraction`, `FocusInteraction` and `DragInteraction`, and `collectIsHoveredAsState`, `collectIsPressedAsState`, `collectIsFocusedAsState` and `collectIsDraggedAsState`.
+- **Emitting**: Raven's pointer events reach only pointer handlers, so a pointer listener emits hover and press, and an input element emits focus. Neither consumes anything, so Raven's own widgets still get their events. Their state lives in an `InteractionTracker` remembered with the composable: elements are made afresh at each recomposition, and a hover begun before one must end after it. What is under way ends when the composable leaves or changes source.
+- **A press** ends in a `Release` over the widget, or a `Cancel` when the pointer leaves (the widget hears of no release outside it, and Compose's tap detection cancels past the bounds) or a drag consumes a move.
+- **`clickable`** and **`combinedClickable`** have Compose's overloads: without a source and indication (`onClickLabel`, `role`), and with them. They are `composed`: they emit into their source (one made when none is given), collect hovered and pressed, and show the default indication. A disabled one emits nothing. `role` is the accessible role; the labels are taken and ignored (section 12). An `Indication` of the app's own is ignored with a warning.
+- **The indication** is `IndicationShadeElement`, a decoration: an `Overlay` holding the rest of the chain under a hidden `Border` shade in the theme's `rowHovered` (hovered) or `controlPressed` (pressed) colour, faint (16% and 26% at most) so the content shows through. The decoration base's `release` now leaves a widget the decoration owns (`own`).
+- **Sources on modifiers**: `hoverable` (new), and `focusable(interactionSource)` and `draggable(…, interactionSource, …)`, fourth as in Compose (a `Start` and a `Stop`).
+- **Sources on controls**: `Button`, `OutlinedButton`, `TextButton`, `Checkbox`, `RadioButton`, `Switch`, `Slider`, and the three `TextField`s and three `BasicTextField`s. They emit into the source and still draw their own hover and press.
+- **Samples**: one sample uses `clickable`, git-history's commit rows, where a hover shade is what a list row should show; none needs `indication = null`. No library code calls `clickable` internally.
+- **Tests**: `InteractionTest` has 8 tests: hover and press with the release ending its press, a press cancelled outside, the default indication's shade over hover and press and gone after, `indication = null` drawing none, one source shared by a `hoverable` and a `Button`, a `TextField`'s focus, a drag's start and stop, a clickable's role, and a disabled clickable emitting nothing. `DecorationsTest`'s clickable-before-a-background test now takes the outermost decoration, the indication's. The full compose run passed but for that test, since fixed.
+- **Yardstick**: `MutableInteractionSource`, the collectors, `LocalIndication`, `hoverable` and `clickable`'s parameters are present; files with any gap 55.3% → 53.1%.

@@ -79,6 +79,13 @@ public class ScrollLayerElement(
     override fun toString(): String = "ScrollLayerElement(${if (vertical) "vertical" else "horizontal"}, enabled=$enabled)"
 }
 
+/**
+ * compose-raven's default indication: a shade of the theme's hover (1) or press (2) colour over
+ * what follows it in the chain, none at 0. `clickable` gives it from its interactions.
+ */
+@InternalComposeRavenApi
+public data class IndicationShadeElement(val level: Int) : Modifier.Element
+
 /** `BoxScope.matchParentSize`: fills the Box and is left out of its measuring. */
 @InternalComposeRavenApi
 public data object MatchParentSizeElement : Modifier.Element

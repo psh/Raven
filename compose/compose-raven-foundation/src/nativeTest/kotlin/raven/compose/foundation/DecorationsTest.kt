@@ -121,7 +121,8 @@ class DecorationsTest {
     fun aClickableBeforeABackgroundTakesClicksInItsPadding() = runRavenTest {
         var clicks = 0
         setContent { Box(Modifier.testTag("button").clickable { clicks++ }.background(Color.Red).padding(16.dp).size(20.dp)) {} }
-        val outer = decorations("button").single()
+        // the outermost: the clickable's indication, around the background
+        val outer = decorations("button").first()
         val rect = widgetRect(outer)
         val window = Rwidget_get_window(outer)
         Rwindow_inject_mouse_move(window, rect.x + 4f, rect.y + 4f)

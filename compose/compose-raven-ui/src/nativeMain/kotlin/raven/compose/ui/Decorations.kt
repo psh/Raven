@@ -16,9 +16,12 @@ import raven.cinterop.RScrollSource
 import raven.cinterop.R_ASPECT_SIZING_HEIGHT_FIRST
 import raven.cinterop.R_ASPECT_SIZING_WIDTH_FIRST
 import raven.cinterop.R_COLOR_BORDER
+import raven.cinterop.R_COLOR_CONTROL_PRESSED
+import raven.cinterop.R_COLOR_ROW_HOVERED
 import raven.cinterop.R_DIRECTION_RTL
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_HORIZONTAL
+import raven.cinterop.R_INVALID_ID
 import raven.cinterop.R_ROLE_NONE
 import raven.cinterop.R_SCROLL_HOOK_PRE
 import raven.cinterop.R_TRUE
@@ -215,6 +218,9 @@ internal data class AspectSpec(val ratio: Float, val heightFirst: Boolean) : Dec
 /** A scroll layer, a Raven ScrollBox around the inner layer. */
 internal data class ScrollSpec(val element: ScrollLayerElement) : DecorationSpec
 
+/** The default indication over the inner layer: none, hovered or pressed. */
+internal data class IndicationSpec(val level: Int) : DecorationSpec
+
 /**
  * A chain split for decorations: [decorations], outermost first, and the [segments] of the chain
  * around them. Segment 0 is what comes before the first decoration, and so is outside it; segment
@@ -306,6 +312,11 @@ internal fun planLayers(modifier: Modifier): LayerPlan {
                 decorations += WrapSpec(element.horizontal, element.vertical)
                 segments.add(ArrayList())
             }
+            is IndicationShadeElement -> {
+                close()
+                decorations += IndicationSpec(element.level)
+                segments.add(ArrayList())
+            }
             is ScrollLayerElement -> {
                 close()
                 decorations += ScrollSpec(element)
@@ -363,8 +374,14 @@ internal sealed class Decoration(protected val node: RavenNode) {
     /** Takes the layer it holds out, leaving it alive. */
     fun release() {
         if (Rwidget_is_valid(inner) != R_TRUE) return
-        if (Rwidget_get_child_count(inner) > heldIndex) Rwidget_remove_child(inner, Rwidget_get_child(inner, heldIndex))
+        if (Rwidget_get_child_count(inner) <= heldIndex) return
+        val held = Rwidget_get_child(inner, heldIndex)
+        // (a widget of the decoration's own isn't the layer it holds)
+        if (held != own) Rwidget_remove_child(inner, held)
     }
+
+    /** A widget of the decoration's own among [inner]'s children, which [release] leaves; none by default. */
+    protected open val own: Rid get() = R_INVALID_ID
 
     protected open val heldIndex: Int = 0
 
@@ -387,6 +404,7 @@ internal sealed class Decoration(protected val node: RavenNode) {
             is WrapSpec -> WrapDecoration(node)
             is AspectSpec -> AspectDecoration(node)
             is ScrollSpec -> ScrollDecoration(node)
+            is IndicationSpec -> IndicationDecoration(node)
         }.also { it.update(spec) }
     }
 }
@@ -505,6 +523,36 @@ internal class ScrollDecoration(node: RavenNode) : Decoration(node) {
                 consumedY!![0] = availableY
             }
         }
+    }
+}
+
+/**
+ * An `Overlay` holding the inner layer under a hidden shade, compose-raven's default indication: the
+ * theme's hover or press colour, faint so the content shows through, over it while it is hovered
+ * or pressed (spec section 6, Interaction and semantics).
+ */
+private class IndicationDecoration(node: RavenNode) : Decoration(node) {
+    override val outer: Rid = hidden(Rwidget_create(R_WIDGET_OVERLAY)).also { CallbackRegistry.register(it, node) }
+    override val inner: Rid get() = outer
+    private val shade: Rid = hidden(Rwidget_create(R_WIDGET_BORDER)).also {
+        Rwidget_set_accessible_hidden(it, R_TRUE)
+        Rwidget_insert_child(outer, it, 0)
+    }
+    override val own: Rid get() = shade
+    private var level = -1
+
+    override fun accepts(spec: DecorationSpec): Boolean = spec is IndicationSpec
+
+    override fun update(spec: DecorationSpec) {
+        val level = (spec as IndicationSpec).level
+        if (level == this.level) return
+        this.level = level
+        val color = when (level) {
+            1 -> ravenColor { r, g, b, a -> Rwidget_get_color(shade, R_COLOR_ROW_HOVERED, r, g, b, a) }.let { it.copy(alpha = minOf(it.alpha, 0.16f)) }
+            2 -> ravenColor { r, g, b, a -> Rwidget_get_color(shade, R_COLOR_CONTROL_PRESSED, r, g, b, a) }.let { it.copy(alpha = minOf(it.alpha, 0.26f)) }
+            else -> Color.Transparent
+        }
+        color.toRaven { r, g, b, a -> Rborder_set_background(shade, r, g, b, a) }
     }
 }
 

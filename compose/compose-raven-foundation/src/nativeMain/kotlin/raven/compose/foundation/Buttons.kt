@@ -1,5 +1,7 @@
 package raven.compose.foundation
 
+import raven.compose.foundation.interaction.MutableInteractionSource
+import raven.compose.foundation.interaction.emitInteractions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import raven.cinterop.RColorRole
@@ -133,8 +135,10 @@ public fun Button(
     shape: Shape? = null,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     contentPadding: PaddingValues? = null,
+    interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     RavenButton(FilledButtonKind, onClick, modifier, enabled, shape, colors, contentPadding, content)
 }
 
@@ -147,8 +151,10 @@ public fun OutlinedButton(
     shape: Shape? = null,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     contentPadding: PaddingValues? = null,
+    interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     RavenButton(OutlinedButtonKind, onClick, modifier, enabled, shape, colors, contentPadding, content)
 }
 
@@ -164,7 +170,9 @@ public fun TextButton(
     shape: Shape? = null,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     contentPadding: PaddingValues? = null,
+    interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val modifier = modifier.emitInteractions(interactionSource)
     RavenButton(TextButtonKind, onClick, modifier, enabled, shape, colors, contentPadding, content)
 }
