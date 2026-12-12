@@ -411,7 +411,7 @@ Each under 1%.
 
 | Done | Ticket | Built after |
 |:-:|---|---|
-| [ ] | [Raven: image rotation](issues/0480-raven-image-rotation.md) | Raven change 45 |
+| [x] | [Raven: image rotation](issues/archive/0480-raven-image-rotation.md) | Raven change 45 |
 | [ ] | [Rotation: images, icons and DrawScope](issues/0482-rotation-images-icons-and-drawscope.md) | Raven: image rotation; Path and Brush |
 | [ ] | [Drawing: drawWithContent and drawWithCache](issues/0492-drawing-drawwithcontent-and-drawwithcache.md) | decorations |
 | [ ] | [Raven: a window's key filter](issues/0493-raven-a-windows-key-filter.md) | Raven change 48 |

@@ -4561,8 +4561,12 @@ for change 6, which only a real macOS window reaches.
     float x, float y)` (fractions of its size, 0.5 by default) (required for `Modifier.rotate` and
     `rotationZ` on `Image` and `Icon`): an image widget's picture turned clockwise, drawn with
     `Rdraw_image_rotated`; 0 by default, so nothing changes. Its layout and hit-testing stay
-    unturned. With a C test. Planned in [Compose parity: rotation](issues/archive/0446-compose-parity-rotation.md),
-    built in [Raven: image rotation](issues/0480-raven-image-rotation.md).
+    unturned; its corner radius isn't drawn while it is turned. XML `Rotation` and
+    `RotationOrigin`. The Metal shader now turns rotated quads, which it didn't, so
+    `Rdraw_image_rotated` itself now works on Metal. With a C test (commit `3ade13ad`). Planned
+    in [Compose parity: rotation](issues/archive/0446-compose-parity-rotation.md), built in
+    [Raven: image rotation](issues/archive/0480-raven-image-rotation.md). Its upstream proposal is
+    [on hold](issues/on-hold/0481-propose-image-rotation-upstream.md).
 46. **Rounded clipping** (required for `Modifier.clip(shape)` and `Surface(shape)` cutting their
     content): `RDrawInstance` gains `round_clip[4]` (the innermost rounded clip's box) and
     `clip_radii[4]` (top-left, top-right, bottom-right, bottom-left) after `flags`, 112 bytes in

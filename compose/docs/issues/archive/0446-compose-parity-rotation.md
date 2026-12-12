@@ -27,7 +27,7 @@ shape of the Raven change if so, and section 12's row if not. From
 Resolved on 2026-12-10 by grilling, designed into
 [spec section 6, Rotation](../../spec.md#rotation-compose-parity) with
 [section 11, change 45](../../spec.md#11-required-raven-changes), and filed as
-[Raven: image rotation](../0480-raven-image-rotation.md) (its upstream proposal
+[Raven: image rotation](0480-raven-image-rotation.md) (its upstream proposal
 [on hold](../on-hold/0481-propose-image-rotation-upstream.md)) and
 [Rotation: images, icons and DrawScope](../0482-rotation-images-icons-and-drawscope.md).
 
