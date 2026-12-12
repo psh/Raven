@@ -728,6 +728,21 @@ extern "C" {
 
 	/** @brief Widget that has the keyboard focus in the window, or R_INVALID_ID. */
 	RAVEN_API Rid Rwindow_get_focused_widget(Rid window);
+
+	/** Where Rwindow_move_focus moves the keyboard focus. */
+	typedef enum RFocusMove {
+		/** To the next widget, as Tab does. */
+		R_FOCUS_NEXT = 0x0CE0,
+		/** To the previous widget, as Shift+Tab does. */
+		R_FOCUS_PREVIOUS
+	} RFocusMove;
+	/**
+	 * @brief Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+	 * their order and wrapping as they do, inside the dialog that is open, scrolling the widget into
+	 * view. It moves the focus even where Rwindow_set_tab_navigation turned Tab off.
+	 * @return R_FALSE when nothing could take the focus.
+	 */
+	RAVEN_API int Rwindow_move_focus(Rid window, RFocusMove move);
 	/** @brief Deepest widget under the cursor, or R_INVALID_ID. */
 	RAVEN_API Rid Rwindow_get_hovered_widget(Rid window);
 	RAVEN_API void Rwindow_get_mouse_position(Rid window, float* x, float* y);

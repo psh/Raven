@@ -453,6 +453,14 @@ const (
 	R_DRAG_OPERATION_LINK RDragOperation = 4
 )
 
+// RFocusMove: Where Rwindow_move_focus moves the keyboard focus.
+type RFocusMove int32
+
+const (
+	R_FOCUS_NEXT     RFocusMove = 0x0CE0
+	R_FOCUS_PREVIOUS RFocusMove = 0x0CE1
+)
+
 // RTouchMode: What a finger does on a widget (Rwidget_set_touch_mode).
 type RTouchMode int32
 
@@ -2220,6 +2228,14 @@ func WindowSavePreview(window ID, png_path string, scale float32) int {
 // WindowGetFocusedWidget: Widget that has the keyboard focus in the window, or R_INVALID_ID.
 func WindowGetFocusedWidget(window ID) ID {
 	return ID(C.Rwindow_get_focused_widget(C.Rid(window)))
+}
+
+// WindowMoveFocus: Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+// their order and wrapping as they do, inside the dialog that is open, scrolling the widget into view. It
+// moves the focus even where Rwindow_set_tab_navigation turned Tab off. Returns: R_FALSE when nothing could
+// take the focus.
+func WindowMoveFocus(window ID, move RFocusMove) int {
+	return int(C.Rwindow_move_focus(C.Rid(window), C.RFocusMove(move)))
 }
 
 // WindowGetHoveredWidget: Deepest widget under the cursor, or R_INVALID_ID.

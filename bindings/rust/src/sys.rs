@@ -363,6 +363,13 @@ pub const R_DRAG_OPERATION_MOVE: RDragOperation = 2;
 /// The target made a link, an alias or a shortcut to it.
 pub const R_DRAG_OPERATION_LINK: RDragOperation = 4;
 
+/// Where Rwindow_move_focus moves the keyboard focus.
+pub type RFocusMove = c_int;
+/// To the next widget, as Tab does.
+pub const R_FOCUS_NEXT: RFocusMove = 0x0CE0;
+/// To the previous widget, as Shift+Tab does.
+pub const R_FOCUS_PREVIOUS: RFocusMove = 0x0CE1;
+
 /// What a finger does on a widget (Rwidget_set_touch_mode).
 pub type RTouchMode = c_int;
 /// The finger scrolls what scrolls under it, and is a mouse elsewhere (default).
@@ -3341,6 +3348,11 @@ extern "C" {
     pub fn Rwindow_save_preview(window: Rid, png_path: *const c_char, scale: f32) -> c_int;
     /// Widget that has the keyboard focus in the window, or R_INVALID_ID.
     pub fn Rwindow_get_focused_widget(window: Rid) -> Rid;
+    /// Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+    /// their order and wrapping as they do, inside the dialog that is open, scrolling the widget into
+    /// view. It moves the focus even where Rwindow_set_tab_navigation turned Tab off.
+    /// Returns: R_FALSE when nothing could take the focus.
+    pub fn Rwindow_move_focus(window: Rid, move_: RFocusMove) -> c_int;
     /// Deepest widget under the cursor, or R_INVALID_ID.
     pub fn Rwindow_get_hovered_widget(window: Rid) -> Rid;
     pub fn Rwindow_get_mouse_position(window: Rid, x: *mut f32, y: *mut f32);

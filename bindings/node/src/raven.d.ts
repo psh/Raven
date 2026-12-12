@@ -642,6 +642,16 @@ export const R_DRAG_OPERATION_COPY: RDragOperation.R_DRAG_OPERATION_COPY;
 export const R_DRAG_OPERATION_MOVE: RDragOperation.R_DRAG_OPERATION_MOVE;
 export const R_DRAG_OPERATION_LINK: RDragOperation.R_DRAG_OPERATION_LINK;
 
+/** Where Rwindow_move_focus moves the keyboard focus. */
+export enum RFocusMove {
+	/** To the next widget, as Tab does. */
+	R_FOCUS_NEXT = 0x0CE0,
+	/** To the previous widget, as Shift+Tab does. */
+	R_FOCUS_PREVIOUS = 0x0CE1,
+}
+export const R_FOCUS_NEXT: RFocusMove.R_FOCUS_NEXT;
+export const R_FOCUS_PREVIOUS: RFocusMove.R_FOCUS_PREVIOUS;
+
 /** What a finger does on a widget (Rwidget_set_touch_mode). */
 export enum RTouchMode {
 	/** The finger scrolls what scrolls under it, and is a mouse elsewhere (default). */
@@ -5297,6 +5307,14 @@ export function Rwindow_save_preview(window: Rid, png_path: string | null, scale
 
 /** Widget that has the keyboard focus in the window, or R_INVALID_ID. */
 export function Rwindow_get_focused_widget(window: Rid): Rid;
+
+/**
+ * Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+ * their order and wrapping as they do, inside the dialog that is open, scrolling the widget into
+ * view. It moves the focus even where Rwindow_set_tab_navigation turned Tab off.
+ * Returns: R_FALSE when nothing could take the focus.
+ */
+export function Rwindow_move_focus(window: Rid, move: RFocusMove): number;
 
 /** Deepest widget under the cursor, or R_INVALID_ID. */
 export function Rwindow_get_hovered_widget(window: Rid): Rid;

@@ -645,6 +645,14 @@ R_DRAG_OPERATION_COPY = RDragOperation.R_DRAG_OPERATION_COPY
 R_DRAG_OPERATION_MOVE = RDragOperation.R_DRAG_OPERATION_MOVE
 R_DRAG_OPERATION_LINK = RDragOperation.R_DRAG_OPERATION_LINK
 
+class RFocusMove(enum.IntEnum):
+    """Where Rwindow_move_focus moves the keyboard focus."""
+    R_FOCUS_NEXT = 0x0CE0
+    R_FOCUS_PREVIOUS = 0x0CE1
+
+R_FOCUS_NEXT = RFocusMove.R_FOCUS_NEXT
+R_FOCUS_PREVIOUS = RFocusMove.R_FOCUS_PREVIOUS
+
 class RTouchMode(enum.IntEnum):
     """What a finger does on a widget (Rwidget_set_touch_mode)."""
     R_TOUCH_MODE_AUTO = 0x0480
@@ -5322,6 +5330,18 @@ _lib.Rwindow_get_focused_widget.restype = ctypes.c_uint32
 def Rwindow_get_focused_widget(window):
     """Widget that has the keyboard focus in the window, or R_INVALID_ID."""
     return _lib.Rwindow_get_focused_widget(window)
+
+
+_lib.Rwindow_move_focus.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rwindow_move_focus.restype = ctypes.c_int
+
+
+def Rwindow_move_focus(window, move):
+    """Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+    their order and wrapping as they do, inside the dialog that is open, scrolling the widget into
+    view. It moves the focus even where Rwindow_set_tab_navigation turned Tab off.
+    Returns: R_FALSE when nothing could take the focus."""
+    return _lib.Rwindow_move_focus(window, int(move))
 
 
 _lib.Rwindow_get_hovered_widget.argtypes = [ctypes.c_uint32]

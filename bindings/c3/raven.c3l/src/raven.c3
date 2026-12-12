@@ -520,6 +520,15 @@ constset DragOperation : CInt
 <* Whether every flag of `flags` is set. *>
 fn bool DragOperation.has(self, DragOperation flags) @inline => (self & flags) == flags;
 
+<* Where Rwindow_move_focus moves the keyboard focus. *>
+constset FocusMove : CInt
+{
+	<* To the next widget, as Tab does. *>
+	NEXT = 0x0CE0,
+	<* To the previous widget, as Shift+Tab does. *>
+	PREVIOUS = 0x0CE1,
+}
+
 <* What a finger does on a widget (Rwidget_set_touch_mode). *>
 constset TouchMode : CInt
 {
@@ -8283,6 +8292,14 @@ fn bool Window.save_preview(self, ZString png_path, float scale) @inline => c::r
 
 <* Widget that has the keyboard focus in the window, or R_INVALID_ID. *>
 fn Widget Window.get_focused_widget(self) @inline => (Widget)c::r_window_get_focused_widget((c::Rid)self);
+
+<*
+ Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+ their order and wrapping as they do, inside the dialog that is open, scrolling the widget into
+ view. It moves the focus even where Rwindow_set_tab_navigation turned Tab off.
+ Returns R_FALSE when nothing could take the focus.
+*>
+fn bool Window.move_focus(self, FocusMove move) @inline => c::r_window_move_focus((c::Rid)self, (c::RFocusMove)move) != 0;
 
 <* Deepest widget under the cursor, or R_INVALID_ID. *>
 fn Widget Window.get_hovered_widget(self) @inline => (Widget)c::r_window_get_hovered_widget((c::Rid)self);

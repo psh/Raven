@@ -517,6 +517,76 @@ static int on_focus_event(Rid widget, const REvent* event, void* user_data) {
 }
 
 /* Rwindow_clear_focus: no widget keeps the focus; the one that had it is told. */
+/* Rwindow_move_focus: Tab's order, wrapping, skipping what can't take the focus, inside a dialog */
+static void test_move_focus(void) {
+	Rid box = Rwidget_create(R_WIDGET_VBOX);
+	Rid a = Rwidget_add_child(box, Rwidget_create(R_WIDGET_TEXT_INPUT));
+	Rid off = Rwidget_add_child(box, Rwidget_create(R_WIDGET_BUTTON));
+	Rid b = Rwidget_add_child(box, Rwidget_create(R_WIDGET_BUTTON));
+	Rid plain = Rwidget_add_child(box, Rwidget_create(R_WIDGET_BUTTON));
+	Rid c = Rwidget_add_child(box, Rwidget_create(R_WIDGET_TEXT_INPUT));
+	Rid empty, dialog, d1, d2;
+	Rwidget_set_enabled(off, R_FALSE);
+	Rwidget_set_focusable(plain, R_FALSE);
+	Rwindow_set_content(g_window, box);
+	Rdraw_frame();
+
+	/* nothing focused: next takes the first, previous the last */
+	Rwindow_clear_focus(g_window);
+	CHECK(Rwindow_move_focus(g_window, R_FOCUS_NEXT));
+	CHECK(Rwindow_get_focused_widget(g_window) == a);
+	Rwindow_clear_focus(g_window);
+	CHECK(Rwindow_move_focus(g_window, R_FOCUS_PREVIOUS));
+	CHECK(Rwindow_get_focused_widget(g_window) == c);
+
+	/* skipping the disabled and the unfocusable, and wrapping both ways */
+	Rwidget_focus(a);
+	CHECK(Rwindow_move_focus(g_window, R_FOCUS_NEXT));
+	CHECK(Rwindow_get_focused_widget(g_window) == b);
+	CHECK(Rwindow_move_focus(g_window, R_FOCUS_NEXT));
+	CHECK(Rwindow_get_focused_widget(g_window) == c);
+	CHECK(Rwindow_move_focus(g_window, R_FOCUS_NEXT));
+	CHECK(Rwindow_get_focused_widget(g_window) == a);
+	CHECK(Rwindow_move_focus(g_window, R_FOCUS_PREVIOUS));
+	CHECK(Rwindow_get_focused_widget(g_window) == c);
+
+	/* the same order as Tab's, even with Tab turned off */
+	Rwidget_focus(b);
+	test_key(g_window, R_KEY_TAB, 0);
+	CHECK(Rwindow_get_focused_widget(g_window) == c);
+	Rwindow_set_tab_navigation(g_window, R_FALSE);
+	CHECK(Rwindow_move_focus(g_window, R_FOCUS_PREVIOUS));
+	CHECK(Rwindow_get_focused_widget(g_window) == b);
+	Rwindow_set_tab_navigation(g_window, R_TRUE);
+
+	/* inside a dialog, the focus stays in it */
+	dialog = Rwidget_create(R_WIDGET_VBOX);
+	d1 = Rwidget_add_child(dialog, Rwidget_create(R_WIDGET_TEXT_INPUT));
+	d2 = Rwidget_add_child(dialog, Rwidget_create(R_WIDGET_BUTTON));
+	Rdialog_open(g_window, dialog, NULL, NULL);
+	Rdraw_frame();
+	Rwidget_focus(d2);
+	CHECK(Rwindow_move_focus(g_window, R_FOCUS_NEXT));
+	CHECK(Rwindow_get_focused_widget(g_window) == d1);
+	CHECK(Rwindow_move_focus(g_window, R_FOCUS_PREVIOUS));
+	CHECK(Rwindow_get_focused_widget(g_window) == d2);
+	Rdialog_close(dialog, 0);
+	Rdraw_frame();
+
+	/* nothing focusable: R_FALSE, the focus where it was (nowhere) */
+	empty = Rwidget_create(R_WIDGET_VBOX);
+	Rwidget_add_child(empty, Rwidget_create(R_WIDGET_LABEL));
+	Rwindow_set_content(g_window, empty);
+	Rdraw_frame();
+	CHECK(!Rwindow_move_focus(g_window, R_FOCUS_NEXT));
+	CHECK(Rwindow_get_focused_widget(g_window) == R_INVALID_ID);
+
+	/* a move that is neither: an error, nothing moved */
+	EXPECT_ERRORS_BEGIN();
+	CHECK(!Rwindow_move_focus(g_window, (RFocusMove)0));
+	EXPECT_ERRORS_END(1);
+}
+
 static void test_clear_focus(void) {
 	Rid box = Rwidget_create(R_WIDGET_VBOX);
 	Rid input = Rwidget_add_child(box, Rwidget_create(R_WIDGET_TEXT_INPUT));
@@ -2189,6 +2259,7 @@ int main(void) {
 	RUN(test_text_input_insets);
 	RUN(test_focus_on_click);
 	RUN(test_clear_focus);
+	RUN(test_move_focus);
 	RUN(test_window_focus_moves_the_keyboard);
 	RUN(test_text_input_services);
 	RUN(test_text_input_own_text);

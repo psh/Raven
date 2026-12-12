@@ -79,6 +79,8 @@ type
     ## Moments of a drag coming from another application (files from the file manager, text...).
   RDragOperation* = cint
     ## What the application that takes a drag does with it (Rdrag_begin_external): a bitmask of what is allowed, or the one done.
+  RFocusMove* = cint
+    ## Where Rwindow_move_focus moves the keyboard focus.
   RTouchMode* = cint
     ## What a finger does on a widget (Rwidget_set_touch_mode).
   RTouchPhase* = cint
@@ -1702,6 +1704,12 @@ const
   R_DRAG_OPERATION_LINK*: RDragOperation = 4
     ## The target made a link, an alias or a shortcut to it.
 
+  # RFocusMove
+  R_FOCUS_NEXT*: RFocusMove = 0x0CE0
+    ## To the next widget, as Tab does.
+  R_FOCUS_PREVIOUS*: RFocusMove = 0x0CE1
+    ## To the previous widget, as Shift+Tab does.
+
   # RTouchMode
   R_TOUCH_MODE_AUTO*: RTouchMode = 0x0480
     ## The finger scrolls what scrolls under it, and is a mouse elsewhere (default).
@@ -3319,6 +3327,11 @@ proc Rwindow_save_preview*(window: Rid, png_path: cstring, scale: cfloat): cint 
   ## backend) or the file can't be written (R_ERROR_FILE_NOT_FOUND).
 proc Rwindow_get_focused_widget*(window: Rid): Rid {.rapi.}
   ## Widget that has the keyboard focus in the window, or R_INVALID_ID.
+proc Rwindow_move_focus*(window: Rid, move: RFocusMove): cint {.rapi.}
+  ## Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+  ## their order and wrapping as they do, inside the dialog that is open, scrolling the widget into
+  ## view. It moves the focus even where Rwindow_set_tab_navigation turned Tab off.
+  ## Returns: R_FALSE when nothing could take the focus.
 proc Rwindow_get_hovered_widget*(window: Rid): Rid {.rapi.}
   ## Deepest widget under the cursor, or R_INVALID_ID.
 proc Rwindow_get_mouse_position*(window: Rid, x: ptr cfloat, y: ptr cfloat) {.rapi.}

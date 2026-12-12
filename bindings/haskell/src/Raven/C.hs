@@ -652,6 +652,17 @@ pattern R_DRAG_OPERATION_MOVE = RDragOperation 2
 pattern R_DRAG_OPERATION_LINK :: RDragOperation
 pattern R_DRAG_OPERATION_LINK = RDragOperation 4
 
+-- | Where Rwindow_move_focus moves the keyboard focus.
+newtype RFocusMove = RFocusMove CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+-- | To the next widget, as Tab does.
+pattern R_FOCUS_NEXT :: RFocusMove
+pattern R_FOCUS_NEXT = RFocusMove 3296
+-- | To the previous widget, as Shift+Tab does.
+pattern R_FOCUS_PREVIOUS :: RFocusMove
+pattern R_FOCUS_PREVIOUS = RFocusMove 3297
+
 -- | What a finger does on a widget (Rwidget_set_touch_mode).
 newtype RTouchMode = RTouchMode CInt
     deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
@@ -6139,6 +6150,12 @@ foreign import ccall safe "Rwindow_save_preview" rwindow_save_preview :: Rid -> 
 
 -- | Widget that has the keyboard focus in the window, or R_INVALID_ID.
 foreign import ccall safe "Rwindow_get_focused_widget" rwindow_get_focused_widget :: Rid -> IO Rid
+
+-- | Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+-- their order and wrapping as they do, inside the dialog that is open, scrolling the widget into
+-- view. It moves the focus even where Rwindow_set_tab_navigation turned Tab off.
+-- Returns: R_FALSE when nothing could take the focus.
+foreign import ccall safe "Rwindow_move_focus" rwindow_move_focus :: Rid -> RFocusMove -> IO CInt
 
 -- | Deepest widget under the cursor, or R_INVALID_ID.
 foreign import ccall safe "Rwindow_get_hovered_widget" rwindow_get_hovered_widget :: Rid -> IO Rid

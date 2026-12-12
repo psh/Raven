@@ -511,10 +511,11 @@ static void rvn_focus_collect(rvn_widget_t* widget, rvn_focus_list_t* list) {
 	}
 }
 
-static void rvn_window_focus_next(rvn_window_t* window, int direction) {
+/* Tab's and Rwindow_move_focus's: the focus to the next (1) or previous (-1) widget. R_FALSE when nothing takes it. */
+static int rvn_window_focus_next(rvn_window_t* window, int direction) {
 	rvn_focus_list_t list;
 	uint32_t i, index = 0;
-	int found = R_FALSE;
+	int found = R_FALSE, moved;
 
 	memset(&list, 0, sizeof(list));
 	/* the Tab key stays inside a dialog */
@@ -522,7 +523,7 @@ static void rvn_window_focus_next(rvn_window_t* window, int direction) {
 	else if (window->root) rvn_focus_collect(window->root, &list);
 	if (list.count == 0) {
 		rvn_free(list.items);
-		return;
+		return R_FALSE;
 	}
 	for (i = 0; i < list.count; i++) {
 		if (list.items[i] == window->focus) {
@@ -536,8 +537,10 @@ static void rvn_window_focus_next(rvn_window_t* window, int direction) {
 	window->focus_visible = R_TRUE;
 	rvn_window_set_focus(window, list.items[index]);
 	/* the keyboard moved the focus: what has it is shown */
-	if (!window->dead && window->focus == list.items[index]) rvn_window_reveal_focus(window);
+	moved = !window->dead && window->focus == list.items[index];
+	if (moved) rvn_window_reveal_focus(window);
 	rvn_free(list.items);
+	return moved;
 }
 
 /* ---------------------------------------------------------------------------
@@ -3523,6 +3526,15 @@ void Rwindow_get_frame_stats(Rid id, RFrameStats* stats) {
 Rid Rwindow_get_focused_widget(Rid id) {
 	RVN_WINDOW(window, id, R_INVALID_ID);
 	return window->focus ? window->focus->id : R_INVALID_ID;
+}
+
+int Rwindow_move_focus(Rid id, RFocusMove move) {
+	RVN_WINDOW(window, id, R_FALSE);
+	if (move != R_FOCUS_NEXT && move != R_FOCUS_PREVIOUS) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rwindow_move_focus: expected R_FOCUS_NEXT or R_FOCUS_PREVIOUS");
+		return R_FALSE;
+	}
+	return rvn_window_focus_next(window, move == R_FOCUS_NEXT ? 1 : -1);
 }
 
 Rid Rwindow_get_hovered_widget(Rid id) {

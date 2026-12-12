@@ -430,6 +430,16 @@ enum : RDragOperation
     R_DRAG_OPERATION_LINK = 4,
 }
 
+/// Where Rwindow_move_focus moves the keyboard focus.
+alias RFocusMove = int;
+enum : RFocusMove
+{
+    /// To the next widget, as Tab does.
+    R_FOCUS_NEXT = 0x0CE0,
+    /// To the previous widget, as Shift+Tab does.
+    R_FOCUS_PREVIOUS = 0x0CE1,
+}
+
 /// What a finger does on a widget (Rwidget_set_touch_mode).
 alias RTouchMode = int;
 enum : RTouchMode
@@ -3651,6 +3661,11 @@ ubyte* Rwindow_capture(Rid window, int* width, int* height);
 int Rwindow_save_preview(Rid window, const(char)* png_path, float scale);
 /// Widget that has the keyboard focus in the window, or R_INVALID_ID.
 Rid Rwindow_get_focused_widget(Rid window);
+/// Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+/// their order and wrapping as they do, inside the dialog that is open, scrolling the widget into
+/// view. It moves the focus even where Rwindow_set_tab_navigation turned Tab off.
+/// Returns: R_FALSE when nothing could take the focus.
+int Rwindow_move_focus(Rid window, RFocusMove move);
 /// Deepest widget under the cursor, or R_INVALID_ID.
 Rid Rwindow_get_hovered_widget(Rid window);
 void Rwindow_get_mouse_position(Rid window, float* x, float* y);

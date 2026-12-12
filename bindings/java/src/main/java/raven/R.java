@@ -580,6 +580,16 @@ public final class R {
      */
     public static final int R_DRAG_OPERATION_LINK = 4;
 
+    // RFocusMove: Where Rwindow_move_focus moves the keyboard focus.
+    /**
+     * To the next widget, as Tab does.
+     */
+    public static final int R_FOCUS_NEXT = 0x0CE0;
+    /**
+     * To the previous widget, as Shift+Tab does.
+     */
+    public static final int R_FOCUS_PREVIOUS = 0x0CE1;
+
     // RTouchMode: What a finger does on a widget (Rwidget_set_touch_mode).
     /**
      * The finger scrolls what scrolls under it, and is a mouse elsewhere (default).
@@ -11152,6 +11162,25 @@ public final class R {
         if ($h == null) Rwindow_get_focused_widget$ = $h = find("Rwindow_get_focused_widget", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
         try {
             int $r = (int) $h.invokeExact(window);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwindow_move_focus$;
+
+    /**
+     * Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+     * their order and wrapping as they do, inside the dialog that is open, scrolling the widget into
+     * view. It moves the focus even where Rwindow_set_tab_navigation turned Tab off.
+     * Returns: R_FALSE when nothing could take the focus.
+     */
+    public static int Rwindow_move_focus(int window, int move) {
+        MethodHandle $h = Rwindow_move_focus$;
+        if ($h == null) Rwindow_move_focus$ = $h = find("Rwindow_move_focus", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(window, move);
             return $r;
         } catch (Throwable $t) {
             throw fail($t);

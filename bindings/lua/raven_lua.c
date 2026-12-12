@@ -229,6 +229,7 @@ typedef struct rl_table {
 	uint8_t* (*Rwindow_capture)(Rid, int*, int*);
 	int (*Rwindow_save_preview)(Rid, const char*, float);
 	Rid (*Rwindow_get_focused_widget)(Rid);
+	int (*Rwindow_move_focus)(Rid, RFocusMove);
 	Rid (*Rwindow_get_hovered_widget)(Rid);
 	void (*Rwindow_get_mouse_position)(Rid, float*, float*);
 	void (*Rwindow_inject_mouse_move)(Rid, float, float);
@@ -1983,6 +1984,7 @@ static const struct {
 	{"Rwindow_capture", offsetof(rl_table, Rwindow_capture)},
 	{"Rwindow_save_preview", offsetof(rl_table, Rwindow_save_preview)},
 	{"Rwindow_get_focused_widget", offsetof(rl_table, Rwindow_get_focused_widget)},
+	{"Rwindow_move_focus", offsetof(rl_table, Rwindow_move_focus)},
 	{"Rwindow_get_hovered_widget", offsetof(rl_table, Rwindow_get_hovered_widget)},
 	{"Rwindow_get_mouse_position", offsetof(rl_table, Rwindow_get_mouse_position)},
 	{"Rwindow_inject_mouse_move", offsetof(rl_table, Rwindow_inject_mouse_move)},
@@ -12280,6 +12282,22 @@ static int rl_w_Rwindow_get_focused_widget(lua_State* L) {
 	{
 		Rid value_ = RL(Rwindow_get_focused_widget)((Rid)a0);
 		rl_push_u32(L, (uint32_t)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rwindow_move_focus(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_enum(L, 2, NULL);
+	{
+		int value_ = RL(Rwindow_move_focus)((Rid)a0, (RFocusMove)a1);
+		lua_pushinteger(L, (lua_Integer)value_);
 		results_++;
 	}
 	return results_;
@@ -37040,6 +37058,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rwindow_capture", rl_w_Rwindow_capture},
 	{"Rwindow_save_preview", rl_w_Rwindow_save_preview},
 	{"Rwindow_get_focused_widget", rl_w_Rwindow_get_focused_widget},
+	{"Rwindow_move_focus", rl_w_Rwindow_move_focus},
 	{"Rwindow_get_hovered_widget", rl_w_Rwindow_get_hovered_widget},
 	{"Rwindow_get_mouse_position", rl_w_Rwindow_get_mouse_position},
 	{"Rwindow_inject_mouse_move", rl_w_Rwindow_inject_mouse_move},
@@ -38990,6 +39009,8 @@ static const rl_constant rl_constants[] = {
 	{"R_DRAG_OPERATION_COPY", 1.0},
 	{"R_DRAG_OPERATION_MOVE", 2.0},
 	{"R_DRAG_OPERATION_LINK", 4.0},
+	{"R_FOCUS_NEXT", 3296.0},
+	{"R_FOCUS_PREVIOUS", 3297.0},
 	{"R_TOUCH_MODE_AUTO", 1152.0},
 	{"R_TOUCH_MODE_SCROLL", 1153.0},
 	{"R_TOUCH_MODE_MOUSE", 1154.0},

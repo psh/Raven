@@ -447,6 +447,12 @@ export const RDragOperation = _enum({
 });
 export const { R_DRAG_OPERATION_NONE, R_DRAG_OPERATION_COPY, R_DRAG_OPERATION_MOVE, R_DRAG_OPERATION_LINK } = RDragOperation;
 
+export const RFocusMove = _enum({
+	R_FOCUS_NEXT: 3296,
+	R_FOCUS_PREVIOUS: 3297,
+});
+export const { R_FOCUS_NEXT, R_FOCUS_PREVIOUS } = RFocusMove;
+
 export const RTouchMode = _enum({
 	R_TOUCH_MODE_AUTO: 1152,
 	R_TOUCH_MODE_SCROLL: 1153,
@@ -4619,6 +4625,7 @@ export function Rwindow_get_native_handle(window, native) {
 export const Rwindow_capture = _lib.Rwindow_capture;
 export const Rwindow_save_preview = _lib.Rwindow_save_preview;
 export const Rwindow_get_focused_widget = _lib.Rwindow_get_focused_widget;
+export const Rwindow_move_focus = _lib.Rwindow_move_focus;
 export const Rwindow_get_hovered_widget = _lib.Rwindow_get_hovered_widget;
 export const Rwindow_get_mouse_position = _lib.Rwindow_get_mouse_position;
 export const Rwindow_inject_mouse_move = _lib.Rwindow_inject_mouse_move;

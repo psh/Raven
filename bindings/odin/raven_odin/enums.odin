@@ -368,6 +368,14 @@ Drag_Operation :: enum u32 {
 Drag_Operations :: bit_set[Drag_Operation; u32]
 // R_DRAG_OPERATION_NONE (0 in C) is {}
 
+// Where Rwindow_move_focus moves the keyboard focus.
+Focus_Move :: enum i32 {
+	// To the next widget, as Tab does.
+	Next = 0x0CE0,
+	// To the previous widget, as Shift+Tab does.
+	Previous = 0x0CE1,
+}
+
 // What a finger does on a widget (Rwidget_set_touch_mode).
 Touch_Mode :: enum i32 {
 	// The finger scrolls what scrolls under it, and is a mouse elsewhere (default).

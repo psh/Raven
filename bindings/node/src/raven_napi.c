@@ -183,6 +183,7 @@ static struct {
 	uint8_t* (*Rwindow_capture)(Rid, int*, int*);
 	int (*Rwindow_save_preview)(Rid, const char*, float);
 	Rid (*Rwindow_get_focused_widget)(Rid);
+	int (*Rwindow_move_focus)(Rid, RFocusMove);
 	Rid (*Rwindow_get_hovered_widget)(Rid);
 	void (*Rwindow_get_mouse_position)(Rid, float*, float*);
 	void (*Rwindow_inject_mouse_move)(Rid, float, float);
@@ -1935,6 +1936,7 @@ static const struct {
 	{"Rwindow_capture", offsetof(__typeof__(rn), Rwindow_capture)},
 	{"Rwindow_save_preview", offsetof(__typeof__(rn), Rwindow_save_preview)},
 	{"Rwindow_get_focused_widget", offsetof(__typeof__(rn), Rwindow_get_focused_widget)},
+	{"Rwindow_move_focus", offsetof(__typeof__(rn), Rwindow_move_focus)},
 	{"Rwindow_get_hovered_widget", offsetof(__typeof__(rn), Rwindow_get_hovered_widget)},
 	{"Rwindow_get_mouse_position", offsetof(__typeof__(rn), Rwindow_get_mouse_position)},
 	{"Rwindow_inject_mouse_move", offsetof(__typeof__(rn), Rwindow_inject_mouse_move)},
@@ -8765,6 +8767,21 @@ static napi_value rn_w_Rwindow_get_focused_widget(napi_env env, napi_callback_in
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	Rid value_ = rn.Rwindow_get_focused_widget((Rid)a0);
 	napi_create_uint32(env, value_, &result_);
+	return result_;
+}
+
+static napi_value rn_w_Rwindow_move_focus(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	int a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_int(env, argv[1], &a1)) return NULL;
+	int value_ = rn.Rwindow_move_focus((Rid)a0, (RFocusMove)a1);
+	napi_create_int32(env, (int32_t)value_, &result_);
 	return result_;
 }
 
@@ -35715,6 +35732,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rwindow_capture", NULL, rn_w_Rwindow_capture, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwindow_save_preview", NULL, rn_w_Rwindow_save_preview, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwindow_get_focused_widget", NULL, rn_w_Rwindow_get_focused_widget, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rwindow_move_focus", NULL, rn_w_Rwindow_move_focus, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwindow_get_hovered_widget", NULL, rn_w_Rwindow_get_hovered_widget, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwindow_get_mouse_position", NULL, rn_w_Rwindow_get_mouse_position, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rwindow_inject_mouse_move", NULL, rn_w_Rwindow_inject_mouse_move, NULL, NULL, NULL, napi_enumerable, NULL},

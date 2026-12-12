@@ -2524,6 +2524,12 @@ public:
 	/// Widget that has the keyboard focus in the window, or R_INVALID_ID.
 	Rid get_focused_widget() const { return Rwindow_get_focused_widget(id_); }
 
+	/// Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+	/// their order and wrapping as they do, inside the dialog that is open, scrolling the widget into
+	/// view. It moves the focus even where Rwindow_set_tab_navigation turned Tab off.
+	/// Returns: R_FALSE when nothing could take the focus.
+	int move_focus(RFocusMove move) const { return Rwindow_move_focus(id_, move); }
+
 	/// Deepest widget under the cursor, or R_INVALID_ID.
 	Rid get_hovered_widget() const { return Rwindow_get_hovered_widget(id_); }
 

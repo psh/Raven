@@ -294,6 +294,10 @@ typedef enum RDragOperation {
 	R_DRAG_OPERATION_MOVE = 2,
 	R_DRAG_OPERATION_LINK = 4,
 } RDragOperation;
+typedef enum RFocusMove {
+	R_FOCUS_NEXT = 3296,
+	R_FOCUS_PREVIOUS = 3297,
+} RFocusMove;
 typedef enum RTouchMode {
 	R_TOUCH_MODE_AUTO = 1152,
 	R_TOUCH_MODE_SCROLL = 1153,
@@ -1778,6 +1782,7 @@ int Rwindow_get_native_handle(Rid window, RNativeWindow* native);
 uint8_t* Rwindow_capture(Rid window, int* width, int* height);
 int Rwindow_save_preview(Rid window, const char* png_path, float scale);
 Rid Rwindow_get_focused_widget(Rid window);
+int Rwindow_move_focus(Rid window, RFocusMove move);
 Rid Rwindow_get_hovered_widget(Rid window);
 void Rwindow_get_mouse_position(Rid window, float* x, float* y);
 void Rwindow_inject_mouse_move(Rid window, float x, float y);

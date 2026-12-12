@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1242 of the 1746 functions of the C API are here, 32 are written by hand (the other files of this
+// 1243 of the 1747 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 472 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -847,6 +847,14 @@ window_get_focused_widget :: proc(window: Window) -> (handle: Widget, ok: bool) 
 	handle = Widget(id)
 	ok = id != raw.R_INVALID_ID
 	return
+}
+
+// Moves the keyboard focus as Tab (R_FOCUS_NEXT) or Shift+Tab (R_FOCUS_PREVIOUS) does, in
+// their order and wrapping as they do, inside the dialog that is open, scrolling the widget into
+// view. It moves the focus even where Rwindow_set_tab_navigation turned Tab off.
+// Returns: R_FALSE when nothing could take the focus.
+window_move_focus :: proc(window: Window, move: Focus_Move) -> bool {
+	return raw.Rwindow_move_focus(raw.Rid(window), raw.RFocusMove(move)) != 0
 }
 
 // Deepest widget under the cursor, or R_INVALID_ID.
