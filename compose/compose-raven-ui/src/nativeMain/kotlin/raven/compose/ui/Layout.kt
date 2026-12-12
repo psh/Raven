@@ -151,6 +151,8 @@ internal data class FoldedModifier(
     val cannotFocus: Boolean = false,
     /** The focus requesters that can focus the widget. */
     val focusRequesters: List<FocusRequester> = emptyList(),
+    /** The `onSizeChanged` and `onGloballyPositioned` callbacks. */
+    val positioned: List<raven.compose.ui.layout.OnPositionedElement> = emptyList(),
     /** What the chain's `semantics` blocks set, together; null when it has none. */
     val semantics: SemanticsElement? = null,
     /** The transition requesters attached to the widget, in the chain's order. */
@@ -187,6 +189,7 @@ public interface WidgetAttachedElement : Modifier.Element {
 public fun Modifier.splitAroundWidget(): Pair<Modifier, Modifier> = foldIn(Pair<Modifier, Modifier>(Modifier, Modifier)) { (outer, inner), element ->
     when (element) {
         is TestTagElement, is SemanticsElement, is FocusableElement, is FocusPropertiesElement, is FocusRequesterElement, is InputElement,
+        is raven.compose.ui.layout.OnPositionedElement,
         is PointerHandlerElement, is TooltipElement, is PointerHoverIconElement, is WidgetAttachedElement,
         -> outer to inner.then(element)
         else -> outer.then(element) to inner
@@ -255,6 +258,7 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
         is PointerHoverIconElement -> folded.copy(pointerIcon = element.icon)
         is FocusableElement -> folded.copy(focusable = element.enabled)
         is FocusPropertiesElement -> folded.copy(cannotFocus = folded.cannotFocus || !element.canFocus)
+        is raven.compose.ui.layout.OnPositionedElement -> folded.copy(positioned = folded.positioned + element)
         is FocusRequesterElement -> folded.copy(focusRequesters = folded.focusRequesters + element.requester)
         is SemanticsElement -> folded.copy(semantics = folded.semantics?.then(element) ?: element)
         is ClipElement -> folded.copy(clipToBounds = true, clipShape = element.shape)

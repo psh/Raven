@@ -634,3 +634,24 @@ What an original sample should show:
   with it;
 - a chip whose label changes length;
 - a centred row of choices that grows as one opens, with `alignment = Alignment.Center`.
+
+## Sizes and positions
+
+[Measuring: onSizeChanged and onGloballyPositioned](issues/archive/0473-measuring-onsizechanged-and-ongloballypositioned.md):
+`onSizeChanged`, `onGloballyPositioned`, `LayoutCoordinates` and its positions and bounds.
+
+How the corpora use them:
+- **`onSizeChanged`** (7 files) keeps a measured size in state for later layout:
+  - a title bar's height, converted with `toDp`;
+  - a dropdown row's height;
+  - a bottom bar's width;
+  - a strip and a footer that scroll away by their own height;
+  - a scaffold;
+  - a falling-balls demo's area.
+- **`onGloballyPositioned`** (3 files) records where things are, for something drawn over them
+  later: a scene tree's rows and list, a coach mark's target, a position readout.
+
+What an original sample should show:
+- a footer that hides as the list scrolls, by its measured height;
+- a coach-mark overlay that points at a button found with `onGloballyPositioned` and
+  `boundsInRoot()`.

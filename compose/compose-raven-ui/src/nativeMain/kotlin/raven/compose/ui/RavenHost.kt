@@ -169,6 +169,9 @@ public class RavenHost(
     /** The nodes whose widgets a [WidgetFollower] follows once a frame. */
     internal val followedNodes: MutableSet<RavenNode> = LinkedHashSet()
 
+    /** Nodes with `onSizeChanged` or `onGloballyPositioned`: read once a frame, after Raven's layout. */
+    internal val positionedNodes: MutableSet<RavenNode> = LinkedHashSet()
+
     /** Nodes whose semantics follow their descendants (merged, cleared, live regions): read once a frame. */
     internal val semanticNodes: MutableSet<RavenNode> = LinkedHashSet()
 
@@ -276,7 +279,7 @@ public class RavenHost(
      */
     public fun isIdle(): Boolean =
         markedInputs.isEmpty() && !hasPendingRecomposition() && followedNodes.none { it.follower?.isSettling(it.widget) == true } &&
-            followedLayers.none { (box, follower) -> follower.isSettling(box) }
+            followedLayers.none { (box, follower) -> follower.isSettling(box) } && positionedNodes.none { it.positionPending() }
 
     /**
      * Suspends until a frame ends with the host [idle][isIdle] and returns true, or returns false
@@ -394,6 +397,7 @@ public class RavenHost(
         followedNodes.clear()
         followedLayers.clear()
         semanticNodes.clear()
+        positionedNodes.clear()
         layerNodes.clear()
         sizedCorners.clear()
         svgShapes.clear()
@@ -466,6 +470,9 @@ public class RavenHost(
             followedNodes.toList().forEach { node -> node.follower?.settle(node.widget) }
             followedLayers.toList().forEach { (box, follower) -> follower.settle(box) }
             semanticNodes.toList().forEach { it.refreshSemantics() }
+            // Where the last frame laid each node out that asks, told to the callbacks just composed
+            // (so a density they read is this frame's); what they change shows next frame.
+            positionedNodes.toList().forEach { it.reportPosition() }
             // The frame awaiters it resumed (animations, withFrameNanos loops) take their step now,
             // instead of leaving work queued after every frame.
             dispatcher.drain()

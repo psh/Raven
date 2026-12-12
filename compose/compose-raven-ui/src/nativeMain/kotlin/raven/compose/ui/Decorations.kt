@@ -260,6 +260,7 @@ private val Modifier.Element.isDrawing: Boolean
  */
 internal val Modifier.Element.isNodeWide: Boolean
     get() = this is TestTagElement || this is SemanticsElement || this is FocusableElement || this is FocusPropertiesElement || this is FocusRequesterElement ||
+        this is raven.compose.ui.layout.OnPositionedElement ||
         this is TransitionRequesterElement || this is WidgetAttachedElement || this is LayoutIdElement ||
         this is AlignElement || this is FillElement || this is WeightElement || this is GridCellElement || this is MatchParentSizeElement
 

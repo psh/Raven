@@ -322,6 +322,7 @@ public class RavenNode internal constructor(
         val firstInput = plan.segments.indexOfFirst { segment -> segment.any { it.isInput } }
         applyInput(previous, layers[if (firstInput < 0) layers.lastIndex else firstInput].widget)
         applySemantics(previous)
+        if (modifier.positioned.isNotEmpty()) host?.positionedNodes?.add(this) else if (previous.positioned.isNotEmpty()) host?.positionedNodes?.remove(this)
         if (modifier.transitionRequesters != previous.transitionRequesters) {
             previous.transitionRequesters.forEach { if (it.widget == widget) it.widget = null }
             modifier.transitionRequesters.forEach { it.widget = widget }
@@ -468,6 +469,62 @@ public class RavenNode internal constructor(
     }
 
     private val type by lazy { Rwidget_get_type(widget) }
+
+    // Whether the node has left the composition, for LayoutCoordinates.isAttached.
+    private var released = false
+    // The rectangle last reported to onSizeChanged and onGloballyPositioned (x, y in the window, w, h).
+    private var reportedRect: FloatArray? = null
+    private var reportedSize: raven.compose.ui.unit.IntSize? = null
+
+    /** The outermost widget's rectangle in the window, logical units: x, y, width, height, and the window's scale. */
+    private fun windowRect(widget: Rid): FloatArray = kotlinx.cinterop.memScoped {
+        val x = alloc<kotlinx.cinterop.FloatVar>()
+        val y = alloc<kotlinx.cinterop.FloatVar>()
+        val w = alloc<kotlinx.cinterop.FloatVar>()
+        val h = alloc<kotlinx.cinterop.FloatVar>()
+        raven.cinterop.Rwidget_get_rect(widget, x.ptr, y.ptr, w.ptr, h.ptr)
+        val scale = raven.cinterop.Rwindow_get_scale(raven.cinterop.Rwidget_get_window(widget)).takeIf { it > 0f } ?: 1f
+        floatArrayOf(x.value, y.value, w.value, h.value, scale)
+    }
+
+    /** Whether the node's rectangle differs from the one last reported: the host isn't idle until it is told. */
+    internal fun positionPending(): Boolean =
+        Rwidget_is_valid(outerWidget) == R_TRUE && !windowRect(outerWidget).contentEquals(reportedRect)
+
+    /** Calls the node's onSizeChanged and onGloballyPositioned when its rectangle changed since the last call, and at first. */
+    internal fun reportPosition() {
+        val widget = outerWidget
+        if (Rwidget_is_valid(widget) != R_TRUE) return
+        val rect = windowRect(widget)
+        if (rect.contentEquals(reportedRect)) return
+        reportedRect = rect
+        // in pixels, as Compose's, at the scale LocalDensity has: with(density) { size.toDp() } gives dp
+        val scale = rect[4]
+        val size = raven.compose.ui.unit.IntSize(kotlin.math.round(rect[2] * scale).toInt(), kotlin.math.round(rect[3] * scale).toInt())
+        var root: RavenNode = this
+        while (true) root = root.parent ?: break
+        val rootRect = if (root === this) rect else windowRect(root.outerWidget)
+        val coordinates = NodeCoordinates(this, size, rect[0] * scale, rect[1] * scale, (rect[0] - rootRect[0]) * scale, (rect[1] - rootRect[1]) * scale)
+        val sizeChanged = size != reportedSize
+        reportedSize = size
+        for (element in modifier.positioned) {
+            if (sizeChanged) element.onSize?.invoke(size)
+            element.onPositioned?.invoke(coordinates)
+        }
+    }
+
+    private class NodeCoordinates(
+        private val node: RavenNode,
+        override val size: raven.compose.ui.unit.IntSize,
+        private val windowX: Float,
+        private val windowY: Float,
+        private val rootX: Float,
+        private val rootY: Float,
+    ) : raven.compose.ui.layout.ReadCoordinates {
+        override val isAttached: Boolean get() = !node.released && Rwidget_is_valid(node.outerWidget) == R_TRUE
+        override val inRoot = raven.compose.ui.geometry.Offset(rootX, rootY)
+        override val inWindow = raven.compose.ui.geometry.Offset(windowX, windowY)
+    }
 
     // Whether the widget's type lets it take the focus: read at the first modifier applied, before any change.
     private val ownFocusable by lazy { Rwidget_is_focusable(widget) == R_TRUE }
@@ -870,6 +927,8 @@ public class RavenNode internal constructor(
     override fun onRelease() {
         host?.layerNodes?.remove(this)
         host?.semanticNodes?.remove(this)
+        host?.positionedNodes?.remove(this)
+        released = true
         pointerSessions.forEach { end(it) }
         pointerSessions = emptyList()
         follower = null

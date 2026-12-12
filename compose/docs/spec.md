@@ -972,6 +972,24 @@ Decided in: [Layout and direction: custom Layout](issues/archive/0300-layout-and
 - Not offered, each a section 12 row: `SubcomposeLayout`, `Layout(contents = …)`, and alignment
   lines.
 
+As built ([Measuring: onSizeChanged and onGloballyPositioned](issues/archive/0473-measuring-onsizechanged-and-ongloballypositioned.md)):
+- **Where they live**: both modifiers, `LayoutCoordinates`, and `positionInRoot`,
+  `positionInWindow`, `boundsInRoot` and `boundsInWindow` as extensions, are in `ui.layout`.
+- **Folding**: the modifiers fold as node-wide elements.
+- **Reading**: a node carrying one joins the host's `positionedNodes`. Once a frame, after the
+  frame's recomposition (so its callbacks and the density they read are current) and before
+  Raven's next layout, each reads its outermost widget's rectangle in the window as the last
+  layout left it. When that or the window's scale changed, it calls `onSizeChanged` (on a new size
+  only) and `onGloballyPositioned`.
+- **Units**: sizes and positions are in pixels, as Compose's: Raven's logical units times the
+  window's scale, `LocalDensity`'s density. Six of the seven corpus files with `onSizeChanged`
+  convert with `with(density) { it.height.toDp() }`, which so gives dp back. (`Constraints` stay
+  in dp.)
+- **The root** is the window's root node.
+- **Idleness**: the host isn't idle while a node's rectangle differs from the one last reported, so
+  `waitForIdle` returns with the callbacks made.
+- **Leaving**: a node that leaves is no longer read, and its coordinates stop being attached.
+
 Decided in: [Compose parity: measuring](issues/archive/0435-compose-parity-measuring.md).
 
 ### Right-to-left (phase 5)
@@ -4674,7 +4692,7 @@ each difference that map decides to keep.
 | `Typography` has eight compose-raven roles (`display` ... `code`), sized by Raven's Markdown factors; Raven-drawn text and Markdown headings don't follow a custom typography | Material's fifteen roles, applied to every component | [8](#8-component-vocabulary) |
 | `DrawScope` has no `PathEffect` (dashes), `PathOperation`, `clipPath`, `drawIntoCanvas` or `nativeCanvas`, and no `translate`, `inset` or `withTransform` yet (with rotation); beside Compose's, Raven's cubic curves, triangles, glass and shaders | all of Compose's `DrawScope` on Skia | [8](#8-component-vocabulary) |
 | `Brush` is `SolidColor` and the linear gradients only: no `radialGradient`, `sweepGradient` or `ShaderBrush` | every brush | [6](#drawing-and-colour-compose-parity) |
-| `Viewport(onSizeChanged)` reports its pixel size; there is no generic `Modifier.onSizeChanged`, and `Density` has `density`, `fontScale` (1 in compose-raven's own, as Raven scales text itself), `toPx` and `toDp` only | `Modifier.onSizeChanged` on any element; a full `Density` whose `fontScale` follows the system, with `sp` conversions | [8](#custom-drawing-viewports-and-effects-phase-3) |
+| `Viewport(onSizeChanged)` reports its pixel size, and `Density` has `density`, `fontScale` (1 in compose-raven's own, as Raven scales text itself), `toPx` and `toDp` only | a full `Density` whose `fontScale` follows the system, with `sp` conversions | [8](#custom-drawing-viewports-and-effects-phase-3) |
 | Shader effects are SPIR-V (`ShaderEffect`) | `RuntimeShader` / AGSL | [8](#8-component-vocabulary) |
 | Native, OpenGL and Metal viewports sit above the UI and aren't clipped | composited like any element | [8](#8-component-vocabulary) |
 | `VulkanViewport.onDraw` runs on Raven's render thread | drawing happens on the UI thread | [8](#8-component-vocabulary) |
