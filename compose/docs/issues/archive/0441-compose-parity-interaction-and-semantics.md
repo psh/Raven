@@ -17,7 +17,7 @@ How compose-raven offers Compose's interaction state and semantics: `MutableInte
 Resolved on 2026-12-10 by grilling, designed into
 [spec section 7, Interaction and semantics](../../spec.md#interaction-and-semantics-compose-parity)
 with [section 11, change 43](../../spec.md#11-required-raven-changes), and filed as
-[Raven: moving focus](../0465-raven-moving-focus.md) (its upstream proposal
+[Raven: moving focus](0465-raven-moving-focus.md) (its upstream proposal
 [on hold](../on-hold/0466-propose-moving-focus-upstream.md)),
 [Interaction: sources and indication](0467-interaction-sources-and-indication.md),
 [Interaction: selectable, toggleable and semantics](0468-interaction-selectable-toggleable-and-semantics.md)

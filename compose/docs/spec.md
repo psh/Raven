@@ -4424,8 +4424,11 @@ for change 6, which only a real macOS window reaches.
     (required for `FocusManager.moveFocus` and the `onNext`/`onPrevious` IME actions): moves the
     keyboard focus as Tab and Shift+Tab do, in their order, wrapping as they wrap, and returns
     `R_FALSE` when nothing could take it. Nothing changes for an application that doesn't call it.
-    With a C test. Planned in [Compose parity: interaction and semantics](issues/archive/0441-compose-parity-interaction-and-semantics.md),
-    built in [Raven: moving focus](issues/0465-raven-moving-focus.md).
+    It shares Tab's code, so it skips disabled and unfocusable widgets, stays inside an open dialog
+    and scrolls the widget into view, and it moves the focus where Tab is turned off. With a C test
+    (commit `c82b8209`). Planned in [Compose parity: interaction and semantics](issues/archive/0441-compose-parity-interaction-and-semantics.md),
+    built in [Raven: moving focus](issues/archive/0465-raven-moving-focus.md). Its upstream proposal is
+    [on hold](issues/on-hold/0466-propose-moving-focus-upstream.md).
 44. **The desktop's dark mode, and a dialog dismissed from outside** (required for
     `isSystemInDarkTheme` and `DialogProperties(dismissOnClickOutside)`), each leaving what Raven
     does now unchanged by default:
