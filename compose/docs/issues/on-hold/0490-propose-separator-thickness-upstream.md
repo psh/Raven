@@ -7,11 +7,11 @@ status: on-hold
 > **On hold (2026-12-10).** Nothing is released beyond the local machine for now, and opening a
 > pull request on Raven's `main` publishes it.
 
-Propose to Raven's `main`, on its own, what [Raven: separator thickness](../0489-raven-separator-thickness.md)
+Propose to Raven's `main`, on its own, what [Raven: separator thickness](../archive/0489-raven-separator-thickness.md)
 builds (spec section 11, change 47), so any application can draw a thicker separator. It doesn't
 mention compose-raven.
 
-**Depends on:** [Raven: separator thickness](../0489-raven-separator-thickness.md).
+**Depends on:** [Raven: separator thickness](../archive/0489-raven-separator-thickness.md).
 
 ## Deliverables
 

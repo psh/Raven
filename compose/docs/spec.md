@@ -4487,9 +4487,10 @@ for change 6, which only a real macOS window reaches.
     built in [Raven: rounded clipping](issues/archive/0483-raven-rounded-clipping.md).
 47. **`Rseparator_set_thickness(Rid separator, float thickness)`** (required for
     `HorizontalDivider(thickness)` and `VerticalDivider(thickness)`): the separator's line that
-    thick, measured and painted so, centred as now; 1 by default, so nothing changes. With a C
-    test. Planned in [Compose parity: dividers and Surface](issues/archive/0486-compose-parity-dividers-and-surface.md),
-    built in [Raven: separator thickness](issues/0489-raven-separator-thickness.md).
+    thick, measured and painted so, centred as now; 1 by default, so nothing changes. XML
+    `Thickness`. With a C test (commit `6892a8bb`). Planned in [Compose parity: dividers and Surface](issues/archive/0486-compose-parity-dividers-and-surface.md),
+    built in [Raven: separator thickness](issues/archive/0489-raven-separator-thickness.md). Its upstream proposal is
+    [on hold](issues/on-hold/0490-propose-separator-thickness-upstream.md).
 48. **`Rwindow_set_key_filter(Rid window, RKeyFilter filter, void* user_data)`**, `typedef int
     (*RKeyFilter)(Rid window, Rid focused, const REvent* event, void* user_data)` (required for
     `onPreviewKeyEvent`): called with each key event and the focused widget before Raven dispatches
