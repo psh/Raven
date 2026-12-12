@@ -1445,6 +1445,31 @@ export const R_TEXT_ALIGN_LEFT: RTextAlign.R_TEXT_ALIGN_LEFT;
 export const R_TEXT_ALIGN_CENTER: RTextAlign.R_TEXT_ALIGN_CENTER;
 export const R_TEXT_ALIGN_RIGHT: RTextAlign.R_TEXT_ALIGN_RIGHT;
 
+/** What a label does with text past its lines or its width (Rlabel_set_overflow). */
+export enum RTextOverflow {
+	/** Cut at the label's bounds: the default, as Raven always did. */
+	R_TEXT_OVERFLOW_CLIP = 0x0CD0,
+	/** The last line shown ends with "…" where it is cut. */
+	R_TEXT_OVERFLOW_ELLIPSIS = 0x0CD1,
+	/** Drawn past the label's bounds, not cut. */
+	R_TEXT_OVERFLOW_VISIBLE = 0x0CD2,
+}
+export const R_TEXT_OVERFLOW_CLIP: RTextOverflow.R_TEXT_OVERFLOW_CLIP;
+export const R_TEXT_OVERFLOW_ELLIPSIS: RTextOverflow.R_TEXT_OVERFLOW_ELLIPSIS;
+export const R_TEXT_OVERFLOW_VISIBLE: RTextOverflow.R_TEXT_OVERFLOW_VISIBLE;
+
+/** How a styled span looks (RTextSpan::flags). */
+export enum RSpanFlags {
+	R_SPAN_BOLD = 1,
+	R_SPAN_ITALIC = 2,
+	R_SPAN_UNDERLINE = 4,
+	R_SPAN_LINE_THROUGH = 8,
+}
+export const R_SPAN_BOLD: RSpanFlags.R_SPAN_BOLD;
+export const R_SPAN_ITALIC: RSpanFlags.R_SPAN_ITALIC;
+export const R_SPAN_UNDERLINE: RSpanFlags.R_SPAN_UNDERLINE;
+export const R_SPAN_LINE_THROUGH: RSpanFlags.R_SPAN_LINE_THROUGH;
+
 export enum RToastKind {
 	/** A neutral message (the accent of the theme). */
 	R_TOAST_INFO = 0x04E0,
@@ -3105,6 +3130,38 @@ export class RGestureEvent extends RStruct {
 	set cancelled(value: number);
 }
 
+/** A styled range of a label's text (Rlabel_set_spans). Each field left 0 is the label's own. */
+export class RTextSpan extends RStruct {
+	static readonly SIZE = 40;
+	constructor(pointer?: Pointer);
+	/** The structure at an address of the library, or null. */
+	static from(pointer: Pointer | null): RTextSpan | null;
+	/** The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`. */
+	get start(): number;
+	set start(value: number);
+	/** The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`. */
+	get end(): number;
+	set end(value: number);
+	/** Colours, 0xRRGGBBAA; 0, the label's own (none behind). */
+	get color(): number;
+	set color(value: number);
+	/** Colours, 0xRRGGBBAA; 0, the label's own (none behind). */
+	get background(): number;
+	set background(value: number);
+	/** Text size; 0, the label's own. */
+	get size(): number;
+	set size(value: number);
+	/** Font; 0, the label's own. */
+	get font(): Rid;
+	set font(value: Rid);
+	/** RSpanFlags. */
+	get flags(): number;
+	set flags(value: number);
+	/** A link: given to the link callback (Rlabel_set_link_callback) when clicked; NULL, none. */
+	get link(): string | null;
+	set link(value: string | null);
+}
+
 /** How a PDF document is printed. Every field may be left to zero. */
 export class RPdfPrintDesc extends RStruct {
 	static readonly SIZE = 48;
@@ -4016,6 +4073,8 @@ export type RSliderChangedCallback = (slider: Rid, value: number, user_data: Poi
 
 /** Called when the animation stops after its last play (at the next frame), before the action of the image. */
 export type RImageFinishedCallback = (image: Rid, user_data: Pointer | null) => void;
+
+export type RTextInputSelectionCallback = (text_input: Rid, start: number, end: number, user_data: Pointer | null) => void;
 
 export type RTextChangedCallback = (text_input: Rid, text: string | null, user_data: Pointer | null) => void;
 
@@ -6629,6 +6688,32 @@ export function Rlabel_set_link_callback(label: Rid, callback: RLabelLinkCallbac
 export function Rlabel_get_plain_text(label: Rid): string | null;
 
 /**
+ * Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+ * default): no limit. The label measures that many lines.
+ */
+export function Rlabel_set_max_lines(label: Rid, lines: number): void;
+
+export function Rlabel_get_max_lines(label: Rid): number;
+
+/**
+ * What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+ * default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown
+ * (and any line wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them.
+ */
+export function Rlabel_set_overflow(label: Rid, overflow: RTextOverflow): void;
+
+export function Rlabel_get_overflow(label: Rid): RTextOverflow;
+
+/**
+ * Styles ranges of a plain label's text: colours, a size, a font, bold, italic, underline,
+ * line-through and links (clicked through Rlabel_set_link_callback, followed as a Markdown
+ * link's otherwise). Overlapping spans combine, a later one's fields over an earlier one's. The
+ * spans and their links are copied. 0 spans (the default) is the plain label. Setting the text
+ * keeps them; ranges past its end are ignored. A Markdown label ignores them.
+ */
+export function Rlabel_set_spans(label: Rid, spans: readonly RTextSpan[] | null): void;
+
+/**
  * R_TRUE lets the user select the text of the label with the
  * mouse, as on a web page (Selectable="true" in XML): drag to select, a
  * double click selects a word, a triple click a paragraph, Shift + click
@@ -6797,6 +6882,22 @@ export function Rtext_input_set_insets(text_input: Rid, start: number, end: numb
 export function Rtext_input_get_insets(text_input: Rid): [start: number, end: number];
 
 export function Rtext_input_select_all(text_input: Rid): void;
+
+/**
+ * The selection, in characters of the text: from where it was started (`start`) to the
+ * caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they
+ * are equal.
+ */
+export function Rtext_input_get_selection(text_input: Rid): [start: number, end: number];
+
+/** Selects from `start` to `end` (characters; the caret at `end`), clamped to the text. Calls no callback. */
+export function Rtext_input_set_selection(text_input: Rid, start: number, end: number): void;
+
+/**
+ * Called when the user moves the selection or the caret without changing the text (the
+ * changed callback is called when the text changes). NULL, the default: none.
+ */
+export function Rtext_input_set_selection_callback(text_input: Rid, callback: RTextInputSelectionCallback | Pointer | null, user_data?: RPointer): void;
 
 /** What it holds: picks the on-screen keyboard on mobile. Default: R_TEXT_INPUT_TYPE_TEXT. */
 export function Rtext_input_set_input_type(text_input: Rid, type: RTextInputType): void;

@@ -1223,6 +1223,28 @@ R_TEXT_ALIGN_LEFT = RTextAlign.R_TEXT_ALIGN_LEFT
 R_TEXT_ALIGN_CENTER = RTextAlign.R_TEXT_ALIGN_CENTER
 R_TEXT_ALIGN_RIGHT = RTextAlign.R_TEXT_ALIGN_RIGHT
 
+class RTextOverflow(enum.IntEnum):
+    """What a label does with text past its lines or its width (Rlabel_set_overflow)."""
+    R_TEXT_OVERFLOW_CLIP = 0x0CD0
+    R_TEXT_OVERFLOW_ELLIPSIS = 0x0CD1
+    R_TEXT_OVERFLOW_VISIBLE = 0x0CD2
+
+R_TEXT_OVERFLOW_CLIP = RTextOverflow.R_TEXT_OVERFLOW_CLIP
+R_TEXT_OVERFLOW_ELLIPSIS = RTextOverflow.R_TEXT_OVERFLOW_ELLIPSIS
+R_TEXT_OVERFLOW_VISIBLE = RTextOverflow.R_TEXT_OVERFLOW_VISIBLE
+
+class RSpanFlags(enum.IntFlag):
+    """How a styled span looks (RTextSpan::flags)."""
+    R_SPAN_BOLD = 1
+    R_SPAN_ITALIC = 2
+    R_SPAN_UNDERLINE = 4
+    R_SPAN_LINE_THROUGH = 8
+
+R_SPAN_BOLD = RSpanFlags.R_SPAN_BOLD
+R_SPAN_ITALIC = RSpanFlags.R_SPAN_ITALIC
+R_SPAN_UNDERLINE = RSpanFlags.R_SPAN_UNDERLINE
+R_SPAN_LINE_THROUGH = RSpanFlags.R_SPAN_LINE_THROUGH
+
 class RToastKind(enum.IntEnum):
     R_TOAST_INFO = 0x04E0
     R_TOAST_SUCCESS = 0x04E1
@@ -2374,6 +2396,20 @@ class RGestureEvent(ctypes.Structure):
     ]
 
 
+class RTextSpan(ctypes.Structure):
+    """A styled range of a label's text (Rlabel_set_spans). Each field left 0 is the label's own."""
+    _fields_ = [
+        ("start", ctypes.c_int),
+        ("end", ctypes.c_int),
+        ("color", ctypes.c_uint32),
+        ("background", ctypes.c_uint32),
+        ("size", ctypes.c_float),
+        ("font", ctypes.c_uint32),
+        ("flags", ctypes.c_uint32),
+        ("link", ctypes.c_char_p),
+    ]
+
+
 class RPdfPrintDesc(ctypes.Structure):
     """How a PDF document is printed. Every field may be left to zero."""
     _fields_ = [
@@ -2951,6 +2987,14 @@ RImageFinishedCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_void_p
 def _adapt_RImageFinishedCallback(function):
     def call(image, user_data):
         function(image, user_data)
+    return call
+
+RTextInputSelectionCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)
+
+
+def _adapt_RTextInputSelectionCallback(function):
+    def call(text_input, start, end, user_data):
+        function(text_input, start, end, user_data)
     return call
 
 RTextChangedCallback = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_char_p, ctypes.c_void_p)
@@ -8385,6 +8429,56 @@ def Rlabel_get_plain_text(label):
     return _r(_lib.Rlabel_get_plain_text(label))
 
 
+_lib.Rlabel_set_max_lines.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rlabel_set_max_lines.restype = None
+
+
+def Rlabel_set_max_lines(label, lines):
+    """Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+    default): no limit. The label measures that many lines."""
+    _lib.Rlabel_set_max_lines(label, lines)
+
+
+_lib.Rlabel_get_max_lines.argtypes = [ctypes.c_uint32]
+_lib.Rlabel_get_max_lines.restype = ctypes.c_int
+
+
+def Rlabel_get_max_lines(label):
+    return _lib.Rlabel_get_max_lines(label)
+
+
+_lib.Rlabel_set_overflow.argtypes = [ctypes.c_uint32, ctypes.c_int]
+_lib.Rlabel_set_overflow.restype = None
+
+
+def Rlabel_set_overflow(label, overflow):
+    """What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+    default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown
+    (and any line wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them."""
+    _lib.Rlabel_set_overflow(label, int(overflow))
+
+
+_lib.Rlabel_get_overflow.argtypes = [ctypes.c_uint32]
+_lib.Rlabel_get_overflow.restype = ctypes.c_int
+
+
+def Rlabel_get_overflow(label):
+    return _e(RTextOverflow, _lib.Rlabel_get_overflow(label))
+
+
+_lib.Rlabel_set_spans.argtypes = [ctypes.c_uint32, ctypes.POINTER(RTextSpan), ctypes.c_int]
+_lib.Rlabel_set_spans.restype = None
+
+
+def Rlabel_set_spans(label, spans, count):
+    """Styles ranges of a plain label's text: colours, a size, a font, bold, italic, underline,
+    line-through and links (clicked through Rlabel_set_link_callback, followed as a Markdown
+    link's otherwise). Overlapping spans combine, a later one's fields over an earlier one's. The
+    spans and their links are copied. 0 spans (the default) is the plain label. Setting the text
+    keeps them; ranges past its end are ignored. A Markdown label ignores them."""
+    _lib.Rlabel_set_spans(label, _p(spans), count)
+
+
 _lib.Rlabel_set_selectable.argtypes = [ctypes.c_uint32, ctypes.c_int]
 _lib.Rlabel_set_selectable.restype = None
 
@@ -8884,6 +8978,39 @@ _lib.Rtext_input_select_all.restype = None
 
 def Rtext_input_select_all(text_input):
     _lib.Rtext_input_select_all(text_input)
+
+
+_lib.Rtext_input_get_selection.argtypes = [ctypes.c_uint32, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int)]
+_lib.Rtext_input_get_selection.restype = None
+
+
+def Rtext_input_get_selection(text_input):
+    """The selection, in characters of the text: from where it was started (`start`) to the
+    caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they
+    are equal."""
+    start_ = ctypes.c_int()
+    end_ = ctypes.c_int()
+    _lib.Rtext_input_get_selection(text_input, ctypes.byref(start_), ctypes.byref(end_))
+    return (start_.value, end_.value)
+
+
+_lib.Rtext_input_set_selection.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int]
+_lib.Rtext_input_set_selection.restype = None
+
+
+def Rtext_input_set_selection(text_input, start, end):
+    """Selects from `start` to `end` (characters; the caret at `end`), clamped to the text. Calls no callback."""
+    _lib.Rtext_input_set_selection(text_input, start, end)
+
+
+_lib.Rtext_input_set_selection_callback.argtypes = [ctypes.c_uint32, RTextInputSelectionCallback, ctypes.c_void_p]
+_lib.Rtext_input_set_selection_callback.restype = None
+
+
+def Rtext_input_set_selection_callback(text_input, callback, user_data=None):
+    """Called when the user moves the selection or the caret without changing the text (the
+    changed callback is called when the text changes). NULL, the default: none."""
+    _lib.Rtext_input_set_selection_callback(text_input, _callback(RTextInputSelectionCallback, _adapt_RTextInputSelectionCallback, callback), user_data)
 
 
 _lib.Rtext_input_set_input_type.argtypes = [ctypes.c_uint32, ctypes.c_int]

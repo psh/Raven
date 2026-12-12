@@ -868,6 +868,22 @@ pub const R_TEXT_ALIGN_LEFT: RTextAlign = 0x0280;
 pub const R_TEXT_ALIGN_CENTER: RTextAlign = 0x0281;
 pub const R_TEXT_ALIGN_RIGHT: RTextAlign = 0x0282;
 
+/// What a label does with text past its lines or its width (Rlabel_set_overflow).
+pub type RTextOverflow = c_int;
+/// Cut at the label's bounds: the default, as Raven always did.
+pub const R_TEXT_OVERFLOW_CLIP: RTextOverflow = 0x0CD0;
+/// The last line shown ends with "…" where it is cut.
+pub const R_TEXT_OVERFLOW_ELLIPSIS: RTextOverflow = 0x0CD1;
+/// Drawn past the label's bounds, not cut.
+pub const R_TEXT_OVERFLOW_VISIBLE: RTextOverflow = 0x0CD2;
+
+/// How a styled span looks (RTextSpan::flags).
+pub type RSpanFlags = c_int;
+pub const R_SPAN_BOLD: RSpanFlags = 1;
+pub const R_SPAN_ITALIC: RSpanFlags = 2;
+pub const R_SPAN_UNDERLINE: RSpanFlags = 4;
+pub const R_SPAN_LINE_THROUGH: RSpanFlags = 8;
+
 pub type RToastKind = c_int;
 /// A neutral message (the accent of the theme).
 pub const R_TOAST_INFO: RToastKind = 0x04E0;
@@ -1685,6 +1701,7 @@ pub type RCheckboxChangedCallback = Option<unsafe extern "C" fn(checkbox: Rid, c
 pub type RSliderChangedCallback = Option<unsafe extern "C" fn(slider: Rid, value: f32, user_data: *mut c_void)>;
 /// Called when the animation stops after its last play (at the next frame), before the action of the image.
 pub type RImageFinishedCallback = Option<unsafe extern "C" fn(image: Rid, user_data: *mut c_void)>;
+pub type RTextInputSelectionCallback = Option<unsafe extern "C" fn(text_input: Rid, start: c_int, end: c_int, user_data: *mut c_void)>;
 pub type RTextChangedCallback = Option<unsafe extern "C" fn(text_input: Rid, text: *const c_char, user_data: *mut c_void)>;
 pub type RSpinBoxChangedCallback = Option<unsafe extern "C" fn(spin_box: Rid, value: f64, user_data: *mut c_void)>;
 pub type RComboBoxChangedCallback = Option<unsafe extern "C" fn(combo_box: Rid, index: c_int, user_data: *mut c_void)>;
@@ -2338,6 +2355,28 @@ pub struct RGestureEvent {
     pub rotation_delta: f32,
     /// R_GESTURE_END: R_TRUE when the system took the gesture back (nothing must happen as for an end).
     pub cancelled: c_int,
+}
+
+/// A styled range of a label's text (Rlabel_set_spans). Each field left 0 is the label's own.
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct RTextSpan {
+    /// The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+    pub start: c_int,
+    /// The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+    pub end: c_int,
+    /// Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+    pub color: u32,
+    /// Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+    pub background: u32,
+    /// Text size; 0, the label's own.
+    pub size: f32,
+    /// Font; 0, the label's own.
+    pub font: Rid,
+    /// RSpanFlags.
+    pub flags: u32,
+    /// A link: given to the link callback (Rlabel_set_link_callback) when clicked; NULL, none.
+    pub link: *const c_char,
 }
 
 /// How a PDF document is printed. Every field may be left to zero.
@@ -4197,6 +4236,21 @@ extern "C" {
     pub fn Rlabel_set_link_callback(label: Rid, callback: RLabelLinkCallback, user_data: *mut c_void);
     /// The text of a Markdown label without its marks, as a reader sees it. Valid until the next call.
     pub fn Rlabel_get_plain_text(label: Rid) -> *const c_char;
+    /// Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+    /// default): no limit. The label measures that many lines.
+    pub fn Rlabel_set_max_lines(label: Rid, lines: c_int);
+    pub fn Rlabel_get_max_lines(label: Rid) -> c_int;
+    /// What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+    /// default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown
+    /// (and any line wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them.
+    pub fn Rlabel_set_overflow(label: Rid, overflow: RTextOverflow);
+    pub fn Rlabel_get_overflow(label: Rid) -> RTextOverflow;
+    /// Styles ranges of a plain label's text: colours, a size, a font, bold, italic, underline,
+    /// line-through and links (clicked through Rlabel_set_link_callback, followed as a Markdown
+    /// link's otherwise). Overlapping spans combine, a later one's fields over an earlier one's. The
+    /// spans and their links are copied. 0 spans (the default) is the plain label. Setting the text
+    /// keeps them; ranges past its end are ignored. A Markdown label ignores them.
+    pub fn Rlabel_set_spans(label: Rid, spans: *const RTextSpan, count: c_int);
     /// R_TRUE lets the user select the text of the label with the
     /// mouse, as on a web page (Selectable="true" in XML): drag to select, a
     /// double click selects a word, a triple click a paragraph, Shift + click
@@ -4299,6 +4353,15 @@ extern "C" {
     pub fn Rtext_input_set_insets(text_input: Rid, start: f32, end: f32);
     pub fn Rtext_input_get_insets(text_input: Rid, start: *mut f32, end: *mut f32);
     pub fn Rtext_input_select_all(text_input: Rid);
+    /// The selection, in characters of the text: from where it was started (`start`) to the
+    /// caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they
+    /// are equal.
+    pub fn Rtext_input_get_selection(text_input: Rid, start: *mut c_int, end: *mut c_int);
+    /// Selects from `start` to `end` (characters; the caret at `end`), clamped to the text. Calls no callback.
+    pub fn Rtext_input_set_selection(text_input: Rid, start: c_int, end: c_int);
+    /// Called when the user moves the selection or the caret without changing the text (the
+    /// changed callback is called when the text changes). NULL, the default: none.
+    pub fn Rtext_input_set_selection_callback(text_input: Rid, callback: RTextInputSelectionCallback, user_data: *mut c_void);
     /// What it holds: picks the on-screen keyboard on mobile. Default: R_TEXT_INPUT_TYPE_TEXT.
     pub fn Rtext_input_set_input_type(text_input: Rid, type_: RTextInputType);
     pub fn Rtext_input_get_input_type(text_input: Rid) -> RTextInputType;

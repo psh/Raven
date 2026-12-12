@@ -14,8 +14,8 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1236 of the 1738 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 470 are raw only: call them through the package `raven`, imported as `raw`.
+// 1242 of the 1746 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 472 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
 //   a handle that is not known (221):
@@ -79,7 +79,7 @@
 //     Rtest_click_at Rtest_hover_at Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden
 //     Rtest_dump_tree Rtest_save_tree Rtest_save_png
 //
-//   a callback (124):
+//   a callback (125):
 //     Rset_app_event_callback Rtask_post Rtask_run_async Rparallel_for Raction_set_list_callback
 //     Raction_set_default_handler Raction_bind_with_parameters Rset_device_reset_callback
 //     Rwindow_set_keyboard_callback Rwindow_set_back_callback Rwindow_set_close_callback
@@ -89,9 +89,9 @@
 //     Rwidget_set_drop_callback Rscroll_box_set_scroll_hook Rtab_view_set_changed_callback
 //     Rtab_view_set_close_callback Rexpander_set_changed_callback Rlabel_set_link_callback
 //     Rbutton_set_clicked_callback Rcheckbox_set_changed_callback Rslider_set_changed_callback
-//     Rimage_set_finished_callback Rtext_input_set_changed_callback Rtext_input_set_committed_callback
-//     Rspin_box_set_changed_callback Rcombo_box_set_changed_callback Rcombo_box_set_text_changed_callback
-//     Rlist_view_set_virtual_items Rlist_view_set_item_color_callback
+//     Rimage_set_finished_callback Rtext_input_set_selection_callback Rtext_input_set_changed_callback
+//     Rtext_input_set_committed_callback Rspin_box_set_changed_callback Rcombo_box_set_changed_callback
+//     Rcombo_box_set_text_changed_callback Rlist_view_set_virtual_items Rlist_view_set_item_color_callback
 //     Rlist_view_set_selection_changed_callback Rlist_view_set_activated_callback
 //     Rtree_view_set_selection_changed_callback Rtree_view_set_activated_callback
 //     Rtree_view_set_expanded_callback Rtree_view_set_context_callback Rmenu_item_set_clicked_callback
@@ -247,6 +247,9 @@
 //
 //   a parameter of type const RShareDesc* (1):
 //     Rshare_show
+//
+//   a parameter of type const RTextSpan* (1):
+//     Rlabel_set_spans
 //
 //   a parameter of type const float* (1):
 //     Rnode_graph_set_link_waypoints
@@ -2490,6 +2493,27 @@ label_get_plain_text :: proc(label: Widget) -> string {
 	return string(raw.Rlabel_get_plain_text(raw.Rid(label)))
 }
 
+// Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+// default): no limit. The label measures that many lines.
+label_set_max_lines :: proc(label: Widget, lines: i32) {
+	raw.Rlabel_set_max_lines(raw.Rid(label), lines)
+}
+
+label_get_max_lines :: proc(label: Widget) -> i32 {
+	return raw.Rlabel_get_max_lines(raw.Rid(label))
+}
+
+// What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+// default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown
+// (and any line wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them.
+label_set_overflow :: proc(label: Widget, overflow: Text_Overflow) {
+	raw.Rlabel_set_overflow(raw.Rid(label), raw.RTextOverflow(overflow))
+}
+
+label_get_overflow :: proc(label: Widget) -> Text_Overflow {
+	return Text_Overflow(raw.Rlabel_get_overflow(raw.Rid(label)))
+}
+
 // R_TRUE lets the user select the text of the label with the
 // mouse, as on a web page (Selectable="true" in XML): drag to select, a
 // double click selects a word, a triple click a paragraph, Shift + click
@@ -2747,6 +2771,19 @@ text_input_get_insets :: proc(text_input: Widget) -> (start: f32, end: f32) {
 
 text_input_select_all :: proc(text_input: Widget) {
 	raw.Rtext_input_select_all(raw.Rid(text_input))
+}
+
+// The selection, in characters of the text: from where it was started (`start`) to the
+// caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they
+// are equal.
+text_input_get_selection :: proc(text_input: Widget) -> (start: i32, end: i32) {
+	raw.Rtext_input_get_selection(raw.Rid(text_input), &start, &end)
+	return
+}
+
+// Selects from `start` to `end` (characters; the caret at `end`), clamped to the text. Calls no callback.
+text_input_set_selection :: proc(text_input: Widget, start: i32, end: i32) {
+	raw.Rtext_input_set_selection(raw.Rid(text_input), start, end)
 }
 
 // What it holds: picks the on-screen keyboard on mobile. Default: R_TEXT_INPUT_TYPE_TEXT.

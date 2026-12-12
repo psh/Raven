@@ -578,6 +578,17 @@ typedef enum RTextAlign {
 	R_TEXT_ALIGN_CENTER = 641,
 	R_TEXT_ALIGN_RIGHT = 642,
 } RTextAlign;
+typedef enum RTextOverflow {
+	R_TEXT_OVERFLOW_CLIP = 3280,
+	R_TEXT_OVERFLOW_ELLIPSIS = 3281,
+	R_TEXT_OVERFLOW_VISIBLE = 3282,
+} RTextOverflow;
+typedef enum RSpanFlags {
+	R_SPAN_BOLD = 1,
+	R_SPAN_ITALIC = 2,
+	R_SPAN_UNDERLINE = 4,
+	R_SPAN_LINE_THROUGH = 8,
+} RSpanFlags;
 typedef enum RToastKind {
 	R_TOAST_INFO = 1248,
 	R_TOAST_SUCCESS = 1249,
@@ -1051,6 +1062,7 @@ typedef struct RTouchSettings RTouchSettings;
 typedef struct RTouchEvent RTouchEvent;
 typedef struct RPenEvent RPenEvent;
 typedef struct RGestureEvent RGestureEvent;
+typedef struct RTextSpan RTextSpan;
 typedef struct RPdfPrintDesc RPdfPrintDesc;
 typedef struct RTileItem RTileItem;
 typedef struct RTileSection RTileSection;
@@ -1105,6 +1117,7 @@ typedef void (*RButtonClickedCallback)(Rid button, void* user_data);
 typedef void (*RCheckboxChangedCallback)(Rid checkbox, int checked, void* user_data);
 typedef void (*RSliderChangedCallback)(Rid slider, float value, void* user_data);
 typedef void (*RImageFinishedCallback)(Rid image, void* user_data);
+typedef void (*RTextInputSelectionCallback)(Rid text_input, int start, int end, void* user_data);
 typedef void (*RTextChangedCallback)(Rid text_input, const char* text, void* user_data);
 typedef void (*RSpinBoxChangedCallback)(Rid spin_box, double value, void* user_data);
 typedef void (*RComboBoxChangedCallback)(Rid combo_box, int index, void* user_data);
@@ -1365,6 +1378,16 @@ struct RGestureEvent {
 	float total_y;
 	float rotation_delta;
 	int cancelled;
+};
+struct RTextSpan {
+	int start;
+	int end;
+	Ruint color;
+	Ruint background;
+	float size;
+	Rid font;
+	Ruint flags;
+	const char* link;
 };
 struct RPdfPrintDesc {
 	Rid window;
@@ -2059,6 +2082,11 @@ void Rlabel_set_markdown(Rid label, int enabled);
 int Rlabel_get_markdown(Rid label);
 void Rlabel_set_link_callback(Rid label, RLabelLinkCallback callback, void* user_data);
 const char* Rlabel_get_plain_text(Rid label);
+void Rlabel_set_max_lines(Rid label, int lines);
+int Rlabel_get_max_lines(Rid label);
+void Rlabel_set_overflow(Rid label, RTextOverflow overflow);
+RTextOverflow Rlabel_get_overflow(Rid label);
+void Rlabel_set_spans(Rid label, const RTextSpan* spans, int count);
 void Rlabel_set_selectable(Rid label, int selectable);
 int Rlabel_get_selectable(Rid label);
 const char* Rlabel_get_selected_text(Rid label);
@@ -2115,6 +2143,9 @@ void Rtext_input_set_max_length(Rid text_input, int max_length);
 void Rtext_input_set_insets(Rid text_input, float start, float end);
 void Rtext_input_get_insets(Rid text_input, float* start, float* end);
 void Rtext_input_select_all(Rid text_input);
+void Rtext_input_get_selection(Rid text_input, int* start, int* end);
+void Rtext_input_set_selection(Rid text_input, int start, int end);
+void Rtext_input_set_selection_callback(Rid text_input, RTextInputSelectionCallback callback, void* user_data);
 void Rtext_input_set_input_type(Rid text_input, RTextInputType type);
 RTextInputType Rtext_input_get_input_type(Rid text_input);
 void Rtext_input_set_return_key(Rid text_input, RReturnKey key);

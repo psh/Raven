@@ -942,6 +942,22 @@ const RTextAlign R_TEXT_ALIGN_LEFT = 0x0280;
 const RTextAlign R_TEXT_ALIGN_CENTER = 0x0281;
 const RTextAlign R_TEXT_ALIGN_RIGHT = 0x0282;
 
+<* What a label does with text past its lines or its width (Rlabel_set_overflow). *>
+alias RTextOverflow = CInt;
+<* Cut at the label's bounds: the default, as Raven always did. *>
+const RTextOverflow R_TEXT_OVERFLOW_CLIP = 0x0CD0;
+<* The last line shown ends with "…" where it is cut. *>
+const RTextOverflow R_TEXT_OVERFLOW_ELLIPSIS = 0x0CD1;
+<* Drawn past the label's bounds, not cut. *>
+const RTextOverflow R_TEXT_OVERFLOW_VISIBLE = 0x0CD2;
+
+<* How a styled span looks (RTextSpan::flags). *>
+alias RSpanFlags = CInt;
+const RSpanFlags R_SPAN_BOLD = 1;
+const RSpanFlags R_SPAN_ITALIC = 2;
+const RSpanFlags R_SPAN_UNDERLINE = 4;
+const RSpanFlags R_SPAN_LINE_THROUGH = 8;
+
 alias RToastKind = CInt;
 <* A neutral message (the accent of the theme). *>
 const RToastKind R_TOAST_INFO = 0x04E0;
@@ -1854,6 +1870,7 @@ alias RCheckboxChangedCallback = fn void(Rid checkbox, CInt checked, void* user_
 alias RSliderChangedCallback = fn void(Rid slider, float value, void* user_data);
 <* Called when the animation stops after its last play (at the next frame), before the action of the image. *>
 alias RImageFinishedCallback = fn void(Rid image, void* user_data);
+alias RTextInputSelectionCallback = fn void(Rid text_input, CInt start, CInt end, void* user_data);
 alias RTextChangedCallback = fn void(Rid text_input, char* text, void* user_data);
 alias RSpinBoxChangedCallback = fn void(Rid spin_box, double value, void* user_data);
 alias RComboBoxChangedCallback = fn void(Rid combo_box, CInt index, void* user_data);
@@ -2603,6 +2620,27 @@ struct RGestureEvent
 	float rotation_delta;
 	<* R_GESTURE_END: R_TRUE when the system took the gesture back (nothing must happen as for an end). *>
 	CInt cancelled;
+}
+
+<* A styled range of a label's text (Rlabel_set_spans). Each field left 0 is the label's own. *>
+struct RTextSpan
+{
+	<* The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`. *>
+	CInt start;
+	<* The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`. *>
+	CInt end;
+	<* Colours, 0xRRGGBBAA; 0, the label's own (none behind). *>
+	Ruint color;
+	<* Colours, 0xRRGGBBAA; 0, the label's own (none behind). *>
+	Ruint background;
+	<* Text size; 0, the label's own. *>
+	float size;
+	<* Font; 0, the label's own. *>
+	Rid font;
+	<* RSpanFlags. *>
+	Ruint flags;
+	<* A link: given to the link callback (Rlabel_set_link_callback) when clicked; NULL, none. *>
+	char* link;
 }
 
 <* How a PDF document is printed. Every field may be left to zero. *>
@@ -5421,6 +5459,32 @@ extern fn void r_label_set_link_callback(Rid label, RLabelLinkCallback callback,
 extern fn char* r_label_get_plain_text(Rid label) @cname("Rlabel_get_plain_text");
 
 <*
+ Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+ default): no limit. The label measures that many lines.
+*>
+extern fn void r_label_set_max_lines(Rid label, CInt lines) @cname("Rlabel_set_max_lines");
+
+extern fn CInt r_label_get_max_lines(Rid label) @cname("Rlabel_get_max_lines");
+
+<*
+ What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+ default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown
+ (and any line wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them.
+*>
+extern fn void r_label_set_overflow(Rid label, RTextOverflow overflow) @cname("Rlabel_set_overflow");
+
+extern fn RTextOverflow r_label_get_overflow(Rid label) @cname("Rlabel_get_overflow");
+
+<*
+ Styles ranges of a plain label's text: colours, a size, a font, bold, italic, underline,
+ line-through and links (clicked through Rlabel_set_link_callback, followed as a Markdown
+ link's otherwise). Overlapping spans combine, a later one's fields over an earlier one's. The
+ spans and their links are copied. 0 spans (the default) is the plain label. Setting the text
+ keeps them; ranges past its end are ignored. A Markdown label ignores them.
+*>
+extern fn void r_label_set_spans(Rid label, RTextSpan* spans, CInt count) @cname("Rlabel_set_spans");
+
+<*
  R_TRUE lets the user select the text of the label with the
  mouse, as on a web page (Selectable="true" in XML): drag to select, a
  double click selects a word, a triple click a paragraph, Shift + click
@@ -5589,6 +5653,22 @@ extern fn void r_text_input_set_insets(Rid text_input, float start, float end) @
 extern fn void r_text_input_get_insets(Rid text_input, float* start, float* end) @cname("Rtext_input_get_insets");
 
 extern fn void r_text_input_select_all(Rid text_input) @cname("Rtext_input_select_all");
+
+<*
+ The selection, in characters of the text: from where it was started (`start`) to the
+ caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they
+ are equal.
+*>
+extern fn void r_text_input_get_selection(Rid text_input, CInt* start, CInt* end) @cname("Rtext_input_get_selection");
+
+<* Selects from `start` to `end` (characters; the caret at `end`), clamped to the text. Calls no callback. *>
+extern fn void r_text_input_set_selection(Rid text_input, CInt start, CInt end) @cname("Rtext_input_set_selection");
+
+<*
+ Called when the user moves the selection or the caret without changing the text (the
+ changed callback is called when the text changes). NULL, the default: none.
+*>
+extern fn void r_text_input_set_selection_callback(Rid text_input, RTextInputSelectionCallback callback, void* user_data) @cname("Rtext_input_set_selection_callback");
 
 <* What it holds: picks the on-screen keyboard on mobile. Default: R_TEXT_INPUT_TYPE_TEXT. *>
 extern fn void r_text_input_set_input_type(Rid text_input, RTextInputType type) @cname("Rtext_input_set_input_type");

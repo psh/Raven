@@ -787,6 +787,21 @@ export const RTextAlign = _enum({
 });
 export const { R_TEXT_ALIGN_LEFT, R_TEXT_ALIGN_CENTER, R_TEXT_ALIGN_RIGHT } = RTextAlign;
 
+export const RTextOverflow = _enum({
+	R_TEXT_OVERFLOW_CLIP: 3280,
+	R_TEXT_OVERFLOW_ELLIPSIS: 3281,
+	R_TEXT_OVERFLOW_VISIBLE: 3282,
+});
+export const { R_TEXT_OVERFLOW_CLIP, R_TEXT_OVERFLOW_ELLIPSIS, R_TEXT_OVERFLOW_VISIBLE } = RTextOverflow;
+
+export const RSpanFlags = _enum({
+	R_SPAN_BOLD: 1,
+	R_SPAN_ITALIC: 2,
+	R_SPAN_UNDERLINE: 4,
+	R_SPAN_LINE_THROUGH: 8,
+});
+export const { R_SPAN_BOLD, R_SPAN_ITALIC, R_SPAN_UNDERLINE, R_SPAN_LINE_THROUGH } = RSpanFlags;
+
 export const RToastKind = _enum({
 	R_TOAST_INFO: 1248,
 	R_TOAST_SUCCESS: 1249,
@@ -2533,6 +2548,75 @@ export class RGestureEvent extends RStruct {
 	}
 	set cancelled(value) {
 		this._view.setInt32(72, value, true);
+	}
+}
+
+export class RTextSpan extends RStruct {
+	static SIZE = 40;
+
+	constructor(pointer) {
+		super(RTextSpan.SIZE, pointer);
+	}
+
+	/** The structure at an address of the library, or null. */
+	static from(pointer) {
+		return pointer ? new RTextSpan(pointer) : null;
+	}
+
+	get start() {
+		return this._view.getInt32(0, true);
+	}
+	set start(value) {
+		this._view.setInt32(0, value, true);
+	}
+
+	get end() {
+		return this._view.getInt32(4, true);
+	}
+	set end(value) {
+		this._view.setInt32(4, value, true);
+	}
+
+	get color() {
+		return this._view.getUint32(8, true);
+	}
+	set color(value) {
+		this._view.setUint32(8, value, true);
+	}
+
+	get background() {
+		return this._view.getUint32(12, true);
+	}
+	set background(value) {
+		this._view.setUint32(12, value, true);
+	}
+
+	get size() {
+		return this._view.getFloat32(16, true);
+	}
+	set size(value) {
+		this._view.setFloat32(16, value, true);
+	}
+
+	get font() {
+		return this._view.getUint32(20, true);
+	}
+	set font(value) {
+		this._view.setUint32(20, value, true);
+	}
+
+	get flags() {
+		return this._view.getUint32(24, true);
+	}
+	set flags(value) {
+		this._view.setUint32(24, value, true);
+	}
+
+	get link() {
+		return _text(_address(this._view.getBigUint64(32, true)));
+	}
+	set link(value) {
+		this._point("link", 32, _s(value));
 	}
 }
 
@@ -4867,6 +4951,13 @@ export const Rlabel_set_markdown = _lib.Rlabel_set_markdown;
 export const Rlabel_get_markdown = _lib.Rlabel_get_markdown;
 export const Rlabel_set_link_callback = _lib.Rlabel_set_link_callback;
 export const Rlabel_get_plain_text = _lib.Rlabel_get_plain_text;
+export const Rlabel_set_max_lines = _lib.Rlabel_set_max_lines;
+export const Rlabel_get_max_lines = _lib.Rlabel_get_max_lines;
+export const Rlabel_set_overflow = _lib.Rlabel_set_overflow;
+export const Rlabel_get_overflow = _lib.Rlabel_get_overflow;
+export function Rlabel_set_spans(label, spans) {
+	return _lib.Rlabel_set_spans(label, _structs(spans, RTextSpan.SIZE), spans?.length ?? 0);
+}
 export const Rlabel_set_selectable = _lib.Rlabel_set_selectable;
 export const Rlabel_get_selectable = _lib.Rlabel_get_selectable;
 export const Rlabel_get_selected_text = _lib.Rlabel_get_selected_text;
@@ -4923,6 +5014,9 @@ export const Rtext_input_set_max_length = _lib.Rtext_input_set_max_length;
 export const Rtext_input_set_insets = _lib.Rtext_input_set_insets;
 export const Rtext_input_get_insets = _lib.Rtext_input_get_insets;
 export const Rtext_input_select_all = _lib.Rtext_input_select_all;
+export const Rtext_input_get_selection = _lib.Rtext_input_get_selection;
+export const Rtext_input_set_selection = _lib.Rtext_input_set_selection;
+export const Rtext_input_set_selection_callback = _lib.Rtext_input_set_selection_callback;
 export const Rtext_input_set_input_type = _lib.Rtext_input_set_input_type;
 export const Rtext_input_get_input_type = _lib.Rtext_input_get_input_type;
 export const Rtext_input_set_return_key = _lib.Rtext_input_set_return_key;

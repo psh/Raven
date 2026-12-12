@@ -894,6 +894,22 @@ R_TEXT_ALIGN_LEFT :: 0x0280
 R_TEXT_ALIGN_CENTER :: 0x0281
 R_TEXT_ALIGN_RIGHT :: 0x0282
 
+// What a label does with text past its lines or its width (Rlabel_set_overflow).
+RTextOverflow :: i32
+// Cut at the label's bounds: the default, as Raven always did.
+R_TEXT_OVERFLOW_CLIP :: 0x0CD0
+// The last line shown ends with "…" where it is cut.
+R_TEXT_OVERFLOW_ELLIPSIS :: 0x0CD1
+// Drawn past the label's bounds, not cut.
+R_TEXT_OVERFLOW_VISIBLE :: 0x0CD2
+
+// How a styled span looks (RTextSpan::flags).
+RSpanFlags :: i32
+R_SPAN_BOLD :: 1
+R_SPAN_ITALIC :: 2
+R_SPAN_UNDERLINE :: 4
+R_SPAN_LINE_THROUGH :: 8
+
 RToastKind :: i32
 // A neutral message (the accent of the theme).
 R_TOAST_INFO :: 0x04E0
@@ -1711,6 +1727,7 @@ RCheckboxChangedCallback :: #type proc "c" (checkbox: Rid, checked: i32, user_da
 RSliderChangedCallback :: #type proc "c" (slider: Rid, value: f32, user_data: rawptr)
 // Called when the animation stops after its last play (at the next frame), before the action of the image.
 RImageFinishedCallback :: #type proc "c" (image: Rid, user_data: rawptr)
+RTextInputSelectionCallback :: #type proc "c" (text_input: Rid, start: i32, end: i32, user_data: rawptr)
 RTextChangedCallback :: #type proc "c" (text_input: Rid, text: cstring, user_data: rawptr)
 RSpinBoxChangedCallback :: #type proc "c" (spin_box: Rid, value: f64, user_data: rawptr)
 RComboBoxChangedCallback :: #type proc "c" (combo_box: Rid, index: i32, user_data: rawptr)
@@ -2336,6 +2353,26 @@ RGestureEvent :: struct {
 	rotation_delta: f32,
 	// R_GESTURE_END: R_TRUE when the system took the gesture back (nothing must happen as for an end).
 	cancelled: i32,
+}
+
+// A styled range of a label's text (Rlabel_set_spans). Each field left 0 is the label's own.
+RTextSpan :: struct {
+	// The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+	start: i32,
+	// The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+	end: i32,
+	// Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+	color: u32,
+	// Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+	background: u32,
+	// Text size; 0, the label's own.
+	size: f32,
+	// Font; 0, the label's own.
+	font: Rid,
+	// RSpanFlags.
+	flags: u32,
+	// A link: given to the link callback (Rlabel_set_link_callback) when clicked; NULL, none.
+	link: cstring,
 }
 
 // How a PDF document is printed. Every field may be left to zero.
@@ -4150,6 +4187,21 @@ foreign lib {
 	Rlabel_set_link_callback :: proc(label: Rid, callback: RLabelLinkCallback, user_data: rawptr) ---
 	// The text of a Markdown label without its marks, as a reader sees it. Valid until the next call.
 	Rlabel_get_plain_text :: proc(label: Rid) -> cstring ---
+	// Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+	// default): no limit. The label measures that many lines.
+	Rlabel_set_max_lines :: proc(label: Rid, lines: i32) ---
+	Rlabel_get_max_lines :: proc(label: Rid) -> i32 ---
+	// What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+	// default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown
+	// (and any line wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them.
+	Rlabel_set_overflow :: proc(label: Rid, overflow: RTextOverflow) ---
+	Rlabel_get_overflow :: proc(label: Rid) -> RTextOverflow ---
+	// Styles ranges of a plain label's text: colours, a size, a font, bold, italic, underline,
+	// line-through and links (clicked through Rlabel_set_link_callback, followed as a Markdown
+	// link's otherwise). Overlapping spans combine, a later one's fields over an earlier one's. The
+	// spans and their links are copied. 0 spans (the default) is the plain label. Setting the text
+	// keeps them; ranges past its end are ignored. A Markdown label ignores them.
+	Rlabel_set_spans :: proc(label: Rid, spans: ^RTextSpan, count: i32) ---
 	// R_TRUE lets the user select the text of the label with the
 	// mouse, as on a web page (Selectable="true" in XML): drag to select, a
 	// double click selects a word, a triple click a paragraph, Shift + click
@@ -4252,6 +4304,15 @@ foreign lib {
 	Rtext_input_set_insets :: proc(text_input: Rid, start: f32, end: f32) ---
 	Rtext_input_get_insets :: proc(text_input: Rid, start: ^f32, end: ^f32) ---
 	Rtext_input_select_all :: proc(text_input: Rid) ---
+	// The selection, in characters of the text: from where it was started (`start`) to the
+	// caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they
+	// are equal.
+	Rtext_input_get_selection :: proc(text_input: Rid, start: ^i32, end: ^i32) ---
+	// Selects from `start` to `end` (characters; the caret at `end`), clamped to the text. Calls no callback.
+	Rtext_input_set_selection :: proc(text_input: Rid, start: i32, end: i32) ---
+	// Called when the user moves the selection or the caret without changing the text (the
+	// changed callback is called when the text changes). NULL, the default: none.
+	Rtext_input_set_selection_callback :: proc(text_input: Rid, callback: RTextInputSelectionCallback, user_data: rawptr) ---
 	// What it holds: picks the on-screen keyboard on mobile. Default: R_TEXT_INPUT_TYPE_TEXT.
 	Rtext_input_set_input_type :: proc(text_input: Rid, type: RTextInputType) ---
 	Rtext_input_get_input_type :: proc(text_input: Rid) -> RTextInputType ---

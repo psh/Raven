@@ -22,6 +22,40 @@ typedef enum RTextAlign{
 	R_TEXT_ALIGN_RIGHT
 }RTextAlign;
 
+/** What a label does with text past its lines or its width (Rlabel_set_overflow). */
+typedef enum RTextOverflow{
+	/** Cut at the label's bounds: the default, as Raven always did. */
+	R_TEXT_OVERFLOW_CLIP = 0x0CD0,
+	/** The last line shown ends with "…" where it is cut. */
+	R_TEXT_OVERFLOW_ELLIPSIS,
+	/** Drawn past the label's bounds, not cut. */
+	R_TEXT_OVERFLOW_VISIBLE
+}RTextOverflow;
+
+/** How a styled span looks (RTextSpan::flags). */
+typedef enum RSpanFlags{
+	R_SPAN_BOLD         = 1 << 0,
+	R_SPAN_ITALIC       = 1 << 1,
+	R_SPAN_UNDERLINE    = 1 << 2,
+	R_SPAN_LINE_THROUGH = 1 << 3
+}RSpanFlags;
+
+/** A styled range of a label's text (Rlabel_set_spans). Each field left 0 is the label's own. */
+typedef struct RTextSpan{
+	/** The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`. */
+	int start, end;
+	/** Colours, 0xRRGGBBAA; 0, the label's own (none behind). */
+	Ruint color, background;
+	/** Text size; 0, the label's own. */
+	float size;
+	/** Font; 0, the label's own. */
+	Rid font;
+	/** RSpanFlags. */
+	Ruint flags;
+	/** A link: given to the link callback (Rlabel_set_link_callback) when clicked; NULL, none. */
+	const char* link;
+}RTextSpan;
+
 typedef enum RToastKind{
 	/** A neutral message (the accent of the theme). */
 	R_TOAST_INFO = 0x04E0,
@@ -311,6 +345,28 @@ extern "C" {
 	RAVEN_API const char* Rlabel_get_plain_text(Rid label);
 
 	/**
+	 * @brief Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+	 * default): no limit. The label measures that many lines.
+	 */
+	RAVEN_API void Rlabel_set_max_lines(Rid label, int lines);
+	RAVEN_API int Rlabel_get_max_lines(Rid label);
+	/**
+	 * @brief What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+	 * default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown
+	 * (and any line wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them.
+	 */
+	RAVEN_API void Rlabel_set_overflow(Rid label, RTextOverflow overflow);
+	RAVEN_API RTextOverflow Rlabel_get_overflow(Rid label);
+	/**
+	 * @brief Styles ranges of a plain label's text: colours, a size, a font, bold, italic, underline,
+	 * line-through and links (clicked through Rlabel_set_link_callback, followed as a Markdown
+	 * link's otherwise). Overlapping spans combine, a later one's fields over an earlier one's. The
+	 * spans and their links are copied. 0 spans (the default) is the plain label. Setting the text
+	 * keeps them; ranges past its end are ignored. A Markdown label ignores them.
+	 */
+	RAVEN_API void Rlabel_set_spans(Rid label, const RTextSpan* spans, int count);
+
+	/**
 	 * @brief R_TRUE lets the user select the text of the label with the
 	 * mouse, as on a web page (Selectable="true" in XML): drag to select, a
 	 * double click selects a word, a triple click a paragraph, Shift + click
@@ -479,6 +535,20 @@ extern "C" {
 	RAVEN_API void Rtext_input_set_insets(Rid text_input, float start, float end);
 	RAVEN_API void Rtext_input_get_insets(Rid text_input, float* start, float* end);
 	RAVEN_API void Rtext_input_select_all(Rid text_input);
+	/**
+	 * @brief The selection, in characters of the text: from where it was started (`start`) to the
+	 * caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they
+	 * are equal.
+	 */
+	RAVEN_API void Rtext_input_get_selection(Rid text_input, int* start, int* end);
+	/** @brief Selects from `start` to `end` (characters; the caret at `end`), clamped to the text. Calls no callback. */
+	RAVEN_API void Rtext_input_set_selection(Rid text_input, int start, int end);
+	typedef void (*RTextInputSelectionCallback)(Rid text_input, int start, int end, void* user_data);
+	/**
+	 * @brief Called when the user moves the selection or the caret without changing the text (the
+	 * changed callback is called when the text changes). NULL, the default: none.
+	 */
+	RAVEN_API void Rtext_input_set_selection_callback(Rid text_input, RTextInputSelectionCallback callback, void* user_data);
 	/** @brief What it holds: picks the on-screen keyboard on mobile. Default: R_TEXT_INPUT_TYPE_TEXT. */
 	RAVEN_API void Rtext_input_set_input_type(Rid text_input, RTextInputType type);
 	RAVEN_API RTextInputType Rtext_input_get_input_type(Rid text_input);

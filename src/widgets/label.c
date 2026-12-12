@@ -43,7 +43,27 @@ typedef struct rvn_label_t {
 	int made_focusable;
 	/** Result of Rlabel_get_selected_text. */
 	char* selected;
+
+	/** Rlabel_set_max_lines (0: no limit) and Rlabel_set_overflow. */
+	int max_lines;
+	RTextOverflow overflow;
+	/** Rlabel_set_spans: copied, their links too; laid out as Markdown runs. */
+	RTextSpan* spans;
+	int span_count;
 } rvn_label_t;
+
+/* Whether the label is laid out as Markdown: Markdown itself, or plain text with styled spans. */
+static int rvn_label_formatted(const rvn_label_t* label) {
+	return label->markdown || label->span_count > 0;
+}
+
+static void rvn_label_free_spans(rvn_label_t* label) {
+	int i;
+	for (i = 0; i < label->span_count; i++) rvn_free((void*)label->spans[i].link);
+	rvn_free(label->spans);
+	label->spans = NULL;
+	label->span_count = 0;
+}
 
 static float rvn_label_md_x(const rvn_label_t* label);
 
@@ -53,12 +73,13 @@ static void rvn_label_init(rvn_widget_t* widget) {
 	label->align = R_TEXT_ALIGN_LEFT;
 	label->hot_link = -1;
 	label->pressed_link = -1;
+	label->overflow = R_TEXT_OVERFLOW_CLIP;
 }
 
 /* The label takes the mouse when its text can be selected, when it has links to click, or when it
  * has a tooltip (the hover has to reach it for the tooltip to show; unhandled events still bubble). */
 static void rvn_label_update_hit(rvn_label_t* label) {
-	if (label->selectable || label->base.tooltip || (label->markdown && label->md && rvn_md_link_count(label->md) > 0)) label->base.flags &= ~RVN_WF_NO_HIT;
+	if (label->selectable || label->base.tooltip || (rvn_label_formatted(label) && label->md && rvn_md_link_count(label->md) > 0)) label->base.flags &= ~RVN_WF_NO_HIT;
 	else label->base.flags |= RVN_WF_NO_HIT;
 	label->base.cursor = label->selectable ? R_CURSOR_IBEAM : (RCursor)0;
 }
@@ -84,6 +105,7 @@ static void rvn_label_destroy(rvn_widget_t* widget) {
 	rvn_free(label->text);
 	rvn_free(label->plain);
 	rvn_free(label->selected);
+	rvn_label_free_spans(label);
 }
 
 static int rvn_label_wraps(const rvn_label_t* label) {
@@ -93,7 +115,9 @@ static int rvn_label_wraps(const rvn_label_t* label) {
 
 static rvn_md_t* rvn_label_md(rvn_label_t* label) {
 	if (!label->md) {
-		label->md = rvn_md_parse(label->text);
+		/* (styled spans: a paragraph of the plain text, aligned as the label's lines are) */
+		label->md = label->markdown || label->span_count == 0 ? rvn_md_parse(label->text)
+			: rvn_md_from_spans(label->text, label->spans, label->span_count, label->align == R_TEXT_ALIGN_CENTER ? 1 : (label->align == R_TEXT_ALIGN_RIGHT ? 2 : 0));
 		/* a label does not take the mouse, unless it has links to click (or its text can be selected) */
 		rvn_label_update_hit(label);
 	}
@@ -145,9 +169,14 @@ static rvn_vec2_t rvn_label_measure(rvn_widget_t* widget) {
 	int lines, wraps = rvn_label_wraps(label);
 
 	if (!font) return rvn_vec2(0.0f, 0.0f);
-	if (label->markdown) return rvn_md_layout(rvn_label_md(label), widget, label->font, size, wraps ? label->wrap_width : 0.0f);
+	if (rvn_label_formatted(label)) {
+		rvn_vec2_t laid = rvn_md_layout(rvn_label_md(label), widget, label->font, size, wraps ? label->wrap_width : 0.0f);
+		if (label->max_lines > 0) laid.y = ceilf(rvn_md_height_of_lines(label->md, label->max_lines));
+		return laid;
+	}
 	rvn_font_metrics(font, size, &metrics);
 	lines = rvn_label_lines(label, font, size, wraps ? label->wrap_width : 0.0f, &width, NULL, NULL);
+	if (label->max_lines > 0 && lines > label->max_lines) lines = label->max_lines;
 	/* a wrapped label keeps the width it was given, or it would be re-wrapped
 	 * narrower and narrower by a parent that sizes it to its content */
 	if (wraps && label->wrap_width > 0.0f && lines > 1) width = rvn_maxf(width, label->wrap_width);
@@ -189,13 +218,28 @@ typedef struct rvn_label_paint_t {
 	rvn_color_t selection;
 	/* the light around the text (<Style Widget="Label" Glow="1"/>), 0 for none */
 	float glow;
+	/* the lines shown (0: all), whether more follow, whether a cut line ends with "…" */
+	int max_lines;
+	int truncated;
+	int ellipsis;
 } rvn_label_paint_t;
 
 static void rvn_label_paint_line(const char* line, int length, float width, int index, void* context) {
 	rvn_label_paint_t* paint = (rvn_label_paint_t*)context;
 	rvn_label_t* label = paint->label;
-	float x = (label->base.rect.w - width) * paint->align;
-	float y = paint->line_height * (float)index;
+	float x, y = paint->line_height * (float)index;
+	int dots = R_FALSE;
+	if (paint->max_lines > 0 && index >= paint->max_lines) return;
+	/* the last line shown when more follow, or a line wider than the label: cut, and "…" after it */
+	if (paint->ellipsis && ((paint->truncated && index == paint->max_lines - 1) || width > label->base.rect.w + 0.5f)) {
+		float room = label->base.rect.w - rvn_text_width(paint->font, paint->size, "\xE2\x80\xA6", 3);
+		if (width > room) {
+			length = room > 0.0f ? rvn_mini(length, rvn_text_offset_at(paint->font, paint->size, line, length, room)) : 0;
+			width = rvn_text_width(paint->font, paint->size, line, length);
+		}
+		dots = R_TRUE;
+	}
+	x = (label->base.rect.w - (dots ? width + rvn_text_width(paint->font, paint->size, "\xE2\x80\xA6", 3) : width)) * paint->align;
 	if (paint->glow > 0.0f && width > 0.0f) {
 		/* a soft light of the color of the text behind the line */
 		float glow = rvn_minf(paint->glow, 1.0f);
@@ -215,8 +259,8 @@ static void rvn_label_paint_line(const char* line, int length, float width, int 
 			rvn_paint_rect(paint->painter, rvn_rect(x0, y, x1 - x0, paint->line_height), paint->selection);
 		}
 	}
-	if (length <= 0) return;
-	rvn_paint_text(paint->painter, label->font, paint->size, x, y, line, length, paint->color);
+	if (length > 0) rvn_paint_text(paint->painter, label->font, paint->size, x, y, line, length, paint->color);
+	if (dots) rvn_paint_text(paint->painter, label->font, paint->size, x + width, y, "\xE2\x80\xA6", 3, paint->color);
 }
 
 /* ---- the lines of a plain label, for a point under the mouse ---- */
@@ -248,7 +292,7 @@ static int rvn_label_offset_at(rvn_label_t* label, float x, float y) {
 	rvn_label_hit_t hit;
 	int count;
 	if (!font || !label->text) return 0;
-	if (label->markdown) {
+	if (rvn_label_formatted(label)) {
 		float ox = rvn_widget_is_rtl(widget) ? rvn_maxf(0.0f, widget->rect.w - widget->desired.x) - rvn_label_md_x(label) : rvn_label_md_x(label);
 		return label->md ? rvn_md_offset_at(label->md, x - ox, y) : 0;
 	}
@@ -272,7 +316,7 @@ static int rvn_label_offset_at(rvn_label_t* label, float x, float y) {
 
 /* The text the label shows, as offsets of the selection count in it. */
 static const char* rvn_label_shown(const rvn_label_t* label, int* length) {
-	if (label->markdown && label->md) {
+	if (rvn_label_formatted(label) && label->md) {
 		*length = rvn_md_text_length(label->md);
 		return rvn_md_text(label->md);
 	}
@@ -303,7 +347,7 @@ static void rvn_label_word_at(const rvn_label_t* label, int offset, int* from, i
 	end = start;
 	while (start > 0 && rvn_label_is_word((unsigned char)text[start - 1])) start--;
 	while (end < length && rvn_label_is_word((unsigned char)text[end])) end++;
-	if (label->markdown && label->md) {
+	if (rvn_label_formatted(label) && label->md) {
 		/* (the paragraphs of Markdown follow each other in the text with nothing between them) */
 		int paragraph_from, paragraph_to;
 		rvn_md_paragraph_at(label->md, offset, &paragraph_from, &paragraph_to);
@@ -318,7 +362,7 @@ static void rvn_label_word_at(const rvn_label_t* label, int offset, int* from, i
 static void rvn_label_paragraph_at(const rvn_label_t* label, int offset, int* from, int* to) {
 	int length;
 	const char* text;
-	if (label->markdown && label->md) {
+	if (rvn_label_formatted(label) && label->md) {
 		rvn_md_paragraph_at(label->md, offset, from, to);
 		return;
 	}
@@ -334,7 +378,7 @@ static char* rvn_label_selection_text(const rvn_label_t* label) {
 	int from = rvn_label_sel_from(label), to = rvn_label_sel_to(label);
 	rvn_text_t out;
 	if (from >= to) return rvn_strdup("");
-	if (label->markdown) {
+	if (rvn_label_formatted(label)) {
 		if (!label->md) return rvn_strdup("");
 		memset(&out, 0, sizeof(out));
 		rvn_md_selected_text(label->md, from, to, &out);
@@ -376,9 +420,10 @@ static void rvn_label_paint(rvn_widget_t* widget, RPainter* painter) {
 		if (!rvn_widget_own_color(widget, R_COLOR_TEXT)) color = look.foreground;
 		glow = look.glow;
 	}
-	/* text larger than the space it received is cut at the bounds of the label */
-	clipped = widget->desired.x > widget->rect.w + 0.5f || widget->desired.y > widget->rect.h + 0.5f;
-	if (label->markdown) {
+	/* text larger than the space it received is cut at the bounds of the label, unless it overflows visibly */
+	clipped = label->overflow != R_TEXT_OVERFLOW_VISIBLE &&
+		(widget->desired.x > widget->rect.w + 0.5f || widget->desired.y > widget->rect.h + 0.5f);
+	if (rvn_label_formatted(label)) {
 		float ox;
 		/* (laid out when it was measured) */
 		if (!label->md) return;
@@ -387,8 +432,8 @@ static void rvn_label_paint(rvn_widget_t* widget, RPainter* painter) {
 		if (label->anchor != label->caret) {
 			rvn_md_paint_selection(label->md, painter, ox, 0.0f, rvn_label_sel_from(label), rvn_label_sel_to(label), rvn_widget_color(widget, R_COLOR_SELECTION));
 		}
-		rvn_md_paint(label->md, widget, painter, ox, 0.0f, color,
-			painter->enabled ? label->hot_link : -1);
+		rvn_md_paint_ex(label->md, widget, painter, ox, 0.0f, color, painter->enabled ? label->hot_link : -1,
+			label->max_lines, label->overflow == R_TEXT_OVERFLOW_ELLIPSIS, widget->rect.w - ox);
 		if (clipped) rvn_paint_pop_clip(painter);
 		return;
 	}
@@ -404,6 +449,10 @@ static void rvn_label_paint(rvn_widget_t* widget, RPainter* painter) {
 	paint.from = rvn_label_sel_from(label);
 	paint.to = rvn_label_sel_to(label);
 	paint.selection = rvn_widget_color(widget, R_COLOR_SELECTION);
+	paint.max_lines = label->max_lines;
+	paint.ellipsis = label->overflow == R_TEXT_OVERFLOW_ELLIPSIS;
+	paint.truncated = label->max_lines > 0 &&
+		rvn_label_lines(label, font, paint.size, rvn_label_wraps(label) ? widget->rect.w : 0.0f, NULL, NULL, NULL) > label->max_lines;
 
 	if (clipped) rvn_paint_push_clip(painter, rvn_rect(0.0f, 0.0f, widget->rect.w, widget->rect.h));
 	rvn_label_lines(label, font, paint.size, rvn_label_wraps(label) ? widget->rect.w : 0.0f, NULL, rvn_label_paint_line, &paint);
@@ -467,7 +516,7 @@ static int rvn_label_select_event(rvn_widget_t* widget, const REvent* event) {
 	switch (event->type) {
 		case R_EVENT_MOUSE_DOWN:
 			if (event->button != R_MOUSE_LEFT) return R_FALSE;
-			if (label->markdown) rvn_label_md(label);
+			if (rvn_label_formatted(label)) rvn_label_md(label);
 			offset = rvn_label_offset_at(label, event->local_x, event->local_y);
 			label->unit = event->clicks >= 3 ? 3 : (event->clicks == 2 ? 2 : 1);
 			if (label->unit == 1) {
@@ -525,7 +574,7 @@ static int rvn_label_select_event(rvn_widget_t* widget, const REvent* event) {
 static int rvn_label_event(rvn_widget_t* widget, const REvent* event) {
 	rvn_label_t* label = (rvn_label_t*)widget;
 	int link;
-	if (label->markdown && label->md) {
+	if (rvn_label_formatted(label) && label->md) {
 		switch (event->type) {
 			case R_EVENT_MOUSE_MOVE:
 				rvn_label_set_hot(widget, label->selecting ? -1 : rvn_md_link_at(label->md, event->local_x - rvn_label_md_x(label), event->local_y));
@@ -614,6 +663,14 @@ static int rvn_label_set_attribute(rvn_widget_t* widget, const char* name, const
 	} else if (RVN_ATTR("Wrap")) {
 		if (!rvn_parse_bool(value, &label->wrap)) return R_FALSE;
 		label->wrap_chosen = R_TRUE;
+	} else if (RVN_ATTR("MaxLines")) {
+		if (!rvn_parse_int(value, &flag) || flag < 0) return R_FALSE;
+		label->max_lines = flag;
+	} else if (RVN_ATTR("Overflow")) {
+		if (rvn_stricmp(value, "Clip") == 0) label->overflow = R_TEXT_OVERFLOW_CLIP;
+		else if (rvn_stricmp(value, "Ellipsis") == 0) label->overflow = R_TEXT_OVERFLOW_ELLIPSIS;
+		else if (rvn_stricmp(value, "Visible") == 0) label->overflow = R_TEXT_OVERFLOW_VISIBLE;
+		else return R_FALSE;
 	} else if (RVN_ATTR("Markdown")) {
 		if (!rvn_parse_bool(value, &flag)) return R_FALSE;
 		rvn_label_set_markdown(widget, flag);
@@ -694,7 +751,57 @@ void Rlabel_set_text_align(Rid id, RTextAlign align) {
 		return;
 	}
 	((rvn_label_t*)widget)->align = align;
+	/* (styled text aligns its lines as it is laid out) */
+	if (((rvn_label_t*)widget)->span_count > 0 && !((rvn_label_t*)widget)->markdown) {
+		rvn_label_forget((rvn_label_t*)widget);
+		rvn_widget_invalidate_layout(widget);
+	}
 	rvn_widget_invalidate_paint(widget);
+}
+
+void Rlabel_set_max_lines(Rid id, int lines) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_LABEL);
+	((rvn_label_t*)widget)->max_lines = lines > 0 ? lines : 0;
+	rvn_widget_invalidate_layout(widget);
+}
+
+int Rlabel_get_max_lines(Rid id) {
+	RVN_WIDGET(widget, id, R_WIDGET_LABEL, 0);
+	return ((rvn_label_t*)widget)->max_lines;
+}
+
+void Rlabel_set_overflow(Rid id, RTextOverflow overflow) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_LABEL);
+	if (overflow < R_TEXT_OVERFLOW_CLIP || overflow > R_TEXT_OVERFLOW_VISIBLE) {
+		rvn_error(R_ERROR_INVALID_ENUM, R_SEVERITY_ERROR, "Rlabel_set_overflow: %d is not an RTextOverflow", (int)overflow);
+		return;
+	}
+	((rvn_label_t*)widget)->overflow = overflow;
+	rvn_widget_invalidate_paint(widget);
+}
+
+RTextOverflow Rlabel_get_overflow(Rid id) {
+	RVN_WIDGET(widget, id, R_WIDGET_LABEL, R_TEXT_OVERFLOW_CLIP);
+	return ((rvn_label_t*)widget)->overflow;
+}
+
+void Rlabel_set_spans(Rid id, const RTextSpan* spans, int count) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_LABEL);
+	rvn_label_t* label = (rvn_label_t*)widget;
+	int i;
+	if (count < 0 || (count > 0 && !spans)) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rlabel_set_spans: %d spans and %s", count, spans ? "an array" : "no array");
+		return;
+	}
+	rvn_label_free_spans(label);
+	if (count > 0) {
+		label->spans = (RTextSpan*)rvn_calloc(sizeof(RTextSpan) * (size_t)count);
+		memcpy(label->spans, spans, sizeof(RTextSpan) * (size_t)count);
+		for (i = 0; i < count; i++) label->spans[i].link = spans[i].link ? rvn_strdup(spans[i].link) : NULL;
+		label->span_count = count;
+	}
+	rvn_label_forget(label);
+	rvn_widget_invalidate_layout(widget);
 }
 
 void Rlabel_set_wrap(Rid id, int wrap) {
@@ -730,7 +837,7 @@ const char* Rlabel_get_plain_text(Rid id) {
 	rvn_text_t out;
 	RVN_WIDGET(widget, id, R_WIDGET_LABEL, "");
 	label = (rvn_label_t*)widget;
-	if (!label->markdown) return label->text ? label->text : "";
+	if (!rvn_label_formatted(label)) return label->text ? label->text : "";
 	memset(&out, 0, sizeof(out));
 	rvn_md_plain_text(rvn_label_md(label), &out);
 	rvn_free(label->plain);
@@ -752,7 +859,7 @@ const char* Rlabel_get_selected_text(Rid id) {
 	rvn_label_t* label;
 	RVN_WIDGET(widget, id, R_WIDGET_LABEL, "");
 	label = (rvn_label_t*)widget;
-	if (label->markdown) rvn_label_md(label);
+	if (rvn_label_formatted(label)) rvn_label_md(label);
 	rvn_free(label->selected);
 	label->selected = rvn_label_selection_text(label);
 	return label->selected ? label->selected : "";
@@ -764,7 +871,7 @@ void Rlabel_select_all(Rid id) {
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_LABEL);
 	label = (rvn_label_t*)widget;
 	if (!label->selectable) return;
-	if (label->markdown) rvn_label_md(label);
+	if (rvn_label_formatted(label)) rvn_label_md(label);
 	rvn_label_shown(label, &length);
 	label->anchor = 0;
 	label->caret = length;

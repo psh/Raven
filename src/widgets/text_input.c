@@ -31,6 +31,10 @@ typedef struct rvn_text_input_t {
 	char* drag_text;
 	/** The drag was dropped back into this field, which moved it there itself. */
 	int drag_moved_here;
+	/** Rtext_input_set_selection_callback, and how many times the text changed (to tell a move of the caret alone). */
+	RTextInputSelectionCallback selection_changed;
+	void* selection_user;
+	unsigned changes;
 } rvn_text_input_t;
 
 static void rvn_text_input_spell_replace(rvn_widget_t* widget, int line, int from, int to, const char* word, const char* text);
@@ -147,6 +151,7 @@ static void rvn_text_input_notify(rvn_widget_t* widget, int flags) {
 	rvn_text_input_t* input = (rvn_text_input_t*)widget;
 	char* text;
 	if (!(flags & (RVN_TEXTEDIT_CHANGED | RVN_TEXTEDIT_COMMITTED))) return;
+	if (flags & RVN_TEXTEDIT_CHANGED) input->changes++;
 	text = rvn_strdup(input->edit.text);
 	if ((flags & RVN_TEXTEDIT_CHANGED) && input->changed) input->changed(widget->id, text, input->changed_user);
 	if ((flags & RVN_TEXTEDIT_COMMITTED) && rvn_widget_alive(widget)) {
@@ -282,7 +287,7 @@ static int rvn_text_input_drop(rvn_widget_t* widget, const RDropEvent* event) {
 	return R_TRUE;
 }
 
-static int rvn_text_input_event(rvn_widget_t* widget, const REvent* event) {
+static int rvn_text_input_handle(rvn_widget_t* widget, const REvent* event) {
 	rvn_text_input_t* input = (rvn_text_input_t*)widget;
 	rvn_rect_t area = rvn_text_input_area(widget);
 	int flags;
@@ -396,6 +401,38 @@ static int rvn_text_input_set_attribute(rvn_widget_t* widget, const char* name, 
 	}
 	rvn_widget_invalidate_paint(widget);
 	return R_TRUE;
+}
+
+/* A character offset of the text as a byte offset, and back (the API counts characters, the text is UTF-8). */
+static int rvn_text_input_bytes(const rvn_text_input_t* input, int chars) {
+	int at = 0;
+	while (chars > 0 && at < input->edit.length) {
+		at++;
+		while (at < input->edit.length && ((unsigned char)input->edit.text[at] & 0xC0) == 0x80) at++;
+		chars--;
+	}
+	return at;
+}
+
+static int rvn_text_input_chars(const rvn_text_input_t* input, int bytes) {
+	int chars = 0, at;
+	for (at = 0; at < bytes && at < input->edit.length; at++) {
+		if (((unsigned char)input->edit.text[at] & 0xC0) != 0x80) chars++;
+	}
+	return chars;
+}
+
+/* Every event: and when it moved the selection or the caret without changing the text, the selection callback. */
+static int rvn_text_input_event(rvn_widget_t* widget, const REvent* event) {
+	rvn_text_input_t* input = (rvn_text_input_t*)widget;
+	int anchor = input->edit.anchor, caret = input->edit.caret;
+	unsigned changes = input->changes;
+	int handled = rvn_text_input_handle(widget, event);
+	if (rvn_widget_alive(widget) && input->selection_changed && input->changes == changes &&
+		(input->edit.anchor != anchor || input->edit.caret != caret)) {
+		input->selection_changed(widget->id, rvn_text_input_chars(input, input->edit.anchor), rvn_text_input_chars(input, input->edit.caret), input->selection_user);
+	}
+	return handled;
 }
 
 const rvn_widget_class_t rvn_class_text_input = {
@@ -607,4 +644,29 @@ int Rwindow_replace_text_input(Rid window, int start, int end, const char* text)
 	rvn_widget_invalidate_paint(&input->base);
 	if (rvn_textedit_replace(&input->edit, start, end, text)) rvn_text_input_notify(&input->base, RVN_TEXTEDIT_CHANGED);
 	return R_TRUE;
+}
+
+void Rtext_input_get_selection(Rid id, int* start, int* end) {
+	rvn_text_input_t* input;
+	if (start) *start = 0;
+	if (end) *end = 0;
+	{
+		RVN_WIDGET_VOID(widget, id, R_WIDGET_TEXT_INPUT);
+		input = (rvn_text_input_t*)widget;
+	}
+	if (start) *start = rvn_text_input_chars(input, input->edit.anchor);
+	if (end) *end = rvn_text_input_chars(input, input->edit.caret);
+}
+
+void Rtext_input_set_selection(Rid id, int start, int end) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_TEXT_INPUT);
+	rvn_text_input_t* input = (rvn_text_input_t*)widget;
+	rvn_textedit_set_selection(&input->edit, rvn_text_input_bytes(input, start), rvn_text_input_bytes(input, end));
+	rvn_widget_invalidate_paint(widget);
+}
+
+void Rtext_input_set_selection_callback(Rid id, RTextInputSelectionCallback callback, void* user_data) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_TEXT_INPUT);
+	((rvn_text_input_t*)widget)->selection_changed = callback;
+	((rvn_text_input_t*)widget)->selection_user = user_data;
 }

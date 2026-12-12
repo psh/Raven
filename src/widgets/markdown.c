@@ -27,6 +27,8 @@
 #define RVN_MD_STRIKE (1u << 3)
 /** The line ends after this span. */
 #define RVN_MD_BREAK  (1u << 4)
+/** Underlined (a label's styled span). */
+#define RVN_MD_UNDERLINE (1u << 5)
 
 typedef enum rvn_md_block_type_t {
 	RVN_MD_PARAGRAPH,
@@ -46,6 +48,10 @@ typedef struct rvn_md_span_t {
 	uint16_t flags;
 	/** Index in rvn_md_t::links, or -1. */
 	int16_t link;
+	/** A label's styled span (Rlabel_set_spans): 0xRRGGBBAA colours, size and font; 0, the text's own. */
+	uint32_t rgba, background;
+	float size;
+	Rid font;
 } rvn_md_span_t;
 
 typedef struct rvn_md_block_t {
@@ -101,6 +107,8 @@ typedef struct rvn_md_run_t {
 	int16_t link;
 	/** Code: nothing is drawn past this x (0 = no limit). */
 	float clip_right;
+	/** A styled span's colours, 0xRRGGBBAA; 0, the run's own. */
+	uint32_t rgba, background;
 } rvn_md_run_t;
 
 enum {
@@ -147,6 +155,9 @@ struct rvn_md_t {
 	uint32_t laid_generation;
 	int laid;
 	rvn_vec2_t size;
+	/** Made from a label's styled spans: lines as close as a plain label's, aligned by `align` (0 left, 1 center, 2 right). */
+	int tight;
+	int align;
 };
 
 /* ---------------------------------------------------------------------------
@@ -178,6 +189,7 @@ static void rvn_md_flush(rvn_md_inline_t* in, uint32_t extra_flags) {
 		rvn_md_span_t* span;
 		RVN_ARRAY_RESERVE(md->spans, md->span_cap, md->span_count + 1);
 		span = &md->spans[md->span_count++];
+		memset(span, 0, sizeof(*span));
 		span->start = in->span_start;
 		span->length = end - in->span_start;
 		span->flags = (uint16_t)(in->flags | extra_flags);
@@ -1074,6 +1086,75 @@ rvn_md_t* rvn_md_parse(const char* source) {
 	return md;
 }
 
+rvn_md_t* rvn_md_from_spans(const char* text, const RTextSpan* spans, int count, int align) {
+	rvn_md_t* md = (rvn_md_t*)rvn_calloc(sizeof(rvn_md_t));
+	int length = text ? (int)strlen(text) : 0;
+	int* links = count > 0 ? (int*)rvn_calloc(sizeof(int) * (size_t)count) : NULL;
+	rvn_md_block_t* block;
+	int pos = 0, i;
+
+	md->tight = R_TRUE;
+	md->align = align;
+	/* (offset 0 is the parser's blank: the text starts at 1) */
+	rvn_text_append(&md->text, " ", 1);
+	rvn_text_append(&md->text, text ? text : "", (size_t)length);
+	md->parsed_length = md->text.length;
+	for (i = 0; i < count; i++) links[i] = spans[i].link ? rvn_md_add_link(md, spans[i].link, strlen(spans[i].link)) : -1;
+	block = rvn_md_add_block(md, RVN_MD_PARAGRAPH);
+
+	for (;;) {
+		const char* newline = (const char*)memchr(text ? text + pos : "", '\n', (size_t)(length - pos));
+		int line_end = newline ? (int)(newline - text) : length;
+		int a = pos, line_first = (int)md->span_count;
+		while (a < line_end) {
+			/* the next boundary of a span, or the end of the line */
+			int b = line_end, s;
+			rvn_md_span_t* span;
+			for (s = 0; s < count; s++) {
+				if (spans[s].start > a && spans[s].start < b) b = spans[s].start;
+				if (spans[s].end > a && spans[s].end < b) b = spans[s].end;
+			}
+			RVN_ARRAY_RESERVE(md->spans, md->span_cap, md->span_count + 1);
+			span = &md->spans[md->span_count++];
+			memset(span, 0, sizeof(*span));
+			span->start = (uint32_t)(1 + a);
+			span->length = (uint32_t)(b - a);
+			span->link = -1;
+			/* the spans over it, a later one's fields over an earlier one's */
+			for (s = 0; s < count; s++) {
+				const RTextSpan* from = &spans[s];
+				if (from->start > a || from->end < b || from->end <= from->start) continue;
+				if (from->flags & R_SPAN_BOLD) span->flags |= RVN_MD_BOLD;
+				if (from->flags & R_SPAN_ITALIC) span->flags |= RVN_MD_ITALIC;
+				if (from->flags & R_SPAN_UNDERLINE) span->flags |= RVN_MD_UNDERLINE;
+				if (from->flags & R_SPAN_LINE_THROUGH) span->flags |= RVN_MD_STRIKE;
+				if (from->color) span->rgba = from->color;
+				if (from->background) span->background = from->background;
+				if (from->size > 0.0f) span->size = from->size;
+				if (from->font) span->font = from->font;
+				if (links[s] >= 0) span->link = (int16_t)links[s];
+			}
+			a = b;
+		}
+		if (line_end >= length) break;
+		/* the line ends here: after its last span, or an empty one */
+		if ((int)md->span_count == line_first) {
+			rvn_md_span_t* span;
+			RVN_ARRAY_RESERVE(md->spans, md->span_cap, md->span_count + 1);
+			span = &md->spans[md->span_count++];
+			memset(span, 0, sizeof(*span));
+			span->start = (uint32_t)(1 + line_end);
+			span->link = -1;
+		}
+		md->spans[md->span_count - 1].flags |= RVN_MD_BREAK;
+		pos = line_end + 1;
+	}
+	block->first_span = 0;
+	block->span_count = md->span_count;
+	rvn_free(links);
+	return md;
+}
+
 void rvn_md_free(rvn_md_t* md) {
 	uint32_t i;
 	if (!md) return;
@@ -1154,9 +1235,9 @@ static float rvn_md_end_line(rvn_md_layout_t* layout, uint32_t first, float x0, 
 		base = rvn_maxf(base, bases[i - first]);
 		height = rvn_maxf(height, heights[i - first]);
 	}
-	/* air between the lines */
-	leading = floorf(height * 0.26f + 0.5f);
-	height = ceilf(height) + leading;
+	/* air between the lines (none in a label's styled text, which spaces its lines as a plain label) */
+	leading = md->tight ? 0.0f : floorf(height * 0.26f + 0.5f);
+	height = md->tight ? height : ceilf(height) + leading;
 	if (width > 0.0f && align) shift = rvn_maxf(0.0f, (width - pen) * (align == 1 ? 0.5f : 1.0f));
 	for (i = first; i < md->run_count; i++) {
 		rvn_md_run_t* run = &md->runs[i];
@@ -1200,8 +1281,13 @@ static float rvn_md_flow(rvn_md_layout_t* layout, uint32_t first_span, uint32_t 
 		uint32_t at = span->start, stop = span->start + span->length;
 		rvn_md_run_t* run = NULL;
 
+		rvn_md_font_t own;
 		if (span->flags & RVN_MD_CODE) {
 			font = &mono;
+		} else if (span->font || span->size > 0.0f) {
+			/* a styled span's own font or size */
+			rvn_md_font(&own, rvn_font_variant(span->font ? span->font : layout->font, style), span->size > 0.0f ? span->size : size);
+			font = &own;
 		} else {
 			if (!made[style]) {
 				rvn_md_font(&fonts[style], rvn_font_variant(layout->font, style), size);
@@ -1242,7 +1328,9 @@ static float rvn_md_flow(rvn_md_layout_t* layout, uint32_t first_span, uint32_t 
 				run->start = at;
 				run->font = font->id;
 				run->size = font->size;
-				run->flags = (uint8_t)(span->flags & (RVN_MD_CODE | RVN_MD_STRIKE));
+				run->flags = (uint8_t)(span->flags & (RVN_MD_CODE | RVN_MD_STRIKE | RVN_MD_UNDERLINE));
+				run->rgba = span->rgba;
+				run->background = span->background;
 				run->link = span->link;
 				run->color = (uint8_t)(span->link >= 0 ? RVN_MD_COLOR_LINK : color);
 				bases[md->run_count - 1 - line_first] = font->base;
@@ -1541,7 +1629,7 @@ rvn_vec2_t rvn_md_layout(rvn_md_t* md, const rvn_widget_t* widget, Rid font, flo
 						box->texture = (Rid)block->list;
 					}
 				}
-				height = rvn_md_flow(&layout, block->first_span, block->span_count, x0, y, room, size, 0u, 0,
+				height = rvn_md_flow(&layout, block->first_span, block->span_count, x0, y, room, size, 0u, md->align,
 					quote > 0 ? RVN_MD_COLOR_QUOTE : RVN_MD_COLOR_TEXT);
 				break;
 		}
@@ -1569,7 +1657,56 @@ rvn_vec2_t rvn_md_layout(rvn_md_t* md, const rvn_widget_t* widget, Rid font, flo
  *  Painting and pointing
  * ------------------------------------------------------------------------- */
 
+/* The top of line `n` (from 0) of the laid out text; past the last line, its bottom. */
+static float rvn_md_line_top(const rvn_md_t* md, int n) {
+	float top = -1e30f, bottom = 0.0f;
+	int line = -1;
+	uint32_t i;
+	for (i = 0; i < md->run_count; i++) {
+		const rvn_md_run_t* run = &md->runs[i];
+		if (run->line_y > top + 0.01f) {
+			top = run->line_y;
+			if (++line == n) return top;
+		}
+		bottom = rvn_maxf(bottom, run->line_y + run->line_h);
+	}
+	return bottom;
+}
+
+int rvn_md_line_count(const rvn_md_t* md) {
+	float top = -1e30f;
+	int lines = 0;
+	uint32_t i;
+	for (i = 0; i < md->run_count; i++) {
+		if (md->runs[i].line_y > top + 0.01f) {
+			top = md->runs[i].line_y;
+			lines++;
+		}
+	}
+	return lines;
+}
+
+float rvn_md_height_of_lines(const rvn_md_t* md, int lines) {
+	return lines > 0 && lines < rvn_md_line_count(md) ? rvn_md_line_top(md, lines) : md->size.y;
+}
+
 void rvn_md_paint(const rvn_md_t* md, const rvn_widget_t* widget, RPainter* painter, float ox, float oy, rvn_color_t color, int hot_link) {
+	rvn_md_paint_ex(md, widget, painter, ox, oy, color, hot_link, 0, R_FALSE, 0.0f);
+}
+
+/* The colour of a run: a styled span's own, else by its kind. */
+static rvn_color_t rvn_md_run_color(const rvn_md_run_t* run, const rvn_theme_t* theme, rvn_color_t color, rvn_color_t link, rvn_color_t dim) {
+	if (run->rgba) return rvn_hex(run->rgba >> 8, (int)(run->rgba & 0xFFu));
+	if (run->color == RVN_MD_COLOR_LINK) return link;
+	if (run->color == RVN_MD_COLOR_QUOTE) return dim;
+	if (run->color >= RVN_MD_COLOR_TOKEN) return rvn_syntax_color(theme, (rvn_token_t)(run->color - RVN_MD_COLOR_TOKEN), color);
+	return color;
+}
+
+#define RVN_MD_ELLIPSIS "\xE2\x80\xA6"
+
+void rvn_md_paint_ex(const rvn_md_t* md, const rvn_widget_t* widget, RPainter* painter, float ox, float oy, rvn_color_t color, int hot_link,
+	int max_lines, int ellipsis, float avail) {
 	const rvn_theme_t* theme = rvn_widget_theme(widget);
 	rvn_color_t link = painter->enabled ? rvn_widget_color(widget, R_COLOR_LINK) : color;
 	rvn_color_t dim = rvn_color_fade(color, 0.72f);
@@ -1620,25 +1757,66 @@ void rvn_md_paint(const rvn_md_t* md, const rvn_widget_t* widget, RPainter* pain
 		}
 	}
 
-	for (i = 0; i < md->run_count; i++) {
-		const rvn_md_run_t* run = &md->runs[i];
-		rvn_color_t run_color = color;
-		int clipped = run->clip_right > 0.0f;
-		if (run->color == RVN_MD_COLOR_LINK) run_color = link;
-		else if (run->color == RVN_MD_COLOR_QUOTE) run_color = dim;
-		else if (run->color >= RVN_MD_COLOR_TOKEN) run_color = rvn_syntax_color(theme, (rvn_token_t)(run->color - RVN_MD_COLOR_TOKEN), color);
-		if (clipped) {
-			if (run->x >= run->clip_right) continue;
-			rvn_paint_push_clip(painter, rvn_rect(ox + run->x - 2.0f, oy + run->line_y, run->clip_right - run->x + 2.0f, run->line_h));
-		}
-		rvn_paint_text(painter, run->font, run->size, ox + run->x, oy + run->y, md->text.data + run->start, (int)run->length, run_color);
-		if (clipped) rvn_paint_pop_clip(painter);
-		if (run->flags & RVN_MD_STRIKE) {
-			rvn_paint_rect(painter, rvn_rect(ox + run->x, oy + run->line_y + floorf(run->line_h * 0.54f), run->w, 1.0f), run_color);
-		}
-		/* the link under the pointer is underlined */
-		if (run->link >= 0 && run->link == hot_link) {
-			rvn_paint_rect(painter, rvn_rect(ox + run->x, oy + run->line_y + run->line_h - floorf(run->line_h * 0.2f), run->w, 1.0f), run_color);
+	{
+		/* the lines shown: all, or the first `max_lines`; nothing below the top of the next */
+		int lines = rvn_md_line_count(md);
+		float limit_y = max_lines > 0 && max_lines < lines ? rvn_md_line_top(md, max_lines) : 1e30f;
+		int cut = limit_y < 1e29f;
+		float line_y = -1e30f, line_right = 0.0f, cut_at = 1e30f;
+		int ellipsize = R_FALSE, done_line = R_FALSE;
+		float last_top = cut ? rvn_md_line_top(md, max_lines - 1) : -1e30f;
+
+		for (i = 0; i < md->run_count; i++) {
+			const rvn_md_run_t* run = &md->runs[i];
+			rvn_color_t run_color = rvn_md_run_color(run, theme, color, link, dim);
+			int clipped = run->clip_right > 0.0f;
+			int length = (int)run->length;
+			float w = run->w;
+			if (run->line_y >= limit_y - 0.01f) break;
+			if (run->line_y > line_y + 0.01f) {
+				/* a new line: does it end with an ellipsis, and where is it cut? */
+				uint32_t j;
+				line_y = run->line_y;
+				line_right = 0.0f;
+				for (j = i; j < md->run_count && md->runs[j].line_y < line_y + 0.01f; j++) line_right = rvn_maxf(line_right, md->runs[j].x + md->runs[j].w);
+				ellipsize = ellipsis && ((cut && line_y >= last_top - 0.01f) || (avail > 0.0f && line_right > avail + 0.5f));
+				done_line = R_FALSE;
+				cut_at = 1e30f;
+				if (ellipsize) {
+					rvn_font_t* f = rvn_font_resolve(run->font);
+					float dots = f ? rvn_text_width(f, run->size, RVN_MD_ELLIPSIS, 3) : 0.0f;
+					cut_at = avail > 0.0f && line_right + dots > avail ? avail - dots : line_right;
+				}
+			}
+			if (done_line) continue;
+			if (ellipsize && run->x + run->w > cut_at + 0.01f) {
+				/* the part of the run before the cut, then the ellipsis */
+				rvn_font_t* f = rvn_font_resolve(run->font);
+				length = f && cut_at > run->x ? rvn_mini(length, rvn_text_offset_at(f, run->size, md->text.data + run->start, length, cut_at - run->x)) : 0;
+				w = f ? rvn_text_width(f, run->size, md->text.data + run->start, length) : 0.0f;
+				done_line = R_TRUE;
+			}
+			if (run->background) {
+				rvn_paint_rect(painter, rvn_rect(ox + run->x, oy + run->line_y, w, run->line_h), rvn_hex(run->background >> 8, (int)(run->background & 0xFFu)));
+			}
+			if (clipped) {
+				if (run->x >= run->clip_right) continue;
+				rvn_paint_push_clip(painter, rvn_rect(ox + run->x - 2.0f, oy + run->line_y, run->clip_right - run->x + 2.0f, run->line_h));
+			}
+			if (length > 0) rvn_paint_text(painter, run->font, run->size, ox + run->x, oy + run->y, md->text.data + run->start, length, run_color);
+			if (clipped) rvn_paint_pop_clip(painter);
+			if (run->flags & RVN_MD_STRIKE) {
+				rvn_paint_rect(painter, rvn_rect(ox + run->x, oy + run->line_y + floorf(run->line_h * 0.54f), w, 1.0f), run_color);
+			}
+			/* underlined: a styled span, or the link under the pointer */
+			if ((run->flags & RVN_MD_UNDERLINE) || (run->link >= 0 && run->link == hot_link)) {
+				rvn_paint_rect(painter, rvn_rect(ox + run->x, oy + run->line_y + run->line_h - floorf(run->line_h * 0.2f), w, 1.0f), run_color);
+			}
+			/* the ellipsis: where the line was cut, or after its last run */
+			if (ellipsize && (done_line || i + 1 >= md->run_count || md->runs[i + 1].line_y > line_y + 0.01f)) {
+				rvn_paint_text(painter, run->font, run->size, ox + run->x + w, oy + run->y, RVN_MD_ELLIPSIS, 3, run_color);
+				done_line = R_TRUE;
+			}
 		}
 	}
 }

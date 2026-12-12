@@ -851,6 +851,25 @@ const (
 	R_TEXT_ALIGN_RIGHT  RTextAlign = 0x0282
 )
 
+// RTextOverflow: What a label does with text past its lines or its width (Rlabel_set_overflow).
+type RTextOverflow int32
+
+const (
+	R_TEXT_OVERFLOW_CLIP     RTextOverflow = 0x0CD0
+	R_TEXT_OVERFLOW_ELLIPSIS RTextOverflow = 0x0CD1
+	R_TEXT_OVERFLOW_VISIBLE  RTextOverflow = 0x0CD2
+)
+
+// RSpanFlags: How a styled span looks (RTextSpan::flags).
+type RSpanFlags int32
+
+const (
+	R_SPAN_BOLD         RSpanFlags = 1
+	R_SPAN_ITALIC       RSpanFlags = 2
+	R_SPAN_UNDERLINE    RSpanFlags = 4
+	R_SPAN_LINE_THROUGH RSpanFlags = 8
+)
+
 type RToastKind int32
 
 const (
@@ -3919,6 +3938,27 @@ func LabelGetPlainText(label ID) string {
 	return C.GoString(C.Rlabel_get_plain_text(C.Rid(label)))
 }
 
+// LabelSetMaxLines: Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+// default): no limit. The label measures that many lines.
+func LabelSetMaxLines(label ID, lines int) {
+	C.Rlabel_set_max_lines(C.Rid(label), C.int(lines))
+}
+
+func LabelGetMaxLines(label ID) int {
+	return int(C.Rlabel_get_max_lines(C.Rid(label)))
+}
+
+// LabelSetOverflow: What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+// default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown (and any line
+// wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them.
+func LabelSetOverflow(label ID, overflow RTextOverflow) {
+	C.Rlabel_set_overflow(C.Rid(label), C.RTextOverflow(overflow))
+}
+
+func LabelGetOverflow(label ID) RTextOverflow {
+	return RTextOverflow(C.Rlabel_get_overflow(C.Rid(label)))
+}
+
 // LabelSetSelectable: R_TRUE lets the user select the text of the label with the mouse, as on a web page
 // (Selectable="true" in XML): drag to select, a double click selects a word, a triple click a paragraph,
 // Shift + click extends the selection; then Ctrl+C (Cmd+C) copies it and Ctrl+A selects everything. A click
@@ -4191,6 +4231,23 @@ func TextInputGetInsets(text_input ID) (start float32, end float32) {
 
 func TextInputSelectAll(text_input ID) {
 	C.Rtext_input_select_all(C.Rid(text_input))
+}
+
+// TextInputGetSelection: The selection, in characters of the text: from where it was started (`start`) to the
+// caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they are equal.
+func TextInputGetSelection(text_input ID) (start int, end int) {
+	var start_ C.int
+	var end_ C.int
+	C.Rtext_input_get_selection(C.Rid(text_input), &start_, &end_)
+	start = int(start_)
+	end = int(end_)
+	return
+}
+
+// TextInputSetSelection: Selects from `start` to `end` (characters; the caret at `end`), clamped to the text.
+// Calls no callback.
+func TextInputSetSelection(text_input ID, start int, end int) {
+	C.Rtext_input_set_selection(C.Rid(text_input), C.int(start), C.int(end))
 }
 
 // TextInputSetInputType: What it holds: picks the on-screen keyboard on mobile. Default:
@@ -10448,13 +10505,13 @@ func TestGetScriptError() string {
 // Rimage_encode_png, Rimage_save_png, Rwidget_set_user_handle, Rwidget_get_user_handle
 // Rwidget_set_destroy_callback, Rwidget_set_event_callback, Rwidget_set_drop_callback
 // Rscroll_box_set_scroll_hook, Rtab_view_set_changed_callback, Rtab_view_set_close_callback
-// Rexpander_set_changed_callback, Rlabel_set_link_callback, Rbutton_set_clicked_callback
+// Rexpander_set_changed_callback, Rlabel_set_link_callback, Rlabel_set_spans, Rbutton_set_clicked_callback
 // Rcheckbox_set_changed_callback, Rslider_set_changed_callback, Rimage_set_finished_callback
-// Rtext_input_set_changed_callback, Rtext_input_set_committed_callback, Rspin_box_set_changed_callback
-// Rcombo_box_set_changed_callback, Rcombo_box_set_text_changed_callback, Rlist_view_set_virtual_items
-// Rlist_view_set_item_color_callback, Rlist_view_set_selection_changed_callback
-// Rlist_view_set_activated_callback, Rtree_item_set_user_handle, Rtree_item_get_user_handle
-// Rtree_view_set_selection_changed_callback, Rtree_view_set_activated_callback
+// Rtext_input_set_selection_callback, Rtext_input_set_changed_callback, Rtext_input_set_committed_callback
+// Rspin_box_set_changed_callback, Rcombo_box_set_changed_callback, Rcombo_box_set_text_changed_callback
+// Rlist_view_set_virtual_items, Rlist_view_set_item_color_callback
+// Rlist_view_set_selection_changed_callback, Rlist_view_set_activated_callback, Rtree_item_set_user_handle
+// Rtree_item_get_user_handle, Rtree_view_set_selection_changed_callback, Rtree_view_set_activated_callback
 // Rtree_view_set_expanded_callback, Rtree_view_set_context_callback, Rmenu_item_set_clicked_callback
 // Rtile_view_set_items, Rtile_view_set_sections, Rtile_view_set_section_toggled_callback
 // Rtile_view_set_drag_data_callback, Rtile_view_set_drag_out_callback

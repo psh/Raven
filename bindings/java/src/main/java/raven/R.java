@@ -1327,6 +1327,26 @@ public final class R {
     public static final int R_TEXT_ALIGN_CENTER = 0x0281;
     public static final int R_TEXT_ALIGN_RIGHT = 0x0282;
 
+    // RTextOverflow: What a label does with text past its lines or its width (Rlabel_set_overflow).
+    /**
+     * Cut at the label's bounds: the default, as Raven always did.
+     */
+    public static final int R_TEXT_OVERFLOW_CLIP = 0x0CD0;
+    /**
+     * The last line shown ends with "…" where it is cut.
+     */
+    public static final int R_TEXT_OVERFLOW_ELLIPSIS = 0x0CD1;
+    /**
+     * Drawn past the label's bounds, not cut.
+     */
+    public static final int R_TEXT_OVERFLOW_VISIBLE = 0x0CD2;
+
+    // RSpanFlags: How a styled span looks (RTextSpan::flags).
+    public static final int R_SPAN_BOLD = 1;
+    public static final int R_SPAN_ITALIC = 2;
+    public static final int R_SPAN_UNDERLINE = 4;
+    public static final int R_SPAN_LINE_THROUGH = 8;
+
     // RToastKind
     /**
      * A neutral message (the accent of the theme).
@@ -3689,6 +3709,97 @@ public final class R {
          */
         public int cancelled() { return s.get(JAVA_INT, 72); }
         public RGestureEvent cancelled(int value) { s.set(JAVA_INT, 72, value); return this; }
+    }
+
+    /**
+     * A styled range of a label's text (Rlabel_set_spans). Each field left 0 is the label's own.
+     */
+    public static final class RTextSpan {
+        /** The size of the structure in C, in bytes. */
+        public static final long SIZE = 40;
+        private final MemorySegment s;
+        private Arena arena;
+
+        /** A new structure, zeroed (what `RTextSpan x = {0};` is in C). */
+        public RTextSpan() {
+            arena = Arena.ofAuto();
+            s = arena.allocate(SIZE, 8);
+        }
+
+        /** The structure at an address (given by the library, or a slice of an array). */
+        public RTextSpan(MemorySegment address) {
+            s = address.reinterpret(SIZE);
+        }
+
+        private RTextSpan(MemorySegment segment, Arena arena) {
+            this.s = segment;
+            this.arena = arena;
+        }
+
+        /** Its memory: what to give where C takes a pointer to it. */
+        public MemorySegment segment() { return s; }
+
+        /** `count` structures side by side, zeroed: an array of C. */
+        public static RTextSpan[] array(int count) {
+            Arena a = Arena.ofAuto();
+            MemorySegment all = a.allocate(SIZE * Math.max(count, 1), 8);
+            RTextSpan[] items = new RTextSpan[count];
+            for (int i = 0; i < count; i++) items[i] = new RTextSpan(all.asSlice(SIZE * i, SIZE), a);
+            return items;
+        }
+
+        private Arena arena() {
+            if (arena == null) arena = Arena.ofAuto();
+            return arena;
+        }
+
+        /**
+         * The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+         */
+        public int start() { return s.get(JAVA_INT, 0); }
+        public RTextSpan start(int value) { s.set(JAVA_INT, 0, value); return this; }
+
+        /**
+         * The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+         */
+        public int end() { return s.get(JAVA_INT, 4); }
+        public RTextSpan end(int value) { s.set(JAVA_INT, 4, value); return this; }
+
+        /**
+         * Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+         */
+        public int color() { return s.get(JAVA_INT, 8); }
+        public RTextSpan color(int value) { s.set(JAVA_INT, 8, value); return this; }
+
+        /**
+         * Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+         */
+        public int background() { return s.get(JAVA_INT, 12); }
+        public RTextSpan background(int value) { s.set(JAVA_INT, 12, value); return this; }
+
+        /**
+         * Text size; 0, the label's own.
+         */
+        public float size() { return s.get(JAVA_FLOAT, 16); }
+        public RTextSpan size(float value) { s.set(JAVA_FLOAT, 16, value); return this; }
+
+        /**
+         * Font; 0, the label's own.
+         */
+        public int font() { return s.get(JAVA_INT, 20); }
+        public RTextSpan font(int value) { s.set(JAVA_INT, 20, value); return this; }
+
+        /**
+         * RSpanFlags.
+         */
+        public int flags() { return s.get(JAVA_INT, 24); }
+        public RTextSpan flags(int value) { s.set(JAVA_INT, 24, value); return this; }
+
+        /**
+         * A link: given to the link callback (Rlabel_set_link_callback) when clicked; NULL, none.
+         */
+        public String link() { return R.text(s.get(ADDRESS, 32)); }
+        public RTextSpan link(String value) { s.set(ADDRESS, 32, value == null ? MemorySegment.NULL : R.utf8(arena(), value)); return this; }
     }
 
     /**
@@ -6365,6 +6476,24 @@ public final class R {
 
     private static MemorySegment upcall(RImageFinishedCallback f) {
         return stub(f, RImageFinishedCallback.class, "RImageFinishedCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+    }
+
+    @FunctionalInterface
+    public interface RTextInputSelectionCallback {
+        void invoke(int text_input, int start, int end, MemorySegment user_data);
+    }
+
+    private static void RTextInputSelectionCallback$raw(RTextInputSelectionCallback f, int text_input, int start, int end, MemorySegment user_data) {
+        try {
+            f.invoke(text_input, start, end, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RTextInputSelectionCallback f) {
+        return stub(f, RTextInputSelectionCallback.class, "RTextInputSelectionCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
     }
 
     @FunctionalInterface
@@ -16081,6 +16210,84 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rlabel_set_max_lines$;
+
+    /**
+     * Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+     * default): no limit. The label measures that many lines.
+     */
+    public static void Rlabel_set_max_lines(int label, int lines) {
+        MethodHandle $h = Rlabel_set_max_lines$;
+        if ($h == null) Rlabel_set_max_lines$ = $h = find("Rlabel_set_max_lines", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(label, lines);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rlabel_get_max_lines$;
+
+    public static int Rlabel_get_max_lines(int label) {
+        MethodHandle $h = Rlabel_get_max_lines$;
+        if ($h == null) Rlabel_get_max_lines$ = $h = find("Rlabel_get_max_lines", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(label);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rlabel_set_overflow$;
+
+    /**
+     * What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+     * default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown
+     * (and any line wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them.
+     */
+    public static void Rlabel_set_overflow(int label, int overflow) {
+        MethodHandle $h = Rlabel_set_overflow$;
+        if ($h == null) Rlabel_set_overflow$ = $h = find("Rlabel_set_overflow", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(label, overflow);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rlabel_get_overflow$;
+
+    public static int Rlabel_get_overflow(int label) {
+        MethodHandle $h = Rlabel_get_overflow$;
+        if ($h == null) Rlabel_get_overflow$ = $h = find("Rlabel_get_overflow", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(label);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rlabel_set_spans$;
+
+    /**
+     * Styles ranges of a plain label's text: colours, a size, a font, bold, italic, underline,
+     * line-through and links (clicked through Rlabel_set_link_callback, followed as a Markdown
+     * link's otherwise). Overlapping spans combine, a later one's fields over an earlier one's. The
+     * spans and their links are copied. 0 spans (the default) is the plain label. Setting the text
+     * keeps them; ranges past its end are ignored. A Markdown label ignores them.
+     */
+    public static void Rlabel_set_spans(int label, RTextSpan spans, int count) {
+        MethodHandle $h = Rlabel_set_spans$;
+        if ($h == null) Rlabel_set_spans$ = $h = find("Rlabel_set_spans", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, JAVA_INT));
+        try {
+            $h.invokeExact(label, (MemorySegment) (spans == null ? MemorySegment.NULL : spans.segment()), count);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rlabel_set_selectable$;
 
     /**
@@ -16898,6 +17105,66 @@ public final class R {
         } catch (Throwable $t) {
             throw fail($t);
         }
+    }
+
+    private static MethodHandle Rtext_input_get_selection$;
+
+    /**
+     * The selection, in characters of the text: from where it was started (`start`) to the
+     * caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they
+     * are equal.
+     */
+    public static void Rtext_input_get_selection(int text_input, int[] start, int[] end) {
+        MethodHandle $h = Rtext_input_get_selection$;
+        if ($h == null) Rtext_input_get_selection$ = $h = find("Rtext_input_get_selection", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment start$ = start == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment end$ = end == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            $h.invokeExact(text_input, start$, end$);
+            if (start != null && start.length > 0) start[0] = start$.get(JAVA_INT, 0);
+            if (end != null && end.length > 0) end[0] = end$.get(JAVA_INT, 0);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtext_input_set_selection$;
+
+    /**
+     * Selects from `start` to `end` (characters; the caret at `end`), clamped to the text. Calls no callback.
+     */
+    public static void Rtext_input_set_selection(int text_input, int start, int end) {
+        MethodHandle $h = Rtext_input_set_selection$;
+        if ($h == null) Rtext_input_set_selection$ = $h = find("Rtext_input_set_selection", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(text_input, start, end);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtext_input_set_selection_callback$;
+
+    /**
+     * Called when the user moves the selection or the caret without changing the text (the
+     * changed callback is called when the text changes). NULL, the default: none.
+     */
+    public static void Rtext_input_set_selection_callback(int text_input, RTextInputSelectionCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rtext_input_set_selection_callback$;
+        if ($h == null) Rtext_input_set_selection_callback$ = $h = find("Rtext_input_set_selection_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(text_input, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * Called when the user moves the selection or the caret without changing the text (the
+     * changed callback is called when the text changes). NULL, the default: none.
+     */
+    public static void Rtext_input_set_selection_callback(int text_input, RTextInputSelectionCallback callback) {
+        Rtext_input_set_selection_callback(text_input, callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rtext_input_set_input_type$;

@@ -1384,6 +1384,37 @@ namespace Raven
         R_TEXT_ALIGN_RIGHT = 0x0282,
     }
 
+    /// <summary>
+    /// What a label does with text past its lines or its width (Rlabel_set_overflow).
+    /// </summary>
+    public enum RTextOverflow : int
+    {
+        /// <summary>
+        /// Cut at the label's bounds: the default, as Raven always did.
+        /// </summary>
+        R_TEXT_OVERFLOW_CLIP = 0x0CD0,
+        /// <summary>
+        /// The last line shown ends with "…" where it is cut.
+        /// </summary>
+        R_TEXT_OVERFLOW_ELLIPSIS = 0x0CD1,
+        /// <summary>
+        /// Drawn past the label's bounds, not cut.
+        /// </summary>
+        R_TEXT_OVERFLOW_VISIBLE = 0x0CD2,
+    }
+
+    /// <summary>
+    /// How a styled span looks (RTextSpan::flags).
+    /// </summary>
+    [Flags]
+    public enum RSpanFlags : int
+    {
+        R_SPAN_BOLD = 1,
+        R_SPAN_ITALIC = 2,
+        R_SPAN_UNDERLINE = 4,
+        R_SPAN_LINE_THROUGH = 8,
+    }
+
     public enum RToastKind : int
     {
         /// <summary>
@@ -3250,6 +3281,46 @@ namespace Raven
     }
 
     /// <summary>
+    /// A styled range of a label's text (Rlabel_set_spans). Each field left 0 is the label's own.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RTextSpan
+    {
+        /// <summary>
+        /// The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+        /// </summary>
+        public int start;
+        /// <summary>
+        /// The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+        /// </summary>
+        public int end;
+        /// <summary>
+        /// Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+        /// </summary>
+        public uint color;
+        /// <summary>
+        /// Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+        /// </summary>
+        public uint background;
+        /// <summary>
+        /// Text size; 0, the label's own.
+        /// </summary>
+        public float size;
+        /// <summary>
+        /// Font; 0, the label's own.
+        /// </summary>
+        public uint font;
+        /// <summary>
+        /// RSpanFlags.
+        /// </summary>
+        public uint flags;
+        /// <summary>
+        /// A link: given to the link callback (Rlabel_set_link_callback) when clicked; NULL, none.
+        /// </summary>
+        public IntPtr link;
+    }
+
+    /// <summary>
     /// How a PDF document is printed. Every field may be left to zero.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -4272,6 +4343,9 @@ namespace Raven
     /// </summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void RImageFinishedCallback(uint image, IntPtr user_data);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void RTextInputSelectionCallback(uint text_input, int start, int end, IntPtr user_data);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void RTextChangedCallback(uint text_input, IntPtr text, IntPtr user_data);
@@ -8029,6 +8103,47 @@ namespace Raven
         public static string Rlabel_get_plain_text(uint label) { return Text(Rlabel_get_plain_text_(label)); }
 
         /// <summary>
+        /// Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+        /// default): no limit. The label measures that many lines.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rlabel_set_max_lines(uint label, int lines);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Rlabel_get_max_lines(uint label);
+
+        /// <summary>
+        /// What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+        /// default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown
+        /// (and any line wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rlabel_set_overflow(uint label, RTextOverflow overflow);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern RTextOverflow Rlabel_get_overflow(uint label);
+
+        /// <summary>
+        /// Styles ranges of a plain label's text: colours, a size, a font, bold, italic, underline,
+        /// line-through and links (clicked through Rlabel_set_link_callback, followed as a Markdown
+        /// link's otherwise). Overlapping spans combine, a later one's fields over an earlier one's. The
+        /// spans and their links are copied. 0 spans (the default) is the plain label. Setting the text
+        /// keeps them; ranges past its end are ignored. A Markdown label ignores them.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rlabel_set_spans(uint label, ref RTextSpan spans, int count);
+
+        /// <summary>
+        /// Styles ranges of a plain label's text: colours, a size, a font, bold, italic, underline,
+        /// line-through and links (clicked through Rlabel_set_link_callback, followed as a Markdown
+        /// link's otherwise). Overlapping spans combine, a later one's fields over an earlier one's. The
+        /// spans and their links are copied. 0 spans (the default) is the plain label. Setting the text
+        /// keeps them; ranges past its end are ignored. A Markdown label ignores them.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rlabel_set_spans(uint label, IntPtr spans, int count);
+
+        /// <summary>
         /// R_TRUE lets the user select the text of the label with the
         /// mouse, as on a web page (Selectable="true" in XML): drag to select, a
         /// double click selects a word, a triple click a paragraph, Shift + click
@@ -8295,6 +8410,27 @@ namespace Raven
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Rtext_input_select_all(uint text_input);
+
+        /// <summary>
+        /// The selection, in characters of the text: from where it was started (`start`) to the
+        /// caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they
+        /// are equal.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rtext_input_get_selection(uint text_input, out int start, out int end);
+
+        /// <summary>
+        /// Selects from `start` to `end` (characters; the caret at `end`), clamped to the text. Calls no callback.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rtext_input_set_selection(uint text_input, int start, int end);
+
+        /// <summary>
+        /// Called when the user moves the selection or the caret without changing the text (the
+        /// changed callback is called when the text changes). NULL, the default: none.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rtext_input_set_selection_callback(uint text_input, RTextInputSelectionCallback callback, IntPtr user_data);
 
         /// <summary>
         /// What it holds: picks the on-screen keyboard on mobile. Default: R_TEXT_INPUT_TYPE_TEXT.

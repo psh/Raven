@@ -382,6 +382,16 @@ void rvn_md_free(rvn_md_t* md);
 rvn_vec2_t rvn_md_layout(rvn_md_t* md, const rvn_widget_t* widget, Rid font, float size, float width);
 /** Draws what the last layout placed, from (x, y) in the widget. `hot_link`: the link under the pointer, or -1. */
 void rvn_md_paint(const rvn_md_t* md, const rvn_widget_t* widget, RPainter* painter, float x, float y, rvn_color_t color, int hot_link);
+/** As rvn_md_paint, showing at most `max_lines` lines (0: all), ending with "…" the last one shown when more
+ *  follow, and any line wider than `avail` (0: no limit) when `ellipsis`. */
+void rvn_md_paint_ex(const rvn_md_t* md, const rvn_widget_t* widget, RPainter* painter, float x, float y, rvn_color_t color, int hot_link,
+	int max_lines, int ellipsis, float avail);
+/** How many lines the laid out text has, and the height of its first `lines` (all when 0 or more than it has). */
+int rvn_md_line_count(const rvn_md_t* md);
+float rvn_md_height_of_lines(const rvn_md_t* md, int lines);
+/** A paragraph of `text` styled by `spans` (Rlabel_set_spans), as a label's: lines broken at '\n', spaced as a plain
+ *  label's, aligned 0 left, 1 center, 2 right. */
+rvn_md_t* rvn_md_from_spans(const char* text, const RTextSpan* spans, int count, int align);
 /** Link at a point of the laid out text, or -1. */
 int rvn_md_link_at(const rvn_md_t* md, float x, float y);
 /** Address of a link, or NULL. */

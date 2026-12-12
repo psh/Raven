@@ -902,6 +902,25 @@ Text_Align :: enum i32 {
 	Right = 0x0282,
 }
 
+// What a label does with text past its lines or its width (Rlabel_set_overflow).
+Text_Overflow :: enum i32 {
+	// Cut at the label's bounds: the default, as Raven always did.
+	Clip = 0x0CD0,
+	// The last line shown ends with "…" where it is cut.
+	Ellipsis = 0x0CD1,
+	// Drawn past the label's bounds, not cut.
+	Visible = 0x0CD2,
+}
+
+// How a styled span looks (RTextSpan::flags).
+Span_Flag :: enum u32 {
+	Bold = 0,
+	Italic = 1,
+	Underline = 2,
+	Line_Through = 3,
+}
+Span_Flags :: bit_set[Span_Flag; u32]
+
 Toast_Kind :: enum i32 {
 	// A neutral message (the accent of the theme).
 	Info = 0x04E0,

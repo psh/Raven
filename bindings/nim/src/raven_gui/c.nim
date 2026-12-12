@@ -145,6 +145,10 @@ type
     ## What scrolled the box.
   RDirection* = cint
   RTextAlign* = cint
+  RTextOverflow* = cint
+    ## What a label does with text past its lines or its width (Rlabel_set_overflow).
+  RSpanFlags* = cint
+    ## How a styled span looks (RTextSpan::flags).
   RToastKind* = cint
   RToastQueue* = cint
     ## What a Toast does with a message that comes while another one is shown.
@@ -367,6 +371,7 @@ type
   RSliderChangedCallback* = proc (slider: Rid, value: cfloat, user_data: pointer) {.cdecl.}
   RImageFinishedCallback* = proc (image: Rid, user_data: pointer) {.cdecl.}
     ## Called when the animation stops after its last play (at the next frame), before the action of the image.
+  RTextInputSelectionCallback* = proc (text_input: Rid, start: cint, `end`: cint, user_data: pointer) {.cdecl.}
   RTextChangedCallback* = proc (text_input: Rid, text: cstring, user_data: pointer) {.cdecl.}
   RSpinBoxChangedCallback* = proc (spin_box: Rid, value: cdouble, user_data: pointer) {.cdecl.}
   RComboBoxChangedCallback* = proc (combo_box: Rid, index: cint, user_data: pointer) {.cdecl.}
@@ -965,6 +970,24 @@ type
       ## The same turn as `rotation`, since the previous event.
     cancelled*: cint
       ## R_GESTURE_END: R_TRUE when the system took the gesture back (nothing must happen as for an end).
+  RTextSpan* {.bycopy.} = object
+    ## A styled range of a label's text (Rlabel_set_spans). Each field left 0 is the label's own.
+    start*: cint
+      ## The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+    `end`*: cint
+      ## The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+    color*: uint32
+      ## Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+    background*: uint32
+      ## Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+    size*: cfloat
+      ## Text size; 0, the label's own.
+    font*: Rid
+      ## Font; 0, the label's own.
+    flags*: uint32
+      ## RSpanFlags.
+    link*: cstring
+      ## A link: given to the link callback (Rlabel_set_link_callback) when clicked; NULL, none.
   RPdfPrintDesc* {.bycopy.} = object
     ## How a PDF document is printed. Every field may be left to zero.
     window*: Rid
@@ -2145,6 +2168,20 @@ const
   R_TEXT_ALIGN_LEFT*: RTextAlign = 0x0280
   R_TEXT_ALIGN_CENTER*: RTextAlign = 0x0281
   R_TEXT_ALIGN_RIGHT*: RTextAlign = 0x0282
+
+  # RTextOverflow
+  R_TEXT_OVERFLOW_CLIP*: RTextOverflow = 0x0CD0
+    ## Cut at the label's bounds: the default, as Raven always did.
+  R_TEXT_OVERFLOW_ELLIPSIS*: RTextOverflow = 0x0CD1
+    ## The last line shown ends with "…" where it is cut.
+  R_TEXT_OVERFLOW_VISIBLE*: RTextOverflow = 0x0CD2
+    ## Drawn past the label's bounds, not cut.
+
+  # RSpanFlags
+  R_SPAN_BOLD*: RSpanFlags = 1
+  R_SPAN_ITALIC*: RSpanFlags = 2
+  R_SPAN_UNDERLINE*: RSpanFlags = 4
+  R_SPAN_LINE_THROUGH*: RSpanFlags = 8
 
   # RToastKind
   R_TOAST_INFO*: RToastKind = 0x04E0
@@ -4177,6 +4214,21 @@ proc Rlabel_get_markdown*(label: Rid): cint {.rapi.}
 proc Rlabel_set_link_callback*(label: Rid, callback: RLabelLinkCallback, user_data: pointer) {.rapi.}
 proc Rlabel_get_plain_text*(label: Rid): cstring {.rapi.}
   ## The text of a Markdown label without its marks, as a reader sees it. Valid until the next call.
+proc Rlabel_set_max_lines*(label: Rid, lines: cint) {.rapi.}
+  ## Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+  ## default): no limit. The label measures that many lines.
+proc Rlabel_get_max_lines*(label: Rid): cint {.rapi.}
+proc Rlabel_set_overflow*(label: Rid, overflow: RTextOverflow) {.rapi.}
+  ## What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+  ## default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown
+  ## (and any line wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them.
+proc Rlabel_get_overflow*(label: Rid): RTextOverflow {.rapi.}
+proc Rlabel_set_spans*(label: Rid, spans: ptr RTextSpan, count: cint) {.rapi.}
+  ## Styles ranges of a plain label's text: colours, a size, a font, bold, italic, underline,
+  ## line-through and links (clicked through Rlabel_set_link_callback, followed as a Markdown
+  ## link's otherwise). Overlapping spans combine, a later one's fields over an earlier one's. The
+  ## spans and their links are copied. 0 spans (the default) is the plain label. Setting the text
+  ## keeps them; ranges past its end are ignored. A Markdown label ignores them.
 proc Rlabel_set_selectable*(label: Rid, selectable: cint) {.rapi.}
   ## R_TRUE lets the user select the text of the label with the
   ## mouse, as on a web page (Selectable="true" in XML): drag to select, a
@@ -4279,6 +4331,15 @@ proc Rtext_input_set_insets*(text_input: Rid, start: cfloat, `end`: cfloat) {.ra
   ## The start is on the right in a right-to-left layout. Default 0, 0.
 proc Rtext_input_get_insets*(text_input: Rid, start: ptr cfloat, `end`: ptr cfloat) {.rapi.}
 proc Rtext_input_select_all*(text_input: Rid) {.rapi.}
+proc Rtext_input_get_selection*(text_input: Rid, start: ptr cint, `end`: ptr cint) {.rapi.}
+  ## The selection, in characters of the text: from where it was started (`start`) to the
+  ## caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they
+  ## are equal.
+proc Rtext_input_set_selection*(text_input: Rid, start: cint, `end`: cint) {.rapi.}
+  ## Selects from `start` to `end` (characters; the caret at `end`), clamped to the text. Calls no callback.
+proc Rtext_input_set_selection_callback*(text_input: Rid, callback: RTextInputSelectionCallback, user_data: pointer) {.rapi.}
+  ## Called when the user moves the selection or the caret without changing the text (the
+  ## changed callback is called when the text changes). NULL, the default: none.
 proc Rtext_input_set_input_type*(text_input: Rid, `type`: RTextInputType) {.rapi.}
   ## What it holds: picks the on-screen keyboard on mobile. Default: R_TEXT_INPUT_TYPE_TEXT.
 proc Rtext_input_get_input_type*(text_input: Rid): RTextInputType {.rapi.}

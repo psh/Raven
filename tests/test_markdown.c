@@ -336,6 +336,183 @@ static void test_unclosed_marks(void) {
 	free(text);
 }
 
+static int g_selections, g_sel_start, g_sel_end;
+
+static void on_selection(Rid input, int start, int end, void* user_data) {
+	(void)input;
+	(void)user_data;
+	g_selections++;
+	g_sel_start = start;
+	g_sel_end = end;
+}
+
+/* A plain label alone in a window 400 wide, laid out. */
+static Rid plain_label(const char* text, int wrap) {
+	Rid label = Rlabel_create(text);
+	Rid box = Rwidget_create(R_WIDGET_VBOX);
+	Rlabel_set_wrap(label, wrap);
+	Rslot_set_valign(label, R_VALIGN_TOP);
+	Rwidget_add_child(box, label);
+	Rwindow_set_content(g_window, box);
+	Rdraw_frame();
+	return label;
+}
+
+static float desired_height(Rid label) {
+	float w, h;
+	Rdraw_frame();
+	Rwidget_get_desired_size(label, &w, &h);
+	return h;
+}
+
+static void test_line_limits(void) {
+	static const char long_text[] = "the quick brown fox jumps over the lazy dog and keeps on running far beyond the edge "
+		"of the window, line after line, until it is cut where the label says";
+	Rid label = plain_label("one\ntwo", R_FALSE);
+	float two = desired_height(label), all;
+	Rid parsed;
+
+	/* plain, wrapped: as many lines as asked, ellipsis or not */
+	label = plain_label(long_text, R_TRUE);
+	all = desired_height(label);
+	CHECK(all > two * 1.2f);
+	CHECK(Rlabel_get_max_lines(label) == 0 && Rlabel_get_overflow(label) == R_TEXT_OVERFLOW_CLIP);
+	Rlabel_set_max_lines(label, 2);
+	CHECK_NEAR(desired_height(label), two);
+	Rlabel_set_overflow(label, R_TEXT_OVERFLOW_ELLIPSIS);
+	CHECK_NEAR(desired_height(label), two);
+	Rwidget_set_direction(label, R_DIRECTION_RTL);
+	Rdraw_frame();
+	Rwidget_set_direction(label, R_DIRECTION_INHERIT);
+	Rlabel_set_max_lines(label, 0);
+	CHECK_NEAR(desired_height(label), all);
+
+	/* plain, not wrapped: lines of its own, and one too wide for the label ellipsized */
+	label = plain_label("first\nsecond\nthird", R_FALSE);
+	Rlabel_set_max_lines(label, 2);
+	CHECK_NEAR(desired_height(label), two);
+	label = plain_label(long_text, R_FALSE);
+	Rlabel_set_overflow(label, R_TEXT_OVERFLOW_ELLIPSIS);
+	Rdraw_frame();
+	Rlabel_set_overflow(label, R_TEXT_OVERFLOW_VISIBLE);
+	Rdraw_frame();
+
+	/* Markdown: the first lines of the laid out text */
+	label = markdown_label(long_text);
+	all = desired_height(label);
+	Rlabel_set_max_lines(label, 1);
+	CHECK(desired_height(label) < all * 0.6f);
+	Rlabel_set_overflow(label, R_TEXT_OVERFLOW_ELLIPSIS);
+	Rdraw_frame();
+
+	/* XML, and the errors */
+	{
+		static const char xml[] = "<Label Text=\"a\" MaxLines=\"3\" Overflow=\"Ellipsis\"/>";
+		parsed = Rwidget_create_from_xml(xml, sizeof(xml) - 1);
+		CHECK(Rlabel_get_max_lines(parsed) == 3);
+		CHECK(Rlabel_get_overflow(parsed) == R_TEXT_OVERFLOW_ELLIPSIS);
+		Rwidget_destroy(parsed);
+	}
+	EXPECT_ERRORS_BEGIN();
+	Rlabel_set_overflow(label, (RTextOverflow)99);
+	EXPECT_ERRORS_END(1);
+}
+
+static void test_spans(void) {
+	static const char text[] = "Hello bold world\nsecond line with a link here";
+	static const char wrapped[] = "a long styled sentence that wraps over several lines in a label of four hundred units, and more and more words";
+	float wrapped_height;
+	Rid plain = plain_label(text, R_FALSE);
+	float plain_height = desired_height(plain), x, y, w, h;
+	Rid label;
+	RTextSpan spans[4];
+
+	/* styled spans keep a plain label's lines: no taller for colours, bold and lines */
+	label = plain_label(text, R_FALSE);
+	memset(spans, 0, sizeof(spans));
+	spans[0].start = 6; spans[0].end = 10; spans[0].flags = R_SPAN_BOLD | R_SPAN_UNDERLINE; spans[0].color = 0xFF0000FFu;
+	spans[1].start = 0; spans[1].end = 16; spans[1].background = 0xFFFF0080u; spans[1].flags = R_SPAN_ITALIC;
+	spans[2].start = 36; spans[2].end = 40; spans[2].link = "https://example.com/span"; spans[2].flags = R_SPAN_LINE_THROUGH;
+	Rlabel_set_spans(label, spans, 3);
+	CHECK_NEAR(desired_height(label), plain_height);
+	CHECK_STR(Rlabel_get_plain_text(label), text);
+
+	/* a link of a span is clicked as a Markdown link is */
+	Rlabel_set_link_callback(label, on_link, NULL);
+	Rwidget_get_rect(label, &x, &y, &w, &h);
+	g_links = 0;
+	{
+		float at;
+		for (at = 4.0f; at < 390.0f && g_links == 0; at += 4.0f) test_click_at(g_window, x + at, y + h * 0.75f);
+		CHECK(g_links == 1);
+		CHECK_STR(g_link, "https://example.com/span");
+	}
+
+	/* a larger size makes its line taller; setting the text keeps the spans */
+	spans[3].start = 0; spans[3].end = 5; spans[3].size = 40.0f;
+	Rlabel_set_spans(label, spans, 4);
+	CHECK(desired_height(label) > plain_height + 10.0f);
+	Rlabel_set_text(label, "Hi");
+	CHECK(desired_height(label) > plain_height * 0.5f + 10.0f);
+
+	/* wrapped across a span, cut to a line, centred: laid out and painted */
+	label = plain_label(wrapped, R_TRUE);
+	wrapped_height = desired_height(label);
+	spans[0].start = 2; spans[0].end = 90; spans[0].flags = R_SPAN_BOLD; spans[0].link = NULL;
+	Rlabel_set_spans(label, spans, 1);
+	Rlabel_set_text_align(label, R_TEXT_ALIGN_CENTER);
+	Rlabel_set_max_lines(label, 1);
+	Rlabel_set_overflow(label, R_TEXT_OVERFLOW_ELLIPSIS);
+	CHECK_NEAR(desired_height(label), plain_height * 0.5f);
+
+	/* none: the plain label again */
+	Rlabel_set_spans(label, NULL, 0);
+	Rlabel_set_max_lines(label, 0);
+	CHECK_NEAR(desired_height(label), wrapped_height);
+	EXPECT_ERRORS_BEGIN();
+	Rlabel_set_spans(label, NULL, 2);
+	EXPECT_ERRORS_END(1);
+}
+
+static void test_input_selection(void) {
+	Rid input = Rwidget_create(R_WIDGET_TEXT_INPUT);
+	int start = -1, end = -1;
+	Rwindow_set_content(g_window, input);
+	Rtext_input_set_text(input, "h\xC3\xA9llo w\xC3\xB6rld");
+	Rdraw_frame();
+	/* set_text leaves the caret at the end, as before: 11 characters */
+	Rtext_input_get_selection(input, &start, &end);
+	CHECK(start == 11 && end == 11);
+	/* characters, not bytes: 1 to 4 is "éll" */
+	Rtext_input_set_selection(input, 1, 4);
+	Rtext_input_get_selection(input, &start, &end);
+	CHECK(start == 1 && end == 4);
+	Rwidget_focus(input);
+	CHECK(Rwindow_get_text_input_selection(g_window, &start, &end));
+	CHECK(start == 1 && end == 5);
+	/* backwards: start after end */
+	Rtext_input_set_selection(input, 9, 7);
+	Rtext_input_get_selection(input, &start, &end);
+	CHECK(start == 9 && end == 7);
+
+	/* the callback: when the user moves the caret, not when they type, nor for set_selection */
+	g_selections = 0;
+	Rtext_input_set_selection_callback(input, on_selection, NULL);
+	Rtext_input_set_selection(input, 3, 3);
+	CHECK(g_selections == 0);
+	test_key(g_window, R_KEY_RIGHT, 0);
+	CHECK(g_selections == 1);
+	CHECK(g_sel_start == 4 && g_sel_end == 4);
+	Rwindow_inject_text(g_window, "x");
+	CHECK(g_selections == 1);
+	test_key(g_window, R_KEY_LEFT, R_MOD_SHIFT);
+	CHECK(g_selections == 2);
+	CHECK(g_sel_start == 5 && g_sel_end == 4);
+	Rtext_input_set_selection_callback(input, NULL, NULL);
+	test_key(g_window, R_KEY_RIGHT, 0);
+	CHECK(g_selections == 2);
+}
+
 int main(void) {
 	if (!test_init(0)) {
 		printf("test_markdown: cannot initialize Raven\n");
@@ -348,6 +525,9 @@ int main(void) {
 	RUN(test_fonts);
 	RUN(test_editor);
 	RUN(test_unclosed_marks);
+	RUN(test_line_limits);
+	RUN(test_spans);
+	RUN(test_input_selection);
 	Rwindow_destroy(g_window);
 	Rshutdown();
 	return test_report("test_markdown");

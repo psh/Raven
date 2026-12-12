@@ -1441,6 +1441,33 @@ pattern R_TEXT_ALIGN_CENTER = RTextAlign 641
 pattern R_TEXT_ALIGN_RIGHT :: RTextAlign
 pattern R_TEXT_ALIGN_RIGHT = RTextAlign 642
 
+-- | What a label does with text past its lines or its width (Rlabel_set_overflow).
+newtype RTextOverflow = RTextOverflow CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+-- | Cut at the label's bounds: the default, as Raven always did.
+pattern R_TEXT_OVERFLOW_CLIP :: RTextOverflow
+pattern R_TEXT_OVERFLOW_CLIP = RTextOverflow 3280
+-- | The last line shown ends with "…" where it is cut.
+pattern R_TEXT_OVERFLOW_ELLIPSIS :: RTextOverflow
+pattern R_TEXT_OVERFLOW_ELLIPSIS = RTextOverflow 3281
+-- | Drawn past the label's bounds, not cut.
+pattern R_TEXT_OVERFLOW_VISIBLE :: RTextOverflow
+pattern R_TEXT_OVERFLOW_VISIBLE = RTextOverflow 3282
+
+-- | How a styled span looks (RTextSpan::flags).
+newtype RSpanFlags = RSpanFlags CInt
+    deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
+
+pattern R_SPAN_BOLD :: RSpanFlags
+pattern R_SPAN_BOLD = RSpanFlags 1
+pattern R_SPAN_ITALIC :: RSpanFlags
+pattern R_SPAN_ITALIC = RSpanFlags 2
+pattern R_SPAN_UNDERLINE :: RSpanFlags
+pattern R_SPAN_UNDERLINE = RSpanFlags 4
+pattern R_SPAN_LINE_THROUGH :: RSpanFlags
+pattern R_SPAN_LINE_THROUGH = RSpanFlags 8
+
 newtype RToastKind = RToastKind CInt
     deriving newtype (Eq, Ord, Show, Num, Bits, Storable)
 
@@ -2871,6 +2898,12 @@ type RImageFinishedCallback = FunPtr (Rid -> Ptr () -> IO ())
 -- | Makes a 'RImageFinishedCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
 -- no longer calls it.
 foreign import ccall "wrapper" mkRImageFinishedCallback :: (Rid -> Ptr () -> IO ()) -> IO RImageFinishedCallback
+
+type RTextInputSelectionCallback = FunPtr (Rid -> CInt -> CInt -> Ptr () -> IO ())
+
+-- | Makes a 'RTextInputSelectionCallback' of a Haskell function; free it with 'freeHaskellFunPtr' once the library
+-- no longer calls it.
+foreign import ccall "wrapper" mkRTextInputSelectionCallback :: (Rid -> CInt -> CInt -> Ptr () -> IO ()) -> IO RTextInputSelectionCallback
 
 type RTextChangedCallback = FunPtr (Rid -> CString -> Ptr () -> IO ())
 
@@ -4382,6 +4415,52 @@ instance Storable RGestureEvent where
         pokeByteOff p 64 (rGestureEvent_total_y v)
         pokeByteOff p 68 (rGestureEvent_rotation_delta v)
         pokeByteOff p 72 (rGestureEvent_cancelled v)
+
+-- | A styled range of a label's text (Rlabel_set_spans). Each field left 0 is the label's own.
+data RTextSpan = RTextSpan
+    { rTextSpan_start :: CInt
+      -- ^ The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+    , rTextSpan_end :: CInt
+      -- ^ The range, in UTF-8 bytes of the label's text: from `start` up to, not including, `end`.
+    , rTextSpan_color :: Word32
+      -- ^ Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+    , rTextSpan_background :: Word32
+      -- ^ Colours, 0xRRGGBBAA; 0, the label's own (none behind).
+    , rTextSpan_size :: CFloat
+      -- ^ Text size; 0, the label's own.
+    , rTextSpan_font :: Rid
+      -- ^ Font; 0, the label's own.
+    , rTextSpan_flags :: Word32
+      -- ^ RSpanFlags.
+    , rTextSpan_link :: CString
+      -- ^ A link: given to the link callback (Rlabel_set_link_callback) when clicked; NULL, none.
+    } deriving (Eq, Show)
+
+-- | The zeroed structure (what @RTextSpan x = {0};@ is in C).
+rTextSpan :: RTextSpan
+rTextSpan = RTextSpan (0) (0) (0) (0) (0) (0) (0) (nullPtr)
+
+instance Storable RTextSpan where
+    sizeOf _ = 40
+    alignment _ = 8
+    peek p = RTextSpan
+        <$> peekByteOff p 0
+        <*> peekByteOff p 4
+        <*> peekByteOff p 8
+        <*> peekByteOff p 12
+        <*> peekByteOff p 16
+        <*> peekByteOff p 20
+        <*> peekByteOff p 24
+        <*> peekByteOff p 32
+    poke p v = do
+        pokeByteOff p 0 (rTextSpan_start v)
+        pokeByteOff p 4 (rTextSpan_end v)
+        pokeByteOff p 8 (rTextSpan_color v)
+        pokeByteOff p 12 (rTextSpan_background v)
+        pokeByteOff p 16 (rTextSpan_size v)
+        pokeByteOff p 20 (rTextSpan_font v)
+        pokeByteOff p 24 (rTextSpan_flags v)
+        pokeByteOff p 32 (rTextSpan_link v)
 
 -- | How a PDF document is printed. Every field may be left to zero.
 data RPdfPrintDesc = RPdfPrintDesc
@@ -7260,6 +7339,26 @@ foreign import ccall safe "Rlabel_set_link_callback" rlabel_set_link_callback ::
 -- | The text of a Markdown label without its marks, as a reader sees it. Valid until the next call.
 foreign import ccall safe "Rlabel_get_plain_text" rlabel_get_plain_text :: Rid -> IO CString
 
+-- | Shows at most `lines` lines of the label's text: plain, Markdown or styled. 0 (the
+-- default): no limit. The label measures that many lines.
+foreign import ccall safe "Rlabel_set_max_lines" rlabel_set_max_lines :: Rid -> CInt -> IO ()
+
+foreign import ccall safe "Rlabel_get_max_lines" rlabel_get_max_lines :: Rid -> IO CInt
+
+-- | What the label does with text past its lines or its width: R_TEXT_OVERFLOW_CLIP (the
+-- default) cuts it at the label's bounds, R_TEXT_OVERFLOW_ELLIPSIS ends the last line shown
+-- (and any line wider than the label) with "…", R_TEXT_OVERFLOW_VISIBLE draws it past them.
+foreign import ccall safe "Rlabel_set_overflow" rlabel_set_overflow :: Rid -> RTextOverflow -> IO ()
+
+foreign import ccall safe "Rlabel_get_overflow" rlabel_get_overflow :: Rid -> IO RTextOverflow
+
+-- | Styles ranges of a plain label's text: colours, a size, a font, bold, italic, underline,
+-- line-through and links (clicked through Rlabel_set_link_callback, followed as a Markdown
+-- link's otherwise). Overlapping spans combine, a later one's fields over an earlier one's. The
+-- spans and their links are copied. 0 spans (the default) is the plain label. Setting the text
+-- keeps them; ranges past its end are ignored. A Markdown label ignores them.
+foreign import ccall safe "Rlabel_set_spans" rlabel_set_spans :: Rid -> Ptr RTextSpan -> CInt -> IO ()
+
 -- | R_TRUE lets the user select the text of the label with the
 -- mouse, as on a web page (Selectable="true" in XML): drag to select, a
 -- double click selects a word, a triple click a paragraph, Shift + click
@@ -7417,6 +7516,18 @@ foreign import ccall safe "Rtext_input_set_insets" rtext_input_set_insets :: Rid
 foreign import ccall safe "Rtext_input_get_insets" rtext_input_get_insets :: Rid -> Ptr CFloat -> Ptr CFloat -> IO ()
 
 foreign import ccall safe "Rtext_input_select_all" rtext_input_select_all :: Rid -> IO ()
+
+-- | The selection, in characters of the text: from where it was started (`start`) to the
+-- caret (`end`), so `start` is after `end` when it was made backwards; the caret alone where they
+-- are equal.
+foreign import ccall safe "Rtext_input_get_selection" rtext_input_get_selection :: Rid -> Ptr CInt -> Ptr CInt -> IO ()
+
+-- | Selects from `start` to `end` (characters; the caret at `end`), clamped to the text. Calls no callback.
+foreign import ccall safe "Rtext_input_set_selection" rtext_input_set_selection :: Rid -> CInt -> CInt -> IO ()
+
+-- | Called when the user moves the selection or the caret without changing the text (the
+-- changed callback is called when the text changes). NULL, the default: none.
+foreign import ccall safe "Rtext_input_set_selection_callback" rtext_input_set_selection_callback :: Rid -> RTextInputSelectionCallback -> Ptr () -> IO ()
 
 -- | What it holds: picks the on-screen keyboard on mobile. Default: R_TEXT_INPUT_TYPE_TEXT.
 foreign import ccall safe "Rtext_input_set_input_type" rtext_input_set_input_type :: Rid -> RTextInputType -> IO ()
