@@ -44,6 +44,14 @@ import raven.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /**
+ * What [AnimatedVisibility]'s content, and [AnimatedContent]'s, is composed in, as Compose's.
+ * Compose's `transition` and `Modifier.animateEnterExit` are not offered (section 12).
+ */
+public interface AnimatedVisibilityScope
+
+private object VisibilityScope : AnimatedVisibilityScope
+
+/**
  * Shows [content] while [visible], as Compose's `AnimatedVisibility`: it arrives with [enter] and
  * leaves with [exit], each part (fade, slide, scale, size) animated with its own spec on
  * compose-raven's frame clock, then is removed. Content visible from the start shows at once. A
@@ -57,13 +65,33 @@ public fun AnimatedVisibility(
     enter: EnterTransition = fadeIn() + expandIn(),
     exit: ExitTransition = shrinkOut() + fadeOut(),
     label: String = "AnimatedVisibility",
+    content: @Composable AnimatedVisibilityScope.() -> Unit,
+) {
+    AnimatedVisibilitySlot(visible, modifier, enter, exit, animateFirst = false, onSize = {}, onExited = {}) { VisibilityScope.content() }
+}
+
+/**
+ * [AnimatedVisibility]'s body, also each of [AnimatedContent]'s contents: with [animateFirst],
+ * content visible from the start enters (a new target); [onSize] hears the content's size and
+ * [onExited] that an exit ended.
+ */
+@Composable
+internal fun AnimatedVisibilitySlot(
+    visible: Boolean,
+    modifier: Modifier,
+    enter: EnterTransition,
+    exit: ExitTransition,
+    animateFirst: Boolean,
+    onSize: (IntSize) -> Unit,
+    onExited: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val state = remember { VisibilityState(visible) }
+    val state = remember { VisibilityState(visible, animateFirst) }
     val currentEnter by rememberUpdatedState(enter.data)
     val currentExit by rememberUpdatedState(exit.data)
+    val currentOnExited by rememberUpdatedState(onExited)
     LaunchedEffect(visible) {
-        if (visible) state.enter(currentEnter) else state.exit(currentExit)
+        if (visible) state.enter(currentEnter) else if (state.exit(currentExit)) currentOnExited()
     }
     if (!state.shown) return
     val data = if (state.exiting) currentExit else currentEnter
@@ -84,18 +112,20 @@ public fun AnimatedVisibility(
             ),
         contentAlignment = data.changeSize?.alignment ?: Alignment.TopStart,
     ) {
-        MeasuredBox({ state.size = it }) { content() }
+        MeasuredBox({ state.size = it; onSize(it) }) { content() }
         // Exiting: what is drawn takes no input.
         if (state.exiting) Box(Modifier.fillMaxSize().pointerInput(Unit) {}) {}
     }
 }
 
 /** What an [AnimatedVisibility] shows and where each of its animated values is. */
-private class VisibilityState(visible: Boolean) {
+private class VisibilityState(visible: Boolean, animateFirst: Boolean) {
     var shown by mutableStateOf(visible)
     var exiting by mutableStateOf(false)
+    // A first appearance that animates: hidden from the start until its starting values are set.
+    private var pendingFirst = visible && animateFirst
     // Entering before the content's size is known: hidden until it is.
-    var waiting by mutableStateOf(false)
+    var waiting by mutableStateOf(pendingFirst)
     // The laid-out size is animated (an expand or a shrink running, or done but not yet given back).
     var sizing by mutableStateOf(false)
     var size by mutableStateOf(IntSize(0, 0))
@@ -106,7 +136,7 @@ private class VisibilityState(visible: Boolean) {
     val width = Animatable(0f)
     val height = Animatable(0f)
     // Whether the content has been anywhere but in place since it was composed: a first appearance doesn't animate.
-    private var moved = !visible
+    private var moved = !visible || animateFirst
 
     private val atRest: Boolean
         get() = alpha.value == 1f && x.value == 0f && y.value == 0f && scale.value == 1f && !sizing
@@ -115,8 +145,9 @@ private class VisibilityState(visible: Boolean) {
         shown = true
         exiting = false
         if (!moved) return
-        if (atRest && !waiting) {
+        if (atRest && (!waiting || pendingFirst)) {
             // From nothing: the starting values, once the content's size is known.
+            pendingFirst = false
             waiting = true
             awaitSize()
             data.fade?.let { alpha.snapTo(it.alpha) }
@@ -129,8 +160,9 @@ private class VisibilityState(visible: Boolean) {
         sizing = false
     }
 
-    suspend fun exit(data: TransitionData) {
-        if (!shown) return
+    /** Exits; true once the content is gone, false when it wasn't showing. */
+    suspend fun exit(data: TransitionData): Boolean {
+        if (!shown) return false
         moved = true
         exiting = true
         if (data.changeSize != null && !sizing) {
@@ -152,6 +184,7 @@ private class VisibilityState(visible: Boolean) {
         x.snapTo(0f)
         y.snapTo(0f)
         scale.snapTo(1f)
+        return true
     }
 
     /**

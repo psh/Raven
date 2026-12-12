@@ -216,6 +216,10 @@ public class RavenNode internal constructor(
     @InternalComposeRavenApi
     public val appliedAlpha: Float get() = ownLayer.appliedAlpha
 
+    /** The node this one is a child of, for tests and the UI tools. */
+    @InternalComposeRavenApi
+    public val parentNode: RavenNode? get() = parent
+
     /** The render transform last given the node's own widget, null for none: Raven has no getter, for tests. */
     @InternalComposeRavenApi
     public val appliedRenderTransform: RenderTransformElement? get() = ownLayer.appliedTransform

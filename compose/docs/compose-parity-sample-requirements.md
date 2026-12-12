@@ -582,3 +582,32 @@ What an original sample should show:
 - a grid of rounded cards, each a `Surface(onClick)` whose hover shade follows its corners;
 - a filter bar of `Surface(selected, onClick)` chips;
 - a `Surface(checked, onCheckedChange)` setting tile.
+
+## Animated content
+
+[Animation: AnimatedContent and Crossfade](issues/archive/0470-animation-animatedcontent-and-crossfade.md):
+`AnimatedContent`, `ContentTransform`, `togetherWith`, `using`, `SizeTransform`, the slide
+helpers, and `Crossfade`.
+
+How the corpora use them:
+- **`AnimatedContent`**: 18 files. Most swap one state's view for another, such as a loading,
+  error or loaded screen, a navigation rail's expanded or collapsed header, or a button's label.
+- **`togetherWith`**: 11 of the calls, with a `fadeIn` on the enter side.
+- **`using`**: 4 of the calls. Every `SizeTransform` given (3) is `SizeTransform(clip = false)`,
+  for content that grows past its old bounds.
+- **`contentKey`**: 3 uses, keeping a screen when only its data changes.
+- **`slideIntoContainer`**: once, for a pager-like change.
+- **`Crossfade`**: 7 files, swapping small states:
+  - a navigation item's icon when selected;
+  - a refresh button's icon for a spinner;
+  - a scrim;
+  - an intro gate;
+  - a chart's tooltip for the hovered slice.
+
+What an original sample should show:
+- a counter whose digits slide up or down by the direction of the change, using
+  `slideIntoContainer` and `slideOutOfContainer` chosen from `initialState` and `targetState`;
+- a card whose collapsed and expanded forms swap with `AnimatedContent`, its size animated by the
+  default `SizeTransform`;
+- a status area that goes from loading to loaded to error, keyed by `contentKey`;
+- a refresh button that crossfades its icon to a spinner while refreshing.

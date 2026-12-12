@@ -3180,6 +3180,18 @@ Decided in: [Popups and motion: exit transitions](issues/archive/0292-popups-and
   waits (`RavenAnimation.holdInfiniteAnimations`), as Compose's test rule does, or a composition
   reading one would never settle.
 
+- *As built* ([Animation: AnimatedContent and Crossfade](issues/archive/0470-animation-animatedcontent-and-crossfade.md)):
+  each content still showing is an `AnimatedVisibilitySlot`, `AnimatedVisibility`'s own body, keyed
+  by `contentKey`, in one `Box`.
+  - A new target's slot enters even on its first appearance (`animateFirst`), hidden until its
+    starting values are set.
+  - Every other slot exits with the new transform's exit, and is removed once gone (`onExited`).
+  - A key that comes back finds its slot mid-exit and turns round.
+  - A change of state under the same key shows at once, as Compose's.
+  - With a `SizeTransform`, the size shown at the change is held, then animated to the new
+    content's measured size with the transform's spec, the `Box` clipped while it moves.
+  - `AnimatedVisibility`'s content is now an `AnimatedVisibilityScope`, as Compose's.
+
 Decided in: [Compose parity: animation](issues/archive/0437-compose-parity-animation.md).
 
 ### Docking and the file browser (phase 3)
@@ -4672,7 +4684,9 @@ each difference that map decides to keep.
 | `ContentScale` has `Fit`, `Crop`, `FillBounds` and `None` only | also `Inside`, `FillWidth`, `FillHeight` | [8](#8-component-vocabulary) |
 | `Res` has drawables, fonts, files and strings (`stringResource`, `pluralStringResource`, compiled into Raven's string tables), qualified by language only, from an in-repo convention plugin; embedding is opt-in; no `stringArrayResource` | every qualifier (density, theme…), string arrays, and the published `org.jetbrains.compose` plugin | [8](#generated-resources-phase-5) |
 | `AnimatedVisibility`'s exiting content takes no input | exiting content is still interactive | [8](#enter-and-exit-transitions-phase-5) |
-| No `AnimatedContent`, `Crossfade`, `animateContentSize`, `animateEnterExit`, `updateTransition`, `MutableTransitionState`, shared elements, or `InfiniteTransition.animateValue`; `animate*AsState` for `Float`, `Dp`, `Color`, `Offset`, `Int`, `IntOffset`, `Size` and `Rect` only, and only tweens (not keyframes or snap) repeat | all of them | [8](#enter-and-exit-transitions-phase-5) |
+| No `animateContentSize`, `animateEnterExit` (nor `AnimatedVisibilityScope.transition`), `updateTransition`, `MutableTransitionState`, shared elements, or `InfiniteTransition.animateValue`; `animate*AsState` for `Float`, `Dp`, `Color`, `Offset`, `Int`, `IntOffset`, `Size` and `Rect` only, and only tweens (not keyframes or snap) repeat | all of them | [8](#enter-and-exit-transitions-phase-5) |
+| `AnimatedContent`'s `targetContentZIndex` is taken and ignored: the newest content is drawn on top | contents ordered by their z-index | [6](#animation-compose-parity) |
+| `slideIntoContainer` and `slideOutOfContainer` slide by the content's size, not the container's; they differ only while a size transform runs | the container's size | [6](#animation-compose-parity) |
 | `graphicsLayer` has alpha, translation, scale and origin only | rotation, shadows, clip shapes, render effects | [8](#enter-and-exit-transitions-phase-5) |
 | `Modifier.appearTransition` replays on every appearance | no counterpart | [6](#6-layout-and-modifiers) |
 | `TransitionRequester` plays a Raven transition on demand | no counterpart | [8](#transitions-and-island-phase-3) |
