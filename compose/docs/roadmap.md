@@ -401,7 +401,7 @@ One Raven change serves both areas (`verticalScroll` 5%, `aspectRatio` 4%, `cont
 
 | Done | Ticket | Built after |
 |:-:|---|---|
-| [ ] | [Raven: the desktop's dark mode and dialogs dismissed from outside](issues/0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md) | Raven change 44 |
+| [x] | [Raven: the desktop's dark mode and dialogs dismissed from outside](issues/archive/0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md) | Raven change 44 |
 | [ ] | [Platform shims: dark theme, windows and dialogs](issues/0477-platform-shims-dark-theme-windows-and-dialogs.md) | Raven: the desktop's dark mode… |
 | [ ] | [Platform shims: strings, clipboard and keyboard](issues/0478-platform-shims-strings-clipboard-and-keyboard.md) | AnnotatedString (stage 6) |
 

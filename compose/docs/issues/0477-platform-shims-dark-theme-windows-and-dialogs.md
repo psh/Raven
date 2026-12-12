@@ -4,7 +4,7 @@ status: open
 
 # Platform shims: dark theme, windows and dialogs
 
-Build `isSystemInDarkTheme` with `LocalSystemTheme`, the window shims and `DialogProperties`' Compose parameters, as [Platform shims](../spec.md#platform-shims-compose-parity) designs them. The yardstick finds `isSystemInDarkTheme` in 1.9% of files and `DialogProperties`' parameters and `rememberWindowState(width, height)` in 0.5% each. Built after [Raven: the desktop's dark mode and dialogs dismissed from outside](0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md). From [Compose parity: platform shims](archive/0443-compose-parity-platform-shims.md), on [Compose parity](maps/0431-compose-parity.md).
+Build `isSystemInDarkTheme` with `LocalSystemTheme`, the window shims and `DialogProperties`' Compose parameters, as [Platform shims](../spec.md#platform-shims-compose-parity) designs them. The yardstick finds `isSystemInDarkTheme` in 1.9% of files and `DialogProperties`' parameters and `rememberWindowState(width, height)` in 0.5% each. Built after [Raven: the desktop's dark mode and dialogs dismissed from outside](archive/0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md). From [Compose parity: platform shims](archive/0443-compose-parity-platform-shims.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 

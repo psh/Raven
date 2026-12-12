@@ -4528,8 +4528,11 @@ for change 6, which only a real macOS window reaches.
     - `Rdialog_set_dismiss_on_click_outside(Rid dialog, int enabled)`: a click on the scrim calls
       the dismiss callback, as Escape does; `R_FALSE` by default, so a dialog stays modal as now.
 
-    With C tests. Planned in [Compose parity: platform shims](issues/archive/0443-compose-parity-platform-shims.md),
-    built in [Raven: the desktop's dark mode and dialogs dismissed from outside](issues/0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md).
+    A click within the dialog's rectangle never dismisses it, even on a part that takes no clicks.
+    Raven's XML has no dialog element, so there is no XML attribute. With C tests (commit
+    `0107efb0`). Planned in [Compose parity: platform shims](issues/archive/0443-compose-parity-platform-shims.md),
+    built in [Raven: the desktop's dark mode and dialogs dismissed from outside](issues/archive/0475-raven-the-desktops-dark-mode-and-dialogs-dismissed-from-outside.md). Its
+    upstream proposal is [on hold](issues/on-hold/0476-propose-the-desktops-dark-mode-and-dialogs-dismissed-from-outside-upstream.md).
 45. **`Rimage_set_rotation(Rid image, float degrees)`** and `Rimage_set_rotation_origin(Rid image,
     float x, float y)` (fractions of its size, 0.5 by default) (required for `Modifier.rotate` and
     `rotationZ` on `Image` and `Icon`): an image widget's picture turned clockwise, drawn with
