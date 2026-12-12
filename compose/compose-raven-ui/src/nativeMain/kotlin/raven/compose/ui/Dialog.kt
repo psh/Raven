@@ -2,6 +2,11 @@
 
 package raven.compose.ui
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
+import raven.cinterop.R_KEY_ESCAPE
+import raven.cinterop.Rwindow_is_key_down
+import raven.cinterop.Rdialog_set_dismiss_on_click_outside
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionContext
@@ -33,16 +38,21 @@ import raven.cinterop.Rwidget_set_accessible_role
 import raven.cinterop.Rwindow_is_active
 import kotlin.coroutines.resume
 
-/** How a [Dialog] behaves. Raven's dialog is a modal sheet: a click outside it does nothing. */
+/** How a [Dialog] behaves, as Compose's. */
 @Immutable
 public data class DialogProperties(
     /** Whether Escape calls `onDismissRequest`; false, Escape does nothing. */
     val dismissOnBackPress: Boolean = true,
+    /** Whether a click on the veil around the dialog calls `onDismissRequest` (`Rdialog_set_dismiss_on_click_outside`). */
+    val dismissOnClickOutside: Boolean = true,
+    /** Taken and ignored: Raven's dialog is its content's size, centred (section 12). */
+    val usePlatformDefaultWidth: Boolean = true,
 )
 
 /**
  * A modal sheet over its window showing [content], which draws its own background (a `Surface`,
- * say). Escape calls [onDismissRequest] (unless [properties] say otherwise) and the dialog stays:
+ * say). Escape and a click on the veil around it call [onDismissRequest] (unless [properties] say
+ * otherwise) and the dialog stays:
  * the app closes it by leaving it out of the composition. Its content has a composition of its
  * own, under the window's, so it sees the window's CompositionLocals.
  */
@@ -58,13 +68,20 @@ public fun Dialog(
     val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
     val currentProperties by rememberUpdatedState(properties)
     val currentContent by rememberUpdatedState(content)
+    val dialogs = remember { androidx.compose.runtime.mutableStateOf<RavenDialog?>(null) }
     DisposableEffect(host, window) {
-        val dialog = RavenDialog(host, window.window, parent) {
-            if (currentProperties.dismissOnBackPress) currentOnDismissRequest()
+        val dialog = RavenDialog(host, window.window, parent) { byEscape ->
+            if (if (byEscape) currentProperties.dismissOnBackPress else currentProperties.dismissOnClickOutside) currentOnDismissRequest()
         }
         dialog.open { currentContent() }
-        onDispose { dialog.close() }
+        dialogs.value = dialog
+        onDispose {
+            dialogs.value = null
+            dialog.close()
+        }
     }
+    val dialog = dialogs.value
+    SideEffect { dialog?.setDismissOutside(properties.dismissOnClickOutside) }
 }
 
 /**
@@ -75,7 +92,8 @@ internal class RavenDialog(
     private val host: RavenHost,
     private val window: Rid,
     parent: CompositionContext,
-    private val dismiss: () -> Unit,
+    /** Asked to dismiss: by Escape (true) or by a click on the veil (false). */
+    private val dismiss: (byEscape: Boolean) -> Unit,
 ) {
     val root = RavenNode(Rwidget_create(R_WIDGET_OVERLAY), ChildKind.Many)
     private val composition = Composition(RavenApplier(root, host::onChangesApplied), parent)
@@ -106,10 +124,14 @@ internal class RavenDialog(
         closedByRaven = true
     }
 
-    /** Escape: the app decides, so Raven keeps the dialog. */
+    fun setDismissOutside(enabled: Boolean) {
+        if (Rwidget_is_valid(root.widget) == R_TRUE) Rdialog_set_dismiss_on_click_outside(root.widget, if (enabled) R_TRUE else R_FALSE)
+    }
+
+    /** Escape or a click on the veil (Escape is down for the one): the app decides, so Raven keeps the dialog. */
     fun onDismiss(): Int {
         try {
-            dismiss()
+            dismiss(Rwindow_is_key_down(window, R_KEY_ESCAPE) == R_TRUE)
         } catch (t: Throwable) {
             host.reportError(t)
         }

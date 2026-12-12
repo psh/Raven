@@ -679,3 +679,24 @@ What an original sample should show:
   fills the card's height beside text of varying length;
 - a segmented picker with `width(IntrinsicSize.Max)` whose segments all take the widest one's width;
 - a tab row whose indicator slides under the selected tab, placed with `Modifier.layout`.
+
+## Dark theme, windows and dialogs
+
+[Platform shims: dark theme, windows and dialogs](issues/archive/0477-platform-shims-dark-theme-windows-and-dialogs.md):
+`isSystemInDarkTheme`, `LocalSystemTheme`, the `WindowState` overloads,
+`singleWindowApplication(icon)` and `DialogProperties`.
+
+How the corpora use them:
+- **`isSystemInDarkTheme()`** (9 files) chooses the app's colours, as in
+  `if (isSystemInDarkTheme()) darkColors() else lightColors()`, or a theme's dark or light form.
+- **`DialogProperties`**:
+  - `usePlatformDefaultWidth = false` (6 uses), for dialogs that size themselves;
+  - `dismissOnClickOutside = false` (once), for a dialog that must be answered.
+- **`WindowPlacement.Fullscreen`** is in one file.
+
+What an original sample should show:
+- an app whose theme follows the desktop's dark mode live, through
+  `RavenTheme(dark = isSystemInDarkTheme())`;
+- a confirmation dialog that a click outside dismisses, beside one with
+  `dismissOnClickOutside = false` that must be answered;
+- a window opened with `rememberWindowState(width = …, height = …)`.

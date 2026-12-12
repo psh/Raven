@@ -81,6 +81,51 @@ class DefaultDialogsTest {
         assertEquals(false, hasDialog())
     }
 
+    /** A click on the veil, at the window's top-left corner, far from the dialog. */
+    private fun RavenTestScope.clickTheVeil() {
+        val window = Rwidget_get_window(onNodeWithTag("page").fetchWidget())
+        raven.cinterop.Rwindow_inject_mouse_move(window, 3f, 3f)
+        raven.cinterop.Rwindow_inject_mouse_button(window, raven.cinterop.R_MOUSE_LEFT, R_TRUE)
+        raven.cinterop.Rwindow_inject_mouse_button(window, raven.cinterop.R_MOUSE_LEFT, R_FALSE)
+        waitForIdle()
+    }
+
+    @Test
+    fun aClickOnTheVeilAsksByDefault() = runRavenTest {
+        var asked = 0
+        setContent {
+            Text("Page", Modifier.testTag("page"))
+            Dialog(onDismissRequest = { asked++ }) { Text("Sure?", Modifier.testTag("inside")) }
+        }
+        onNodeWithTag("inside").performClick()
+        assertEquals(0, asked, "a click inside never asks")
+        clickTheVeil()
+        assertEquals(1, asked)
+        assertTrue(hasDialog(), "the app decides")
+    }
+
+    @Test
+    fun withoutDismissOnClickOutsideTheVeilDoesNothingButEscapeAsks() = runRavenTest {
+        var asked = 0
+        var properties by mutableStateOf(DialogProperties(dismissOnClickOutside = false))
+        setContent {
+            Text("Page", Modifier.testTag("page"))
+            Dialog(onDismissRequest = { asked++ }, properties = properties) { Text("Stay") }
+        }
+        clickTheVeil()
+        assertEquals(0, asked)
+        pressKey(Key.Escape)
+        waitForIdle()
+        assertEquals(1, asked, "Escape still asks")
+        properties = DialogProperties(dismissOnBackPress = false)
+        waitForIdle()
+        pressKey(Key.Escape)
+        waitForIdle()
+        assertEquals(1, asked, "Escape no longer asks")
+        clickTheVeil()
+        assertEquals(2, asked, "the veil now does")
+    }
+
     @Test
     fun withoutDismissOnBackPressEscapeDoesNothing() = runRavenTest {
         var asked = 0

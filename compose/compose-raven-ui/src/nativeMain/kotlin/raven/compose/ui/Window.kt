@@ -413,7 +413,7 @@ internal class RavenWindow(
         settings.title,
         settings.size.width.toUnits(DEFAULT_WIDTH),
         settings.size.height.toUnits(DEFAULT_HEIGHT),
-        flags.toRaven(maximized = settings.placement == WindowPlacement.Maximized) or R_WINDOW_HIDDEN,
+        flags.toRaven(maximized = settings.placement == WindowPlacement.Maximized || settings.placement == WindowPlacement.Fullscreen) or R_WINDOW_HIDDEN,
     )
     val root = RavenNode(Rwidget_create(R_WIDGET_OVERLAY), ChildKind.Many)
     private val composition = Composition(RavenApplier(root, host::onChangesApplied), parent)
@@ -539,6 +539,7 @@ internal class RavenWindow(
             LocalWindowController provides controller,
             LocalAccessibilitySettings provides host.accessibility.settings,
             LocalDensity provides density.current,
+            LocalSystemTheme provides SystemThemeState.current,
             LocalUriHandler provides RavenUriHandler,
             LocalClipboardManager provides RavenClipboardManager,
             LocalLifecycleOwner provides owners,
@@ -642,6 +643,10 @@ internal class RavenWindow(
         val placement = when {
             settings.isMinimized -> RavenPlacement.Minimized
             settings.placement == WindowPlacement.Maximized -> RavenPlacement.Maximized
+            settings.placement == WindowPlacement.Fullscreen -> {
+                warnOnce("Window: Raven has no full screen, so WindowPlacement.Fullscreen maximises the window")
+                RavenPlacement.Maximized
+            }
             settings.placement == WindowPlacement.PictureInPicture -> RavenPlacement.PictureInPicture
             else -> RavenPlacement.Floating
         }

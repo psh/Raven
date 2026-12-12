@@ -19,6 +19,12 @@ public enum class WindowPlacement {
     Maximized,
 
     /**
+     * Filling the whole screen, as Compose's. Raven has no full screen, so the window is
+     * maximised, with a warning (section 12).
+     */
+    Fullscreen,
+
+    /**
      * Small, floating above the other windows on every desktop, in a corner of the work area
      * (`Rwindow_set_picture_in_picture`), a compose-raven extension. Leaving it gives the window
      * back the size, place and placement it had. A window system that can't keep a window above
@@ -98,6 +104,15 @@ public fun WindowState(
     size: DpSize = DpSize(800.dp, 600.dp),
 ): WindowState = WindowStateImpl(placement, isMinimized, position, size)
 
+/** A [WindowState] of [width] by [height], outside composition, as Compose's. */
+public fun WindowState(
+    placement: WindowPlacement = WindowPlacement.Floating,
+    isMinimized: Boolean = false,
+    position: WindowPosition = WindowPosition.PlatformDefault,
+    width: Dp = 800.dp,
+    height: Dp = 600.dp,
+): WindowState = WindowState(placement, isMinimized, position, DpSize(width, height))
+
 /** A [WindowState] remembered across recompositions, for a [Window]. */
 @Composable
 public fun rememberWindowState(
@@ -106,6 +121,16 @@ public fun rememberWindowState(
     position: WindowPosition = WindowPosition.PlatformDefault,
     size: DpSize = DpSize(800.dp, 600.dp),
 ): WindowState = remember { WindowState(placement, isMinimized, position, size) }
+
+/** A [WindowState] of [width] by [height] remembered across recompositions, as Compose's. */
+@Composable
+public fun rememberWindowState(
+    placement: WindowPlacement = WindowPlacement.Floating,
+    isMinimized: Boolean = false,
+    position: WindowPosition = WindowPosition.PlatformDefault,
+    width: Dp = 800.dp,
+    height: Dp = 600.dp,
+): WindowState = remember { WindowState(placement, isMinimized, position, DpSize(width, height)) }
 
 private class WindowStateImpl(
     placement: WindowPlacement,

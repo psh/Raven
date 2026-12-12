@@ -258,9 +258,11 @@ fun main() = singleWindowApplication(title = "Hello", width = 800, height = 600)
     the composition, that composition is disposed, then `Rdialog_close` is called.
   - Escape calls `onDismissRequest`, through `Rdialog_set_dismiss_callback`
     ([fork change 4](#11-required-raven-changes)), and the app decides.
-  - `DialogProperties` has `dismissOnBackPress` (Escape). A Raven dialog is a modal sheet: a click
-    outside it does nothing, so there is no `dismissOnClickOutside`; it comes in
-    [Platform shims](#platform-shims-compose-parity).
+  - `DialogProperties` has `dismissOnBackPress` (Escape) and `dismissOnClickOutside` (a click on
+    the veil around the sheet, `Rdialog_set_dismiss_on_click_outside`), both true by default as in
+    Compose, so a click outside the sheet calls `onDismissRequest` and the app decides; Raven's
+    dismiss callback tells the two apart by whether Escape is down. `usePlatformDefaultWidth` is
+    taken and ignored ([Platform shims](#platform-shims-compose-parity)).
 - **`Popup(alignment = Alignment.TopStart, offset = IntOffset.Zero, onDismissRequest, properties:
   PopupProperties = PopupProperties()) { }`** (phase 5) shows its content over the window next to
   its parent, without blocking the rest (`Rpopup_open`).
@@ -405,6 +407,15 @@ Decided in: [Frame loop and threading](issues/archive/0008-frame-loop-and-thread
   with Compose's defaults: a click on the scrim calls `onDismissRequest` while
   `dismissOnClickOutside` ([change 44](#11-required-raven-changes)); `usePlatformDefaultWidth` is
   taken and ignored, as a Raven sheet sizes to its content.
+- *As built* ([Platform shims: dark theme, windows and dialogs](issues/archive/0477-platform-shims-dark-theme-windows-and-dialogs.md)):
+  - **The system theme**: the host owns Raven's one system-dark callback, set at start and cleared
+    at close, and keeps the answer as snapshot state (`SystemThemeState`). Each window provides
+    it as `LocalSystemTheme`, and `isSystemInDarkTheme()` (in `foundation`) reads it.
+  - **Dialogs**: `Dialog` sets `Rdialog_set_dismiss_on_click_outside` from its properties at each
+    composition, and tells Escape from a veil click by `Rwindow_is_key_down(Escape)`. The library's
+    message and file dialogs, which keep the default, answer Cancel (or No) on a veil click as on
+    Escape.
+  - **`WindowPlacement.Fullscreen`** maximises the window.
 - **Strings outside composition**: `suspend fun getString(res, vararg args)` and
   `getPluralString(res, quantity, vararg args)` read the compiled strings `stringResource` reads, in
   the current `RavenLocale`. `Res.readBytes` already exists.
@@ -4192,7 +4203,8 @@ for change 6, which only a real macOS window reaches.
      highlighted.
 
 4. **`Rdialog_set_dismiss_callback`** (required, phase 3): it is called when Escape would
-   dismiss a dialog (a click outside never does, in Raven), and it can refuse. `Dialog` then calls `onDismissRequest` and the
+   dismiss a dialog (and, since [change 44](#11-required-raven-changes), when a click on its veil
+   would, where asked), and it can refuse. `Dialog` then calls `onDismissRequest` and the
    app decides, instead of Raven deleting the content behind Compose's back.
 5. **`Rwindow_clear_focus(Rid window)`** (required, phase 3): leaves the window with no focused
    widget, by calling the internal `rvn_window_set_focus(window, NULL)`, as Raven already does when
@@ -4767,7 +4779,8 @@ each difference that map decides to keep.
 | `ClipboardManager` takes and returns `String` | `AnnotatedString`; `ClipboardManager` is deprecated for the suspending `Clipboard` and `ClipEntry` | [4](#4-application-host) |
 | `RavenTheme(metrics)` sets Raven's theme metrics at run time | Material has no metrics; sizes are per component | [8](#phase-2-theming) |
 | `Modifier.tooltip(text)` is text only | `TooltipArea(tooltip = { ... })` takes any composable | [6](#6-layout-and-modifiers) |
-| `Dialog` is a sheet over its window, and a click outside it does nothing (no `dismissOnClickOutside`) | a separate window on desktop | [4](#4-application-host) |
+| `Dialog` is a sheet over its window, sized to its content (`DialogProperties.usePlatformDefaultWidth` is taken and ignored) | a separate window on desktop, at the platform's default width | [4](#4-application-host) |
+| `WindowPlacement.Fullscreen` maximises the window, with a warning: Raven has no full screen | the window filling the whole screen | [6](#platform-shims-compose-parity) |
 | A `Popup` is always kept inside the window (no `clippingEnabled = false`), and the click outside that dismisses it isn't passed on | popups may cross the window's edge | [4](#4-application-host) |
 | `DropdownMenu` opens from `rememberDropdownMenuState().open()`, and Raven dismisses it | `DropdownMenu(expanded, onDismissRequest)`, controlled (Material) | [7](#generic-input-and-focus-phase-3) |
 | Message boxes and file dialogs are suspend functions, built on `Dialog` and `FileBrowser` unless `native = true` | no built-in equivalent | [4](#4-application-host) |

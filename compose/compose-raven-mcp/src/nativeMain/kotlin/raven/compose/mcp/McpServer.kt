@@ -82,6 +82,7 @@ public fun singleWindowApplication(
     state: WindowState = WindowState(),
     visible: Boolean = true,
     title: String = "Untitled",
+    icon: raven.compose.ui.graphics.painter.Painter? = null,
     customHeader: Boolean = false,
     transparent: Boolean = false,
     undecorated: Boolean = false,
@@ -96,7 +97,7 @@ public fun singleWindowApplication(
     content: @Composable () -> Unit,
 ) {
     raven.compose.ui.singleWindowApplication(
-        state = state, visible = visible, title = title, customHeader = customHeader, transparent = transparent,
+        state = state, visible = visible, title = title, icon = icon, customHeader = customHeader, transparent = transparent,
         undecorated = undecorated, resizable = resizable, minimumSize = minimumSize, background = background,
         opacity = opacity, onExternalDrop = onExternalDrop, followSystemAccessibility = followSystemAccessibility,
         liveReload = liveReload, resourceRoot = resourceRoot,

@@ -228,6 +228,7 @@ public class RavenHost(
         epoch = HostEpoch.current
         if (animationTimeStep > 0.0) Rset_animation_time_step(animationTimeStep)
         accessibility.start()
+        SystemThemeState.start()
         RavenAnimation.followRaven()
         RavenUiScale.start()
         if (getenv("RAVEN_LIVE_RELOAD") == null) Rxml_set_live_reload(if (liveReload) R_TRUE else R_FALSE)
@@ -407,6 +408,7 @@ public class RavenHost(
         Rset_frame_callback(null, null)
         Rxml_set_reload_callback(null, null)
         Rlocale_set_changed_callback(null, null)
+        SystemThemeState.stop()
         running = null
         Rshutdown()
         dispatcher.release()
