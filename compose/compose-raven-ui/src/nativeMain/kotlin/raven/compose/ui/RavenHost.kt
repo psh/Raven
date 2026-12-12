@@ -169,6 +169,9 @@ public class RavenHost(
     /** The nodes whose widgets a [WidgetFollower] follows once a frame. */
     internal val followedNodes: MutableSet<RavenNode> = LinkedHashSet()
 
+    /** Nodes whose semantics follow their descendants (merged, cleared, live regions): read once a frame. */
+    internal val semanticNodes: MutableSet<RavenNode> = LinkedHashSet()
+
     /** The followers of the scroll layers (`verticalScroll`), by their scroll box: read once a frame, as a node's. */
     internal val followedLayers: MutableMap<raven.cinterop.Rid, WidgetFollower> = LinkedHashMap()
 
@@ -390,6 +393,7 @@ public class RavenHost(
         markedInputs.clear()
         followedNodes.clear()
         followedLayers.clear()
+        semanticNodes.clear()
         layerNodes.clear()
         sizedCorners.clear()
         svgShapes.clear()
@@ -461,6 +465,7 @@ public class RavenHost(
             // What needs the new widgets laid out settles before Raven lays out and paints.
             followedNodes.toList().forEach { node -> node.follower?.settle(node.widget) }
             followedLayers.toList().forEach { (box, follower) -> follower.settle(box) }
+            semanticNodes.toList().forEach { it.refreshSemantics() }
             // The frame awaiters it resumed (animations, withFrameNanos loops) take their step now,
             // instead of leaving work queued after every frame.
             dispatcher.drain()

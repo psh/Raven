@@ -2,7 +2,10 @@
 
 package raven.compose.ui
 
+import raven.native.toRavenString
 import raven.compose.ui.unit.LayoutDirection
+import raven.cinterop.R_ROLE_NONE
+import raven.cinterop.Rwidget_get_accessible_role
 import raven.cinterop.R_DIRECTION_LTR
 import raven.cinterop.R_DIRECTION_RTL
 import raven.cinterop.R_DIRECTION_INHERIT
@@ -68,7 +71,7 @@ import raven.cinterop.Rwidget_set_tooltip
 import raven.compose.ui.graphics.Material
 import raven.compose.ui.graphics.toRaven
 import raven.compose.ui.semantics.SemanticsElement
-import raven.compose.ui.semantics.ToggleableState
+import raven.compose.ui.semantics.LiveRegionMode
 import raven.cinterop.Rwidget_set_accessible_checked
 import raven.compose.ui.semantics.accessibilityCalls
 import raven.compose.ui.text.font.font
@@ -385,12 +388,16 @@ public class RavenNode internal constructor(
             // An input named by its description takes no label from the Text after it.
             parent?.labelInputs()
         }
-        if (now.accessibleDescription != before.accessibleDescription) accessibilityCalls.setDescription(widget, now.accessibleDescription)
-        val role = now.ravenRole(defaultRole)
-        if (role != before.ravenRole(defaultRole)) Rwidget_set_accessible_role(widget, role)
+        if (now.description != before.description) accessibilityCalls.setDescription(widget, now.description)
+        val bare = defaultRole == R_ROLE_AUTO && typeRole == R_ROLE_NONE
+        val role = now.ravenRole(defaultRole, bare)
+        if (role != before.ravenRole(defaultRole, bare)) Rwidget_set_accessible_role(widget, role)
         if (now.isHidden != before.isHidden) Rwidget_set_accessible_hidden(widget, if (now.isHidden) R_TRUE else R_FALSE)
-        if (now.toggleableState != before.toggleableState) {
-            Rwidget_set_accessible_checked(widget, when (now.toggleableState) { ToggleableState.On -> 1; ToggleableState.Off -> 0; null -> -1 })
+        if (now.checked != before.checked) Rwidget_set_accessible_checked(widget, now.checked)
+        // merged, cleared or live: read again each frame, as descendants' texts change on their own
+        if (now.followsDescendants) host?.semanticNodes?.add(this) else if (before.followsDescendants) {
+            host?.semanticNodes?.remove(this)
+            showDescendants()
         }
         // Raven's press callback is there only while there is an action: it makes the widget pressable.
         setHandler(AccessiblePress, now.onClick)
@@ -398,7 +405,67 @@ public class RavenNode internal constructor(
         if (now.onClick == null && before.onClick != null) AccessiblePress.unregister(this)
     }
 
+    // The children this node hid from screen readers while merging, and the name it gave itself.
+    private var hiddenChildren: List<RavenNode> = emptyList()
+    private var mergedName: String? = null
+    // What a live region last read, and whether it has read anything yet.
+    private var liveText: String? = null
+    private var liveRead = false
+
+    /** The texts a screen reader would read in this node and below, in order: Texts' text and names set. */
+    private fun descendantTexts(into: MutableList<String>) {
+        val own = modifier.semantics?.contentDescription ?: if (Rwidget_get_type(widget) == raven.cinterop.R_WIDGET_LABEL) raven.cinterop.Rlabel_get_text(widget).toRavenString() else null
+        if (!own.isNullOrBlank()) into += own
+        children.filterNot { it.isPopup }.forEach { it.descendantTexts(into) }
+    }
+
+    /**
+     * Once a frame, for a merged, cleared or live node: names it from its descendants (merged), hides
+     * them from screen readers (merged or cleared), and announces a live region's text when it changed.
+     */
+    internal fun refreshSemantics() {
+        if (Rwidget_is_valid(widget) != R_TRUE) return
+        val semantics = modifier.semantics ?: return
+        val shown = children.filterNot { it.isPopup }
+        if (semantics.mergeDescendants || semantics.clearDescendants) {
+            val name = semantics.contentDescription ?: if (semantics.mergeDescendants) buildList { shown.forEach { it.descendantTexts(this) } }.joinToString(", ").ifEmpty { null } else null
+            if (name != mergedName) {
+                mergedName = name
+                Rwidget_set_accessible_name(widget, name)
+            }
+            if (shown != hiddenChildren) {
+                (hiddenChildren - shown.toSet()).forEach { it.showToScreenReaders() }
+                shown.forEach { Rwidget_set_accessible_hidden(it.outerWidget, R_TRUE) }
+                hiddenChildren = shown
+            }
+        }
+        semantics.liveRegion?.let { mode ->
+            val text = buildList { descendantTexts(this) }.joinToString(", ")
+            if (liveRead && text != liveText && text.isNotEmpty()) accessibilityCalls.announce(text, mode == LiveRegionMode.Assertive)
+            liveText = text
+            liveRead = true
+        }
+    }
+
+    /** Undoes what merging did: the children shown to screen readers again, as their own semantics say. */
+    private fun showDescendants() {
+        hiddenChildren.forEach { it.showToScreenReaders() }
+        hiddenChildren = emptyList()
+        if (mergedName != null) {
+            mergedName = null
+            Rwidget_set_accessible_name(widget, modifier.semantics?.contentDescription)
+        }
+        liveRead = false
+    }
+
+    private fun showToScreenReaders() {
+        if (Rwidget_is_valid(outerWidget) == R_TRUE) Rwidget_set_accessible_hidden(outerWidget, if (modifier.semantics?.isHidden == true) R_TRUE else R_FALSE)
+    }
+
     private val type by lazy { Rwidget_get_type(widget) }
+
+    // The role Raven gives the widget's type, read before any is set (the first semantics applied).
+    private val typeRole by lazy { Rwidget_get_accessible_role(widget) }
 
     // The Text after this input that compose-raven made its label, or NO_LABEL.
     private var autoLabel: Rid = NO_LABEL
@@ -790,6 +857,7 @@ public class RavenNode internal constructor(
 
     override fun onRelease() {
         host?.layerNodes?.remove(this)
+        host?.semanticNodes?.remove(this)
         pointerSessions.forEach { end(it) }
         pointerSessions = emptyList()
         follower = null

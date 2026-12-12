@@ -119,6 +119,18 @@ public class SemanticsPropertyReceiver internal constructor() {
      */
     public var toggleableState: ToggleableState? = null
 
+    /**
+     * Whether the widget is the one selected among its kind (a tab, a radio button, a row), as
+     * Compose's: Raven's checked state, which [toggleableState] wins over.
+     */
+    public var selected: Boolean? = null
+
+    /** What state the widget is in, in words ("Muted", "3 of 5"): the description, which [accessibleDescription] wins over. */
+    public var stateDescription: String? = null
+
+    /** Announces the widget's text, or [contentDescription], each time it changes, as Compose's live region. */
+    public var liveRegion: LiveRegionMode? = null
+
     internal var isHeading = false
     internal var isHidden = false
     internal var onClickAction: (() -> Boolean)? = null
@@ -153,6 +165,13 @@ internal data class SemanticsElement(
     val isHidden: Boolean = false,
     val toggleableState: ToggleableState? = null,
     val onClick: (() -> Boolean)? = null,
+    val selected: Boolean? = null,
+    val stateDescription: String? = null,
+    val liveRegion: LiveRegionMode? = null,
+    /** `semantics(mergeDescendants = true)`: named by its descendants' texts, which screen readers then skip. */
+    val mergeDescendants: Boolean = false,
+    /** `clearAndSetSemantics`: its descendants skipped, the widget only what the block sets. */
+    val clearDescendants: Boolean = false,
 ) : Modifier.Element {
     /** This element, with what [later] sets in the same chain winning. */
     fun then(later: SemanticsElement): SemanticsElement = SemanticsElement(
@@ -164,28 +183,77 @@ internal data class SemanticsElement(
         isHidden = isHidden || later.isHidden,
         toggleableState = later.toggleableState ?: toggleableState,
         onClick = later.onClick ?: onClick,
+        selected = later.selected ?: selected,
+        stateDescription = later.stateDescription ?: stateDescription,
+        liveRegion = later.liveRegion ?: liveRegion,
+        mergeDescendants = mergeDescendants || later.mergeDescendants,
+        clearDescendants = clearDescendants || later.clearDescendants,
     )
 
-    /** The role Raven is given: [accessibleRole], [role], then a heading's, or else [default]. */
-    fun ravenRole(default: RAccessibleRole): RAccessibleRole =
-        accessibleRole?.raven ?: role?.raven ?: if (isHeading) R_ROLE_HEADING else default
+    /** Raven's checked state: the toggleable state's, else the selection's; -1 for the widget's own. */
+    val checked: Int get() = when (toggleableState) {
+        ToggleableState.On -> 1
+        ToggleableState.Off, ToggleableState.Indeterminate -> 0
+        null -> when (selected) {
+            true -> 1
+            false -> 0
+            null -> -1
+        }
+    }
+
+    /** The description Raven is given: the accessible description, else the state's. */
+    val description: String? get() = accessibleDescription ?: stateDescription
+
+    /** Whether the node's names or announcements follow its descendants, read again each frame. */
+    val followsDescendants: Boolean get() = mergeDescendants || clearDescendants || liveRegion != null
+
+    /**
+     * The role Raven is given: [accessibleRole], [role], then a heading's, or else [default]. A
+     * widget Raven doesn't expose by itself ([bare]: a panel) is given one when it has something to
+     * read: a checkbox's when it toggles, a radio button's when it is selectable, a group's when it
+     * merges or clears its descendants; screen readers would not find it otherwise.
+     */
+    fun ravenRole(default: RAccessibleRole, bare: Boolean = false): RAccessibleRole =
+        accessibleRole?.raven ?: role?.raven ?: when {
+            isHeading -> R_ROLE_HEADING
+            !bare -> default
+            toggleableState != null -> R_ROLE_CHECKBOX
+            selected != null -> R_ROLE_RADIO_BUTTON
+            mergeDescendants || clearDescendants -> R_ROLE_GROUP
+            else -> default
+        }
 }
 
 /**
  * Tells screen readers about the widget: `Modifier.semantics { contentDescription = "Play" }`.
- * Several in a chain add up, the later one winning for each property. There is no
- * `mergeDescendants`: Raven decides itself which widgets are read as one.
+ * Several in a chain add up, the later one winning for each property. With [mergeDescendants],
+ * the widget is read as one: named by what the block sets, else by its descendants' texts joined,
+ * and its descendants are skipped (spec section 6, Interaction and semantics).
  */
-public fun Modifier.semantics(properties: SemanticsPropertyReceiver.() -> Unit): Modifier {
-    val receiver = SemanticsPropertyReceiver().apply(properties)
-    return this then SemanticsElement(
-        receiver.contentDescription, receiver.role, receiver.accessibleRole, receiver.accessibleDescription,
-        receiver.isHeading, receiver.isHidden, receiver.toggleableState, receiver.onClickAction,
-    )
-}
+public fun Modifier.semantics(mergeDescendants: Boolean = false, properties: SemanticsPropertyReceiver.() -> Unit): Modifier =
+    this then elementOf(SemanticsPropertyReceiver().apply(properties), mergeDescendants, clear = false)
 
-/** On or off, for [SemanticsPropertyReceiver.toggleableState]. Raven has no mixed state. */
-public enum class ToggleableState { On, Off }
+/**
+ * Tells screen readers only what [properties] set, as Compose's: the widget's descendants are
+ * skipped, and its name is the one set here.
+ */
+public fun Modifier.clearAndSetSemantics(properties: SemanticsPropertyReceiver.() -> Unit): Modifier =
+    this then elementOf(SemanticsPropertyReceiver().apply(properties), merge = false, clear = true)
+
+private fun elementOf(receiver: SemanticsPropertyReceiver, merge: Boolean, clear: Boolean): SemanticsElement = SemanticsElement(
+    receiver.contentDescription, receiver.role, receiver.accessibleRole, receiver.accessibleDescription,
+    receiver.isHeading, receiver.isHidden, receiver.toggleableState, receiver.onClickAction,
+    receiver.selected, receiver.stateDescription, receiver.liveRegion, merge, clear,
+)
+
+/**
+ * On, off or mixed, for [SemanticsPropertyReceiver.toggleableState]. Raven has no mixed state, so
+ * [Indeterminate] reads as off.
+ */
+public enum class ToggleableState { On, Off, Indeterminate }
+
+/** How a live region's changes are announced: [Assertive] interrupts what is being read. */
+public enum class LiveRegionMode { Polite, Assertive }
 
 /**
  * Has the screen reader read [text] (a save that ended, an error), through the window that is

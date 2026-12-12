@@ -495,3 +495,29 @@ What an original sample should show:
 - a custom tab strip of clickable boxes with `role = Role.Tab` and the default hover and press
   shade;
 - a card clickable with `indication = null` that shows its own pressed scale instead.
+
+## Selectable, toggleable and semantics
+
+[Interaction: selectable, toggleable and semantics](issues/archive/0468-interaction-selectable-toggleable-and-semantics.md):
+`selectable`, `toggleable`, `triStateToggleable` and `selectableGroup`, and the semantics
+`selected`, `stateDescription`, `liveRegion`, `clearAndSetSemantics` and
+`semantics(mergeDescendants = true)`.
+
+How the corpora use them:
+- **`selectable`** (10 files) and **`toggleable`** (9) make custom controls out of a row or a
+  box. The roles given are `Tab` (5), `Switch` (4), `RadioButton` and `Checkbox` (3 each).
+  `triStateToggleable` is in none.
+- **`selectableGroup()`** (7 files) wraps a set of `selectable` items, as in two switchers and a
+  settings screen's choices.
+- **`liveRegion = LiveRegionMode.Assertive`** (4 files) is on the text that changes after a load:
+  an error message, and the empty or loading states of the schedule and speakers screens.
+- **`mergeDescendants = true`** and **`clearAndSetSemantics`** (4 files each) set a
+  `contentDescription`, a role or `heading()` for a row of an icon and texts.
+- **`stateDescription`** is in 4 files.
+
+What an original sample should show:
+- a segmented switcher of `selectable` boxes with `role = Role.Tab` in a `selectableGroup`;
+- a settings list whose rows are `toggleable` with `role = Role.Switch`, each merged so it reads
+  as one name;
+- a "select all" box built with `triStateToggleable`;
+- a status line that is a live region, announcing "Loading" and then the result.

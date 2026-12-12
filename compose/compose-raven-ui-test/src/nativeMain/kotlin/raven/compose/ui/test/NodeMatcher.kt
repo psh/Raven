@@ -68,10 +68,28 @@ public fun isNotEnabled(): NodeMatcher = NodeMatcher("not enabled") { Rwidget_is
 /** The widget with the keyboard focus. */
 public fun isFocused(): NodeMatcher = NodeMatcher("focused") { Rwidget_is_focused(it.widget) == R_TRUE }
 
-/** A checkbox, a switch, a radio button or a checkbox menu item: a node that is on or off. */
+/**
+ * A checkbox, a switch, a radio button, a checkbox menu item, or a node with an on, off or
+ * selected state (`toggleable`, `selectable`): a node that is on or off.
+ */
 public fun isToggleable(): NodeMatcher = NodeMatcher("toggleable") { node ->
-    Rwidget_get_type(node.widget) == R_WIDGET_CHECKBOX || node.name == "CheckboxItem"
+    Rwidget_get_type(node.widget) == R_WIDGET_CHECKBOX || node.name == "CheckboxItem" || isCheckableForScreenReaders(node)
 }
+
+/** A node read as on: a checked checkbox or switch, a toggleable that is on. */
+public fun isOn(): NodeMatcher = NodeMatcher("on") { isCheckedForScreenReaders(it) }
+
+/** A node read as off. */
+public fun isOff(): NodeMatcher = NodeMatcher("off") { isCheckableForScreenReaders(it) && !isCheckedForScreenReaders(it) }
+
+/** A node read as selected (a `selectable` one, a tab): Raven's checked state. */
+public fun isSelected(): NodeMatcher = NodeMatcher("selected") { isCheckedForScreenReaders(it) }
+
+/** A node with a selected state that is not selected. */
+public fun isNotSelected(): NodeMatcher = NodeMatcher("not selected") { isCheckableForScreenReaders(it) && !isCheckedForScreenReaders(it) }
+
+/** A node with a selected state. */
+public fun isSelectable(): NodeMatcher = NodeMatcher("selectable") { isCheckableForScreenReaders(it) }
 
 /** What a Text shows, or null for another node. */
 @InternalComposeRavenApi

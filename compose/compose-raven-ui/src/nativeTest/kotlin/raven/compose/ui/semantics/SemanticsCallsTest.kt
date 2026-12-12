@@ -9,6 +9,7 @@ import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.Modifier
 import raven.compose.ui.RavenWidget
 import raven.compose.ui.WidgetDescriptor
+import raven.compose.ui.bind
 import raven.compose.ui.Window
 import raven.compose.ui.runUntilIdle
 import raven.compose.ui.withHost
@@ -70,5 +71,35 @@ class SemanticsCallsTest {
             announceForAccessibility("Disk full", assertive = true)
         }
         assertEquals(listOf("Saved" to false, "Disk full" to true), calls.announcements)
+    }
+
+    @Test
+    fun aLiveRegionAnnouncesOncePerChange() = withCalls { calls ->
+        var text by mutableStateOf("Saving")
+        val LiveLabel = WidgetDescriptor("LiveLabel", R_WIDGET_LABEL)
+        val SetText = raven.compose.ui.Property<String> { widget, value -> raven.cinterop.Rlabel_set_text(widget, value) }
+        withHost({
+            Window(onCloseRequest = {}) {
+                RavenWidget(LiveLabel, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, { bind(text, SetText) })
+            }
+        }) {
+            runUntilIdle()
+            assertEquals(emptyList(), calls.announcements, "nothing on first showing")
+            text = "Saved"
+            runUntilIdle()
+            runUntilIdle()
+            assertEquals(listOf("Saved" to true), calls.announcements, "once, assertively")
+        }
+    }
+
+    @Test
+    fun aStateDescriptionIsTheDescription() = withCalls { calls ->
+        withHost({
+            Window(onCloseRequest = {}) {
+                RavenWidget(TestLabel, Modifier.semantics { stateDescription = "Muted" }, {})
+            }
+        }) {
+            assertEquals(listOf<String?>("Muted"), calls.descriptions)
+        }
     }
 }

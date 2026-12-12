@@ -96,6 +96,21 @@ public class NodeInteraction internal constructor(
 
     public fun assertIsNotChecked(): NodeInteraction = apply { assertChecked(false) }
 
+    /** As Compose's: the node is read as on (a checked checkbox or switch, a toggleable that is on). */
+    public fun assertIsOn(): NodeInteraction = apply { assertChecked(true) }
+
+    /** As Compose's: the node is read as off. */
+    public fun assertIsOff(): NodeInteraction = apply { assertChecked(false) }
+
+    /** As Compose's: the node is read as selected. */
+    public fun assertIsSelected(): NodeInteraction = apply { assertChecked(true) }
+
+    /** As Compose's: the node is read as not selected. */
+    public fun assertIsNotSelected(): NodeInteraction = apply { assertChecked(false) }
+
+    /** As Compose's: the node is on or off. */
+    public fun assertIsToggleable(): NodeInteraction = assert(isToggleable())
+
     private fun assertChecked(expected: Boolean) {
         val checked = on { fetchChecked() }
         if (checked != expected) fail("the node with $selector is ${if (checked) "checked" else "not checked"}")

@@ -1389,6 +1389,19 @@ over what follows in the chain, faint (16% and 26% at most) so the content shows
 `TextButton`, `Checkbox`, `RadioButton`, `Switch`, `Slider`, `TextField` and `BasicTextField`
 emit into one, drawing their own hover and press as before.
 
+As built ([Interaction: selectable, toggleable and semantics](issues/archive/0468-interaction-selectable-toggleable-and-semantics.md)):
+`selectable`, `toggleable` and `triStateToggleable` (in `foundation.selection`) are `semantics`
+with a selected or toggleable state before a `clickable`, so they show its indication and emit
+into its source; `selectableGroup` is the group role. The checked state comes from
+`toggleableState`, else `selected`. A panel Raven doesn't expose (a `Row`, a `Box`) is given a
+role when it has something to read: a checkbox's, a radio button's or a group's. Merged, cleared
+and live nodes are read once a frame, after layout, as the host's `semanticNodes`: a merged one
+names itself from its descendants' texts and hides each child's outermost widget; a live region
+announces its text, joined the same way, when it changes, never on first showing. The test API
+reads checked states through Raven's driver (`raven_driver.h`, now in the bindings): `isOn`,
+`isOff`, `isSelected`, `isNotSelected`, `isSelectable`, `assertIsOn`, `assertIsOff`,
+`assertIsSelected`, `assertIsNotSelected` and `assertIsToggleable`.
+
 Decided in: [Compose parity: interaction and semantics](issues/archive/0441-compose-parity-interaction-and-semantics.md).
 
 ### Keys and tooltips (Compose parity)
@@ -4483,7 +4496,9 @@ each difference that map decides to keep.
 |---|---|---|
 | On a node that takes no decorations (a docked panel, a popup), `clip(shape)` cuts its children, not the node's own drawing | cuts the composable and its content | [6](#rounded-clipping-compose-parity) |
 | `fillMaxWidth`/`fillMaxHeight` on a Row's or Column's main axis behave like `weight(1f)`, and a fraction under 1 is that share of the whole panel | takes all the remaining space, or that share of the space left when the child is measured | [6](#layout-arrangements-and-sizes-compose-parity) |
-| No `rotate`, `toggleable` or `selectable` modifiers | all of them | [6](#6-layout-and-modifiers) |
+| No `rotate` modifier | all of them | [6](#6-layout-and-modifiers) |
+| `selected` is Raven's checked state, and `ToggleableState.Indeterminate` reads as off: Raven has neither a selected state of its own for a custom widget nor a mixed one | selected and mixed states of their own | [6](#interaction-and-semantics-compose-parity) |
+| A toggleable, selectable, merged or cleared panel with no role is given one (checkbox, radio button, group): Raven exposes no role-less widget to screen readers | a node with no role, read by its states | [6](#interaction-and-semantics-compose-parity) |
 | No `requiredSize`, `requiredWidth`, `requiredHeight` or `requiredSizeIn` | sizes that override the parent's constraints | [6](#layout-arrangements-and-sizes-compose-parity) |
 | No `zIndex`: children draw in their order | `zIndex` reorders drawing | [6](#layout-arrangements-and-sizes-compose-parity) |
 | `Box` has no `propagateMinConstraints` | passes its minimum size to its children | [6](#layout-arrangements-and-sizes-compose-parity) |
@@ -4571,7 +4586,7 @@ each difference that map decides to keep.
 | No `onPreFling`, `onPostFling` or `NestedScrollDispatcher`; a glide's steps reach connections as `SideEffect`, and a wheel notch whole | flings offered to connections, custom scrollables in the chain | [8](#nested-scroll-phase-5) |
 | `ListView` and `TreeView` have no nested scroll | n/a (no such widgets in Compose) | [8](#nested-scroll-phase-5) |
 | No `onPreviewKeyEvent`, because Raven doesn't tunnel events | preview handlers run root to leaf | [7](#7-events-and-state) |
-| No `clearAndSetSemantics` or `mergeDescendants` | merging and clearing semantics | [7](#7-events-and-state) |
+| `mergeDescendants` names the node by its descendants' texts and `contentDescription`s joined with commas, read again each frame, and hides them; their actions and states are not merged | a merged node with its descendants' properties | [6](#interaction-and-semantics-compose-parity) |
 | An input in a `Row` is labelled automatically by the `Text` after it | the app merges semantics itself | [7](#7-events-and-state) |
 | `accessibleRole` and `accessibleDescription` reach Raven roles that Compose's `Role` lacks | `Role` has a fixed set | [7](#7-events-and-state) |
 | `FontWeight` has two steps (W100 to W500 regular, W600 to W900 bold) | any weight the font file has | [8](#8-component-vocabulary) |

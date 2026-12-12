@@ -20,7 +20,7 @@ with [section 11, change 43](../../spec.md#11-required-raven-changes), and filed
 [Raven: moving focus](../0465-raven-moving-focus.md) (its upstream proposal
 [on hold](../on-hold/0466-propose-moving-focus-upstream.md)),
 [Interaction: sources and indication](0467-interaction-sources-and-indication.md),
-[Interaction: selectable, toggleable and semantics](../0468-interaction-selectable-toggleable-and-semantics.md)
+[Interaction: selectable, toggleable and semantics](0468-interaction-selectable-toggleable-and-semantics.md)
 and [Focus: moveFocus and focusProperties](../0469-focus-movefocus-and-focusproperties.md);
 [Text fields: KeyboardOptions and IME actions](../0464-text-fields-keyboardoptions-and-ime-actions.md)
 now waits on the last.

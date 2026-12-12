@@ -105,7 +105,8 @@ public class FoundNode internal constructor(
     public fun fetchChecked(): Boolean = when (Rwidget_get_type(widget)) {
         R_WIDGET_CHECKBOX -> Rcheckbox_is_checked(widget) == R_TRUE
         R_WIDGET_MENU_ITEM -> Rmenu_item_is_checked(widget) == R_TRUE
-        else -> fail("the node with $selector can't be checked")
+        // a toggleable or a selectable: the checked state screen readers read
+        else -> if (isCheckableForScreenReaders(node)) isCheckedForScreenReaders(node) else fail("the node with $selector can't be checked")
     }
 
     /** Whether the node's widget can be used: enabled, as are its ancestors. */
