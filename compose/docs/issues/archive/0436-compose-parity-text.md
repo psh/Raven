@@ -17,7 +17,7 @@ How compose-raven offers Compose's text: `AnnotatedString` with `SpanStyle` and 
 Resolved on 2026-12-10 by grilling, designed into
 [spec section 8, Text](../../spec.md#text-compose-parity) with
 [section 11, change 42](../../spec.md#11-required-raven-changes), and filed as
-[Raven: line limits, styled spans and an input's selection](../0460-raven-line-limits-styled-spans-and-an-inputs-selection.md)
+[Raven: line limits, styled spans and an input's selection](0460-raven-line-limits-styled-spans-and-an-inputs-selection.md)
 (its upstream proposal [on hold](../on-hold/0461-propose-line-limits-styled-spans-and-an-inputs-selection-upstream.md)),
 then [Text: maxLines, AnnotatedString and em](../0462-text-maxlines-annotatedstring-and-em.md),
 [Text fields: TextFieldValue, TextFieldState and BasicTextField](../0463-text-fields-textfieldvalue-textfieldstate-and-basictextfield.md)

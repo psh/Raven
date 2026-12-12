@@ -4369,8 +4369,11 @@ for change 6, which only a real macOS window reaches.
       callback, void* user_data)`, called when the selection or caret moves without the text
       changing (NULL, the default, for none). The changed callback is unchanged.
 
-    With C tests. Planned in [Compose parity: text](issues/archive/0436-compose-parity-text.md),
-    built in [Raven: line limits, styled spans and an input's selection](issues/0460-raven-line-limits-styled-spans-and-an-inputs-selection.md).
+    As built: a styled label is laid out as one Markdown paragraph, spaced as a plain label's;
+    `Rlabel_get_max_lines` and `Rlabel_get_overflow` read them back; XML `MaxLines` and `Overflow`.
+    `Rtext_input_set_text` still puts the caret at the end, as before (the selection is set after
+    it). With C tests (commit `4414d30c`). Planned in [Compose parity: text](issues/archive/0436-compose-parity-text.md),
+    built in [Raven: line limits, styled spans and an input's selection](issues/archive/0460-raven-line-limits-styled-spans-and-an-inputs-selection.md).
 43. **`Rwindow_move_focus(Rid window, RFocusMove move)`**, `R_FOCUS_NEXT` and `R_FOCUS_PREVIOUS`
     (required for `FocusManager.moveFocus` and the `onNext`/`onPrevious` IME actions): moves the
     keyboard focus as Tab and Shift+Tab do, in their order, wrapping as they wrap, and returns

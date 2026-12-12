@@ -4,7 +4,7 @@ status: open
 
 # Text: maxLines, AnnotatedString and em
 
-Build the label half of [Text](../spec.md#text-compose-parity): `Text(maxLines, overflow)` with `TextOverflow`, `AnnotatedString` with its builders, `SpanStyle`, `TextDecoration` and `LinkAnnotation`, and `em` units. The yardstick finds `maxLines`/`overflow` in 3.4% of files, the area's largest gap, `SpanStyle` in 2.4%, `AnnotatedString` in 1.9%. Built after [Raven: line limits, styled spans and an input's selection](0460-raven-line-limits-styled-spans-and-an-inputs-selection.md). From [Compose parity: text](archive/0436-compose-parity-text.md), on [Compose parity](maps/0431-compose-parity.md).
+Build the label half of [Text](../spec.md#text-compose-parity): `Text(maxLines, overflow)` with `TextOverflow`, `AnnotatedString` with its builders, `SpanStyle`, `TextDecoration` and `LinkAnnotation`, and `em` units. The yardstick finds `maxLines`/`overflow` in 3.4% of files, the area's largest gap, `SpanStyle` in 2.4%, `AnnotatedString` in 1.9%. Built after [Raven: line limits, styled spans and an input's selection](archive/0460-raven-line-limits-styled-spans-and-an-inputs-selection.md). From [Compose parity: text](archive/0436-compose-parity-text.md), on [Compose parity](maps/0431-compose-parity.md).
 
 ## Deliverables
 
