@@ -2198,6 +2198,7 @@ void Rcombo_box_set_text_changed_callback(Rid combo_box, RComboBoxTextCallback c
 void Rcombo_box_set_open(Rid combo_box, int open);
 int Rcombo_box_is_open(Rid combo_box);
 void Rseparator_set_orientation(Rid separator, ROrientation orientation);
+void Rseparator_set_thickness(Rid separator, float thickness);
 int Rlist_view_add_item(Rid list_view, const char* text);
 void Rlist_view_set_item_text(Rid list_view, int index, const char* text);
 const char* Rlist_view_get_item_text(Rid list_view, int index);

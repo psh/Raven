@@ -723,6 +723,7 @@ const _symbols = {
 	Rcombo_box_set_open: { args: ["u32", "i32"], returns: "void" },
 	Rcombo_box_is_open: { args: ["u32"], returns: "i32" },
 	Rseparator_set_orientation: { args: ["u32", "i32"], returns: "void" },
+	Rseparator_set_thickness: { args: ["u32", "f32"], returns: "void" },
 	Rlist_view_add_item: { args: ["u32", "ptr"], returns: "i32" },
 	Rlist_view_set_item_text: { args: ["u32", "i32", "ptr"], returns: "void" },
 	Rlist_view_get_item_text: { args: ["u32", "i32"], returns: "cstring" },
@@ -13893,6 +13894,11 @@ export function Rcombo_box_is_open(combo_box: Rid): number {
 /** R_HORIZONTAL draws a horizontal line (default). */
 export function Rseparator_set_orientation(separator: Rid, orientation: ROrientation): void {
 	_lib.Rseparator_set_orientation(separator, orientation);
+}
+
+/** The line's thickness in logical units, measured and painted, centred in the widget. Default 1. */
+export function Rseparator_set_thickness(separator: Rid, thickness: number): void {
+	_lib.Rseparator_set_thickness(separator, thickness);
 }
 
 /** Returns: The index of the new item. */

@@ -4446,6 +4446,8 @@ proc Rcombo_box_set_open*(combo_box: Rid, open: cint) {.rapi.}
 proc Rcombo_box_is_open*(combo_box: Rid): cint {.rapi.}
 proc Rseparator_set_orientation*(separator: Rid, orientation: ROrientation) {.rapi.}
   ## R_HORIZONTAL draws a horizontal line (default).
+proc Rseparator_set_thickness*(separator: Rid, thickness: cfloat) {.rapi.}
+  ## The line's thickness in logical units, measured and painted, centred in the widget. Default 1.
 proc Rlist_view_add_item*(list_view: Rid, text: cstring): cint {.rapi.}
   ## Returns: The index of the new item.
 proc Rlist_view_set_item_text*(list_view: Rid, index: cint, text: cstring) {.rapi.}

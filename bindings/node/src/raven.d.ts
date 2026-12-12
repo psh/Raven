@@ -7069,6 +7069,9 @@ export function Rcombo_box_is_open(combo_box: Rid): number;
 /** R_HORIZONTAL draws a horizontal line (default). */
 export function Rseparator_set_orientation(separator: Rid, orientation: ROrientation): void;
 
+/** The line's thickness in logical units, measured and painted, centred in the widget. Default 1. */
+export function Rseparator_set_thickness(separator: Rid, thickness: number): void;
+
 /** Returns: The index of the new item. */
 export function Rlist_view_add_item(list_view: Rid, text: string | null): number;
 

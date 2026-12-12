@@ -17932,6 +17932,21 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rseparator_set_thickness$;
+
+    /**
+     * The line's thickness in logical units, measured and painted, centred in the widget. Default 1.
+     */
+    public static void Rseparator_set_thickness(int separator, float thickness) {
+        MethodHandle $h = Rseparator_set_thickness$;
+        if ($h == null) Rseparator_set_thickness$ = $h = find("Rseparator_set_thickness", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(separator, thickness);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rlist_view_add_item$;
 
     /**

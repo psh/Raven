@@ -274,6 +274,9 @@ static void rvn_inspector_describe(const rvn_widget_t* widget, char* out, size_t
 			if (rvn_wrap_box_line_spacing(widget) >= 0.0f) n = rvn_inspector_line(out, size, n, "LineSpacing", "%.1f", rvn_wrap_box_line_spacing(widget));
 			if (rvn_wrap_box_line_alignment(widget) != R_VALIGN_TOP) n = rvn_inspector_line(out, size, n, "LineAlignment", "%s", rvn_inspector_valign(rvn_wrap_box_line_alignment(widget)));
 			break;
+		case R_WIDGET_SEPARATOR:
+			if (rvn_separator_get_thickness(widget) != 1.0f) n = rvn_inspector_line(out, size, n, "Thickness", "%g", (double)rvn_separator_get_thickness(widget));
+			break;
 		case R_WIDGET_SIZE_BOX:
 			if (rvn_size_box_ratio(widget) > 0.0f) n = rvn_inspector_line(out, size, n, "AspectRatio", "%.3f, sizing %s", rvn_size_box_ratio(widget), rvn_size_box_sizing_name(widget));
 			break;

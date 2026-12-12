@@ -4418,6 +4418,8 @@ foreign lib {
 	Rcombo_box_is_open :: proc(combo_box: Rid) -> i32 ---
 	// R_HORIZONTAL draws a horizontal line (default).
 	Rseparator_set_orientation :: proc(separator: Rid, orientation: ROrientation) ---
+	// The line's thickness in logical units, measured and painted, centred in the widget. Default 1.
+	Rseparator_set_thickness :: proc(separator: Rid, thickness: f32) ---
 	// Returns: The index of the new item.
 	Rlist_view_add_item :: proc(list_view: Rid, text: cstring) -> i32 ---
 	Rlist_view_set_item_text :: proc(list_view: Rid, index: i32, text: cstring) ---

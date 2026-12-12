@@ -263,7 +263,10 @@ static const rvn_schema_attribute_t g_slider[] = {
 static const rvn_schema_attribute_t g_progress_bar[] = {
 	N("Value", "How far, from 0 to 1."),
 };
-static const rvn_schema_attribute_t g_separator[] = { C("Orientation", ORIENTATION, "Horizontal is a line across.") };
+static const rvn_schema_attribute_t g_separator[] = {
+	C("Orientation", ORIENTATION, "Horizontal is a line across."),
+	N("Thickness", "The line's thickness, logical units (1 by default)."),
+};
 static const rvn_schema_attribute_t g_image[] = {
 	F("Source", "Image file, or an icon of Raven: \"raven:search\" (drawn in the color of the text)."),
 	C("Stretch", STRETCH, "How the image fills its place."),

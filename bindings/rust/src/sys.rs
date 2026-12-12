@@ -4467,6 +4467,8 @@ extern "C" {
     pub fn Rcombo_box_is_open(combo_box: Rid) -> c_int;
     /// R_HORIZONTAL draws a horizontal line (default).
     pub fn Rseparator_set_orientation(separator: Rid, orientation: ROrientation);
+    /// The line's thickness in logical units, measured and painted, centred in the widget. Default 1.
+    pub fn Rseparator_set_thickness(separator: Rid, thickness: f32);
     /// Returns: The index of the new item.
     pub fn Rlist_view_add_item(list_view: Rid, text: *const c_char) -> c_int;
     pub fn Rlist_view_set_item_text(list_view: Rid, index: c_int, text: *const c_char);

@@ -701,6 +701,8 @@ extern "C" {
 
 	/** @brief R_HORIZONTAL draws a horizontal line (default). */
 	RAVEN_API void Rseparator_set_orientation(Rid separator, ROrientation orientation);
+	/** @brief The line's thickness in logical units, measured and painted, centred in the widget. Default 1. */
+	RAVEN_API void Rseparator_set_thickness(Rid separator, float thickness);
 
 
 	/* ============================================================================

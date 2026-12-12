@@ -9462,6 +9462,15 @@ def Rseparator_set_orientation(separator, orientation):
     _lib.Rseparator_set_orientation(separator, int(orientation))
 
 
+_lib.Rseparator_set_thickness.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.Rseparator_set_thickness.restype = None
+
+
+def Rseparator_set_thickness(separator, thickness):
+    """The line's thickness in logical units, measured and painted, centred in the widget. Default 1."""
+    _lib.Rseparator_set_thickness(separator, thickness)
+
+
 _lib.Rlist_view_add_item.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
 _lib.Rlist_view_add_item.restype = ctypes.c_int
 

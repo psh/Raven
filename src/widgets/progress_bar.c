@@ -120,35 +120,55 @@ float Rprogress_bar_get_value(Rid id) {
 typedef struct rvn_separator_t {
 	rvn_widget_t base;
 	ROrientation orientation;
+	/** The line's thickness, logical units: 1 by default. */
+	float thickness;
 } rvn_separator_t;
 
 static void rvn_separator_init(rvn_widget_t* widget) {
 	((rvn_separator_t*)widget)->orientation = R_HORIZONTAL;
+	((rvn_separator_t*)widget)->thickness = 1.0f;
 }
 
 static rvn_vec2_t rvn_separator_measure(rvn_widget_t* widget) {
-	RVN_UNUSED(widget);
-	/* one unit thick in both cases: it stretches along the other axis by its fill alignment */
-	return rvn_vec2(1.0f, 1.0f);
+	rvn_separator_t* separator = (rvn_separator_t*)widget;
+	/* its thickness across, one unit along: it stretches along by its fill alignment (1 by 1 by default) */
+	return separator->orientation == R_HORIZONTAL ? rvn_vec2(1.0f, separator->thickness) : rvn_vec2(separator->thickness, 1.0f);
 }
 
 static void rvn_separator_paint(rvn_widget_t* widget, RPainter* painter) {
 	rvn_separator_t* separator = (rvn_separator_t*)widget;
 	rvn_color_t color = rvn_widget_color(widget, R_COLOR_SEPARATOR);
+	float t = separator->thickness;
 	if (separator->orientation == R_HORIZONTAL) {
-		rvn_paint_rect(painter, rvn_rect(0.0f, floorf((widget->rect.h - 1.0f) * 0.5f), widget->rect.w, 1.0f), color);
+		rvn_paint_rect(painter, rvn_rect(0.0f, floorf((widget->rect.h - t) * 0.5f), widget->rect.w, t), color);
 	} else {
-		rvn_paint_rect(painter, rvn_rect(floorf((widget->rect.w - 1.0f) * 0.5f), 0.0f, 1.0f, widget->rect.h), color);
+		rvn_paint_rect(painter, rvn_rect(floorf((widget->rect.w - t) * 0.5f), 0.0f, t, widget->rect.h), color);
 	}
+}
+
+/* Sets the thickness; R_FALSE for one that isn't a positive number. */
+static int rvn_separator_thickness(rvn_widget_t* widget, float thickness) {
+	if (!(thickness > 0.0f) || thickness > 1.0e6f) return R_FALSE;
+	((rvn_separator_t*)widget)->thickness = thickness;
+	rvn_widget_invalidate_layout(widget);
+	return R_TRUE;
 }
 
 static int rvn_separator_set_attribute(rvn_widget_t* widget, const char* name, const char* value) {
 	if (RVN_ATTR("Orientation")) {
 		if (!rvn_parse_orientation(value, &((rvn_separator_t*)widget)->orientation)) return R_FALSE;
-		rvn_widget_invalidate_paint(widget);
+		rvn_widget_invalidate_layout(widget);
 		return R_TRUE;
 	}
+	if (RVN_ATTR("Thickness")) {
+		float thickness;
+		return rvn_parse_float(value, &thickness) && rvn_separator_thickness(widget, thickness);
+	}
 	return R_FALSE;
+}
+
+float rvn_separator_get_thickness(const rvn_widget_t* separator) {
+	return ((const rvn_separator_t*)separator)->thickness;
 }
 
 const rvn_widget_class_t rvn_class_separator = {
@@ -169,5 +189,12 @@ void Rseparator_set_orientation(Rid id, ROrientation orientation) {
 		return;
 	}
 	((rvn_separator_t*)widget)->orientation = orientation;
-	rvn_widget_invalidate_paint(widget);
+	rvn_widget_invalidate_layout(widget);
+}
+
+void Rseparator_set_thickness(Rid id, float thickness) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_SEPARATOR);
+	if (!rvn_separator_thickness(widget, thickness)) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rseparator_set_thickness: %g is not a positive thickness", (double)thickness);
+	}
 }

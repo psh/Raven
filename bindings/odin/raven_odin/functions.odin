@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1244 of the 1748 functions of the C API are here, 32 are written by hand (the other files of this
+// 1245 of the 1749 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 472 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -3013,6 +3013,11 @@ combo_box_is_open :: proc(combo_box: Widget) -> bool {
 // R_HORIZONTAL draws a horizontal line (default).
 separator_set_orientation :: proc(separator: Widget, orientation: Orientation) {
 	raw.Rseparator_set_orientation(raw.Rid(separator), raw.ROrientation(orientation))
+}
+
+// The line's thickness in logical units, measured and painted, centred in the widget. Default 1.
+separator_set_thickness :: proc(separator: Widget, thickness: f32) {
+	raw.Rseparator_set_thickness(raw.Rid(separator), thickness)
 }
 
 // Returns: The index of the new item.

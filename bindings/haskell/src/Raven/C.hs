@@ -7686,6 +7686,9 @@ foreign import ccall safe "Rcombo_box_is_open" rcombo_box_is_open :: Rid -> IO C
 -- | R_HORIZONTAL draws a horizontal line (default).
 foreign import ccall safe "Rseparator_set_orientation" rseparator_set_orientation :: Rid -> ROrientation -> IO ()
 
+-- | The line's thickness in logical units, measured and painted, centred in the widget. Default 1.
+foreign import ccall safe "Rseparator_set_thickness" rseparator_set_thickness :: Rid -> CFloat -> IO ()
+
 -- | Returns: The index of the new item.
 foreign import ccall safe "Rlist_view_add_item" rlist_view_add_item :: Rid -> CString -> IO CInt
 

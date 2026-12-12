@@ -5071,6 +5071,7 @@ export const Rcombo_box_set_text_changed_callback = _lib.Rcombo_box_set_text_cha
 export const Rcombo_box_set_open = _lib.Rcombo_box_set_open;
 export const Rcombo_box_is_open = _lib.Rcombo_box_is_open;
 export const Rseparator_set_orientation = _lib.Rseparator_set_orientation;
+export const Rseparator_set_thickness = _lib.Rseparator_set_thickness;
 export const Rlist_view_add_item = _lib.Rlist_view_add_item;
 export const Rlist_view_set_item_text = _lib.Rlist_view_set_item_text;
 export const Rlist_view_get_item_text = _lib.Rlist_view_get_item_text;

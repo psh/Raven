@@ -599,6 +599,7 @@ static struct {
 	void (*Rcombo_box_set_open)(Rid, int);
 	int (*Rcombo_box_is_open)(Rid);
 	void (*Rseparator_set_orientation)(Rid, ROrientation);
+	void (*Rseparator_set_thickness)(Rid, float);
 	int (*Rlist_view_add_item)(Rid, const char*);
 	void (*Rlist_view_set_item_text)(Rid, int, const char*);
 	const char* (*Rlist_view_get_item_text)(Rid, int);
@@ -2353,6 +2354,7 @@ static const struct {
 	{"Rcombo_box_set_open", offsetof(__typeof__(rn), Rcombo_box_set_open)},
 	{"Rcombo_box_is_open", offsetof(__typeof__(rn), Rcombo_box_is_open)},
 	{"Rseparator_set_orientation", offsetof(__typeof__(rn), Rseparator_set_orientation)},
+	{"Rseparator_set_thickness", offsetof(__typeof__(rn), Rseparator_set_thickness)},
 	{"Rlist_view_add_item", offsetof(__typeof__(rn), Rlist_view_add_item)},
 	{"Rlist_view_set_item_text", offsetof(__typeof__(rn), Rlist_view_set_item_text)},
 	{"Rlist_view_get_item_text", offsetof(__typeof__(rn), Rlist_view_get_item_text)},
@@ -15439,6 +15441,20 @@ static napi_value rn_w_Rseparator_set_orientation(napi_env env, napi_callback_in
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	if (!rn_get_int(env, argv[1], &a1)) return NULL;
 	rn.Rseparator_set_orientation((Rid)a0, (ROrientation)a1);
+	return result_;
+}
+
+static napi_value rn_w_Rseparator_set_thickness(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	rn.Rseparator_set_thickness((Rid)a0, (float)a1);
 	return result_;
 }
 
@@ -36163,6 +36179,7 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rcombo_box_set_open", NULL, rn_w_Rcombo_box_set_open, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rcombo_box_is_open", NULL, rn_w_Rcombo_box_is_open, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rseparator_set_orientation", NULL, rn_w_Rseparator_set_orientation, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rseparator_set_thickness", NULL, rn_w_Rseparator_set_thickness, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rlist_view_add_item", NULL, rn_w_Rlist_view_add_item, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rlist_view_set_item_text", NULL, rn_w_Rlist_view_set_item_text, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rlist_view_get_item_text", NULL, rn_w_Rlist_view_get_item_text, NULL, NULL, NULL, napi_enumerable, NULL},

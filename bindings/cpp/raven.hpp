@@ -1046,6 +1046,9 @@ public:
 
 	/// R_HORIZONTAL draws a horizontal line (default).
 	void set_orientation(ROrientation orientation) const { Rseparator_set_orientation(id_, orientation); }
+
+	/// The line's thickness in logical units, measured and painted, centred in the widget. Default 1.
+	void set_thickness(float thickness) const { Rseparator_set_thickness(id_, thickness); }
 };
 
 class ListView : public Widget {

@@ -4513,6 +4513,12 @@ func SeparatorSetOrientation(separator ID, orientation ROrientation) {
 	C.Rseparator_set_orientation(C.Rid(separator), C.ROrientation(orientation))
 }
 
+// SeparatorSetThickness: The line's thickness in logical units, measured and painted, centred in the widget.
+// Default 1.
+func SeparatorSetThickness(separator ID, thickness float32) {
+	C.Rseparator_set_thickness(C.Rid(separator), C.float(thickness))
+}
+
 // ListViewAddItem: Returns: The index of the new item.
 func ListViewAddItem(list_view ID, text string) int {
 	text_ := C.CString(text)

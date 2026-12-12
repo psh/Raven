@@ -5837,6 +5837,9 @@ extern fn CInt r_combo_box_is_open(Rid combo_box) @cname("Rcombo_box_is_open");
 <* R_HORIZONTAL draws a horizontal line (default). *>
 extern fn void r_separator_set_orientation(Rid separator, ROrientation orientation) @cname("Rseparator_set_orientation");
 
+<* The line's thickness in logical units, measured and painted, centred in the widget. Default 1. *>
+extern fn void r_separator_set_thickness(Rid separator, float thickness) @cname("Rseparator_set_thickness");
+
 <* Returns The index of the new item. *>
 extern fn CInt r_list_view_add_item(Rid list_view, char* text) @cname("Rlist_view_add_item");
 

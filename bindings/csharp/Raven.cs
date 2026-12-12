@@ -8705,6 +8705,12 @@ namespace Raven
         public static extern void Rseparator_set_orientation(uint separator, ROrientation orientation);
 
         /// <summary>
+        /// The line's thickness in logical units, measured and painted, centred in the widget. Default 1.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rseparator_set_thickness(uint separator, float thickness);
+
+        /// <summary>
         /// Returns: The index of the new item.
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]

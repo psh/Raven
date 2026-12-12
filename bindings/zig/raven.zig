@@ -4406,6 +4406,8 @@ pub extern fn Rcombo_box_set_open(combo_box: Rid, open: c_int) void;
 pub extern fn Rcombo_box_is_open(combo_box: Rid) c_int;
 /// R_HORIZONTAL draws a horizontal line (default).
 pub extern fn Rseparator_set_orientation(separator: Rid, orientation: ROrientation) void;
+/// The line's thickness in logical units, measured and painted, centred in the widget. Default 1.
+pub extern fn Rseparator_set_thickness(separator: Rid, thickness: f32) void;
 /// Returns: The index of the new item.
 pub extern fn Rlist_view_add_item(list_view: Rid, text: ?[*:0]const u8) c_int;
 pub extern fn Rlist_view_set_item_text(list_view: Rid, index: c_int, text: ?[*:0]const u8) void;

@@ -4780,6 +4780,8 @@ void Rcombo_box_set_open(Rid combo_box, int open);
 int Rcombo_box_is_open(Rid combo_box);
 /// R_HORIZONTAL draws a horizontal line (default).
 void Rseparator_set_orientation(Rid separator, ROrientation orientation);
+/// The line's thickness in logical units, measured and painted, centred in the widget. Default 1.
+void Rseparator_set_thickness(Rid separator, float thickness);
 /// Returns: The index of the new item.
 int Rlist_view_add_item(Rid list_view, const(char)* text);
 void Rlist_view_set_item_text(Rid list_view, int index, const(char)* text);

@@ -4717,6 +4717,9 @@ fn Separator separator_create() @inline => (Separator)c::r_widget_create(c::R_WI
 <* R_HORIZONTAL draws a horizontal line (default). *>
 fn void Separator.set_orientation(self, Orientation orientation) @inline => c::r_separator_set_orientation((c::Rid)self, (c::ROrientation)orientation);
 
+<* The line's thickness in logical units, measured and painted, centred in the widget. Default 1. *>
+fn void Separator.set_thickness(self, float thickness) @inline => c::r_separator_set_thickness((c::Rid)self, thickness);
+
 // ---- ListView
 
 typedef ListView = inline Widget;

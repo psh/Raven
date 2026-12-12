@@ -645,6 +645,7 @@ typedef struct rl_table {
 	void (*Rcombo_box_set_open)(Rid, int);
 	int (*Rcombo_box_is_open)(Rid);
 	void (*Rseparator_set_orientation)(Rid, ROrientation);
+	void (*Rseparator_set_thickness)(Rid, float);
 	int (*Rlist_view_add_item)(Rid, const char*);
 	void (*Rlist_view_set_item_text)(Rid, int, const char*);
 	const char* (*Rlist_view_get_item_text)(Rid, int);
@@ -2401,6 +2402,7 @@ static const struct {
 	{"Rcombo_box_set_open", offsetof(rl_table, Rcombo_box_set_open)},
 	{"Rcombo_box_is_open", offsetof(rl_table, Rcombo_box_is_open)},
 	{"Rseparator_set_orientation", offsetof(rl_table, Rseparator_set_orientation)},
+	{"Rseparator_set_thickness", offsetof(rl_table, Rseparator_set_thickness)},
 	{"Rlist_view_add_item", offsetof(rl_table, Rlist_view_add_item)},
 	{"Rlist_view_set_item_text", offsetof(rl_table, Rlist_view_set_item_text)},
 	{"Rlist_view_get_item_text", offsetof(rl_table, Rlist_view_get_item_text)},
@@ -18446,6 +18448,18 @@ static int rl_w_Rseparator_set_orientation(lua_State* L) {
 	a0 = rl_u32(L, 1, NULL);
 	a1 = rl_enum(L, 2, NULL);
 	RL(Rseparator_set_orientation)((Rid)a0, (ROrientation)a1);
+	return results_;
+}
+
+static int rl_w_Rseparator_set_thickness(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	RL(Rseparator_set_thickness)((Rid)a0, (float)a1);
 	return results_;
 }
 
@@ -37490,6 +37504,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rcombo_box_set_open", rl_w_Rcombo_box_set_open},
 	{"Rcombo_box_is_open", rl_w_Rcombo_box_is_open},
 	{"Rseparator_set_orientation", rl_w_Rseparator_set_orientation},
+	{"Rseparator_set_thickness", rl_w_Rseparator_set_thickness},
 	{"Rlist_view_add_item", rl_w_Rlist_view_add_item},
 	{"Rlist_view_set_item_text", rl_w_Rlist_view_set_item_text},
 	{"Rlist_view_get_item_text", rl_w_Rlist_view_get_item_text},

@@ -114,6 +114,8 @@ const float* rvn_scroll_box_content_padding(const rvn_widget_t* scroll_box);
 /** A SizeBox's aspect ratio and how it sizes itself by it (inspector). */
 float rvn_size_box_ratio(const rvn_widget_t* size_box);
 const char* rvn_size_box_sizing_name(const rvn_widget_t* size_box);
+/** A Separator's thickness (inspector). */
+float rvn_separator_get_thickness(const rvn_widget_t* separator);
 
 /** Case-insensitive comparison of an attribute name, inside a set_attribute function. */
 #define RVN_ATTR(literal) (rvn_stricmp(name, (literal)) == 0)
