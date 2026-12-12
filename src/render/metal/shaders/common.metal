@@ -22,6 +22,7 @@ constant uint RVN_PRIM_SHADER   = 8u;
 constant uint RVN_PRIM_MASK     = 15u;
 constant uint RVN_FLAG_TEXTURED   = 16u;   /* R_INSTANCE_TEXTURED */
 constant uint RVN_FLAG_NO_POINTER = 32u;   /* R_INSTANCE_NO_POINTER */
+constant uint RVN_FLAG_ROTATED    = 128u;  /* R_INSTANCE_ROTATED */
 
 /*
  * One RDrawInstance, byte for byte (112 bytes, see raven_backend.h):

@@ -56,6 +56,12 @@ vertex RvnVaryings rvn_ui_vertex(uint vid [[vertex_id]], uint iid [[instance_id]
 	float2 size = max(inst.rect.zw - inst.rect.xy, float2(1e-6));
 	out.uv = mix(inst.uv.xy, inst.uv.zw, (position - inst.rect.xy) / size);
 
+	/* a turned glyph: its quad turns about the point in radii.zw, its texture with it */
+	if (kind == RVN_PRIM_GLYPH && (inst.flags & RVN_FLAG_ROTATED) != 0u) {
+		float2 d = position - inst.radii.zw;
+		position = inst.radii.zw + float2(d.x * inst.radii.x - d.y * inst.radii.y, d.x * inst.radii.y + d.y * inst.radii.x);
+	}
+
 	out.rect = inst.rect;
 	out.clip = inst.clip;
 	out.round_clip = inst.round_clip;

@@ -460,6 +460,14 @@ extern "C" {
 	/** @brief Part of the texture to show, in UV coordinates. Default: 0, 0, 1, 1. */
 	RAVEN_API void Rimage_set_region(Rid image, float min_u, float min_v, float max_u, float max_v);
 	RAVEN_API void Rimage_set_corner_radius(Rid image, float radius);
+	/**
+	 * @brief The picture turned clockwise by `degrees` about its rotation origin, drawn as
+	 * Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the
+	 * widget's layout and hit-testing stay unturned. Default 0. XML: Rotation.
+	 */
+	RAVEN_API void Rimage_set_rotation(Rid image, float degrees);
+	/** @brief The point the picture turns about, as fractions of the widget's size. Default 0.5, 0.5. XML: RotationOrigin. */
+	RAVEN_API void Rimage_set_rotation_origin(Rid image, float x, float y);
 
 	/*
 	 * Animated images. An Image whose texture is an animated GIF or APNG

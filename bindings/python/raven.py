@@ -8812,6 +8812,26 @@ def Rimage_set_corner_radius(image, radius):
     _lib.Rimage_set_corner_radius(image, radius)
 
 
+_lib.Rimage_set_rotation.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.Rimage_set_rotation.restype = None
+
+
+def Rimage_set_rotation(image, degrees):
+    """The picture turned clockwise by `degrees` about its rotation origin, drawn as
+    Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the
+    widget's layout and hit-testing stay unturned. Default 0. XML: Rotation."""
+    _lib.Rimage_set_rotation(image, degrees)
+
+
+_lib.Rimage_set_rotation_origin.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.Rimage_set_rotation_origin.restype = None
+
+
+def Rimage_set_rotation_origin(image, x, y):
+    """The point the picture turns about, as fractions of the widget's size. Default 0.5, 0.5. XML: RotationOrigin."""
+    _lib.Rimage_set_rotation_origin(image, x, y)
+
+
 _lib.Rimage_is_animated.argtypes = [ctypes.c_uint32]
 _lib.Rimage_is_animated.restype = ctypes.c_int
 

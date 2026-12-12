@@ -748,6 +748,22 @@ void rvn_paint_triangle_flags(RPainter* painter, float x0, float y0, float x1, f
 	instance->flags = R_PRIM_TRIANGLE | flags;
 }
 
+/* An SVG drawn into `box` (pixels): the pixels per logical unit it is shown with, which the next frame draws it at. */
+static void rvn_paint_svg_scale(rvn_texture_t* object, rvn_box_t box, const float uv[4]) {
+	float span_x, span_y, density, wanted = 0.0f;
+	if (!object->svg_auto || object->width <= 0 || object->height <= 0) return;
+	span_x = fabsf((uv ? uv[2] - uv[0] : 1.0f)) * (float)object->width;
+	span_y = fabsf((uv ? uv[3] - uv[1] : 1.0f)) * (float)object->height;
+	density = object->density > 0.0f ? object->density : 1.0f;
+	if (span_x > 0.0f) wanted = (box.x1 - box.x0) / span_x * density;
+	if (span_y > 0.0f) wanted = rvn_maxf(wanted, (box.y1 - box.y0) / span_y * density);
+	if (wanted > 0.0f) {
+		int32_t bits;
+		memcpy(&bits, &wanted, sizeof(bits));
+		rvn_atomic_max(&object->svg_wanted, (int)bits);
+	}
+}
+
 void rvn_paint_image(RPainter* painter, rvn_rect_t rect, Rid texture, const float uv[4],
 	rvn_color_t tint, float radius) {
 
@@ -764,20 +780,7 @@ void rvn_paint_image(RPainter* painter, rvn_rect_t rect, Rid texture, const floa
 	if (box.x1 <= box.x0 || box.y1 <= box.y0) return;
 	instance = rvn_paint_emit(painter, box, texture);
 	if (!instance) return;
-	if (object->svg_auto && object->width > 0 && object->height > 0) {
-		/* the pixels per logical unit this SVG is shown with, here: the next frame draws it at that scale */
-		float span_x = fabsf((uv ? uv[2] - uv[0] : 1.0f)) * (float)object->width;
-		float span_y = fabsf((uv ? uv[3] - uv[1] : 1.0f)) * (float)object->height;
-		float density = object->density > 0.0f ? object->density : 1.0f;
-		float wanted = 0.0f;
-		if (span_x > 0.0f) wanted = (box.x1 - box.x0) / span_x * density;
-		if (span_y > 0.0f) wanted = rvn_maxf(wanted, (box.y1 - box.y0) / span_y * density);
-		if (wanted > 0.0f) {
-			int32_t bits;
-			memcpy(&bits, &wanted, sizeof(bits));
-			rvn_atomic_max(&object->svg_wanted, (int)bits);
-		}
-	}
+	rvn_paint_svg_scale(object, box, uv);
 	limit = rvn_minf(box.x1 - box.x0, box.y1 - box.y0) * 0.5f;
 	r = rvn_clampf(radius * painter->scale, 0.0f, limit);
 	instance->rect[0] = box.x0;
@@ -1027,19 +1030,27 @@ void Rdraw_image_region(RPainter* painter, Rid texture, float x, float y, float 
 
 void Rdraw_image_rotated(RPainter* painter, Rid texture, float x, float y, float width, float height,
 	float u0, float v0, float u1, float v1, float angle, float r, float g, float b, float a) {
+	float uv[4];
+	if (!painter) return;
+	uv[0] = u0;
+	uv[1] = v0;
+	uv[2] = u1;
+	uv[3] = v1;
+	rvn_paint_image_turned(painter, rvn_rect(x, y, width, height), texture, uv, rvn_rgba(r, g, b, a), angle);
+}
+
+void rvn_paint_image_turned(RPainter* painter, rvn_rect_t rect, Rid texture, const float uv[4], rvn_color_t tint, float angle) {
 	rvn_texture_t* object = rvn_texture_get(texture);
 	RDrawInstance* instance;
-	rvn_color_t tint;
 	float x0, y0, x1, y1, cx, cy, c = cosf(angle), sn = sinf(angle), reach;
-	if (!painter) return;
 	/* a texture still being decoded draws nothing */
 	if (!object || !object->created) return;
-	tint = rvn_paint_color(painter, rvn_rgba(r, g, b, a));
+	tint = rvn_paint_color(painter, tint);
 	if (rvn_color_a(tint) == 0) return;
-	x0 = (painter->ox + x) * painter->scale;
-	y0 = (painter->oy + y) * painter->scale;
-	x1 = (painter->ox + x + width) * painter->scale;
-	y1 = (painter->oy + y + height) * painter->scale;
+	x0 = (painter->ox + rect.x) * painter->scale;
+	y0 = (painter->oy + rect.y) * painter->scale;
+	x1 = (painter->ox + rect.x + rect.w) * painter->scale;
+	y1 = (painter->oy + rect.y + rect.h) * painter->scale;
 	cx = (x0 + x1) * 0.5f;
 	cy = (y0 + y1) * 0.5f;
 	/* turned, it stays within its half diagonal of the centre */
@@ -1051,10 +1062,11 @@ void Rdraw_image_rotated(RPainter* painter, Rid texture, float x, float y, float
 	instance->rect[1] = y0;
 	instance->rect[2] = x1;
 	instance->rect[3] = y1;
-	instance->uv[0] = u0;
-	instance->uv[1] = v0;
-	instance->uv[2] = u1;
-	instance->uv[3] = v1;
+	rvn_paint_svg_scale(object, rvn_box(x0, y0, x1, y1), uv);
+	instance->uv[0] = uv ? uv[0] : 0.0f;
+	instance->uv[1] = uv ? uv[1] : 0.0f;
+	instance->uv[2] = uv ? uv[2] : 1.0f;
+	instance->uv[3] = uv ? uv[3] : 1.0f;
 	instance->radii[0] = c;
 	instance->radii[1] = sn;
 	instance->radii[2] = cx;

@@ -8333,6 +8333,20 @@ namespace Raven
         public static extern void Rimage_set_corner_radius(uint image, float radius);
 
         /// <summary>
+        /// The picture turned clockwise by `degrees` about its rotation origin, drawn as
+        /// Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the
+        /// widget's layout and hit-testing stay unturned. Default 0. XML: Rotation.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rimage_set_rotation(uint image, float degrees);
+
+        /// <summary>
+        /// The point the picture turns about, as fractions of the widget's size. Default 0.5, 0.5. XML: RotationOrigin.
+        /// </summary>
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Rimage_set_rotation_origin(uint image, float x, float y);
+
+        /// <summary>
         /// R_TRUE when the texture of the image is an animated GIF or APNG (two frames or more).
         /// </summary>
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]

@@ -651,6 +651,8 @@ const _symbols = {
 	Rimage_set_stretch: { args: ["u32", "i32"], returns: "void" },
 	Rimage_set_region: { args: ["u32", "f32", "f32", "f32", "f32"], returns: "void" },
 	Rimage_set_corner_radius: { args: ["u32", "f32"], returns: "void" },
+	Rimage_set_rotation: { args: ["u32", "f32"], returns: "void" },
+	Rimage_set_rotation_origin: { args: ["u32", "f32", "f32"], returns: "void" },
 	Rimage_is_animated: { args: ["u32"], returns: "i32" },
 	Rimage_get_frame_count: { args: ["u32"], returns: "i32" },
 	Rimage_get_duration: { args: ["u32"], returns: "f64" },
@@ -13523,6 +13525,20 @@ export function Rimage_set_region(image: Rid, min_u: number, min_v: number, max_
 
 export function Rimage_set_corner_radius(image: Rid, radius: number): void {
 	_lib.Rimage_set_corner_radius(image, radius);
+}
+
+/**
+ * The picture turned clockwise by `degrees` about its rotation origin, drawn as
+ * Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the
+ * widget's layout and hit-testing stay unturned. Default 0. XML: Rotation.
+ */
+export function Rimage_set_rotation(image: Rid, degrees: number): void {
+	_lib.Rimage_set_rotation(image, degrees);
+}
+
+/** The point the picture turns about, as fractions of the widget's size. Default 0.5, 0.5. XML: RotationOrigin. */
+export function Rimage_set_rotation_origin(image: Rid, x: number, y: number): void {
+	_lib.Rimage_set_rotation_origin(image, x, y);
 }
 
 /** R_TRUE when the texture of the image is an animated GIF or APNG (two frames or more). */

@@ -4136,6 +4136,19 @@ func ImageSetCornerRadius(image ID, radius float32) {
 	C.Rimage_set_corner_radius(C.Rid(image), C.float(radius))
 }
 
+// ImageSetRotation: The picture turned clockwise by `degrees` about its rotation origin, drawn as
+// Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the widget's layout
+// and hit-testing stay unturned. Default 0. XML: Rotation.
+func ImageSetRotation(image ID, degrees float32) {
+	C.Rimage_set_rotation(C.Rid(image), C.float(degrees))
+}
+
+// ImageSetRotationOrigin: The point the picture turns about, as fractions of the widget's size. Default 0.5,
+// 0.5. XML: RotationOrigin.
+func ImageSetRotationOrigin(image ID, x float32, y float32) {
+	C.Rimage_set_rotation_origin(C.Rid(image), C.float(x), C.float(y))
+}
+
 // ImageIsAnimated: R_TRUE when the texture of the image is an animated GIF or APNG (two frames or more).
 func ImageIsAnimated(image ID) int {
 	return int(C.Rimage_is_animated(C.Rid(image)))

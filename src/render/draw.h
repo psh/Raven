@@ -254,6 +254,8 @@ rvn_vec2_t rvn_curve_point(const float points[8], float t);
 /** Textured rectangle. `uv` is u0, v0, u1, v1 or NULL for the whole texture. */
 void rvn_paint_image(RPainter* painter, rvn_rect_t rect, Rid texture, const float uv[4],
 	rvn_color_t tint, float radius);
+/* As rvn_paint_image, turned by `angle` (radians, clockwise) about the rectangle's centre, with no corner radius (Rdraw_image_rotated). */
+void rvn_paint_image_turned(RPainter* painter, rvn_rect_t rect, Rid texture, const float uv[4], rvn_color_t tint, float angle);
 
 /**
  * Single line of text. (x, y) is the top-left corner of the line box.

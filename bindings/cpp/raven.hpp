@@ -802,6 +802,14 @@ public:
 
 	void set_corner_radius(float radius) const { Rimage_set_corner_radius(id_, radius); }
 
+	/// The picture turned clockwise by `degrees` about its rotation origin, drawn as
+	/// Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the
+	/// widget's layout and hit-testing stay unturned. Default 0. XML: Rotation.
+	void set_rotation(float degrees) const { Rimage_set_rotation(id_, degrees); }
+
+	/// The point the picture turns about, as fractions of the widget's size. Default 0.5, 0.5. XML: RotationOrigin.
+	void set_rotation_origin(float x, float y) const { Rimage_set_rotation_origin(id_, x, y); }
+
 	/// R_TRUE when the texture of the image is an animated GIF or APNG (two frames or more).
 	int is_animated() const { return Rimage_is_animated(id_); }
 

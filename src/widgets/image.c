@@ -24,6 +24,9 @@ typedef struct rvn_image_t {
 	RStretch stretch;
 	float uv[4];
 	float radius;
+	/** Rimage_set_rotation: the picture turned clockwise, degrees, about rotation_origin (fractions of the widget). */
+	float rotation;
+	float rotation_origin[2];
 	/** R_TRUE: tinted with the text color (white glyphs that follow the theme), times `tint`. */
 	int tint_text;
 	/** R_TRUE once a tint was given: an SVG in currentColor is then drawn in it, not in the text color. */
@@ -65,6 +68,8 @@ static void rvn_image_init(rvn_widget_t* widget) {
 	image->autoplay = R_TRUE;
 	image->playing = R_TRUE;
 	image->loop_override = -1;
+	image->rotation_origin[0] = 0.5f;
+	image->rotation_origin[1] = 0.5f;
 	image->tint = 0xFFFFFFFFu;
 	image->stretch = R_STRETCH_FIT;
 	image->uv[2] = 1.0f;
@@ -319,7 +324,17 @@ static void rvn_image_paint(rvn_widget_t* widget, RPainter* painter) {
 	/* an unscaled image larger than the widget is cut at its bounds */
 	clip = image->stretch == R_STRETCH_NONE && (rect.w > widget->rect.w || rect.h > widget->rect.h);
 	if (clip) rvn_paint_push_clip(painter, rvn_rect(0.0f, 0.0f, widget->rect.w, widget->rect.h));
-	rvn_paint_image(painter, rect, shown, uv, tint, image->radius);
+	if (image->rotation != 0.0f) {
+		/* turned about the origin: the picture's centre goes round it, and the picture turns about its centre */
+		float angle = image->rotation * 3.14159265358979f / 180.0f, c = cosf(angle), s = sinf(angle);
+		float px = image->rotation_origin[0] * widget->rect.w, py = image->rotation_origin[1] * widget->rect.h;
+		float dx = rect.x + rect.w * 0.5f - px, dy = rect.y + rect.h * 0.5f - py;
+		rect.x = px + dx * c - dy * s - rect.w * 0.5f;
+		rect.y = py + dx * s + dy * c - rect.h * 0.5f;
+		rvn_paint_image_turned(painter, rect, shown, uv, tint, angle);
+	} else {
+		rvn_paint_image(painter, rect, shown, uv, tint, image->radius);
+	}
 	if (clip) rvn_paint_pop_clip(painter);
 }
 
@@ -359,6 +374,10 @@ static int rvn_image_set_attribute(rvn_widget_t* widget, const char* name, const
 		if (rvn_parse_floats(value, image->uv, 4) != 4) return R_FALSE;
 	} else if (RVN_ATTR("CornerRadius")) {
 		if (!rvn_parse_float(value, &image->radius)) return R_FALSE;
+	} else if (RVN_ATTR("Rotation")) {
+		if (!rvn_parse_float(value, &image->rotation) || !isfinite(image->rotation)) return R_FALSE;
+	} else if (RVN_ATTR("RotationOrigin")) {
+		if (rvn_parse_floats(value, image->rotation_origin, 2) != 2) return R_FALSE;
 	} else {
 		return R_FALSE;
 	}
@@ -419,6 +438,28 @@ void Rimage_set_region(Rid id, float min_u, float min_v, float max_u, float max_
 void Rimage_set_corner_radius(Rid id, float radius) {
 	RVN_WIDGET_VOID(widget, id, R_WIDGET_IMAGE);
 	((rvn_image_t*)widget)->radius = radius > 0.0f ? radius : 0.0f;
+	rvn_widget_invalidate_paint(widget);
+}
+
+void Rimage_set_rotation(Rid id, float degrees) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_IMAGE);
+	if (!isfinite(degrees)) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rimage_set_rotation: %g is not an angle", (double)degrees);
+		return;
+	}
+	/* (only the picture turns: its place is the same, so only the paint is redone) */
+	((rvn_image_t*)widget)->rotation = degrees;
+	rvn_widget_invalidate_paint(widget);
+}
+
+void Rimage_set_rotation_origin(Rid id, float x, float y) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_IMAGE);
+	if (!isfinite(x) || !isfinite(y)) {
+		rvn_error(R_ERROR_INVALID_VALUE, R_SEVERITY_ERROR, "Rimage_set_rotation_origin: not a point");
+		return;
+	}
+	((rvn_image_t*)widget)->rotation_origin[0] = x;
+	((rvn_image_t*)widget)->rotation_origin[1] = y;
 	rvn_widget_invalidate_paint(widget);
 }
 

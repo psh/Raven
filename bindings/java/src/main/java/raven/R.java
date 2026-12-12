@@ -16840,6 +16840,38 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rimage_set_rotation$;
+
+    /**
+     * The picture turned clockwise by `degrees` about its rotation origin, drawn as
+     * Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the
+     * widget's layout and hit-testing stay unturned. Default 0. XML: Rotation.
+     */
+    public static void Rimage_set_rotation(int image, float degrees) {
+        MethodHandle $h = Rimage_set_rotation$;
+        if ($h == null) Rimage_set_rotation$ = $h = find("Rimage_set_rotation", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(image, degrees);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rimage_set_rotation_origin$;
+
+    /**
+     * The point the picture turns about, as fractions of the widget's size. Default 0.5, 0.5. XML: RotationOrigin.
+     */
+    public static void Rimage_set_rotation_origin(int image, float x, float y) {
+        MethodHandle $h = Rimage_set_rotation_origin$;
+        if ($h == null) Rimage_set_rotation_origin$ = $h = find("Rimage_set_rotation_origin", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(image, x, y);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rimage_is_animated$;
 
     /**

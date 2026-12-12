@@ -573,6 +573,8 @@ typedef struct rl_table {
 	void (*Rimage_set_stretch)(Rid, RStretch);
 	void (*Rimage_set_region)(Rid, float, float, float, float);
 	void (*Rimage_set_corner_radius)(Rid, float);
+	void (*Rimage_set_rotation)(Rid, float);
+	void (*Rimage_set_rotation_origin)(Rid, float, float);
 	int (*Rimage_is_animated)(Rid);
 	int (*Rimage_get_frame_count)(Rid);
 	double (*Rimage_get_duration)(Rid);
@@ -2332,6 +2334,8 @@ static const struct {
 	{"Rimage_set_stretch", offsetof(rl_table, Rimage_set_stretch)},
 	{"Rimage_set_region", offsetof(rl_table, Rimage_set_region)},
 	{"Rimage_set_corner_radius", offsetof(rl_table, Rimage_set_corner_radius)},
+	{"Rimage_set_rotation", offsetof(rl_table, Rimage_set_rotation)},
+	{"Rimage_set_rotation_origin", offsetof(rl_table, Rimage_set_rotation_origin)},
 	{"Rimage_is_animated", offsetof(rl_table, Rimage_is_animated)},
 	{"Rimage_get_frame_count", offsetof(rl_table, Rimage_get_frame_count)},
 	{"Rimage_get_duration", offsetof(rl_table, Rimage_get_duration)},
@@ -17470,6 +17474,32 @@ static int rl_w_Rimage_set_corner_radius(lua_State* L) {
 	a0 = rl_u32(L, 1, NULL);
 	a1 = (float)rl_number(L, 2, NULL);
 	RL(Rimage_set_corner_radius)((Rid)a0, (float)a1);
+	return results_;
+}
+
+static int rl_w_Rimage_set_rotation(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	RL(Rimage_set_rotation)((Rid)a0, (float)a1);
+	return results_;
+}
+
+static int rl_w_Rimage_set_rotation_origin(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	a2 = (float)rl_number(L, 3, NULL);
+	RL(Rimage_set_rotation_origin)((Rid)a0, (float)a1, (float)a2);
 	return results_;
 }
 
@@ -37491,6 +37521,8 @@ static const luaL_Reg rl_functions[] = {
 	{"Rimage_set_stretch", rl_w_Rimage_set_stretch},
 	{"Rimage_set_region", rl_w_Rimage_set_region},
 	{"Rimage_set_corner_radius", rl_w_Rimage_set_corner_radius},
+	{"Rimage_set_rotation", rl_w_Rimage_set_rotation},
+	{"Rimage_set_rotation_origin", rl_w_Rimage_set_rotation_origin},
 	{"Rimage_is_animated", rl_w_Rimage_is_animated},
 	{"Rimage_get_frame_count", rl_w_Rimage_get_frame_count},
 	{"Rimage_get_duration", rl_w_Rimage_get_duration},

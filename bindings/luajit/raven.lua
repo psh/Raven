@@ -2127,6 +2127,8 @@ void Rimage_set_tint_text(Rid image, int enabled);
 void Rimage_set_stretch(Rid image, RStretch stretch);
 void Rimage_set_region(Rid image, float min_u, float min_v, float max_u, float max_v);
 void Rimage_set_corner_radius(Rid image, float radius);
+void Rimage_set_rotation(Rid image, float degrees);
+void Rimage_set_rotation_origin(Rid image, float x, float y);
 int Rimage_is_animated(Rid image);
 int Rimage_get_frame_count(Rid image);
 double Rimage_get_duration(Rid image);

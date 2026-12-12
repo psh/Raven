@@ -4327,6 +4327,12 @@ extern "C" {
     /// Part of the texture to show, in UV coordinates. Default: 0, 0, 1, 1.
     pub fn Rimage_set_region(image: Rid, min_u: f32, min_v: f32, max_u: f32, max_v: f32);
     pub fn Rimage_set_corner_radius(image: Rid, radius: f32);
+    /// The picture turned clockwise by `degrees` about its rotation origin, drawn as
+    /// Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the
+    /// widget's layout and hit-testing stay unturned. Default 0. XML: Rotation.
+    pub fn Rimage_set_rotation(image: Rid, degrees: f32);
+    /// The point the picture turns about, as fractions of the widget's size. Default 0.5, 0.5. XML: RotationOrigin.
+    pub fn Rimage_set_rotation_origin(image: Rid, x: f32, y: f32);
     /// R_TRUE when the texture of the image is an animated GIF or APNG (two frames or more).
     pub fn Rimage_is_animated(image: Rid) -> c_int;
     /// Returns: The frames of its animation; 1 for a still image, 0 without a texture.

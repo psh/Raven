@@ -14,7 +14,7 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1246 of the 1751 functions of the C API are here, 32 are written by hand (the other files of this
+// 1248 of the 1753 functions of the C API are here, 32 are written by hand (the other files of this
 // folder), and 473 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
@@ -2678,6 +2678,18 @@ image_set_region :: proc(image: Widget, min_u: f32, min_v: f32, max_u: f32, max_
 
 image_set_corner_radius :: proc(image: Widget, radius: f32) {
 	raw.Rimage_set_corner_radius(raw.Rid(image), radius)
+}
+
+// The picture turned clockwise by `degrees` about its rotation origin, drawn as
+// Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the
+// widget's layout and hit-testing stay unturned. Default 0. XML: Rotation.
+image_set_rotation :: proc(image: Widget, degrees: f32) {
+	raw.Rimage_set_rotation(raw.Rid(image), degrees)
+}
+
+// The point the picture turns about, as fractions of the widget's size. Default 0.5, 0.5. XML: RotationOrigin.
+image_set_rotation_origin :: proc(image: Widget, x: f32, y: f32) {
+	raw.Rimage_set_rotation_origin(raw.Rid(image), x, y)
 }
 
 // R_TRUE when the texture of the image is an animated GIF or APNG (two frames or more).

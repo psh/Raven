@@ -527,6 +527,8 @@ static struct {
 	void (*Rimage_set_stretch)(Rid, RStretch);
 	void (*Rimage_set_region)(Rid, float, float, float, float);
 	void (*Rimage_set_corner_radius)(Rid, float);
+	void (*Rimage_set_rotation)(Rid, float);
+	void (*Rimage_set_rotation_origin)(Rid, float, float);
 	int (*Rimage_is_animated)(Rid);
 	int (*Rimage_get_frame_count)(Rid);
 	double (*Rimage_get_duration)(Rid);
@@ -2284,6 +2286,8 @@ static const struct {
 	{"Rimage_set_stretch", offsetof(__typeof__(rn), Rimage_set_stretch)},
 	{"Rimage_set_region", offsetof(__typeof__(rn), Rimage_set_region)},
 	{"Rimage_set_corner_radius", offsetof(__typeof__(rn), Rimage_set_corner_radius)},
+	{"Rimage_set_rotation", offsetof(__typeof__(rn), Rimage_set_rotation)},
+	{"Rimage_set_rotation_origin", offsetof(__typeof__(rn), Rimage_set_rotation_origin)},
 	{"Rimage_is_animated", offsetof(__typeof__(rn), Rimage_is_animated)},
 	{"Rimage_get_frame_count", offsetof(__typeof__(rn), Rimage_get_frame_count)},
 	{"Rimage_get_duration", offsetof(__typeof__(rn), Rimage_get_duration)},
@@ -14345,6 +14349,36 @@ static napi_value rn_w_Rimage_set_corner_radius(napi_env env, napi_callback_info
 	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
 	if (!rn_get_float(env, argv[1], &a1)) return NULL;
 	rn.Rimage_set_corner_radius((Rid)a0, (float)a1);
+	return result_;
+}
+
+static napi_value rn_w_Rimage_set_rotation(napi_env env, napi_callback_info info) {
+	size_t argc = 2;
+	napi_value argv[2];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	rn.Rimage_set_rotation((Rid)a0, (float)a1);
+	return result_;
+}
+
+static napi_value rn_w_Rimage_set_rotation_origin(napi_env env, napi_callback_info info) {
+	size_t argc = 3;
+	napi_value argv[3];
+	napi_value result_ = NULL;
+	(void)env;
+	uint32_t a0;
+	float a1;
+	float a2;
+	napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+	if (!rn_get_uint32(env, argv[0], &a0)) return NULL;
+	if (!rn_get_float(env, argv[1], &a1)) return NULL;
+	if (!rn_get_float(env, argv[2], &a2)) return NULL;
+	rn.Rimage_set_rotation_origin((Rid)a0, (float)a1, (float)a2);
 	return result_;
 }
 
@@ -36163,6 +36197,8 @@ static const napi_property_descriptor rn_properties[] = {
 	{"Rimage_set_stretch", NULL, rn_w_Rimage_set_stretch, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rimage_set_region", NULL, rn_w_Rimage_set_region, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rimage_set_corner_radius", NULL, rn_w_Rimage_set_corner_radius, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rimage_set_rotation", NULL, rn_w_Rimage_set_rotation, NULL, NULL, NULL, napi_enumerable, NULL},
+	{"Rimage_set_rotation_origin", NULL, rn_w_Rimage_set_rotation_origin, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rimage_is_animated", NULL, rn_w_Rimage_is_animated, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rimage_get_frame_count", NULL, rn_w_Rimage_get_frame_count, NULL, NULL, NULL, napi_enumerable, NULL},
 	{"Rimage_get_duration", NULL, rn_w_Rimage_get_duration, NULL, NULL, NULL, napi_enumerable, NULL},

@@ -272,6 +272,8 @@ static const rvn_schema_attribute_t g_image[] = {
 	C("Stretch", STRETCH, "How the image fills its place."),
 	K("Tint", "Color the image is multiplied by; the color of an icon in currentColor (the text color by default)."),
 	N("CornerRadius", "Rounds the corners."),
+	N("Rotation", "The picture turned clockwise, degrees, about RotationOrigin; the place it takes doesn't turn."),
+	V("RotationOrigin", "The point it turns about: \"x,y\" as fractions of its size (0.5,0.5, its middle, by default)."),
 	V("Region", "Part of the image shown: \"minu,minv,maxu,maxv\" from 0 to 1."),
 	B("TintText", "Tinted with the color of the text around it: white icons that follow the theme."),
 	B("Animate", "An animated GIF or APNG plays (default); false: it stays on its first frame."),

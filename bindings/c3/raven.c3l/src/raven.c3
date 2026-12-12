@@ -4488,6 +4488,16 @@ fn void Image.set_region(self, float min_u, float min_v, float max_u, float max_
 
 fn void Image.set_corner_radius(self, float radius) @inline => c::r_image_set_corner_radius((c::Rid)self, radius);
 
+<*
+ The picture turned clockwise by `degrees` about its rotation origin, drawn as
+ Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the
+ widget's layout and hit-testing stay unturned. Default 0. XML: Rotation.
+*>
+fn void Image.set_rotation(self, float degrees) @inline => c::r_image_set_rotation((c::Rid)self, degrees);
+
+<* The point the picture turns about, as fractions of the widget's size. Default 0.5, 0.5. XML: RotationOrigin. *>
+fn void Image.set_rotation_origin(self, float x, float y) @inline => c::r_image_set_rotation_origin((c::Rid)self, x, y);
+
 <* R_TRUE when the texture of the image is an animated GIF or APNG (two frames or more). *>
 fn bool Image.is_animated(self) @inline => c::r_image_is_animated((c::Rid)self) != 0;
 

@@ -4306,6 +4306,12 @@ proc Rimage_set_stretch*(image: Rid, stretch: RStretch) {.rapi.}
 proc Rimage_set_region*(image: Rid, min_u: cfloat, min_v: cfloat, max_u: cfloat, max_v: cfloat) {.rapi.}
   ## Part of the texture to show, in UV coordinates. Default: 0, 0, 1, 1.
 proc Rimage_set_corner_radius*(image: Rid, radius: cfloat) {.rapi.}
+proc Rimage_set_rotation*(image: Rid, degrees: cfloat) {.rapi.}
+  ## The picture turned clockwise by `degrees` about its rotation origin, drawn as
+  ## Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the
+  ## widget's layout and hit-testing stay unturned. Default 0. XML: Rotation.
+proc Rimage_set_rotation_origin*(image: Rid, x: cfloat, y: cfloat) {.rapi.}
+  ## The point the picture turns about, as fractions of the widget's size. Default 0.5, 0.5. XML: RotationOrigin.
 proc Rimage_is_animated*(image: Rid): cint {.rapi.}
   ## R_TRUE when the texture of the image is an animated GIF or APNG (two frames or more).
 proc Rimage_get_frame_count*(image: Rid): cint {.rapi.}

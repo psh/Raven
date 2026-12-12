@@ -229,6 +229,73 @@ static void test_rounded_clipping(void) {
 	Rwindow_destroy(window);
 }
 
+/* Rimage_set_rotation: the picture turned about its origin, tinted, and 0 as before */
+static void test_image_rotation(void) {
+	/* red, green / blue, white: each quarter shows where a turn sent it */
+	static const uint8_t texels[16] = {
+		255, 0, 0, 255,   0, 255, 0, 255,
+		0, 0, 255, 255,   255, 255, 255, 255
+	};
+	static const uint8_t white[16] = {
+		255, 255, 255, 255,  255, 255, 255, 255,  255, 255, 255, 255,  255, 255, 255, 255
+	};
+	Rid window = window_from(
+		"<Window Width=\"300\" Height=\"200\" ClearColor=\"#000000\">"
+		"  <Canvas><Image Name=\"image\" Slot.Position=\"20,20\" Slot.Size=\"100,100\"/></Canvas>"
+		"</Window>");
+	Rid image = Rwidget_find(window, "image");
+	Rid texture = Rtexture_create_from_pixels(texels, 2, 2);
+	Rid plain = Rtexture_create_from_pixels(white, 2, 2);
+	Rtexture_set_filter(texture, R_FILTER_NEAREST);
+	Rimage_set_texture(image, texture);
+	Rimage_set_stretch(image, R_STRETCH_FILL);
+
+	/* a quarter turn clockwise about the middle: the top left goes to the top right */
+	Rimage_set_rotation(image, 90.0f);
+	capture(window);
+	CHECK_PIXEL(45, 45, 0, 0, 255);
+	CHECK_PIXEL(95, 45, 255, 0, 0);
+	CHECK_PIXEL(95, 95, 0, 255, 0);
+	CHECK_PIXEL(45, 95, 255, 255, 255);
+
+	/* about the top left corner: the picture swings out to its left */
+	Rimage_set_rotation_origin(image, 0.0f, 0.0f);
+	capture(window);
+	CHECK_PIXEL(10, 45, 255, 0, 0);
+	CHECK_PIXEL(10, 95, 0, 255, 0);
+	CHECK_PIXEL(45, 45, 0, 0, 0);
+
+	/* back to 0: exactly as before */
+	Rimage_set_rotation(image, 0.0f);
+	Rimage_set_rotation_origin(image, 0.5f, 0.5f);
+	capture(window);
+	CHECK_PIXEL(45, 45, 255, 0, 0);
+	CHECK_PIXEL(95, 45, 0, 255, 0);
+	CHECK_PIXEL(45, 95, 0, 0, 255);
+	CHECK_PIXEL(95, 95, 255, 255, 255);
+
+	/* a tinted picture turned an eighth keeps its tint, and leaves the corners of its place bare */
+	Rimage_set_texture(image, plain);
+	Rimage_set_tint_color(image, 1.0f, 0.0f, 0.0f, 1.0f);
+	Rimage_set_rotation(image, 45.0f);
+	capture(window);
+	CHECK_PIXEL(70, 70, 255, 0, 0);
+	CHECK_PIXEL(23, 23, 0, 0, 0);
+	CHECK_PIXEL(117, 117, 0, 0, 0);
+
+	/* a value that isn't an angle: an error, the angle kept */
+	EXPECT_ERRORS_BEGIN();
+	Rimage_set_rotation(image, NAN);
+	Rimage_set_rotation_origin(image, INFINITY, 0.0f);
+	EXPECT_ERRORS_END(2);
+	capture(window);
+	CHECK_PIXEL(23, 23, 0, 0, 0);
+
+	Rtexture_destroy(texture);
+	Rtexture_destroy(plain);
+	Rwindow_destroy(window);
+}
+
 static void test_textures(void) {
 	/* 2 x 2 texels: red, green / blue, half-transparent white */
 	static const uint8_t texels[16] = {
@@ -1763,6 +1830,7 @@ int main(void) {
 	RUN(test_clipping);
 	RUN(test_rounded_clipping);
 	RUN(test_textures);
+	RUN(test_image_rotation);
 	RUN(test_mipmaps);
 	RUN(test_texture_streaming);
 	RUN(test_text);

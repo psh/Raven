@@ -7479,6 +7479,14 @@ foreign import ccall safe "Rimage_set_region" rimage_set_region :: Rid -> CFloat
 
 foreign import ccall safe "Rimage_set_corner_radius" rimage_set_corner_radius :: Rid -> CFloat -> IO ()
 
+-- | The picture turned clockwise by `degrees` about its rotation origin, drawn as
+-- Rdraw_image_rotated draws (its fit and tint kept, its corner radius not while turned); the
+-- widget's layout and hit-testing stay unturned. Default 0. XML: Rotation.
+foreign import ccall safe "Rimage_set_rotation" rimage_set_rotation :: Rid -> CFloat -> IO ()
+
+-- | The point the picture turns about, as fractions of the widget's size. Default 0.5, 0.5. XML: RotationOrigin.
+foreign import ccall safe "Rimage_set_rotation_origin" rimage_set_rotation_origin :: Rid -> CFloat -> CFloat -> IO ()
+
 -- | R_TRUE when the texture of the image is an animated GIF or APNG (two frames or more).
 foreign import ccall safe "Rimage_is_animated" rimage_is_animated :: Rid -> IO CInt
 
