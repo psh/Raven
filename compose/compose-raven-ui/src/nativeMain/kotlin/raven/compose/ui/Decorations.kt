@@ -228,6 +228,9 @@ internal data class ScrollSpec(val element: ScrollLayerElement) : DecorationSpec
 /** A size layer whose size [animation] gives: `animateContentSize`. */
 internal data class ContentSizeSpec(val animation: ContentSizeAnimation, val alignment: Alignment?) : DecorationSpec
 
+/** A layout layer: `Modifier.layout`'s lambda measuring and placing the inner layer. */
+internal data class LayoutLayerSpec(val element: raven.compose.ui.layout.LayoutLayerElement) : DecorationSpec
+
 /** The default indication over the inner layer: none, hovered or pressed. */
 internal data class IndicationSpec(val level: Int, val shape: Shape) : DecorationSpec
 
@@ -262,7 +265,7 @@ internal val Modifier.Element.isNodeWide: Boolean
     get() = this is TestTagElement || this is SemanticsElement || this is FocusableElement || this is FocusPropertiesElement || this is FocusRequesterElement ||
         this is raven.compose.ui.layout.OnPositionedElement ||
         this is TransitionRequesterElement || this is WidgetAttachedElement || this is LayoutIdElement ||
-        this is AlignElement || this is FillElement || this is WeightElement || this is GridCellElement || this is MatchParentSizeElement
+        this is AlignElement || this is FillElement || this is IntrinsicSizeElement || this is WeightElement || this is GridCellElement || this is MatchParentSizeElement
 
 /** Elements that take the pointer or show something under it: a node's input goes to the layer of the first. */
 internal val Modifier.Element.isInput: Boolean
@@ -331,6 +334,11 @@ internal fun planLayers(modifier: Modifier): LayerPlan {
             is ScrollLayerElement -> {
                 close()
                 decorations += ScrollSpec(element)
+                segments.add(ArrayList())
+            }
+            is raven.compose.ui.layout.LayoutLayerElement -> {
+                close()
+                decorations += LayoutLayerSpec(element)
                 segments.add(ArrayList())
             }
             is AnimateContentSizeElement -> {
@@ -422,6 +430,7 @@ internal sealed class Decoration(protected val node: RavenNode) {
             is ScrollSpec -> ScrollDecoration(node)
             is IndicationSpec -> IndicationDecoration(node)
             is ContentSizeSpec -> ContentSizeDecoration(node)
+            is LayoutLayerSpec -> LayoutLayerDecoration(node)
         }.also { it.update(spec) }
     }
 }
@@ -637,6 +646,21 @@ private class ContentSizeDecoration(node: RavenNode) : Decoration(node) {
     override fun dispose() {
         node.host?.followedLayers?.remove(outer)
     }
+}
+
+/**
+ * A Raven custom widget with layout callbacks, `Modifier.layout`'s: its lambda measures the inner
+ * layer and places it, with `Layout`'s two passes and constraints.
+ */
+private class LayoutLayerDecoration(node: RavenNode) : Decoration(node) {
+    override val outer: Rid = hidden(Rwidget_create(R_WIDGET_CUSTOM)).also { CallbackRegistry.register(it, node) }
+    override val inner: Rid get() = outer
+
+    override fun accepts(spec: DecorationSpec): Boolean = spec is LayoutLayerSpec
+
+    override fun update(spec: DecorationSpec) = raven.compose.ui.layout.setLayoutLayer(outer, (spec as LayoutLayerSpec).element)
+
+    override fun dispose() = raven.compose.ui.layout.clearLayoutLayer(outer)
 }
 
 /** A SizeBox sized by its aspect ratio, the inner layer filling it. */

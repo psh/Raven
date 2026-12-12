@@ -115,6 +115,9 @@ internal data class FoldedModifier(
     val weightLoose: Boolean = false,
     /** `matchParentSize()`. */
     val matchParentSize: Boolean = false,
+    /** `width(IntrinsicSize…)` and `height(…)`: the desired size along that axis, never stretched. */
+    val intrinsicX: Boolean = false,
+    val intrinsicY: Boolean = false,
     /** The axis the first `aspectRatio` sizes from: Horizontal, width first; Vertical, height first; null for none. */
     val aspectFirst: LayoutAxis? = null,
     /** The child's cell in a Grid; null when the chain gives none. */
@@ -215,6 +218,19 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
         is SizeElement -> folded.copy(
             width = element.width.orElse(folded.width),
             height = element.height.orElse(folded.height),
+            intrinsicX = folded.intrinsicX && element.width == Dp.Unspecified,
+            intrinsicY = folded.intrinsicY && element.height == Dp.Unspecified,
+        )
+        is IntrinsicSizeElement -> if (element.horizontal) folded.copy(
+            intrinsicX = true,
+            width = Dp.Unspecified,
+            horizontal = folded.horizontal.takeIf { it != HAlign.Fill },
+            fractionX = 1f,
+        ) else folded.copy(
+            intrinsicY = true,
+            height = Dp.Unspecified,
+            vertical = folded.vertical.takeIf { it != VAlign.Fill },
+            fractionY = 1f,
         )
         is SizeInElement -> folded.copy(
             minWidth = element.minWidth.orElse(folded.minWidth),
@@ -227,6 +243,8 @@ internal fun fold(modifier: Modifier): FoldedModifier = modifier.foldIn(FoldedMo
             vertical = if (element.vertical) VAlign.Fill else folded.vertical,
             fractionX = if (element.horizontal) element.fraction else folded.fractionX,
             fractionY = if (element.vertical) element.fraction else folded.fractionY,
+            intrinsicX = folded.intrinsicX && !element.horizontal,
+            intrinsicY = folded.intrinsicY && !element.vertical,
         )
         is WeightElement -> folded.copy(weight = element.weight, weightLoose = !element.fill)
         is MatchParentSizeElement -> folded.copy(matchParentSize = true)
@@ -357,6 +375,9 @@ internal fun resolve(modifier: FoldedModifier, parent: PanelLayout, parentRtl: B
         }
         LayoutAxis.None -> if (modifier.weight != null) warnings += "Modifier.weight works only in a Row or Column"
     }
+    // IntrinsicSize: at its desired size, the parent's stretch turned off (its alignment kept otherwise)
+    if (modifier.intrinsicX && halign == HAlign.Fill && fill == null) halign = HAlign.Start
+    if (modifier.intrinsicY && valign == VAlign.Fill && fill == null) valign = VAlign.Top
     // matchParentSize: the Box's size both ways, as the other children make it
     val matchParent = modifier.matchParentSize && parent.axis == LayoutAxis.None && !panes
     if (modifier.matchParentSize && !matchParent) warnings += "Modifier.matchParentSize works only in a Box"

@@ -990,6 +990,17 @@ As built ([Measuring: onSizeChanged and onGloballyPositioned](issues/archive/047
   `waitForIdle` returns with the callbacks made.
 - **Leaving**: a node that leaves is no longer read, and its coordinates stop being attached.
 
+As built ([Measuring: Modifier.layout and IntrinsicSize](issues/archive/0474-measuring-modifier-layout-and-intrinsicsize.md)):
+- **`Modifier.layout`** is a layout layer: `LayoutLayerDecoration`, a hidden Raven custom widget
+  at its place in the chain, holding the rest. Its lambda is kept by widget and run by the
+  callbacks with `Layout`'s machinery:
+  - measured unbounded, an unbounded result counting as none;
+  - then arranged under constraints up to the size it was given, so its content is measured at
+    its own size again, not stretched.
+- **`IntrinsicSize`** is a node-wide `IntrinsicSizeElement`. It clears a fill earlier on its
+  axis, and `resolve` turns the parent's stretch into a start alignment. A later fill or size
+  undoes it.
+
 Decided in: [Compose parity: measuring](issues/archive/0435-compose-parity-measuring.md).
 
 ### Right-to-left (phase 5)
@@ -4587,7 +4598,7 @@ each difference that map decides to keep.
 | No `rotate` modifier | all of them | [6](#6-layout-and-modifiers) |
 | `selected` is Raven's checked state, and `ToggleableState.Indeterminate` reads as off: Raven has neither a selected state of its own for a custom widget nor a mixed one | selected and mixed states of their own | [6](#interaction-and-semantics-compose-parity) |
 | A toggleable, selectable, merged or cleared panel with no role is given one (checkbox, radio button, group): Raven exposes no role-less widget to screen readers | a node with no role, read by its states | [6](#interaction-and-semantics-compose-parity) |
-| No `requiredSize`, `requiredWidth`, `requiredHeight` or `requiredSizeIn` | sizes that override the parent's constraints | [6](#layout-arrangements-and-sizes-compose-parity) |
+| No `requiredSize`, `requiredWidth`, `requiredHeight` or `requiredSizeIn` for a size (`requiredWidth` and `requiredHeight` take an `IntrinsicSize` only, as `width` and `height` do) | sizes that override the parent's constraints | [6](#layout-arrangements-and-sizes-compose-parity) |
 | No `zIndex`: children draw in their order | `zIndex` reorders drawing | [6](#layout-arrangements-and-sizes-compose-parity) |
 | `Box` has no `propagateMinConstraints` | passes its minimum size to its children | [6](#layout-arrangements-and-sizes-compose-parity) |
 | No `alignBy` or `FirstBaseline`: a Row aligns by its children's boxes | aligns text by its baseline | [6](#layout-arrangements-and-sizes-compose-parity) |
@@ -4595,8 +4606,10 @@ each difference that map decides to keep.
 | `wrapContentSize(unbounded = true)` changes nothing: Raven never lets content be larger than its room | the content may be larger and overflow | [6](#layout-arrangements-and-sizes-compose-parity) |
 | `aspectRatio` takes the width its parent offers when nothing sizes it (a Row's remaining width, a Column's or Box's width), else its own width or height; it doesn't try further constraints | tries `maxWidth`, `maxHeight`, `minWidth`, `minHeight` in turn | [6](#layout-arrangements-and-sizes-compose-parity) |
 | `Shape` is sealed: `RectangleShape` and `RoundedCornerShape` (`CircleShape` among them) only, no `GenericShape`, `CutCornerShape` or app's own `Shape`; a percentage corner follows a resize a frame late | any `Shape`, its outline made at the size drawn | [6](#drawing-and-colour-compose-parity) |
-| A `Layout`'s children don't measure differently under constraints (their desired size is clamped), and its policy runs twice | children measured under any constraints | [6](#custom-layout-phase-5) |
-| No intrinsics, alignment lines, `SubcomposeLayout` or `Modifier.layout`; `BoxWithConstraints` settles a frame late | all of them | [6](#custom-layout-phase-5) |
+| A `Layout`'s children, and a `Modifier.layout`'s content, don't measure differently under constraints (their desired size is clamped), and the policy or lambda runs twice: measured unbounded, then arranged (a `Layout` under its size fixed, a `Modifier.layout` under constraints up to it) | children measured under any constraints | [6](#custom-layout-phase-5) |
+| No alignment lines, `SubcomposeLayout` or `Layout(contents = …)`; `BoxWithConstraints` settles a frame late | all of them | [6](#custom-layout-phase-5) |
+| `IntrinsicSize` is the widget's desired size with its parent's stretch turned off: `Min` and `Max` are the same, a text's minimum width (its longest word) isn't offered, nor are `MeasurePolicy`'s intrinsic functions | each intrinsic measured | [6](#measuring-compose-parity) |
+| A `Modifier.layout` that lays out at its unbounded measure constraints' maximum (`layout(constraints.maxWidth, …)`, to fill its parent) asks for no size: it is as big as its parent makes it (with `fillMaxSize`, the parent's size), and its arrange pass gets the real bound | the parent's constraints in both passes | [6](#measuring-compose-parity) |
 | `RavenLocale` rather than `Locale.current`; no `stringArrayResource`, and numbers and times are formatted by the app | Compose's intl and resources | [6](#right-to-left-phase-5) |
 | Lottie: plain JSON only, no dynamic properties, `clipSpec` or markers; ThorVG renders it, not Compose UI | lottie-compose and Compottie: dotLottie, dynamic properties, clip specs | [8](#lottie-animations-phase-5-compose-raven-lottie) |
 | `VerticalScrollbar`, `HorizontalScrollbar` and their adapters and style draw nothing: every ScrollBox draws its own bars, in the theme's look | scrollbars the app places and styles | [6](#scrolling-and-lazy-lists-compose-parity) |

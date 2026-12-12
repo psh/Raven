@@ -33,6 +33,13 @@ public data class SizeElement(val width: Dp, val height: Dp) : Modifier.Element
 public data class SizeInElement(val minWidth: Dp, val minHeight: Dp, val maxWidth: Dp, val maxHeight: Dp) : Modifier.Element
 
 /**
+ * `width(IntrinsicSize.Min)` and the like: the widget at its desired size along the axis, its
+ * parent's stretch, and a fill earlier in the chain, turned off.
+ */
+@InternalComposeRavenApi
+public data class IntrinsicSizeElement(val horizontal: Boolean) : Modifier.Element
+
+/**
  * Fills the space the parent gives on each axis where it is true, or [fraction] of the parent's
  * size: a share of the panel along a Row's or Column's axis, under 1.
  */

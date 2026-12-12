@@ -393,7 +393,7 @@ One Raven change serves both areas (`verticalScroll` 5%, `aspectRatio` 4%, `cont
 | [x] | [Animation: AnimatedContent and Crossfade](issues/archive/0470-animation-animatedcontent-and-crossfade.md) |  |
 | [x] | [Animation: animateContentSize](issues/archive/0471-animation-animatecontentsize.md) | size layers |
 | [x] | [Measuring: onSizeChanged and onGloballyPositioned](issues/archive/0473-measuring-onsizechanged-and-ongloballypositioned.md) |  |
-| [ ] | [Measuring: Modifier.layout and IntrinsicSize](issues/0474-measuring-modifier-layout-and-intrinsicsize.md) | size layers |
+| [x] | [Measuring: Modifier.layout and IntrinsicSize](issues/archive/0474-measuring-modifier-layout-and-intrinsicsize.md) | size layers |
 
 ### Stage 9: platform shims
 

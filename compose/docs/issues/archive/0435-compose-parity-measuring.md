@@ -18,7 +18,7 @@ Resolved on 2026-12-10 by grilling, designed into
 [spec section 6, Measuring](../../spec.md#measuring-compose-parity), with **layout layer** added
 to `compose/GLOSSARY.md`, and filed as
 [Measuring: onSizeChanged and onGloballyPositioned](0473-measuring-onsizechanged-and-ongloballypositioned.md)
-and [Measuring: Modifier.layout and IntrinsicSize](../0474-measuring-modifier-layout-and-intrinsicsize.md).
+and [Measuring: Modifier.layout and IntrinsicSize](0474-measuring-modifier-layout-and-intrinsicsize.md).
 No Raven change.
 
 - **`onSizeChanged` and `onGloballyPositioned`** read the widget's rectangle once a frame after

@@ -655,3 +655,27 @@ What an original sample should show:
 - a footer that hides as the list scrolls, by its measured height;
 - a coach-mark overlay that points at a button found with `onGloballyPositioned` and
   `boundsInRoot()`.
+
+## Layout modifiers and intrinsic sizes
+
+[Measuring: Modifier.layout and IntrinsicSize](issues/archive/0474-measuring-modifier-layout-and-intrinsicsize.md):
+`Modifier.layout` and `IntrinsicSize`.
+
+How the corpora use them:
+- **`Modifier.layout`** (3 files), each laying out at `constraints.maxWidth`:
+  - a modifier that drops the width constraint for its content;
+  - a tab indicator placed under the selected tab;
+  - a party animation placing fixed-size images at fractions of its area.
+- **`IntrinsicSize`** (12 calls in 11 files):
+  - `height(IntrinsicSize.Min)` (7): rows whose divider (2) or `fillMaxHeight` box (3) spans the
+    height of their tallest item, in a dialog, a grid, a chapter list, a log and a plugin list,
+    and in a card and a timeline rail;
+  - `width(IntrinsicSize.Min)` (3), in an editor's top bar;
+  - `width(IntrinsicSize.Max)` (2): a split button and a segmented picker whose parts match the
+    widest.
+
+What an original sample should show:
+- a list of cards, each a `Row(Modifier.height(IntrinsicSize.Min))` with a coloured rail that
+  fills the card's height beside text of varying length;
+- a segmented picker with `width(IntrinsicSize.Max)` whose segments all take the widest one's width;
+- a tab row whose indicator slides under the selected tab, placed with `Modifier.layout`.
