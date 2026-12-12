@@ -611,3 +611,24 @@ What an original sample should show:
   default `SizeTransform`;
 - a status area that goes from loading to loaded to error, keyed by `contentKey`;
 - a refresh button that crossfades its icon to a spinner while refreshing.
+
+## Animated content size
+
+[Animation: animateContentSize](issues/archive/0471-animation-animatecontentsize.md):
+`Modifier.animateContentSize(animationSpec, alignment, finishedListener)`.
+
+How the corpora use it (6 files):
+- **Three with no arguments, two with a `spring`, and one with `alignment = Alignment.Center`**:
+  a feedback form's row.
+- **What changes size**:
+  - a summary whose `maxLines` grows when clicked;
+  - a sort chip's label;
+  - an error-or-loading column;
+  - a navigation rail's column;
+  - an image viewer's rounded panel.
+
+What an original sample should show:
+- a description that expands from three lines to all of them on a click, the list below moving
+  with it;
+- a chip whose label changes length;
+- a centred row of choices that grows as one opens, with `alignment = Alignment.Center`.

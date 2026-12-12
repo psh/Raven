@@ -80,6 +80,28 @@ public class ScrollLayerElement(
 }
 
 /**
+ * What `animateContentSize` animates: told its content's desired size once a frame, it gives the
+ * size to show, or a negative one while the layer is at rest (its content's own size).
+ */
+@InternalComposeRavenApi
+public interface ContentSizeAnimation {
+    public fun contentSize(width: Float, height: Float)
+
+    public val shownWidth: Float
+    public val shownHeight: Float
+
+    /** Whether a size is held for an animation to start: the host isn't idle until it starts. */
+    public val isMoving: Boolean
+}
+
+/**
+ * `animateContentSize` in a chain: a size layer whose size [animation] gives, its content filling
+ * it, or at its own size placed by [alignment] when one is given.
+ */
+@InternalComposeRavenApi
+public data class AnimateContentSizeElement(val animation: ContentSizeAnimation, val alignment: Alignment? = null) : Modifier.Element
+
+/**
  * compose-raven's default indication: a shade of the theme's hover (1) or press (2) colour over
  * what follows it in the chain, none at 0, its corners [shape]'s. `clickable` gives it from its
  * interactions; a clickable `Surface` with its shape.

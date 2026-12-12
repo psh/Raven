@@ -391,7 +391,7 @@ One Raven change serves both areas (`verticalScroll` 5%, `aspectRatio` 4%, `cont
 | Done | Ticket | Built after |
 |:-:|---|---|
 | [x] | [Animation: AnimatedContent and Crossfade](issues/archive/0470-animation-animatedcontent-and-crossfade.md) |  |
-| [ ] | [Animation: animateContentSize](issues/0471-animation-animatecontentsize.md) | size layers |
+| [x] | [Animation: animateContentSize](issues/archive/0471-animation-animatecontentsize.md) | size layers |
 | [ ] | [Measuring: onSizeChanged and onGloballyPositioned](issues/0473-measuring-onsizechanged-and-ongloballypositioned.md) |  |
 | [ ] | [Measuring: Modifier.layout and IntrinsicSize](issues/0474-measuring-modifier-layout-and-intrinsicsize.md) | size layers |
 

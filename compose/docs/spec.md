@@ -3192,6 +3192,17 @@ Decided in: [Popups and motion: exit transitions](issues/archive/0292-popups-and
     content's measured size with the transform's spec, the `Box` clipped while it moves.
   - `AnimatedVisibility`'s content is now an `AnimatedVisibilityScope`, as Compose's.
 
+- *As built* ([Animation: animateContentSize](issues/archive/0471-animation-animatecontentsize.md)):
+  `AnimateContentSizeElement` makes a decoration at its place in the chain: a clipping `Overlay`
+  that is a followed layer, read once a frame.
+  - It reads its content's desired size and tells the modifier's state, which holds the size shown
+    at a change and then animates both axes with the spec; the layer fixes its own size to the
+    one shown, and to none at rest.
+  - A running animation doesn't keep the host busy, as no frame awaiter does; only a size held for
+    one to start does.
+  - `alignment` (Compose 1.8's) places the content at its own size; the default fills
+    (section 12).
+
 Decided in: [Compose parity: animation](issues/archive/0437-compose-parity-animation.md).
 
 ### Docking and the file browser (phase 3)
@@ -4684,7 +4695,8 @@ each difference that map decides to keep.
 | `ContentScale` has `Fit`, `Crop`, `FillBounds` and `None` only | also `Inside`, `FillWidth`, `FillHeight` | [8](#8-component-vocabulary) |
 | `Res` has drawables, fonts, files and strings (`stringResource`, `pluralStringResource`, compiled into Raven's string tables), qualified by language only, from an in-repo convention plugin; embedding is opt-in; no `stringArrayResource` | every qualifier (density, theme…), string arrays, and the published `org.jetbrains.compose` plugin | [8](#generated-resources-phase-5) |
 | `AnimatedVisibility`'s exiting content takes no input | exiting content is still interactive | [8](#enter-and-exit-transitions-phase-5) |
-| No `animateContentSize`, `animateEnterExit` (nor `AnimatedVisibilityScope.transition`), `updateTransition`, `MutableTransitionState`, shared elements, or `InfiniteTransition.animateValue`; `animate*AsState` for `Float`, `Dp`, `Color`, `Offset`, `Int`, `IntOffset`, `Size` and `Rect` only, and only tweens (not keyframes or snap) repeat | all of them | [8](#enter-and-exit-transitions-phase-5) |
+| No `animateEnterExit` (nor `AnimatedVisibilityScope.transition`), `updateTransition`, `MutableTransitionState`, shared elements, or `InfiniteTransition.animateValue`; `animate*AsState` for `Float`, `Dp`, `Color`, `Offset`, `Int`, `IntOffset`, `Size` and `Rect` only, and only tweens (not keyframes or snap) repeat | all of them | [8](#enter-and-exit-transitions-phase-5) |
+| `animateContentSize` with its default alignment lays its content out in the animated size (filling it), so content that fills its parent still does; any other alignment places it at its own size, clipped, as Compose does | the content at its own size, aligned | [6](#animation-compose-parity) |
 | `AnimatedContent`'s `targetContentZIndex` is taken and ignored: the newest content is drawn on top | contents ordered by their z-index | [6](#animation-compose-parity) |
 | `slideIntoContainer` and `slideOutOfContainer` slide by the content's size, not the container's; they differ only while a size transform runs | the container's size | [6](#animation-compose-parity) |
 | `graphicsLayer` has alpha, translation, scale and origin only | rotation, shadows, clip shapes, render effects | [8](#enter-and-exit-transitions-phase-5) |

@@ -2,6 +2,12 @@
 
 package raven.compose.ui
 
+import raven.cinterop.Rwidget_set_size
+import raven.cinterop.Rwidget_get_desired_size
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
@@ -219,6 +225,9 @@ internal data class AspectSpec(val ratio: Float, val heightFirst: Boolean) : Dec
 /** A scroll layer, a Raven ScrollBox around the inner layer. */
 internal data class ScrollSpec(val element: ScrollLayerElement) : DecorationSpec
 
+/** A size layer whose size [animation] gives: `animateContentSize`. */
+internal data class ContentSizeSpec(val animation: ContentSizeAnimation, val alignment: Alignment?) : DecorationSpec
+
 /** The default indication over the inner layer: none, hovered or pressed. */
 internal data class IndicationSpec(val level: Int, val shape: Shape) : DecorationSpec
 
@@ -323,6 +332,11 @@ internal fun planLayers(modifier: Modifier): LayerPlan {
                 decorations += ScrollSpec(element)
                 segments.add(ArrayList())
             }
+            is AnimateContentSizeElement -> {
+                close()
+                decorations += ContentSizeSpec(element.animation, element.alignment)
+                segments.add(ArrayList())
+            }
             is AspectRatioElement -> {
                 close()
                 decorations += AspectSpec(element.ratio, element.matchHeightConstraintsFirst)
@@ -406,6 +420,7 @@ internal sealed class Decoration(protected val node: RavenNode) {
             is AspectSpec -> AspectDecoration(node)
             is ScrollSpec -> ScrollDecoration(node)
             is IndicationSpec -> IndicationDecoration(node)
+            is ContentSizeSpec -> ContentSizeDecoration(node)
         }.also { it.update(spec) }
     }
 }
@@ -560,6 +575,66 @@ private class IndicationDecoration(node: RavenNode) : Decoration(node) {
             else -> Color.Transparent
         }
         color.toRaven { r, g, b, a -> Rborder_set_background(shade, r, g, b, a) }
+    }
+}
+
+/**
+ * An `Overlay` clipping the inner layer, which fills it, sized as its [ContentSizeAnimation] says:
+ * once a frame it reads the inner layer's desired size, tells the animation, and fixes its own size
+ * to the one shown (none at rest, so it is its content's).
+ */
+private class ContentSizeDecoration(node: RavenNode) : Decoration(node) {
+    override val outer: Rid = hidden(Rwidget_create(R_WIDGET_OVERLAY)).also {
+        CallbackRegistry.register(it, node)
+        Rwidget_set_clipping(it, R_TRUE)
+    }
+    override val inner: Rid get() = outer
+    private var animation: ContentSizeAnimation? = null
+    private var shown = -2f to -2f
+    private var panel = PanelLayout.Fill
+
+    override val innerPanel: PanelLayout get() = panel
+
+    private val follower = object : WidgetFollower {
+        override fun attach(widget: Rid) {}
+
+        override fun follow(widget: Rid) {
+            if (Rwidget_get_child_count(widget) == 0) return
+            memScoped {
+                val w = alloc<FloatVar>()
+                val h = alloc<FloatVar>()
+                Rwidget_get_desired_size(Rwidget_get_child(widget, 0), w.ptr, h.ptr)
+                animation?.contentSize(w.value, h.value)
+            }
+            apply(widget)
+        }
+
+        override fun settle(widget: Rid) = apply(widget)
+
+        override fun isSettling(widget: Rid): Boolean = animation?.isMoving == true
+
+        override fun detach(widget: Rid) {}
+    }
+
+    private fun apply(widget: Rid) {
+        val animation = animation ?: return
+        val size = animation.shownWidth to animation.shownHeight
+        if (size == shown) return
+        shown = size
+        Rwidget_set_size(widget, size.first, size.second)
+    }
+
+    override fun accepts(spec: DecorationSpec): Boolean = spec is ContentSizeSpec
+
+    override fun update(spec: DecorationSpec) {
+        val before = animation
+        animation = (spec as ContentSizeSpec).animation
+        panel = spec.alignment?.let { PanelLayout(LayoutAxis.None, it.horizontal, it.vertical) } ?: PanelLayout.Fill
+        if (before == null) node.host?.followedLayers?.put(outer, follower)
+    }
+
+    override fun dispose() {
+        node.host?.followedLayers?.remove(outer)
     }
 }
 
