@@ -617,9 +617,11 @@ What an original sample should show:
 [Animation: animateContentSize](issues/archive/0471-animation-animatecontentsize.md):
 `Modifier.animateContentSize(animationSpec, alignment, finishedListener)`.
 
-How the corpora use it (6 files):
-- **Three with no arguments, two with a `spring`, and one with `alignment = Alignment.Center`**:
-  a feedback form's row.
+How the corpora use it (7 calls in 6 files):
+- **Arguments**:
+  - 3 calls take none;
+  - 2 take only a `spring` (one bouncy, `DampingRatioLowBouncy` with `StiffnessLow`);
+  - 2, in a feedback form, take `alignment = Alignment.Center` and a stiff spring.
 - **What changes size**:
   - a summary whose `maxLines` grows when clicked;
   - a sort chip's label;
