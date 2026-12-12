@@ -1827,6 +1827,15 @@ Added for the `overlay` and `glass` ports:
   `TextLayoutResult`; `TextAutoSize`; `minLines`; `TextAlign.Justify`; and a `VisualTransformation`
   of the app's own (`TransformedText`, `OffsetMapping`).
 
+As built ([Text: maxLines, AnnotatedString and em](issues/archive/0462-text-maxlines-annotatedstring-and-em.md)):
+`Text(AnnotatedString)` converts each style range and link from UTF-16 indices to the UTF-8 bytes
+of Raven's styled spans; the Text's own `textDecoration` is one span under them. A link's span is
+named by its index, which the label's link callback maps back to the `LinkAnnotation`: its
+listener, else `LocalUriHandler` for a URL. `maxLines` above 1 makes the Text wrap, since
+compose-raven's `Text` keeps to one line by default. `TextUnit` packs its value with its unit (sp
+or em) as Compose's does; `em` resolves against `LocalTextStyle`'s size, else the theme's, and a
+span's `em` against the Text's size. `MarkdownText` takes `maxLines` and `overflow` too.
+
 Decided in: [Compose parity: text](issues/archive/0436-compose-parity-text.md).
 
 ### Custom drawing, viewports and effects (phase 3)
@@ -4494,7 +4503,7 @@ each difference that map decides to keep.
 | `ApplicationScope.sendNotification` beside `TrayState.sendNotification`, each returning whether the system took it | notifications only through a `TrayState` | [8](#tray-notifications-and-taskbar-phase-5) |
 | `Window(taskbarProgress)`, `TaskbarBadge` and `DockMenu` | AWT's `Taskbar` | [8](#tray-notifications-and-taskbar-phase-5) |
 | `TextField` takes a `String` placeholder, single line only, and has no `label`, `prefix`, `suffix` or `supportingText` | a placeholder slot, multi-line, and those slots | [8](#8-component-vocabulary) |
-| `Text(softWrap)` is false by default, as Raven's labels are | true | [8](#fonts-and-text-styling-phase-3) |
+| `Text(softWrap)` is false by default, as Raven's labels are, except that `maxLines` above 1 wraps | true | [8](#fonts-and-text-styling-phase-3) |
 | No `TextFieldValue`; if the app rewrites the text, the caret jumps to the end | selection kept in `TextFieldValue` | [7](#7-events-and-state) |
 | `TextField(maxLength)` limits typing and pasting inside the field | no limit; the app filters in `onValueChange` | [7](#7-events-and-state) |
 | `VisualTransformation` is sealed: `None` or `PasswordVisualTransformation` | any `filter(AnnotatedString)` | [7](#7-events-and-state) |
@@ -4538,7 +4547,12 @@ each difference that map decides to keep.
 | An input in a `Row` is labelled automatically by the `Text` after it | the app merges semantics itself | [7](#7-events-and-state) |
 | `accessibleRole` and `accessibleDescription` reach Raven roles that Compose's `Role` lacks | `Role` has a fixed set | [7](#7-events-and-state) |
 | `FontWeight` has two steps (W100 to W500 regular, W600 to W900 bold) | any weight the font file has | [8](#8-component-vocabulary) |
-| No `AnnotatedString` or spans; `MarkdownText` for formatted text | `AnnotatedString`, `SpanStyle` | [8](#8-component-vocabulary) |
+| No `ParagraphStyle` in an `AnnotatedString` | paragraph styles over ranges | [6](#text-compose-parity) |
+| No `lineHeight` or `letterSpacing` | line height and letter spacing | [6](#text-compose-parity) |
+| No `InlineTextContent` or `Placeholder` | composables inline in text | [6](#text-compose-parity) |
+| No `onTextLayout` or `TextLayoutResult` | the laid out text reported | [6](#text-compose-parity) |
+| No `TextAutoSize`, `minLines` or `TextAlign.Justify` | auto-sized text, a minimum of lines, justified lines | [6](#text-compose-parity) |
+| `TextOverflow` has `Clip`, `Ellipsis` and `Visible`, not `StartEllipsis` or `MiddleEllipsis`; a link's `TextLinkStyles` states (focused, hovered, pressed) are taken and ignored, a link drawn in the theme's link colour and underlined under the pointer | every overflow, and links styled by state | [6](#text-compose-parity) |
 | `MarkdownText`'s links go to `onLinkClick` or `LocalUriHandler`; Raven's `action:` links aren't special | `LinkAnnotation` listeners, then `LocalUriHandler` | [8](#8-component-vocabulary) |
 | In a `SelectionContainer`, each `Text` selects on its own, and Ctrl+A selects the focused one; a selectable text takes the click from a `clickable` around it | one selection runs across every text in the container | [8](#fonts-and-text-styling-phase-3) |
 | `Typography` has eight compose-raven roles (`display` ... `code`), sized by Raven's Markdown factors; Raven-drawn text and Markdown headings don't follow a custom typography | Material's fifteen roles, applied to every component | [8](#8-component-vocabulary) |

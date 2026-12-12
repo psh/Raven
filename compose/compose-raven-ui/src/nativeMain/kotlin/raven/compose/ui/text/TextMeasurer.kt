@@ -2,6 +2,7 @@
 
 package raven.compose.ui.text
 
+import raven.compose.ui.unit.resolveSp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
@@ -34,7 +35,7 @@ public class TextMeasurer internal constructor(private val host: RavenHost) {
     public fun measure(text: String, style: TextStyle = TextStyle.Default): Size {
         check(Ris_ui_thread() == R_TRUE) { "TextMeasurer.measure is valid only on Raven's UI thread" }
         val font = host.textFont(style.fontFamily, style.fontWeight, style.fontStyle)
-        val size = if (style.fontSize.isSpecified) style.fontSize.value else 0f
+        val size = style.fontSize.resolveSp(raven.compose.ui.unit.TextUnit.Unspecified) { raven.cinterop.Rtheme_get_metric(raven.cinterop.R_METRIC_FONT_SIZE) }
         return memScoped {
             val width = alloc<FloatVar>()
             val height = alloc<FloatVar>()

@@ -2,6 +2,7 @@
 
 package raven.compose.ui.graphics.drawscope
 
+import raven.compose.ui.unit.resolveSp
 import raven.cinterop.Rid
 import raven.compose.ui.geometry.Rect
 import raven.cinterop.Rdraw_shadow
@@ -277,7 +278,7 @@ public class DrawScope internal constructor(
         fontStyle: FontStyle? = null,
     ) {
         val font = host.textFont(fontFamily, fontWeight, fontStyle)
-        val size = if (fontSize.isSpecified) fontSize.value else 0f
+        val size = fontSize.resolveSp(raven.compose.ui.unit.TextUnit.Unspecified) { raven.cinterop.Rtheme_get_metric(raven.cinterop.R_METRIC_FONT_SIZE) }
         color.toRaven { r, g, b, a ->
             if (rotation == 0f) {
                 Rdraw_text(painter, font, size, topLeft.x, topLeft.y, text, r, g, b, a)

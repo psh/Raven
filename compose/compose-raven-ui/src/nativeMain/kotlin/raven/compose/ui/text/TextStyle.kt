@@ -41,6 +41,7 @@ public data class TextStyle(
     val fontWeight: FontWeight? = null,
     val fontStyle: FontStyle? = null,
     val textAlign: TextAlign? = null,
+    val textDecoration: raven.compose.ui.text.style.TextDecoration? = null,
 ) {
     /** This style, with what [other] specifies winning. */
     public fun merge(other: TextStyle?): TextStyle = if (other == null) this else TextStyle(
@@ -50,6 +51,7 @@ public data class TextStyle(
         fontWeight = other.fontWeight ?: fontWeight,
         fontStyle = other.fontStyle ?: fontStyle,
         textAlign = other.textAlign ?: textAlign,
+        textDecoration = other.textDecoration ?: textDecoration,
     )
 
     public companion object {

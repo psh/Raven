@@ -409,3 +409,32 @@ What an original sample should show:
 - "more below" and "back to top" controls that appear from `canScrollForward` and
   `canScrollBackward`, and a header that hides while `isScrollInProgress`;
 - keyboard paging with `scrollBy`.
+
+## Text: maxLines, AnnotatedString and em
+
+[Text: maxLines, AnnotatedString and em](issues/archive/0462-text-maxlines-annotatedstring-and-em.md),
+on Raven's line limits and styled spans
+([Raven: line limits, styled spans and an input's selection](issues/archive/0460-raven-line-limits-styled-spans-and-an-inputs-selection.md)):
+`Text(maxLines, overflow)`, `AnnotatedString` with `buildAnnotatedString`, `SpanStyle`,
+`TextDecoration` and `LinkAnnotation`, and `em`.
+
+How the corpora use them:
+- **`maxLines`** in 91 files:
+  - Overwhelmingly `maxLines = 1` with `TextOverflow.Ellipsis` (70 uses): titles, names, file paths
+    and labels in list rows and cards, cut short with "…".
+  - `maxLines = 2` or `3` for a card's description or a summary under its title.
+- **`buildAnnotatedString`** in 15 files:
+  - A code editor colouring its text range by range (`addStyle`, most of the corpora's 98 uses), a
+    diff marking conflicting lines, and Markdown-like styling of a note.
+  - A talk card or a search result with the matched words highlighted (`withStyle`).
+  - An about screen, licence screens and a settings page with inline links (`LinkAnnotation.Url`,
+    `withLink`), and a linkify helper turning addresses in text into links.
+- **`SpanStyle`** mostly sets a colour, then a weight, a size, a background or a decoration.
+- **`em`** appears almost only in Compose for Web's CSS tests, not in app text.
+
+What an original sample should show:
+- a list of items whose long titles are cut to one line with "…", and descriptions cut to two;
+- a search screen highlighting the matched words of each result in a bold, coloured background;
+- an about screen with a sentence holding two links, one opening a web page and one handled by the
+  app;
+- a small code view colouring keywords, strings and comments with `addStyle`.
