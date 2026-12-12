@@ -1,22 +1,16 @@
 package raven.compose.foundation
 
-import raven.compose.ui.ComboBoxItemChosen
-import raven.compose.ui.ComboBoxTextChanged
-import raven.compose.ui.ComboBoxText
-import raven.cinterop.Rspin_box_set_buttons
-import raven.cinterop.Rcombo_box_is_open
-import raven.cinterop.Rcombo_box_set_open
-import raven.cinterop.Rcombo_box_set_editable
-import androidx.compose.runtime.Stable
-import raven.cinterop.Rcombo_box_set_searchable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.Updater
 import androidx.compose.runtime.remember
 import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
+import raven.cinterop.ROrientation
 import raven.cinterop.R_COLOR_ACCENT
 import raven.cinterop.R_COLOR_ACCENT_HOVERED
 import raven.cinterop.R_COLOR_ACCENT_PRESSED
@@ -29,7 +23,6 @@ import raven.cinterop.R_COLOR_SELECTION
 import raven.cinterop.R_COLOR_TEXT
 import raven.cinterop.R_COLOR_TEXT_PLACEHOLDER
 import raven.cinterop.R_COLOR_TRACK
-import raven.cinterop.ROrientation
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_HORIZONTAL
 import raven.cinterop.R_METRIC_FONT_SIZE
@@ -42,11 +35,16 @@ import raven.cinterop.R_WIDGET_TEXT_INPUT
 import raven.cinterop.Rcombo_box_add_item
 import raven.cinterop.Rcombo_box_clear_items
 import raven.cinterop.Rcombo_box_get_selected
+import raven.cinterop.Rcombo_box_is_open
+import raven.cinterop.Rcombo_box_set_editable
+import raven.cinterop.Rcombo_box_set_open
+import raven.cinterop.Rcombo_box_set_searchable
 import raven.cinterop.Rcombo_box_set_selected
 import raven.cinterop.Rid
 import raven.cinterop.Rslider_set_orientation
 import raven.cinterop.Rslider_set_range
 import raven.cinterop.Rslider_set_step
+import raven.cinterop.Rspin_box_set_buttons
 import raven.cinterop.Rspin_box_set_decimals
 import raven.cinterop.Rspin_box_set_range
 import raven.cinterop.Rspin_box_set_step
@@ -57,6 +55,7 @@ import raven.cinterop.Rtext_input_set_placeholder
 import raven.cinterop.Rtext_input_set_read_only
 import raven.cinterop.Rtext_input_set_spell_check
 import raven.cinterop.Rtext_input_set_spell_language
+import raven.cinterop.Rtheme_get_metric
 import raven.cinterop.Rwidget_clear_metric
 import raven.cinterop.Rwidget_get_rect
 import raven.cinterop.Rwidget_is_valid
@@ -66,12 +65,19 @@ import raven.compose.foundation.layout.Box
 import raven.compose.foundation.layout.fillMaxWidth
 import raven.compose.foundation.layout.padding
 import raven.compose.foundation.text.KeyboardActions
+import raven.compose.foundation.text.input.TextFieldDecorator
+import raven.compose.foundation.text.input.TextFieldLineLimits
+import raven.compose.foundation.text.input.TextFieldState
 import raven.compose.ui.Alignment
 import raven.compose.ui.ComboBoxChanged
+import raven.compose.ui.ComboBoxItemChosen
 import raven.compose.ui.ComboBoxSelected
+import raven.compose.ui.ComboBoxText
+import raven.compose.ui.ComboBoxTextChanged
 import raven.compose.ui.IntSpinBoxChanged
 import raven.compose.ui.Modifier
 import raven.compose.ui.Property
+import raven.compose.ui.RavenNode
 import raven.compose.ui.RavenWidget
 import raven.compose.ui.SliderChanged
 import raven.compose.ui.SliderValue
@@ -80,6 +86,8 @@ import raven.compose.ui.SpinBoxValue
 import raven.compose.ui.TextChanged
 import raven.compose.ui.TextCommitted
 import raven.compose.ui.TextInputText
+import raven.compose.ui.TextInputValue
+import raven.compose.ui.TextValueChanged
 import raven.compose.ui.WidgetAttachedElement
 import raven.compose.ui.WidgetDescriptor
 import raven.compose.ui.WidgetFollower
@@ -93,12 +101,17 @@ import raven.compose.ui.text.LocalTextStyle
 import raven.compose.ui.text.TextStyle
 import raven.compose.ui.text.font.rememberRavenFont
 import raven.compose.ui.text.input.PasswordVisualTransformation
+import raven.compose.ui.text.input.TextFieldValue
 import raven.compose.ui.text.input.VisualTransformation
 import raven.compose.ui.unit.TextUnit
 import raven.compose.ui.unit.dp
 import raven.compose.ui.unit.isSpecified
+import raven.compose.ui.unit.resolveSp
 
 private val TextFieldDescriptor = WidgetDescriptor("TextField", R_WIDGET_TEXT_INPUT, events = listOf(TextChanged, TextCommitted))
+
+/** A field over a `TextFieldValue` or a `TextFieldState`: its edits and moves of the caret both reported. */
+private val TextValueFieldDescriptor = WidgetDescriptor("TextField", R_WIDGET_TEXT_INPUT, events = listOf(TextValueChanged, TextCommitted))
 private val SliderWidget = WidgetDescriptor("Slider", R_WIDGET_SLIDER, events = listOf(SliderChanged))
 private val SliderOrientation = Property<ROrientation> { widget, orientation -> Rslider_set_orientation(widget, orientation) }
 private val ComboBoxWidget = WidgetDescriptor("ComboBox", R_WIDGET_COMBO_BOX, events = listOf(ComboBoxChanged))
@@ -195,7 +208,9 @@ public object SliderDefaults {
 
 /** A widget's own text size, for one without a size setter; unspecified is the theme's. */
 private val FontSizeMetric = Property<TextUnit> { widget, size ->
-    if (size.isSpecified) Rwidget_set_metric(widget, R_METRIC_FONT_SIZE, size.value) else Rwidget_clear_metric(widget, R_METRIC_FONT_SIZE)
+    // (an em size of the theme's text size)
+    if (size.isSpecified) Rwidget_set_metric(widget, R_METRIC_FONT_SIZE, size.resolveSp(TextUnit.Unspecified) { Rtheme_get_metric(R_METRIC_FONT_SIZE) })
+    else Rwidget_clear_metric(widget, R_METRIC_FONT_SIZE)
 }
 
 /**
@@ -267,15 +282,198 @@ public fun TextField(
     spellLanguage: String? = null,
 ) {
     require(singleLine) { "TextField is single-line only; CodeEditor edits several lines" }
+    TextFieldBox(
+        TextFieldDescriptor,
+        { bind(value, TextInputText); bind(onValueChange, TextChanged) },
+        modifier, enabled, readOnly, textStyle, placeholder, leadingIcon, trailingIcon, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage,
+    )
+}
+
+/**
+ * A single-line field showing [value]'s text and selection, as Compose's `TextField(TextFieldValue)`:
+ * each edit, and each move of the caret or the selection, calls [onValueChange] with the new value;
+ * if the app doesn't take it, the field shows [value] again. Text the app rewrites keeps the
+ * selection it gives, so uppercasing what is typed leaves the caret where it was. The other
+ * parameters are [TextField]'s.
+ */
+@Composable
+public fun TextField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    textStyle: TextStyle = LocalTextStyle.current,
+    placeholder: String = "",
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    singleLine: Boolean = true,
+    maxLength: Int? = null,
+    shape: Shape? = null,
+    colors: TextFieldColors = TextFieldDefaults.colors(),
+    spellCheck: Boolean = false,
+    spellLanguage: String? = null,
+) {
+    require(singleLine) { "TextField is single-line only; CodeEditor edits several lines" }
+    TextFieldBox(
+        TextValueFieldDescriptor,
+        { bind(value, TextInputValue); bind(onValueChange, TextValueChanged) },
+        modifier, enabled, readOnly, textStyle, placeholder, leadingIcon, trailingIcon, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage,
+    )
+}
+
+/**
+ * A single-line field over [state], as Compose's `TextField(TextFieldState)`: it shows the state's
+ * text and selection and writes the user's edits and moves into it. Only
+ * [TextFieldLineLimits.SingleLine] is taken. The other parameters are [TextField]'s.
+ */
+@Composable
+public fun TextField(
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    textStyle: TextStyle = LocalTextStyle.current,
+    placeholder: String = "",
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    maxLength: Int? = null,
+    shape: Shape? = null,
+    colors: TextFieldColors = TextFieldDefaults.colors(),
+    spellCheck: Boolean = false,
+    spellLanguage: String? = null,
+) {
+    require(lineLimits == TextFieldLineLimits.SingleLine) { "TextField is single-line only; CodeEditor edits several lines" }
+    val write = remember(state) { { value: TextFieldValue -> state.fieldValue = value } }
+    TextFieldBox(
+        TextValueFieldDescriptor,
+        { bind(state.fieldValue, TextInputValue); bind(write, TextValueChanged) },
+        modifier, enabled, readOnly, textStyle, placeholder, leadingIcon, trailingIcon, VisualTransformation.None, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage,
+    )
+}
+
+/** A field with no frame or background of its own: [BasicTextField]'s colours. */
+private val BasicColors = TextFieldDefaults.colors(
+    containerColor = Color.Transparent,
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+)
+
+/**
+ * Compose's bare field over a `String`: Raven's text input with no frame or background (its role
+ * colours transparent), its text as [textStyle] says, composed inside [decorationBox] where it calls
+ * `innerTextField()`. Raven's caret takes the text's colour, so [cursorBrush] is taken and ignored.
+ * Only single-line fields exist.
+ */
+@Composable
+public fun BasicTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    textStyle: TextStyle = LocalTextStyle.current,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    singleLine: Boolean = true,
+    maxLines: Int = 1,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    @Suppress("UNUSED_PARAMETER") cursorBrush: raven.compose.ui.graphics.Brush? = null,
+    decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit = { it() },
+) {
+    require(singleLine && maxLines == 1) { "BasicTextField is single-line only; CodeEditor edits several lines" }
+    decorationBox {
+        TextFieldBox(
+            TextFieldDescriptor,
+            { bind(value, TextInputText); bind(onValueChange, TextChanged) },
+            modifier, enabled, readOnly, textStyle, "", null, null, visualTransformation, keyboardActions, null, null, BasicColors, false, null,
+        )
+    }
+}
+
+/** [BasicTextField] over a [TextFieldValue], its selection shown and reported as [TextField]'s. */
+@Composable
+public fun BasicTextField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    textStyle: TextStyle = LocalTextStyle.current,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    singleLine: Boolean = true,
+    maxLines: Int = 1,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    @Suppress("UNUSED_PARAMETER") cursorBrush: raven.compose.ui.graphics.Brush? = null,
+    decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit = { it() },
+) {
+    require(singleLine && maxLines == 1) { "BasicTextField is single-line only; CodeEditor edits several lines" }
+    decorationBox {
+        TextFieldBox(
+            TextValueFieldDescriptor,
+            { bind(value, TextInputValue); bind(onValueChange, TextValueChanged) },
+            modifier, enabled, readOnly, textStyle, "", null, null, visualTransformation, keyboardActions, null, null, BasicColors, false, null,
+        )
+    }
+}
+
+/** [BasicTextField] over a [TextFieldState], as Compose's, drawn inside [decorator] when there is one. */
+@Composable
+public fun BasicTextField(
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    textStyle: TextStyle = LocalTextStyle.current,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
+    @Suppress("UNUSED_PARAMETER") cursorBrush: raven.compose.ui.graphics.Brush? = null,
+    decorator: TextFieldDecorator? = null,
+) {
+    require(lineLimits == TextFieldLineLimits.SingleLine) { "BasicTextField is single-line only; CodeEditor edits several lines" }
+    val write = remember(state) { { value: TextFieldValue -> state.fieldValue = value } }
+    val field: @Composable () -> Unit = {
+        TextFieldBox(
+            TextValueFieldDescriptor,
+            { bind(state.fieldValue, TextInputValue); bind(write, TextValueChanged) },
+            modifier, enabled, readOnly, textStyle, "", null, null, VisualTransformation.None, keyboardActions, null, null, BasicColors, false, null,
+        )
+    }
+    if (decorator != null) decorator.Decoration(field) else field()
+}
+
+/** A field, with its icons over it when it has any: every TextField's and BasicTextField's body. */
+@Composable
+private fun TextFieldBox(
+    descriptor: WidgetDescriptor,
+    valueBinding: Updater<RavenNode>.() -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    readOnly: Boolean,
+    textStyle: TextStyle,
+    placeholder: String,
+    leadingIcon: (@Composable () -> Unit)?,
+    trailingIcon: (@Composable () -> Unit)?,
+    visualTransformation: VisualTransformation,
+    keyboardActions: KeyboardActions,
+    maxLength: Int?,
+    shape: Shape?,
+    colors: TextFieldColors,
+    spellCheck: Boolean,
+    spellLanguage: String?,
+) {
     require(maxLength == null || maxLength > 0) { "a TextField's maxLength must be positive, not $maxLength" }
     if (leadingIcon == null && trailingIcon == null) {
-        TextFieldWidget(value, onValueChange, modifier, enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage, insets = null)
+        TextFieldWidget(descriptor, valueBinding, modifier, enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage, insets = null)
         return
     }
     val (outer, inner) = modifier.splitAroundWidget()
     val insets = remember { TextFieldInsets() }
     Box(outer, contentAlignment = Alignment.CenterStart) {
-        TextFieldWidget(value, onValueChange, inner.fillMaxWidth(), enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage, insets)
+        TextFieldWidget(descriptor, valueBinding, inner.fillMaxWidth(), enabled, readOnly, textStyle, placeholder, visualTransformation, keyboardActions, maxLength, shape, colors, spellCheck, spellLanguage, insets)
         if (leadingIcon != null) {
             Box(Modifier.align(Alignment.CenterStart).padding(start = IconGap).then(IconSlot(insets, leading = true))) { leadingIcon() }
         }
@@ -291,8 +489,8 @@ private val IconGap = 4.dp
 /** The text field's own widget, with [insets] following its icons when it has any. */
 @Composable
 private fun TextFieldWidget(
-    value: String,
-    onValueChange: (String) -> Unit,
+    descriptor: WidgetDescriptor,
+    valueBinding: Updater<RavenNode>.() -> Unit,
     modifier: Modifier,
     enabled: Boolean,
     readOnly: Boolean,
@@ -318,7 +516,7 @@ private fun TextFieldWidget(
         R_COLOR_BORDER to colors.unfocusedIndicatorColor,
     )
     val font = rememberRavenFont(textStyle.fontFamily, textStyle.fontWeight, textStyle.fontStyle)
-    RavenWidget(TextFieldDescriptor, modifier, {
+    RavenWidget(descriptor, modifier, {
         // Raven's field has no font setter of its own: the widget's font, which a subtree font
         // also sets, is its font.
         set(font) { setOwnFont(it) }
@@ -332,8 +530,7 @@ private fun TextFieldWidget(
         bind(maxLength, MaxLength)
         bind(spellCheck, InputSpellCheck)
         bind(spellLanguage, InputSpellLanguage)
-        bind(value, TextInputText)
-        bind(onValueChange, TextChanged)
+        valueBinding()
         bind(keyboardActions.onDone, TextCommitted)
         bind(insets)
     })

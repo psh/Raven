@@ -368,7 +368,7 @@ One Raven change serves both areas (`verticalScroll` 5%, `aspectRatio` 4%, `cont
 |:-:|---|---|
 | [x] | [Raven: line limits, styled spans and an input's selection](issues/archive/0460-raven-line-limits-styled-spans-and-an-inputs-selection.md) | Raven change 42 |
 | [x] | [Text: maxLines, AnnotatedString and em](issues/archive/0462-text-maxlines-annotatedstring-and-em.md) | Raven: line limits… |
-| [ ] | [Text fields: TextFieldValue, TextFieldState and BasicTextField](issues/0463-text-fields-textfieldvalue-textfieldstate-and-basictextfield.md) | Raven: line limits… |
+| [x] | [Text fields: TextFieldValue, TextFieldState and BasicTextField](issues/archive/0463-text-fields-textfieldvalue-textfieldstate-and-basictextfield.md) | Raven: line limits… |
 
 ### Stage 7: interaction and focus
 

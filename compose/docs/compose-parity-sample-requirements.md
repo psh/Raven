@@ -438,3 +438,31 @@ What an original sample should show:
 - an about screen with a sentence holding two links, one opening a web page and one handled by the
   app;
 - a small code view colouring keywords, strings and comments with `addStyle`.
+
+## Text fields: TextFieldValue, TextFieldState and BasicTextField
+
+[Text fields: TextFieldValue, TextFieldState and BasicTextField](issues/archive/0463-text-fields-textfieldvalue-textfieldstate-and-basictextfield.md),
+on Raven's input selection
+([Raven: line limits, styled spans and an input's selection](issues/archive/0460-raven-line-limits-styled-spans-and-an-inputs-selection.md)):
+`TextFieldValue` and `TextRange`, `TextFieldState` with `rememberTextFieldState`, `edit { }` and
+`clearText`, and `BasicTextField` with its `decorationBox`.
+
+How the corpora use them:
+- **`rememberTextFieldState`** (9 files, mostly kotlinconf-app):
+  - Search fields in a header, a large search bar, the schedule and speakers screens, read for
+    filtering as the user types.
+  - A feedback form's comment, and a licence screen's filter.
+- **`clearText`** (12 files): a clear or close button beside a search field empties it.
+- **`BasicTextField`** (10 files, mostly hammer-editor):
+  - Fields with a look of their own: a hairline-underlined field, a search field, and a chip
+    input whose chips sit in the decoration before the text.
+  - A feedback form, and the editor's dropdowns.
+- **`TextFieldValue`** (3 files, tivi's): its search, keeping the caret while the app updates the
+  query.
+
+What an original sample should show:
+- a search header whose field filters a list as the user types, with a clear button calling
+  `clearText()`;
+- a field drawn as a single underline with a leading label in its `decorationBox`;
+- a field that rewrites what is typed (uppercase codes, or a formatted number) without moving the
+  caret.

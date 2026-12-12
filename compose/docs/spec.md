@@ -1836,6 +1836,16 @@ compose-raven's `Text` keeps to one line by default. `TextUnit` packs its value 
 or em) as Compose's does; `em` resolves against `LocalTextStyle`'s size, else the theme's, and a
 span's `em` against the Text's size. `MarkdownText` takes `maxLines` and `overflow` too.
 
+As built ([Text fields: TextFieldValue, TextFieldState and BasicTextField](issues/archive/0463-text-fields-textfieldvalue-textfieldstate-and-basictextfield.md)):
+a field over a `TextFieldValue` or a `TextFieldState` binds Raven's text and selection as one
+controlled value (`TextInputValue`, code points in Raven and UTF-16 in Kotlin), reported on both
+Raven's changed and selection callbacks (`TextValueChanged`). A value the app rewrites is written
+back text first, then its selection, so uppercasing keeps the caret. Such a field has its own
+widget descriptor, as both events take Raven's changed callback. `TextFieldState` is snapshot
+state edited through a `TextFieldBuffer` that moves the selection with its edits.
+`BasicTextField` is the same field with its container and indicator colours transparent, composed
+inside its `decorationBox` (or `TextFieldDecorator`).
+
 Decided in: [Compose parity: text](issues/archive/0436-compose-parity-text.md).
 
 ### Custom drawing, viewports and effects (phase 3)
@@ -4502,9 +4512,11 @@ each difference that map decides to keep.
 | `SyntaxTheme` and `LocalSyntaxTheme` colour `CodeEditor`'s tokens | no code editor | [8](#phase-2-codeeditors-editing-extras) |
 | `ApplicationScope.sendNotification` beside `TrayState.sendNotification`, each returning whether the system took it | notifications only through a `TrayState` | [8](#tray-notifications-and-taskbar-phase-5) |
 | `Window(taskbarProgress)`, `TaskbarBadge` and `DockMenu` | AWT's `Taskbar` | [8](#tray-notifications-and-taskbar-phase-5) |
-| `TextField` takes a `String` placeholder, single line only, and has no `label`, `prefix`, `suffix` or `supportingText` | a placeholder slot, multi-line, and those slots | [8](#8-component-vocabulary) |
+| `TextField` takes a `String` placeholder, single line only (a `CodeEditor` edits several lines), and has no `label`, `prefix`, `suffix` or `supportingText`, nor an `OutlinedTextField`: Material's, waiting with [Material 3](issues/on-hold/0439-compose-parity-material-3.md) | a placeholder slot, multi-line, and those slots | [8](#8-component-vocabulary) |
 | `Text(softWrap)` is false by default, as Raven's labels are, except that `maxLines` above 1 wraps | true | [8](#fonts-and-text-styling-phase-3) |
-| No `TextFieldValue`; if the app rewrites the text, the caret jumps to the end | selection kept in `TextFieldValue` | [7](#7-events-and-state) |
+| `TextField(String)` puts the caret at the end when the app rewrites the text (`TextFieldValue` and `TextFieldState` keep it) | the caret kept | [6](#text-compose-parity) |
+| `TextField(state)` and `BasicTextField(state)` take no `inputTransformation`, `outputTransformation` or `scrollState`, and only `TextFieldLineLimits.SingleLine` | transformations, scrolling and multi-line state fields | [6](#text-compose-parity) |
+| `BasicTextField`'s `cursorBrush` is taken and ignored: Raven's caret takes the text's colour; and its field keeps Raven's padding inside | a caret of any brush, a field with no padding | [6](#text-compose-parity) |
 | `TextField(maxLength)` limits typing and pasting inside the field | no limit; the app filters in `onValueChange` | [7](#7-events-and-state) |
 | `VisualTransformation` is sealed: `None` or `PasswordVisualTransformation` | any `filter(AnnotatedString)` | [7](#7-events-and-state) |
 | `KeyboardActions` has only `onDone`, which Enter calls; no `KeyboardOptions` | `onDone`, `onGo`, `onSearch` and others, picked by `KeyboardOptions.imeAction` | [7](#7-events-and-state) |

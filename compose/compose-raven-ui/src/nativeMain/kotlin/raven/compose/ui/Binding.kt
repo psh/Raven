@@ -2,62 +2,50 @@
 
 package raven.compose.ui
 
-import raven.cinterop.Rlist_view_set_item_color_callback
-import raven.cinterop.Rcombo_box_set_text_changed_callback
-import raven.cinterop.Rcombo_box_set_text
-import raven.cinterop.Rcombo_box_get_text
-import raven.cinterop.R_DIRECTION_RTL
-import raven.cinterop.Rwidget_get_direction
-import androidx.compose.runtime.CompositionLocalProvider
-import raven.compose.ui.unit.LayoutDirection
-import raven.compose.ui.platform.LocalLayoutDirection
-import raven.cinterop.R_INVALID_ID
-import raven.cinterop.R_WINDOW_DEFAULT
-import raven.cinterop.Rdock_area_set_float_window
-import kotlinx.cinterop.toKString
-import raven.cinterop.Rtable_set_cell_edited_callback
-import raven.cinterop.Rtable_set_column_resized_callback
-import raven.cinterop.Rtable_set_cell_color_callback
-import raven.cinterop.Rtable_set_cell_tooltip_callback
-import raven.cinterop.Rtable_get_selection_range
-import raven.cinterop.Rtable_get_selection_range_count
-import raven.cinterop.Rtable_set_row_selected
-import raven.cinterop.Rtable_clear_selection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposeNode
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisallowComposableCalls
 import androidx.compose.runtime.Updater
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import cnames.structs.RPainter
+import kotlin.math.roundToInt
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
-import raven.compose.ui.graphics.isSpecified
-import kotlinx.cinterop.pointed
 import kotlinx.cinterop.FloatVar
-import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.alloc
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.value
 import kotlinx.cinterop.allocArray
-import kotlinx.cinterop.nativeHeap
-import kotlinx.cinterop.set
 import kotlinx.cinterop.free
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.nativeHeap
+import kotlinx.cinterop.pointed
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.set
+import kotlinx.cinterop.staticCFunction
+import kotlinx.cinterop.toKString
+import kotlinx.cinterop.value
 import raven.cinterop.RAccessibleRole
 import raven.cinterop.RWidgetType
+import raven.cinterop.R_DIRECTION_RTL
 import raven.cinterop.R_FALSE
 import raven.cinterop.R_HALIGN_CENTER
-import raven.cinterop.R_VALIGN_CENTER
-import raven.cinterop.Rslot_set_halign
-import raven.cinterop.Rslot_set_valign
+import raven.cinterop.R_INVALID_ID
+import raven.cinterop.R_KEY_UNKNOWN
+import raven.cinterop.R_MOD_ALT
+import raven.cinterop.R_MOD_CTRL
+import raven.cinterop.R_MOD_SHIFT
+import raven.cinterop.R_MOD_SUPER
 import raven.cinterop.R_ROLE_AUTO
 import raven.cinterop.R_ROLE_NONE
 import raven.cinterop.R_TRUE
+import raven.cinterop.R_VALIGN_CENTER
 import raven.cinterop.R_WIDGET_HBOX
 import raven.cinterop.R_WIDGET_OVERLAY
+import raven.cinterop.R_WINDOW_DEFAULT
+import raven.cinterop.Rbreadcrumb_set_clicked_callback
 import raven.cinterop.Rbutton_set_clicked_callback
 import raven.cinterop.Rcheckbox_is_checked
 import raven.cinterop.Rcheckbox_set_changed_callback
@@ -65,114 +53,129 @@ import raven.cinterop.Rcheckbox_set_checked
 import raven.cinterop.Rcolor_picker_get_color
 import raven.cinterop.Rcolor_picker_set_changed_callback
 import raven.cinterop.Rcolor_picker_set_color
-import raven.cinterop.Rvector_map_set_camera_changed_callback
-import raven.cinterop.R_KEY_UNKNOWN
-import raven.cinterop.R_MOD_ALT
-import raven.cinterop.R_MOD_CTRL
-import raven.cinterop.R_MOD_SHIFT
-import raven.cinterop.R_MOD_SUPER
 import raven.cinterop.Rcombo_box_get_selected
+import raven.cinterop.Rcombo_box_get_text
 import raven.cinterop.Rcombo_box_set_changed_callback
 import raven.cinterop.Rcombo_box_set_selected
+import raven.cinterop.Rcombo_box_set_text
+import raven.cinterop.Rcombo_box_set_text_changed_callback
+import raven.cinterop.Rcustom_set_paint_callback
+import raven.cinterop.Rdate_picker_get_date
+import raven.cinterop.Rdate_picker_set_changed_callback
+import raven.cinterop.Rdate_picker_set_date
+import raven.cinterop.Rdock_area_set_changed_callback
+import raven.cinterop.Rdock_area_set_close_callback
+import raven.cinterop.Rdock_area_set_float_window
 import raven.cinterop.Rexpander_is_expanded
 import raven.cinterop.Rexpander_set_changed_callback
 import raven.cinterop.Rexpander_set_expanded
+import raven.cinterop.Rfile_browser_get_selection
+import raven.cinterop.Rfile_browser_get_selection_count
+import raven.cinterop.Rfile_browser_set_accepted_callback
+import raven.cinterop.Rfile_browser_set_cancelled_callback
+import raven.cinterop.Rfile_browser_set_selection_changed_callback
 import raven.cinterop.Rid
+import raven.cinterop.Rimage_set_finished_callback
 import raven.cinterop.Risland_is_expanded
 import raven.cinterop.Risland_set_changed_callback
 import raven.cinterop.Risland_set_expanded
 import raven.cinterop.Rlabel_set_link_callback
-import raven.cinterop.Rbreadcrumb_set_clicked_callback
-import raven.cinterop.Rdate_picker_get_date
-import raven.cinterop.Rdate_picker_set_changed_callback
-import raven.cinterop.Rdate_picker_set_date
+import raven.cinterop.Rlist_view_get_selected
+import raven.cinterop.Rlist_view_set_activated_callback
+import raven.cinterop.Rlist_view_set_item_color_callback
+import raven.cinterop.Rlist_view_set_selected
+import raven.cinterop.Rlist_view_set_selection_changed_callback
+import raven.cinterop.Rlist_view_set_virtual_items
 import raven.cinterop.Rmenu_item_is_checked
+import raven.cinterop.Rmenu_item_set_checked
+import raven.cinterop.Rmenu_item_set_clicked_callback
+import raven.cinterop.Rmenu_item_set_shortcut
 import raven.cinterop.Rpagination_get_page
 import raven.cinterop.Rpagination_set_changed_callback
 import raven.cinterop.Rpagination_set_page
 import raven.cinterop.Rrating_get_value
 import raven.cinterop.Rrating_set_changed_callback
 import raven.cinterop.Rrating_set_value
-import raven.cinterop.Rmenu_item_set_checked
-import raven.cinterop.Rmenu_item_set_clicked_callback
-import raven.cinterop.Rmenu_item_set_shortcut
 import raven.cinterop.Rslider_get_value
 import raven.cinterop.Rslider_set_changed_callback
 import raven.cinterop.Rslider_set_value
+import raven.cinterop.Rslot_set_halign
+import raven.cinterop.Rslot_set_valign
 import raven.cinterop.Rspin_box_get_value
 import raven.cinterop.Rspin_box_set_changed_callback
 import raven.cinterop.Rspin_box_set_value
-import raven.cinterop.Rtext_editor_get_text
-import raven.cinterop.Rtime_picker_get_time
-import raven.cinterop.Rtime_picker_set_changed_callback
-import raven.cinterop.Rtime_picker_set_time
-import raven.cinterop.Rtext_editor_set_changed_callback
-import raven.cinterop.Rtext_editor_set_completion_callback
-import raven.cinterop.Rtext_editor_set_hover_callback
-import raven.cinterop.Rimage_set_finished_callback
-import raven.cinterop.Rwidget_set_accessible_action
-import raven.cinterop.Rtext_editor_set_zoom_callback
-import raven.cinterop.Rtext_editor_set_text
-import raven.cinterop.Rtext_input_get_text
-import raven.cinterop.Rtext_input_set_changed_callback
-import raven.cinterop.Rtext_input_set_committed_callback
-import raven.cinterop.Rtext_input_set_text
-import raven.cinterop.Rwidget_create
-import raven.cinterop.Rwidget_is_valid
-import raven.cinterop.Rwidget_set_accessible_role
-import raven.cinterop.Rlist_view_get_selected
-import raven.cinterop.Rlist_view_set_activated_callback
-import raven.cinterop.Rlist_view_set_selected
-import raven.cinterop.Rlist_view_set_selection_changed_callback
-import raven.cinterop.Rlist_view_set_virtual_items
-import raven.cinterop.Rtree_item_set_selected
-import raven.cinterop.Rtree_view_clear_selection
-import raven.cinterop.Rtree_view_get_selection
-import raven.cinterop.Rtree_view_get_selection_count
-import raven.cinterop.Rtree_view_set_activated_callback
-import raven.cinterop.Rtree_view_set_context_callback
-import raven.cinterop.Rtree_view_set_selection_changed_callback
-import raven.cinterop.Rtree_item_is_expanded
-import raven.cinterop.Rtree_item_set_expanded
-import raven.cinterop.Rtree_item_get_child_count
-import raven.cinterop.Rtree_item_get_child
-import raven.cinterop.Rtree_view_get_item_count
-import raven.cinterop.Rtree_view_get_item
-import raven.cinterop.Rtree_view_set_expanded_callback
-import raven.cinterop.Rtable_get_selected
-import raven.cinterop.Rtable_set_selected
-import raven.cinterop.Rtable_get_sort_column
-import raven.cinterop.Rtable_is_sort_descending
-import raven.cinterop.Rtable_get_column_count
-import raven.cinterop.Rtable_sort
-import raven.cinterop.Rtable_set_virtual_rows
-import raven.cinterop.Rtable_set_selection_changed_callback
-import raven.cinterop.Rtable_set_activated_callback
-import raven.cinterop.Rtable_set_sort_callback
-import raven.cinterop.Rwidget_get_user_handle
 import raven.cinterop.Rtab_view_get_active
 import raven.cinterop.Rtab_view_set_active
 import raven.cinterop.Rtab_view_set_changed_callback
 import raven.cinterop.Rtab_view_set_close_callback
-import raven.cinterop.Rdock_area_set_changed_callback
-import raven.cinterop.Rdock_area_set_close_callback
-import raven.cinterop.Rfile_browser_get_selection
-import raven.cinterop.Rfile_browser_get_selection_count
-import raven.cinterop.Rfile_browser_set_accepted_callback
-import raven.cinterop.Rfile_browser_set_cancelled_callback
-import raven.cinterop.Rfile_browser_set_selection_changed_callback
-import raven.cinterop.Rcustom_set_paint_callback
+import raven.cinterop.Rtable_clear_selection
+import raven.cinterop.Rtable_get_column_count
+import raven.cinterop.Rtable_get_selected
+import raven.cinterop.Rtable_get_selection_range
+import raven.cinterop.Rtable_get_selection_range_count
+import raven.cinterop.Rtable_get_sort_column
+import raven.cinterop.Rtable_is_sort_descending
+import raven.cinterop.Rtable_set_activated_callback
+import raven.cinterop.Rtable_set_cell_color_callback
+import raven.cinterop.Rtable_set_cell_edited_callback
+import raven.cinterop.Rtable_set_cell_tooltip_callback
+import raven.cinterop.Rtable_set_column_resized_callback
+import raven.cinterop.Rtable_set_row_selected
+import raven.cinterop.Rtable_set_selected
+import raven.cinterop.Rtable_set_selection_changed_callback
+import raven.cinterop.Rtable_set_sort_callback
+import raven.cinterop.Rtable_set_virtual_rows
+import raven.cinterop.Rtable_sort
+import raven.cinterop.Rtext_editor_get_text
+import raven.cinterop.Rtext_editor_set_changed_callback
+import raven.cinterop.Rtext_editor_set_completion_callback
+import raven.cinterop.Rtext_editor_set_hover_callback
+import raven.cinterop.Rtext_editor_set_text
+import raven.cinterop.Rtext_editor_set_zoom_callback
+import raven.cinterop.Rtext_input_get_selection
+import raven.cinterop.Rtext_input_get_text
+import raven.cinterop.Rtext_input_set_changed_callback
+import raven.cinterop.Rtext_input_set_committed_callback
+import raven.cinterop.Rtext_input_set_selection
+import raven.cinterop.Rtext_input_set_selection_callback
+import raven.cinterop.Rtext_input_set_text
+import raven.cinterop.Rtime_picker_get_time
+import raven.cinterop.Rtime_picker_set_changed_callback
+import raven.cinterop.Rtime_picker_set_time
+import raven.cinterop.Rtree_item_get_child
+import raven.cinterop.Rtree_item_get_child_count
+import raven.cinterop.Rtree_item_is_expanded
+import raven.cinterop.Rtree_item_set_expanded
+import raven.cinterop.Rtree_item_set_selected
+import raven.cinterop.Rtree_view_clear_selection
+import raven.cinterop.Rtree_view_get_item
+import raven.cinterop.Rtree_view_get_item_count
+import raven.cinterop.Rtree_view_get_selection
+import raven.cinterop.Rtree_view_get_selection_count
+import raven.cinterop.Rtree_view_set_activated_callback
+import raven.cinterop.Rtree_view_set_context_callback
+import raven.cinterop.Rtree_view_set_expanded_callback
+import raven.cinterop.Rtree_view_set_selection_changed_callback
+import raven.cinterop.Rvector_map_set_camera_changed_callback
 import raven.cinterop.Rviewport_set_resize_callback
+import raven.cinterop.Rwidget_create
+import raven.cinterop.Rwidget_get_direction
+import raven.cinterop.Rwidget_get_user_handle
+import raven.cinterop.Rwidget_is_valid
+import raven.cinterop.Rwidget_set_accessible_action
+import raven.cinterop.Rwidget_set_accessible_role
+import raven.compose.ui.geometry.Size
 import raven.compose.ui.graphics.Color
+import raven.compose.ui.graphics.drawscope.DrawScope
+import raven.compose.ui.graphics.isSpecified
 import raven.compose.ui.graphics.ravenColor
 import raven.compose.ui.graphics.toRaven
 import raven.compose.ui.input.key.KeyShortcut
+import raven.compose.ui.platform.LocalLayoutDirection
 import raven.compose.ui.text.font.FontFamily
-import raven.compose.ui.geometry.Size
-import raven.compose.ui.graphics.drawscope.DrawScope
+import raven.compose.ui.unit.LayoutDirection
 import raven.native.callbackTarget
 import raven.native.toRavenString
-import kotlin.math.roundToInt
 
 // The binding layer: composables are declarations over these few protocols.
 
@@ -542,6 +545,57 @@ public val TextChanged: Event<(String) -> Unit> = Event(marks = TextInputText) {
     Rtext_input_set_changed_callback(widget, onTextChanged, userData)
 }
 
+/** A text input's text and selection, as a `TextFieldValue`; Raven counts the selection in code points, Kotlin in UTF-16 chars. */
+@InternalComposeRavenApi
+public val TextInputValue: ControlledValue<raven.compose.ui.text.input.TextFieldValue> = ControlledValue(
+    read = { widget -> readTextFieldValue(widget) },
+    write = { widget, value ->
+        // the text only when it differs (Raven puts the caret at its end), then the selection over it
+        if (Rtext_input_get_text(widget).toRavenString() != value.text) Rtext_input_set_text(widget, value.text)
+        Rtext_input_set_selection(widget, codePointsBefore(value.text, value.selection.start), codePointsBefore(value.text, value.selection.end))
+    },
+)
+
+private fun readTextFieldValue(widget: Rid): raven.compose.ui.text.input.TextFieldValue = memScoped {
+    val text = Rtext_input_get_text(widget).toRavenString()
+    val start = alloc<IntVar>()
+    val end = alloc<IntVar>()
+    Rtext_input_get_selection(widget, start.ptr, end.ptr)
+    raven.compose.ui.text.input.TextFieldValue(text, raven.compose.ui.text.TextRange(utf16At(text, start.value), utf16At(text, end.value)))
+}
+
+/** How many code points of [text] come before its UTF-16 index [index]. */
+@InternalComposeRavenApi
+public fun codePointsBefore(text: String, index: Int): Int {
+    var points = 0
+    var i = 0
+    val stop = index.coerceIn(0, text.length)
+    while (i < stop) {
+        i += if (text[i].isHighSurrogate() && i + 1 < text.length && text[i + 1].isLowSurrogate()) 2 else 1
+        points++
+    }
+    return points
+}
+
+/** The UTF-16 index of [text]'s code point [points]. */
+@InternalComposeRavenApi
+public fun utf16At(text: String, points: Int): Int {
+    var i = 0
+    var left = points
+    while (left > 0 && i < text.length) {
+        i += if (text[i].isHighSurrogate() && i + 1 < text.length && text[i + 1].isLowSurrogate()) 2 else 1
+        left--
+    }
+    return i
+}
+
+/** A text input's edit or move of the caret, as a `TextFieldValue`. */
+@InternalComposeRavenApi
+public val TextValueChanged: Event<(raven.compose.ui.text.input.TextFieldValue) -> Unit> = Event(marks = TextInputValue) { widget, userData ->
+    Rtext_input_set_changed_callback(widget, onTextValueEdited, userData)
+    Rtext_input_set_selection_callback(widget, onTextValueMoved, userData)
+}
+
 /** Enter pressed in a text input. Raven passes the text too, but the app's value is already it. */
 @InternalComposeRavenApi
 public val TextCommitted: Event<() -> Unit> = Event { widget, userData ->
@@ -594,6 +648,14 @@ private val onCheckboxChanged = staticCFunction { _: Rid, checked: Int, userData
 
 private val onTextChanged = staticCFunction { _: Rid, text: CPointer<ByteVar>?, userData: COpaquePointer? ->
     dispatchEvent(userData, TextChanged) { it(text.toRavenString()) }
+}
+
+private val onTextValueEdited = staticCFunction { widget: Rid, _: CPointer<ByteVar>?, userData: COpaquePointer? ->
+    dispatchEvent(userData, TextValueChanged) { it(readTextFieldValue(widget)) }
+}
+
+private val onTextValueMoved = staticCFunction { widget: Rid, _: Int, _: Int, userData: COpaquePointer? ->
+    dispatchEvent(userData, TextValueChanged) { it(readTextFieldValue(widget)) }
 }
 
 private val onTextCommitted = staticCFunction { _: Rid, _: CPointer<ByteVar>?, userData: COpaquePointer? ->
