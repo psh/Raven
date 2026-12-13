@@ -86,8 +86,8 @@ public data class Stroke(
  * left corner. Raven draws no paths: beside Compose's rectangles, circles and lines, it draws cubic
  * curves, triangles, glass and shader effects. Valid only while the `Canvas` draws.
  */
-public class DrawScope internal constructor(
-    private val painter: CPointer<RPainter>,
+public open class DrawScope internal constructor(
+    private val realPainter: CPointer<RPainter>,
     private val host: RavenHost,
     /** The size of the widget drawn on. */
     public val size: Size,
@@ -100,6 +100,12 @@ public class DrawScope internal constructor(
     init {
         if (widget != R_INVALID_ID) host.svgShapes[widget]?.beginPaint()
     }
+
+    /** Draws nothing while true: the half of a `drawWithContent` lambda another canvas draws. */
+    internal var muted: Boolean = false
+
+    // (Raven's draws do nothing given no painter)
+    private val painter: CPointer<RPainter>? get() = if (muted) null else realPainter
 
     /** What `rotate`, `translate` and `withTransform` have turned and moved the drawing by. */
     @PublishedApi
@@ -179,6 +185,7 @@ public class DrawScope internal constructor(
         bounds: Rect,
         area: Rect,
     ) {
+        if (muted) return
         val drawn = drawnBounds(bounds, style)
         if (drawn.width <= 0f || drawn.height <= 0f) return
         val texture = shapes.texture(shapeSvg(data, fillType, brush, style, drawn, area)) ?: return
@@ -479,5 +486,29 @@ public inline fun DrawScope.clipRect(
         block()
     } finally {
         popClip()
+    }
+}
+
+/**
+ * What a `drawWithContent` lambda draws with, as Compose's: a [DrawScope] with [drawContent]. What it
+ * draws before [drawContent] is behind the content, what it draws after is over it. Raven draws the
+ * content itself, so it is drawn even where [drawContent] isn't called (section 12).
+ */
+public class ContentDrawScope internal constructor(
+    painter: CPointer<RPainter>,
+    host: raven.compose.ui.RavenHost,
+    size: Size,
+    layoutDirection: LayoutDirection,
+    widget: Rid,
+    /** Whether this canvas is the one over the content: it draws what comes after drawContent. */
+    private val over: Boolean,
+) : DrawScope(painter, host, size, layoutDirection, widget) {
+    init {
+        muted = over
+    }
+
+    /** Where the content is drawn: what came before is behind it, what follows over it. */
+    public fun drawContent() {
+        muted = !over
     }
 }

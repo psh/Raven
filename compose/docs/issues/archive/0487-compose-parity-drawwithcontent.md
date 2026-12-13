@@ -16,7 +16,7 @@ Whether compose-raven offers `Modifier.drawWithContent { drawContent(); … }` (
 
 Resolved on 2026-12-10 by grilling, designed into
 [spec section 6, drawWithContent](../../spec.md#drawwithcontent-compose-parity), and filed as
-[Drawing: drawWithContent and drawWithCache](../0492-drawing-drawwithcontent-and-drawwithcache.md).
+[Drawing: drawWithContent and drawWithCache](0492-drawing-drawwithcontent-and-drawwithcache.md).
 No Raven change.
 
 - **Two decorations**: a behind custom widget (as `drawBehind`'s) and an over custom widget in an

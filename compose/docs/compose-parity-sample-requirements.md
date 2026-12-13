@@ -747,3 +747,25 @@ What an original sample should show:
 - a collapsible section whose `Icon` chevron turns on `animateFloatAsState`;
 - a refresh button whose icon spins on an infinite transition while it loads;
 - a `Canvas` gauge whose needle and tick labels are drawn under `rotate`.
+
+## Drawing around the content
+
+[Drawing: drawWithContent and drawWithCache](issues/archive/0492-drawing-drawwithcontent-and-drawwithcache.md):
+`drawWithContent`, `ContentDrawScope`, `drawWithCache`, `onDrawBehind` and `onDrawWithContent`.
+
+How the corpora use them:
+- **`drawWithContent`** (5 files):
+  - a gradient scrim over content;
+  - a tabbed page's accent bar drawn over the selected tab;
+  - a text field's border lines drawn over the field;
+  - two that go further: an image scaled through `drawIntoCanvas`, and a theme change recorded into
+    a `GraphicsLayer`. Neither of those is offered.
+- **`drawWithCache`** (9 files) keeps a gradient or a path between frames:
+  - `onDrawBehind` (7): a donut chart, a scroll bar, empty-state and intro illustrations, an image
+    drop zone, a project card, a timeline;
+  - `onDrawWithContent` (2): borders drawn over their content.
+
+What an original sample should show:
+- a list whose bottom fades under a gradient scrim drawn over it with `drawWithContent`;
+- an avatar with an unread badge drawn over its corner;
+- a donut chart whose arcs and gradient are built once in `drawWithCache` and rebuilt on resize.

@@ -413,7 +413,7 @@ Each under 1%.
 |:-:|---|---|
 | [x] | [Raven: image rotation](issues/archive/0480-raven-image-rotation.md) | Raven change 45 |
 | [x] | [Rotation: images, icons and DrawScope](issues/archive/0482-rotation-images-icons-and-drawscope.md) | Raven: image rotation; Path and Brush |
-| [ ] | [Drawing: drawWithContent and drawWithCache](issues/0492-drawing-drawwithcontent-and-drawwithcache.md) | decorations |
+| [x] | [Drawing: drawWithContent and drawWithCache](issues/archive/0492-drawing-drawwithcontent-and-drawwithcache.md) | decorations |
 | [ ] | [Raven: a window's key filter](issues/0493-raven-a-windows-key-filter.md) | Raven change 48 |
 | [ ] | [Keys: onPreviewKeyEvent](issues/0495-keys-onpreviewkeyevent.md) | Raven: a window's key filter |
 | [ ] | [Tooltips: TooltipArea and BasicTooltipBox](issues/0496-tooltips-tooltiparea-and-basictooltipbox.md) |  |

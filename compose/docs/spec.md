@@ -873,6 +873,16 @@ Decided in: [Compose parity: rounded clipping](issues/archive/0447-compose-parit
 - A section 12 row: a lambda that never calls `drawContent()` still has its content drawn, as Raven
   paints the children regardless; hiding content is `alpha(0f)`'s.
 
+As built ([Drawing: drawWithContent and drawWithCache](issues/archive/0492-drawing-drawwithcontent-and-drawwithcache.md)):
+- **The decoration**: `ContentDrawDecoration` is an `Overlay` holding a hidden behind canvas, the
+  inner layer, and a hidden over canvas, the canvas being the decoration's own widget so that taking
+  out the inner layer leaves it. Neither canvas takes input or has a size of its own.
+- **The split**: each canvas runs the lambda with a `ContentDrawScope` that mutes its other half. A
+  muted `DrawScope` gives Raven no painter, so its draws do nothing. The behind canvas draws until
+  `drawContent()` and the over canvas after it.
+- **`drawWithCache`**: its block runs for a size and is kept until the size, or state it read,
+  changes; `onDrawBehind` and `onDrawWithContent` give the drawing.
+
 Decided in: [Compose parity: drawWithContent](issues/archive/0487-compose-parity-drawwithcontent.md).
 
 ### Drawing and colour (Compose parity)
@@ -4707,7 +4717,8 @@ each difference that map decides to keep.
 | `CodeEditor`, `HorizontalSplitter`, `VerticalSplitter`, `ComboBox`, `SpinBox` | no counterpart in Compose Foundation | [8](#8-component-vocabulary) |
 | `ColorPicker` | no counterpart in Compose Foundation | [8](#colorpicker-phase-3) |
 | `SpinBox` shows 2 decimals unless told otherwise (Raven's default) | none | [8](#8-component-vocabulary) |
-| No `Modifier.blur`, `drawWithContent`, `drawWithCache` or `paint`, and `DrawScope.scale` has no `pivot` | all of them | [6](#modifiers-that-draw-compose-parity) |
+| No `Modifier.blur` or `paint`, and `DrawScope.scale` has no `pivot` | all of them | [6](#modifiers-that-draw-compose-parity) |
+| `drawWithContent`'s content is Raven's widgets, drawn even when `drawContent()` isn't called, and nothing the lambda does around `drawContent()` (a turn, a clip, `drawIntoCanvas`, a recorded `GraphicsLayer`) applies to it; the lambda runs twice a frame, once for each half | the content drawn by `drawContent()` only, under the lambda's transforms | [6](#drawwithcontent-compose-parity) |
 | A node's input handlers all go to one layer, the decoration (or own widget) at the chain's first input element | each pointer handler acts on the layer it sits in | [6](#modifiers-that-draw-compose-parity) |
 | Compose's opt-in markers (`ExperimentalFoundationApi`, `ExperimentalLayoutApi`, `ExperimentalComposeUiApi`, `ExperimentalMaterial3Api`, `ExperimentalMaterialApi`, `ExperimentalSharedTransitionApi`, `ExperimentalResourceApi`, `InternalComposeUiApi`) and `@Preview`, `@PreviewParameter` and `PreviewParameterProvider` are accepted and do nothing: nothing in compose-raven requires the markers, and a preview renders through the raven skill's `renderPreview` | they mark Compose's own experimental API, and Android Studio renders previews | [8](#8-component-vocabulary) |
 | Drawing modifiers on a docked panel, a node graph's node, a window's island or a popup are ignored, with a warning | they draw | [6](#modifiers-that-draw-compose-parity) |

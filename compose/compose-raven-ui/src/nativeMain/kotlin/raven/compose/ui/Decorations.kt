@@ -2,6 +2,7 @@
 
 package raven.compose.ui
 
+import raven.compose.ui.graphics.drawscope.ContentDrawScope
 import raven.cinterop.Rwidget_set_size
 import raven.cinterop.Rwidget_get_desired_size
 import kotlinx.cinterop.alloc
@@ -156,6 +157,22 @@ public fun Modifier.shadow(
  */
 public fun Modifier.drawBehind(onDraw: DrawScope.() -> Unit): Modifier = this then DrawBehindElement(onDraw)
 
+/**
+ * Draws [onDraw] around what follows it in the chain, as Compose's: what it draws before
+ * `drawContent()` is behind the content, what it draws after is over it (a badge, a scrim). Two
+ * hidden canvases, one under and one over, that take no input. State it reads draws it again.
+ */
+public fun Modifier.drawWithContent(onDraw: raven.compose.ui.graphics.drawscope.ContentDrawScope.() -> Unit): Modifier =
+    this then DrawWithContentElement(onDraw)
+
+/**
+ * Draws what [onBuildDrawCache] gives, as Compose's: the block runs once per size, and again when
+ * state it read changes, so what it makes (a gradient, a path) is kept between frames; the drawing
+ * it returns (`onDrawBehind`, `onDrawWithContent`) draws as `drawBehind` or `drawWithContent` does.
+ */
+public fun Modifier.drawWithCache(onBuildDrawCache: CacheDrawScope.() -> DrawResult): Modifier =
+    this then DrawWithCacheElement(onBuildDrawCache)
+
 /** Scales what the widget and its children draw by [scale] about the middle; layout and input are unchanged. */
 public fun Modifier.scale(scale: Float): Modifier = this.scale(scale, scale)
 
@@ -213,6 +230,9 @@ internal data class BorderSpec(
 /** A drawing behind the inner layer. */
 internal data class DrawBehindSpec(val element: DrawBehindElement) : DecorationSpec
 
+/** A drawing behind and over the inner layer: `drawWithContent`'s or `drawWithCache`'s. */
+internal data class ContentDrawSpec(val content: DrawWithContentElement?, val cache: DrawWithCacheElement?) : DecorationSpec
+
 /** A clip with corners around the inner layer: everything after the `clip` in the chain is cut. */
 internal data class ClipSpec(val shape: Shape) : DecorationSpec
 
@@ -254,7 +274,8 @@ internal class LayerPlan(val decorations: List<DecorationSpec>, val segments: Li
 private fun Modifier.elements(): List<Modifier.Element> = foldIn(ArrayList()) { list, element -> list.apply { add(element) } }
 
 private val Modifier.Element.isDrawing: Boolean
-    get() = this is BackgroundElement || this is BorderElement || this is ShadowElement || this is DrawBehindElement || this is BackgroundBrushElement
+    get() = this is BackgroundElement || this is BorderElement || this is ShadowElement || this is DrawBehindElement || this is BackgroundBrushElement ||
+        this is DrawWithContentElement || this is DrawWithCacheElement
 
 /**
  * Elements that act on the node wherever they are in the chain: what identifies it (its tag,
@@ -319,6 +340,11 @@ internal fun planLayers(modifier: Modifier): LayerPlan {
             is DrawBehindElement, is BackgroundBrushElement -> {
                 close()
                 decorations += DrawBehindSpec(if (element is BackgroundBrushElement) element.drawing else element as DrawBehindElement)
+                segments.add(ArrayList())
+            }
+            is DrawWithContentElement, is DrawWithCacheElement -> {
+                close()
+                decorations += ContentDrawSpec(element as? DrawWithContentElement, element as? DrawWithCacheElement)
                 segments.add(ArrayList())
             }
             is WrapContentElement -> {
@@ -424,6 +450,7 @@ internal sealed class Decoration(protected val node: RavenNode) {
         fun create(spec: DecorationSpec, node: RavenNode): Decoration = when (spec) {
             is BorderSpec -> BorderDecoration(node)
             is DrawBehindSpec -> DrawBehindDecoration(node)
+            is ContentDrawSpec -> ContentDrawDecoration(node)
             is ClipSpec -> ClipDecoration(node)
             is WrapSpec -> WrapDecoration(node)
             is AspectSpec -> AspectDecoration(node)
@@ -747,6 +774,102 @@ private class DrawBehindDecoration(node: RavenNode) : Decoration(node) {
     companion object {
         private val onPaint = staticCFunction { _: Rid, painter: CPointer<RPainter>?, width: Float, height: Float, userData: COpaquePointer? ->
             if (painter != null) userData!!.callbackTarget<DrawBehindDecoration>().paint(painter, width, height)
+        }
+    }
+}
+
+/**
+ * An `Overlay` holding a hidden canvas, the inner layer, then another hidden canvas over it: each
+ * runs the `drawWithContent` lambda (or `drawWithCache`'s drawing) and draws its half of it, split
+ * at `drawContent()`. The canvases take no input and have no size of their own.
+ */
+private class ContentDrawDecoration(node: RavenNode) : Decoration(node) {
+    override val outer: Rid = hidden(Rwidget_create(R_WIDGET_OVERLAY)).also { CallbackRegistry.register(it, node) }
+    override val inner: Rid get() = outer
+    override val heldIndex: Int = 1
+    private val behind: Rid = hidden(Rwidget_create(R_WIDGET_CUSTOM))
+    private val over: Rid = hidden(Rwidget_create(R_WIDGET_CUSTOM))
+    // (the over canvas is at the held index while nothing is held: release leaves it)
+    override val own: Rid get() = over
+    private val observer = SnapshotStateObserver { it() }
+    private var spec: ContentDrawSpec? = null
+    // drawWithCache's drawing, and the size it was built for
+    private var cached: DrawResult? = null
+    private var cachedSize: Size? = null
+    private val invalidate: (Any) -> Unit = { repaint() }
+    private val dropCache: (Any) -> Unit = {
+        cached = null
+        repaint()
+    }
+
+    private class Half(val decoration: ContentDrawDecoration, val over: Boolean)
+
+    init {
+        for (canvas in listOf(behind, over)) Rwidget_set_accessible_hidden(canvas, R_TRUE)
+        Rwidget_insert_child(outer, behind, 0)
+        Rwidget_insert_child(outer, over, 1)
+        Rcustom_set_paint_callback(behind, onPaint, CallbackRegistry.register(behind, Half(this, false)))
+        Rcustom_set_paint_callback(over, onPaint, CallbackRegistry.register(over, Half(this, true)))
+        observer.start()
+    }
+
+    private fun repaint() {
+        for (canvas in listOf(behind, over)) if (Rwidget_is_valid(canvas) == R_TRUE) Rwidget_invalidate(canvas)
+    }
+
+    override fun accepts(spec: DecorationSpec): Boolean = spec is ContentDrawSpec
+
+    override fun update(spec: DecorationSpec) {
+        spec as ContentDrawSpec
+        if (spec == this.spec) return
+        if (spec.cache != this.spec?.cache) cached = null
+        this.spec = spec
+        repaint()
+    }
+
+    /** The drawing to run: drawWithContent's lambda, or what drawWithCache's block built for [size]. */
+    private fun drawing(size: Size, direction: LayoutDirection): (ContentDrawScope.() -> Unit)? {
+        val spec = spec ?: return null
+        spec.content?.let { return it.onDraw }
+        val cache = spec.cache ?: return null
+        if (cached == null || cachedSize != size) {
+            cachedSize = size
+            var built: DrawResult? = null
+            observer.observeReads(CacheKey, dropCache) { built = cache.build(CacheDrawScope(size, direction)) }
+            cached = built
+        }
+        return cached?.draw
+    }
+
+    fun paint(painter: CPointer<RPainter>, width: Float, height: Float, overHalf: Boolean) {
+        val host = node.host ?: return
+        val canvas = if (overHalf) over else behind
+        try {
+            val direction = if (Rwidget_get_direction(canvas) == R_DIRECTION_RTL) LayoutDirection.Rtl else LayoutDirection.Ltr
+            val size = Size(width, height)
+            val draw = drawing(size, direction) ?: return
+            val scope = ContentDrawScope(painter, host, size, direction, canvas, overHalf)
+            observer.observeReads(if (overHalf) OverKey else BehindKey, invalidate) { scope.draw() }
+        } catch (t: Throwable) {
+            host.reportError(t)
+        }
+    }
+
+    override fun dispose() {
+        observer.stop()
+        observer.clear()
+    }
+
+    companion object {
+        private val CacheKey = Any()
+        private val BehindKey = Any()
+        private val OverKey = Any()
+
+        private val onPaint = staticCFunction { _: Rid, painter: CPointer<RPainter>?, width: Float, height: Float, userData: COpaquePointer? ->
+            if (painter != null) {
+                val half = userData!!.callbackTarget<Half>()
+                half.decoration.paint(painter, width, height, half.over)
+            }
         }
     }
 }

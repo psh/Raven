@@ -175,3 +175,43 @@ internal data class MaterialElement(val material: Material) : Modifier.Element
  * [Material.Default] follows the theme again.
  */
 public fun Modifier.material(material: Material): Modifier = this then MaterialElement(material)
+
+/** `drawWithContent` in a chain: [onDraw] split at its `drawContent()` around what follows. */
+@InternalComposeRavenApi
+public class DrawWithContentElement(public val onDraw: raven.compose.ui.graphics.drawscope.ContentDrawScope.() -> Unit) : Modifier.Element {
+    // A lambda compares by identity: a new one draws again.
+    override fun equals(other: Any?): Boolean = other is DrawWithContentElement && other.onDraw === onDraw
+
+    override fun hashCode(): Int = onDraw.hashCode()
+}
+
+/** `drawWithCache` in a chain: [build] run once per size, and again when what it read changes. */
+@InternalComposeRavenApi
+public class DrawWithCacheElement(public val build: CacheDrawScope.() -> DrawResult) : Modifier.Element {
+    override fun equals(other: Any?): Boolean = other is DrawWithCacheElement && other.build === build
+
+    override fun hashCode(): Int = build.hashCode()
+}
+
+/** What a `drawWithCache` block builds, as Compose's: the drawing it keeps until the size or a read state changes. */
+public class DrawResult internal constructor(internal val draw: raven.compose.ui.graphics.drawscope.ContentDrawScope.() -> Unit)
+
+/**
+ * What a `drawWithCache` block runs in, as Compose's: the [size] drawn over, to make what the drawing
+ * keeps (a gradient, a path) once, and [onDrawBehind] or [onDrawWithContent] to say how it draws.
+ */
+public class CacheDrawScope internal constructor(
+    /** The size of what is drawn over. */
+    public val size: raven.compose.ui.geometry.Size,
+    /** The direction it is laid out in. */
+    public val layoutDirection: raven.compose.ui.unit.LayoutDirection,
+) {
+    /** Draws [block] behind the content. */
+    public fun onDrawBehind(block: raven.compose.ui.graphics.drawscope.DrawScope.() -> Unit): DrawResult = DrawResult {
+        block()
+        drawContent()
+    }
+
+    /** Draws [block], split at its `drawContent()` as `drawWithContent`'s. */
+    public fun onDrawWithContent(block: raven.compose.ui.graphics.drawscope.ContentDrawScope.() -> Unit): DrawResult = DrawResult(block)
+}
