@@ -89,6 +89,9 @@ Rcolor_picker_get_hsv
 Rcolor_picker_get_swatch_count
 Rcombo_box_get_item_text
 Rdate_picker_get_instant
+Rdate_picker_get_month_count
+Rdate_picker_get_preset_count
+Rdate_picker_get_selection_mode
 Rdate_picker_get_text
 Rdate_picker_get_time_zone
 Rdiff_view_get_change
@@ -566,3 +569,6 @@ Rmermaid_view_load_file
 # Written off in 0513, Coverage: video and sound (its Resolution gives each reason)
 Rmedia_player_get_frame_count
 Rmedia_player_get_texture
+
+# Written off in 0514, Coverage: date ranges (its Resolution gives each reason)
+Rdate_picker_get_selection_instants
