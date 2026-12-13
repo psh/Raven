@@ -12,6 +12,7 @@ import raven.cinterop.Rid
 import raven.cinterop.Rlabel_set_color
 import raven.cinterop.Rlabel_set_font
 import raven.cinterop.Rlabel_set_markdown
+import raven.cinterop.Rlabel_set_mermaid
 import raven.cinterop.Rlabel_set_selectable
 import raven.cinterop.Rlabel_set_text
 import raven.cinterop.Rlabel_set_text_align
@@ -317,6 +318,9 @@ private fun TextLabel(
 
 private val MarkdownTextWidget = WidgetDescriptor("MarkdownText", R_WIDGET_LABEL)
 
+/** Whether a Markdown label draws its `mermaid` blocks as diagrams (Raven's default) or as code. */
+private val LabelMermaid = Property<Boolean> { widget, drawn -> Rlabel_set_mermaid(widget, if (drawn) R_TRUE else R_FALSE) }
+
 /** Markdown is switched on with the first text; Raven does nothing when it is on already. */
 private val LabelMarkdown = Property<String> { widget, markdown ->
     Rlabel_set_markdown(widget, R_TRUE)
@@ -335,6 +339,10 @@ private val LabelMarkdown = Property<String> { widget, markdown ->
  *
  * Inside a `SelectionContainer`, the text can be selected and copied without its marks; links are
  * still clicked.
+ *
+ * A block of code whose language is `mermaid` is drawn as its diagram (a flowchart, a sequence, a
+ * state diagram or a pie; see [MermaidView]), scaled down to the width; with [mermaid] false it is
+ * shown as code.
  */
 @Composable
 public fun MarkdownText(
@@ -343,6 +351,7 @@ public fun MarkdownText(
     style: TextStyle = LocalTextStyle.current,
     overflow: TextOverflow = TextOverflow.Clip,
     maxLines: Int = Int.MAX_VALUE,
+    mermaid: Boolean = true,
     onLinkClick: ((String) -> Unit)? = null,
 ) {
     require(maxLines > 0) { "maxLines must be at least 1, not $maxLines" }
@@ -353,6 +362,7 @@ public fun MarkdownText(
     val openUri = remember { { url: String -> uriHandler.value.openUri(url) } }
     val selectable = LocalTextSelectable.current
     RavenWidget(MarkdownTextWidget, modifier, {
+        bind(mermaid, LabelMermaid)
         bind(markdown, LabelMarkdown)
         bind(style.color, LabelColor)
         bind(size, LabelTextSize)

@@ -30,6 +30,7 @@ Rheader_bar_create
 Risland_create
 Rlabel_create
 Rmap_view_create
+Rmermaid_view_create
 Rnode_graph_create
 Rrich_text_editor_create
 Rsystem_web_view_create
@@ -116,6 +117,7 @@ Rimage_is_animated
 Risland_get_notch
 Risland_is_in_notch
 Rlabel_get_markdown
+Rlabel_get_mermaid
 Rlabel_get_plain_text
 Rlabel_get_selectable
 Rlabel_get_selected_text
@@ -131,6 +133,9 @@ Rmap_view_get_tile_size
 Rmap_view_get_tile_state
 Rmap_view_get_zoom_range
 Rmenu_bar_is_native
+Rmermaid_view_get_fit
+Rmermaid_view_get_source
+Rmermaid_view_get_zoom
 Rnode_graph_get_input
 Rnode_graph_get_input_link
 Rnode_graph_get_link_at
@@ -546,3 +551,6 @@ Rtree_table_select_node
 
 # Written off in 0511, Coverage: RichTextEditor (its Resolution gives each reason)
 Rrich_text_editor_set_selection_callback
+
+# Written off in 0512, Coverage: Mermaid (its Resolution gives each reason)
+Rmermaid_view_load_file
