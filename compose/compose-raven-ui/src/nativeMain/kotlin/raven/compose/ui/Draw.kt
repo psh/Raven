@@ -60,6 +60,12 @@ internal open class DrawCalls {
 
     open fun setClipping(widget: Rid, clip: Boolean) = Rwidget_set_clipping(widget, if (clip) R_TRUE else R_FALSE)
 
+    /** An image's picture turned [degrees] about ([x], [y]), fractions of its size: Raven has no getter, so the tests see it here. */
+    open fun setImageRotation(widget: Rid, degrees: Float, x: Float, y: Float) {
+        raven.cinterop.Rimage_set_rotation(widget, degrees)
+        raven.cinterop.Rimage_set_rotation_origin(widget, x, y)
+    }
+
     open fun setClipRadii(widget: Rid, radii: FloatArray) = Rwidget_set_clip_radii(widget, radii[0], radii[1], radii[2], radii[3])
 }
 

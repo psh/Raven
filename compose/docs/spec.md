@@ -817,6 +817,21 @@ Decided in: [Compose parity: modifiers that draw](issues/archive/0434-compose-pa
 - Not offered, each a section 12 row: turning other composables; `rotationX`, `rotationY` and
   `cameraDistance`.
 
+As built ([Rotation: images, icons and DrawScope](issues/archive/0482-rotation-images-icons-and-drawscope.md)):
+- **Modifiers**: `Modifier.rotate` is Compose's `graphicsLayer { rotationZ }`; `GraphicsLayerScope`
+  gains `rotationZ`. A node with a layer is read once a frame, as before, and gives an image
+  widget's picture its turn through `DrawCalls.setImageRotation`, so an animated angle turns
+  without recomposing.
+- **The transform**: `DrawScope` keeps a rigid transform (`DrawTurn`: an angle and a move), which
+  `rotate`, `rotateRad`, `translate` and `withTransform` (`DrawTransform.rotate` and `translate`)
+  compose and restore.
+- **Exact under it**: lines, polylines, cubics, triangles, filled circles, text and images, mapping
+  their points or anchors and using Raven's rotated text and image draws.
+- **Baked into a path**: paths and their rectangles, rounded rectangles and outlined circles, the
+  path made absolute and turned first.
+- The rest is in section 12. (The design's "`drawCubic` and `drawTriangles` unturned" turned out
+  needless: their points map exactly.)
+
 Decided in: [Compose parity: rotation](issues/archive/0446-compose-parity-rotation.md).
 
 ### Rounded clipping (Compose parity)
@@ -4626,7 +4641,9 @@ each difference that map decides to keep.
 |---|---|---|
 | On a node that takes no decorations (a docked panel, a popup), `clip(shape)` cuts its children, not the node's own drawing | cuts the composable and its content | [6](#rounded-clipping-compose-parity) |
 | `fillMaxWidth`/`fillMaxHeight` on a Row's or Column's main axis behave like `weight(1f)`, and a fraction under 1 is that share of the whole panel | takes all the remaining space, or that share of the space left when the child is measured | [6](#layout-arrangements-and-sizes-compose-parity) |
-| No `rotate` modifier | all of them | [6](#6-layout-and-modifiers) |
+| `Modifier.rotate` and `graphicsLayer { rotationZ }` turn only an `Image`'s or an `Icon`'s picture; any other composable stays upright, with a one-time warning naming it. In the corpora most uses turn a `Box` or a `Text`, which this leaves upright | every composable turned | [6](#rotation-compose-parity) |
+| No `rotationX`, `rotationY` or `cameraDistance` | turns out of the screen's plane | [6](#rotation-compose-parity) |
+| Under `DrawScope.rotate` and `withTransform`, shadows, glass, shader effects and clips are moved but drawn unturned (a clip as the box around it), with a one-time warning; a path's gradient stays the canvas's, unturned; `withTransform`'s `scale` and `inset` are ignored, with a warning | every drawing turned, scaled and inset | [6](#rotation-compose-parity) |
 | `selected` is Raven's checked state, and `ToggleableState.Indeterminate` reads as off: Raven has neither a selected state of its own for a custom widget nor a mixed one | selected and mixed states of their own | [6](#interaction-and-semantics-compose-parity) |
 | A toggleable, selectable, merged or cleared panel with no role is given one (checkbox, radio button, group): Raven exposes no role-less widget to screen readers | a node with no role, read by its states | [6](#interaction-and-semantics-compose-parity) |
 | No `requiredSize`, `requiredWidth`, `requiredHeight` or `requiredSizeIn` for a size (`requiredWidth` and `requiredHeight` take an `IntrinsicSize` only, as `width` and `height` do) | sizes that override the parent's constraints | [6](#layout-arrangements-and-sizes-compose-parity) |

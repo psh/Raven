@@ -721,3 +721,29 @@ What an original sample should show:
 - a notification or status message whose text comes from `getString` in a coroutine, in the
   current language;
 - a search field that hides the software keyboard on submit, harmless on the desktop.
+
+## Rotation
+
+[Rotation: images, icons and DrawScope](issues/archive/0482-rotation-images-icons-and-drawscope.md):
+`Modifier.rotate`, `graphicsLayer { rotationZ }`, and `DrawScope.rotate`, `translate` and
+`withTransform`.
+
+How the corpora use them:
+- **`Modifier.rotate`** (7 files) is mostly on a `Box` or a `Text`, and once each on an `Icon` and
+  an `Image`, by the composable nearest each call:
+  - a chapter's expand chevron (`Icon`);
+  - a rotated label;
+  - a loading indicator;
+  - decorative shapes in a greeting card;
+  - diamond markers (45°) on a timeline;
+  - turning words.
+
+  compose-raven turns only the `Icon` and the `Image`.
+- **`rotationZ`** in `graphicsLayer`: 6 uses; `rotationY` once, which isn't offered.
+- **`DrawScope.rotate`** and **`translate`** (2 files each) and **`withTransform`** (1) draw turned
+  marks in a `Canvas`.
+
+What an original sample should show:
+- a collapsible section whose `Icon` chevron turns on `animateFloatAsState`;
+- a refresh button whose icon spins on an infinite transition while it loads;
+- a `Canvas` gauge whose needle and tick labels are drawn under `rotate`.

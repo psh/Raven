@@ -22,7 +22,7 @@ Built on 2026-12-10; [spec section 6](../../spec.md#drawing-and-colour-compose-p
 were not compared by eye for sharpness and banding (the tests run headless); the spec says so.
 Beside the ticket, `clipRect` became an extension, as Compose's, since an import of it by name
 didn't compile. `translate`, `inset` and `withTransform` wait with
-[Rotation: images, icons and DrawScope](../0482-rotation-images-icons-and-drawscope.md), as they
+[Rotation: images, icons and DrawScope](0482-rotation-images-icons-and-drawscope.md), as they
 need the same transform under every draw. Tests: `PathTest` (ui, 4) and `PathDrawingTest`
 (foundation, 2: shapes kept and freed, a brush background). Every module's suite passes but
 `TouchSettingsTest`'s flick under the full parallel run. The yardstick's rerun: drawing and colour

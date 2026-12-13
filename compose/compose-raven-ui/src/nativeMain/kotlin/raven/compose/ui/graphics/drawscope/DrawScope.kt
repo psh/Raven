@@ -101,6 +101,15 @@ public class DrawScope internal constructor(
         if (widget != R_INVALID_ID) host.svgShapes[widget]?.beginPaint()
     }
 
+    /** What `rotate`, `translate` and `withTransform` have turned and moved the drawing by. */
+    @PublishedApi
+    internal val turn: DrawTurn = DrawTurn()
+
+    /** A part of the drawing Raven can't turn, drawn moved but unturned. */
+    private fun unturned(what: String) {
+        if (turn.isTurned) raven.compose.ui.warnOnce("DrawScope: Raven can't turn $what, so it is drawn unturned")
+    }
+
     private val shapes: SvgShapeCache by lazy {
         if (widget == R_INVALID_ID) SvgShapeCache() else host.svgShapes.getOrPut(widget) { SvgShapeCache() }
     }
@@ -115,14 +124,23 @@ public class DrawScope internal constructor(
     /** [path] filled or stroked with [brush] at [alpha]: a gradient's coordinates are the canvas's. */
     public fun drawPath(path: raven.compose.ui.graphics.Path, brush: raven.compose.ui.graphics.Brush, alpha: Float = 1f, style: DrawStyle = Fill) {
         if (path.isEmpty) return
-        drawSvgShape(raven.compose.ui.graphics.vector.pathData(path.nodes), path.fillType, brush, alpha, style, path.getBounds(), Rect(0f, 0f, size.width, size.height))
+        drawShapePath(path, brush, alpha, style, path.getBounds(), Rect(0f, 0f, size.width, size.height))
+    }
+
+    /** A path's shape through SVG; under a turn, the turn baked into its points (a gradient stays the canvas's). */
+    private fun drawShapePath(path: raven.compose.ui.graphics.Path, brush: raven.compose.ui.graphics.Brush, alpha: Float, style: DrawStyle, bounds: Rect, area: Rect) {
+        if (turn.isIdentity) {
+            drawSvgShape(raven.compose.ui.graphics.vector.pathData(path.nodes), path.fillType, brush, alpha, style, bounds, area)
+        } else {
+            drawSvgShape(raven.compose.ui.graphics.vector.pathData(turn.map(path.nodes)), path.fillType, brush, alpha, style, turn.mapBounds(bounds), area)
+        }
     }
 
     /** A rectangle filled or stroked with [brush], as Compose's; a gradient's infinite end is the rectangle's far side. */
     public fun drawRect(brush: raven.compose.ui.graphics.Brush, topLeft: Offset = Offset.Zero, size: Size = this.size, alpha: Float = 1f, style: DrawStyle = Fill) {
         val rect = Rect(topLeft, size)
         val path = raven.compose.ui.graphics.Path().apply { addRect(rect) }
-        drawSvgShape(raven.compose.ui.graphics.vector.pathData(path.nodes), path.fillType, brush, alpha, style, rect, rect)
+        drawShapePath(path, brush, alpha, style, rect, rect)
     }
 
     /** A rectangle with corners of [cornerRadius], filled or stroked with [brush]. */
@@ -136,7 +154,7 @@ public class DrawScope internal constructor(
     ) {
         val rect = Rect(topLeft, size)
         val path = raven.compose.ui.graphics.Path().apply { addRoundRect(raven.compose.ui.geometry.RoundRect(rect, cornerRadius)) }
-        drawSvgShape(raven.compose.ui.graphics.vector.pathData(path.nodes), path.fillType, brush, alpha, style, rect, rect)
+        drawShapePath(path, brush, alpha, style, rect, rect)
     }
 
     /** A circle filled or stroked with [brush]. */
@@ -149,7 +167,7 @@ public class DrawScope internal constructor(
     ) {
         val rect = Rect(center.x - radius, center.y - radius, center.x + radius, center.y + radius)
         val path = raven.compose.ui.graphics.Path().apply { addOval(rect) }
-        drawSvgShape(raven.compose.ui.graphics.vector.pathData(path.nodes), path.fillType, brush, alpha, style, rect, rect)
+        drawShapePath(path, brush, alpha, style, rect, rect)
     }
 
     private fun drawSvgShape(
@@ -181,10 +199,23 @@ public class DrawScope internal constructor(
         size: Size = this.size,
         cornerRadius: Float = 0f,
         style: DrawStyle = Fill,
-    ): Unit = color.toRaven { r, g, b, a ->
-        when (style) {
-            Fill -> Rdraw_rect(painter, topLeft.x, topLeft.y, size.width, size.height, cornerRadius, r, g, b, a)
-            is Stroke -> Rdraw_rect_outline(painter, topLeft.x, topLeft.y, size.width, size.height, cornerRadius, style.width, r, g, b, a)
+    ) {
+        if (turn.isTurned) {
+            // turned: a path, its turn baked in
+            val rect = Rect(topLeft, size)
+            val path = raven.compose.ui.graphics.Path().apply {
+                if (cornerRadius > 0f) addRoundRect(raven.compose.ui.geometry.RoundRect(rect, raven.compose.ui.geometry.CornerRadius(cornerRadius))) else addRect(rect)
+            }
+            drawShapePath(path, raven.compose.ui.graphics.SolidColor(color), 1f, style, rect, rect)
+            return
+        }
+        val x = topLeft.x + turn.tx
+        val y = topLeft.y + turn.ty
+        color.toRaven { r, g, b, a ->
+            when (style) {
+                Fill -> Rdraw_rect(painter, x, y, size.width, size.height, cornerRadius, r, g, b, a)
+                is Stroke -> Rdraw_rect_outline(painter, x, y, size.width, size.height, cornerRadius, style.width, r, g, b, a)
+            }
         }
     }
 
@@ -199,18 +230,27 @@ public class DrawScope internal constructor(
         size: Size = this.size,
         cornerRadius: Float = 0f,
         blur: Float = 8f,
-    ): Unit = color.toRaven { r, g, b, a -> Rdraw_shadow(painter, topLeft.x, topLeft.y, size.width, size.height, cornerRadius, blur, r, g, b, a) }
+    ) {
+        unturned("a shadow")
+        val at = turn.map(topLeft)
+        color.toRaven { r, g, b, a -> Rdraw_shadow(painter, at.x, at.y, size.width, size.height, cornerRadius, blur, r, g, b, a) }
+    }
 
     /** A circle of [radius] around [center]; its outline is drawn inside it. */
     public fun drawCircle(color: Color, radius: Float = size.minDimension / 2, center: Offset = this.center, style: DrawStyle = Fill): Unit =
         when (style) {
-            Fill -> color.toRaven { r, g, b, a -> Rdraw_circle(painter, center.x, center.y, radius, r, g, b, a) }
+            Fill -> {
+                val at = turn.map(center)
+                color.toRaven { r, g, b, a -> Rdraw_circle(painter, at.x, at.y, radius, r, g, b, a) }
+            }
             is Stroke -> drawRoundRect(color, Offset(center.x - radius, center.y - radius), Size(radius * 2, radius * 2), radius, style)
         }
 
     /** A line from [start] to [end], [strokeWidth] thick, with round caps. */
     public fun drawLine(color: Color, start: Offset, end: Offset, strokeWidth: Float = 1f): Unit =
-        color.toRaven { r, g, b, a -> Rdraw_line(painter, start.x, start.y, end.x, end.y, strokeWidth, r, g, b, a) }
+        color.toRaven { r, g, b, a ->
+            Rdraw_line(painter, turn.mapX(start.x, start.y), turn.mapY(start.x, start.y), turn.mapX(end.x, end.y), turn.mapY(end.x, end.y), strokeWidth, r, g, b, a)
+        }
 
     /**
      * Lines through many [points] (x, y pairs) of one [color] and [strokeWidth], in one call, each
@@ -232,6 +272,20 @@ public class DrawScope internal constructor(
             StrokeCap.Round -> R_LINE_CAP_ROUND
             StrokeCap.Square -> R_LINE_CAP_SQUARE
         }
+        if (!turn.isIdentity) {
+            // the points turned here, offset and scale applied first (a NaN stays one)
+            val turned = FloatArray(points.size)
+            for (i in 0 until points.size / 2) {
+                val px = offset.x + points[2 * i] * scale
+                val py = offset.y + points[2 * i + 1] * scale
+                turned[2 * i] = if (px.isNaN()) Float.NaN else turn.mapX(px, py)
+                turned[2 * i + 1] = if (px.isNaN()) py else turn.mapY(px, py)
+            }
+            turned.usePinned { pinned ->
+                color.toRaven { r, g, b, a -> Rdraw_polyline(painter, pinned.addressOf(0), turned.size / 2, 0f, 0f, 1f, strokeWidth, ravenCap, r, g, b, a) }
+            }
+            return
+        }
         points.usePinned { pinned ->
             color.toRaven { r, g, b, a -> Rdraw_polyline(painter, pinned.addressOf(0), points.size / 2, offset.x, offset.y, scale, strokeWidth, ravenCap, r, g, b, a) }
         }
@@ -240,12 +294,21 @@ public class DrawScope internal constructor(
     /** A cubic Bézier curve from [start] to [end], pulled by [control1] and [control2]. Raven's. */
     public fun drawCubic(color: Color, start: Offset, control1: Offset, control2: Offset, end: Offset, strokeWidth: Float = 1f): Unit =
         color.toRaven { r, g, b, a ->
-            Rdraw_curve(painter, start.x, start.y, control1.x, control1.y, control2.x, control2.y, end.x, end.y, strokeWidth, r, g, b, a)
+            val s0 = turn.map(start)
+            val c1 = turn.map(control1)
+            val c2 = turn.map(control2)
+            val e = turn.map(end)
+            Rdraw_curve(painter, s0.x, s0.y, c1.x, c1.y, c2.x, c2.y, e.x, e.y, strokeWidth, r, g, b, a)
         }
 
     /** A filled triangle. Raven's. */
     public fun drawTriangle(color: Color, p0: Offset, p1: Offset, p2: Offset): Unit =
-        color.toRaven { r, g, b, a -> Rdraw_triangle(painter, p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, r, g, b, a) }
+        color.toRaven { r, g, b, a ->
+            val q0 = turn.map(p0)
+            val q1 = turn.map(p1)
+            val q2 = turn.map(p2)
+            Rdraw_triangle(painter, q0.x, q0.y, q1.x, q1.y, q2.x, q2.y, r, g, b, a)
+        }
 
     /**
      * Many filled triangles of one [color] in one call, a mesh such as a triangulated polygon:
@@ -256,6 +319,19 @@ public class DrawScope internal constructor(
      */
     public fun drawTriangles(color: Color, vertices: FloatArray, offset: Offset = Offset.Zero, scale: Float = 1f) {
         if (vertices.size < 6) return
+        if (!turn.isIdentity) {
+            val turned = FloatArray(vertices.size)
+            for (i in 0 until vertices.size / 2) {
+                val px = offset.x + vertices[2 * i] * scale
+                val py = offset.y + vertices[2 * i + 1] * scale
+                turned[2 * i] = turn.mapX(px, py)
+                turned[2 * i + 1] = turn.mapY(px, py)
+            }
+            turned.usePinned { pinned ->
+                color.toRaven { r, g, b, a -> Rdraw_triangles(painter, pinned.addressOf(0), turned.size / 6, 0f, 0f, 1f, r, g, b, a) }
+            }
+            return
+        }
         vertices.usePinned { pinned ->
             color.toRaven { r, g, b, a -> Rdraw_triangles(painter, pinned.addressOf(0), vertices.size / 6, offset.x, offset.y, scale, r, g, b, a) }
         }
@@ -279,11 +355,14 @@ public class DrawScope internal constructor(
     ) {
         val font = host.textFont(fontFamily, fontWeight, fontStyle)
         val size = fontSize.resolveSp(raven.compose.ui.unit.TextUnit.Unspecified) { raven.cinterop.Rtheme_get_metric(raven.cinterop.R_METRIC_FONT_SIZE) }
+        // under a turn: its corner turned, and the text turned with it about that corner
+        val at = turn.map(topLeft)
+        val degrees = rotation + turn.degrees
         color.toRaven { r, g, b, a ->
-            if (rotation == 0f) {
-                Rdraw_text(painter, font, size, topLeft.x, topLeft.y, text, r, g, b, a)
+            if (degrees == 0f) {
+                Rdraw_text(painter, font, size, at.x, at.y, text, r, g, b, a)
             } else {
-                Rdraw_text_rotated(painter, font, size, topLeft.x, topLeft.y, rotation * (PI.toFloat() / 180f), text, r, g, b, a)
+                Rdraw_text_rotated(painter, font, size, at.x, at.y, degrees * (PI.toFloat() / 180f), text, r, g, b, a)
             }
         }
     }
@@ -309,11 +388,20 @@ public class DrawScope internal constructor(
         val v0 = srcOffset.y / h
         val u1 = (srcOffset.x + srcSize.width) / w
         val v1 = (srcOffset.y + srcSize.height) / h
+        drawTexture(image.texture, topLeft, size, u0, v0, u1, v1, tint, rotation)
+    }
+
+    /** A texture's part over [size] at [topLeft], turned about its centre by [rotation] and the drawing's turn. */
+    private fun drawTexture(texture: Rid, topLeft: Offset, size: Size, u0: Float, v0: Float, u1: Float, v1: Float, tint: Color, rotation: Float) {
+        val centre = turn.map(Offset(topLeft.x + size.width / 2, topLeft.y + size.height / 2))
+        val x = centre.x - size.width / 2
+        val y = centre.y - size.height / 2
+        val degrees = rotation + turn.degrees
         tint.toRaven { r, g, b, a ->
-            if (rotation == 0f) {
-                Rdraw_image_region(painter, image.texture, topLeft.x, topLeft.y, size.width, size.height, u0, v0, u1, v1, r, g, b, a)
+            if (degrees == 0f) {
+                Rdraw_image_region(painter, texture, x, y, size.width, size.height, u0, v0, u1, v1, r, g, b, a)
             } else {
-                Rdraw_image_rotated(painter, image.texture, topLeft.x, topLeft.y, size.width, size.height, u0, v0, u1, v1, rotation * (PI.toFloat() / 180f), r, g, b, a)
+                Rdraw_image_rotated(painter, texture, x, y, size.width, size.height, u0, v0, u1, v1, degrees * (PI.toFloat() / 180f), r, g, b, a)
             }
         }
     }
@@ -322,15 +410,23 @@ public class DrawScope internal constructor(
      * [painter]'s whole texture stretched over [size] at [topLeft], multiplied by [tint]. Raven draws
      * a texture whole, so a `BitmapPainter` of part of an image draws all of it.
      */
-    public fun drawImage(painter: Painter, topLeft: Offset = Offset.Zero, size: Size = this.size, tint: Color = Color.White): Unit =
-        tint.toRaven { r, g, b, a -> Rdraw_image(this.painter, painter.texture, topLeft.x, topLeft.y, size.width, size.height, r, g, b, a) }
+    public fun drawImage(painter: Painter, topLeft: Offset = Offset.Zero, size: Size = this.size, tint: Color = Color.White) {
+        if (turn.isIdentity) {
+            tint.toRaven { r, g, b, a -> Rdraw_image(this.painter, painter.texture, topLeft.x, topLeft.y, size.width, size.height, r, g, b, a) }
+        } else {
+            drawTexture(painter.texture, topLeft, size, 0f, 0f, 1f, 1f, tint, 0f)
+        }
+    }
 
     /**
      * A rectangle of glass with corners of [cornerRadius]: what was drawn before it, frosted and bent
      * along its rim, under [tint], whose alpha is its strength. Raven's; it needs a backend with glass.
      */
-    public fun drawGlass(topLeft: Offset = Offset.Zero, size: Size = this.size, cornerRadius: Float = 0f, tint: Color = Color.Transparent): Unit =
-        tint.toRaven { r, g, b, a -> Rdraw_glass(painter, topLeft.x, topLeft.y, size.width, size.height, cornerRadius, r, g, b, a) }
+    public fun drawGlass(topLeft: Offset = Offset.Zero, size: Size = this.size, cornerRadius: Float = 0f, tint: Color = Color.Transparent) {
+        unturned("glass")
+        val at = turn.map(topLeft)
+        tint.toRaven { r, g, b, a -> Rdraw_glass(painter, at.x, at.y, size.width, size.height, cornerRadius, r, g, b, a) }
+    }
 
     /** [effect] drawn over a rectangle, in [style], with corners of [cornerRadius]. Raven's. */
     public fun drawShader(
@@ -345,12 +441,23 @@ public class DrawScope internal constructor(
         memScoped {
             val look = alloc<RShaderLook>()
             style.fill(look.ptr, shader, cornerRadius)
-            Rdraw_shader(painter, shader, topLeft.x, topLeft.y, size.width, size.height, look.ptr)
+            unturned("a shader effect")
+            val at = turn.map(topLeft)
+            Rdraw_shader(painter, shader, at.x, at.y, size.width, size.height, look.ptr)
         }
     }
 
+    /** A clip at its place under the turn: turned, the box around it (Raven clips to upright boxes). */
     @PublishedApi
-    internal fun pushClip(x: Float, y: Float, width: Float, height: Float): Unit = Rdraw_push_clip_rect(painter, x, y, width, height)
+    internal fun pushClip(x: Float, y: Float, width: Float, height: Float) {
+        if (turn.isIdentity) {
+            Rdraw_push_clip_rect(painter, x, y, width, height)
+            return
+        }
+        unturned("a clip")
+        val box = turn.mapBounds(Rect(x, y, x + width, y + height))
+        Rdraw_push_clip_rect(painter, box.left, box.top, box.width, box.height)
+    }
 
     @PublishedApi
     internal fun popClip(): Unit = Rdraw_pop_clip_rect(painter)

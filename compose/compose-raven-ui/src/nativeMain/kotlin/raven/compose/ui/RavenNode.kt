@@ -243,6 +243,8 @@ public class RavenNode internal constructor(
      * with a graphics layer or a scale.
      */
     internal fun applyDrawing() {
+        var rotation = 0f
+        var rotationOrigin = raven.compose.ui.graphics.TransformOrigin.Center
         for (layer in layers) {
             val folded = layer.folded
             var alpha = folded.alpha
@@ -251,6 +253,10 @@ public class RavenNode internal constructor(
             folded.layer?.let { graphics ->
                 val values = raven.compose.ui.graphics.GraphicsLayerValues().apply(graphics.block)
                 alpha *= values.alpha.coerceIn(0f, 1f)
+                if (values.rotationZ != 0f) {
+                    rotation += values.rotationZ
+                    rotationOrigin = values.transformOrigin
+                }
                 val (w, h) = size
                 transform = RenderTransformElement(
                     values.translationX, values.translationY, values.scaleX, values.scaleY,
@@ -291,6 +297,23 @@ public class RavenNode internal constructor(
                 layer.appliedClipShape = clipShape
             }
         }
+        applyRotation(rotation, rotationOrigin)
+    }
+
+    // The turn last given an image's picture.
+    private var appliedRotation = 0f
+    private var appliedRotationOrigin = raven.compose.ui.graphics.TransformOrigin.Center
+
+    /** A graphics layer's rotationZ: an image's picture turned; anything else stays upright, with a warning. */
+    private fun applyRotation(degrees: Float, origin: raven.compose.ui.graphics.TransformOrigin) {
+        if (type != raven.cinterop.R_WIDGET_IMAGE) {
+            if (degrees != 0f) warnOnce("$name: Raven turns only an Image's or an Icon's picture, so its rotation is ignored")
+            return
+        }
+        if (degrees == appliedRotation && origin == appliedRotationOrigin) return
+        appliedRotation = degrees
+        appliedRotationOrigin = origin
+        drawCalls.setImageRotation(widget, degrees, origin.pivotFractionX, origin.pivotFractionY)
     }
 
     internal fun setModifier(value: Modifier) {
