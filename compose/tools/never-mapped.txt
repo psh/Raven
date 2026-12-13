@@ -36,6 +36,7 @@ Rrich_text_editor_create
 Rsystem_web_view_create
 Rtext_editor_create
 Rtimeline_create
+Rvideo_view_create
 Rvulkan_texture_create_shared
 
 # Getters: Compose holds the state, writes it to Raven and rarely reads it back
@@ -132,6 +133,10 @@ Rmap_view_get_tile_path
 Rmap_view_get_tile_size
 Rmap_view_get_tile_state
 Rmap_view_get_zoom_range
+Rmedia_player_get_loop
+Rmedia_player_get_rate
+Rmedia_player_get_volume
+Rmedia_player_is_muted
 Rmenu_bar_is_native
 Rmermaid_view_get_fit
 Rmermaid_view_get_source
@@ -278,6 +283,9 @@ Rvector_map_get_marker_count
 Rvector_map_get_tile_path
 Rvector_map_get_tile_state
 Rvector_map_get_zoom_range
+Rvideo_view_get_autoplay
+Rvideo_view_get_controls
+Rvideo_view_get_stretch
 Rviewport_get_pixel_size
 Rvulkan_texture_get_shared_info
 Rwidget_get_accessible_description
@@ -554,3 +562,7 @@ Rrich_text_editor_set_selection_callback
 
 # Written off in 0512, Coverage: Mermaid (its Resolution gives each reason)
 Rmermaid_view_load_file
+
+# Written off in 0513, Coverage: video and sound (its Resolution gives each reason)
+Rmedia_player_get_frame_count
+Rmedia_player_get_texture

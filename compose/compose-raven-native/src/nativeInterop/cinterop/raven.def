@@ -8,7 +8,8 @@ headerFilter = Raven.h raven/raven_core.h raven/raven_window.h raven/raven_touch
     raven/raven_style.h raven/raven_resources.h raven/raven_widget.h raven/raven_layout.h \
     raven/raven_controls.h raven/raven_text_editor.h raven/raven_shell.h raven/raven_tools.h \
     raven/raven_dialogs.h raven/raven_viewport.h raven/raven_draw.h raven/raven_shader.h \
-    raven/raven_xml.h raven/raven_locale.h raven/raven_accessibility.h raven/raven_driver.h raven/raven_host.h
+    raven/raven_xml.h raven/raven_locale.h raven/raven_accessibility.h raven/raven_driver.h raven/raven_host.h \
+    raven/raven_testing.h
 
 staticLibraries = libraven.a
 
