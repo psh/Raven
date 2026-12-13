@@ -18,7 +18,7 @@ import raven.compose.foundation.PinRef
 import raven.compose.foundation.TabView
 import raven.compose.foundation.Table
 import raven.compose.foundation.Text
-import raven.compose.foundation.TreeView
+import raven.compose.foundation.TreeTable
 import raven.compose.foundation.layout.Arrangement
 import raven.compose.foundation.layout.Column
 import raven.compose.foundation.layout.HorizontalSplitter
@@ -54,6 +54,7 @@ import raven.compose.ui.unit.dp
 //   CodeEditor(language)       SQL highlighting the sample registers
 //   NodeGraph(readOnly)        a node per table, a link per foreign key
 //   Table(cellTooltip)         a cell's value in full when the pointer rests on it
+//   TreeTable(hasChildren)     the schema, a group's items read only when it is opened
 
 fun main(args: Array<String>) {
     // A database file given opens in place of the demo, which is made only when none is.
@@ -111,13 +112,16 @@ val DatabaseFilters: List<FileFilter> = listOf(
     FileFilter("All files", "*"),
 )
 
-/** The tables and views, each with its columns, indexes and foreign keys, read as they're expanded. */
+/**
+ * The tables and views, each with its columns, indexes and foreign keys, read as they're expanded: a
+ * tree table, a column's type beside its name.
+ */
 @Composable
 private fun SchemaTree(state: BrowserState, modifier: Modifier) {
     // (read again after typed SQL changes the database)
     val roots = remember(state.schema, state.version) { state.schema.map { SchemaNode.Object(it) } }
-    TreeView(
-        roots, state::children, SchemaNode::text, SchemaNode::key,
+    TreeTable(
+        roots, state::children, SchemaNode::key,
         state.treeSelection, { selection ->
             state.treeSelection = selection
             // Choosing a table or view shows its rows.
@@ -126,7 +130,13 @@ private fun SchemaTree(state: BrowserState, modifier: Modifier) {
         },
         state.expanded, { state.expanded = it },
         modifier = modifier.testTag("schema"),
-    )
+        // A group's items are read only once it is opened: its chevron shows before.
+        hasChildren = { it !is SchemaNode.Item },
+        guideLines = true,
+    ) {
+        column("Name", width = 170.dp, sortable = false) { it.name }
+        column("Type", fill = 1f, sortable = false) { it.detail }
+    }
 }
 
 /** A table's rows, sorted by a header, a cell's value in full as its tooltip and the selected row's beneath. */

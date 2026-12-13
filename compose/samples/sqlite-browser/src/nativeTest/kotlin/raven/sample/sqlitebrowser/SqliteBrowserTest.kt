@@ -6,7 +6,9 @@ import kotlinx.cinterop.toKString
 import platform.posix.remove
 import raven.cinterop.Rnode_graph_get_link_count
 import raven.cinterop.Rnode_graph_get_node_count
+import raven.cinterop.Rtable_get_cell
 import raven.cinterop.Rtable_get_column_count
+import raven.cinterop.Rtable_get_row_count
 import raven.cinterop.Rtable_get_column_header
 import raven.cinterop.R_METRIC_ROW_HEIGHT
 import raven.cinterop.Rtheme_get_metric
@@ -61,6 +63,25 @@ class SqliteBrowserTest {
         assertEquals(listOf("album_id → album.id", "genre_id → genre.id").toSet(), state.children(groups[2]).map { it.text }.toSet())
         // A view has its columns only.
         assertEquals(listOf("Columns"), state.children(SchemaNode.Object(state.schema.first { it.isView })).map { it.text })
+    }
+
+    @Test
+    fun theSchemaIsATreeTableOfNamesAndTypes() = runRavenTest {
+        show()
+        val schema = onNodeWithTag("schema").fetchWidget()
+        assertEquals(listOf("Name", "Type"), headers("schema"))
+        fun line(row: Int) = Rtable_get_cell(schema, row, 0)?.toKString() + " | " + Rtable_get_cell(schema, row, 1)?.toKString()
+        assertEquals(listOf("album | table", "artist | table"), List(2) { line(it) })
+        assertEquals(0, state.groupsRead, "a chevron without reading the groups")
+        val track = SchemaNode.Object(state.schema.first { it.name == "track" })
+        state.expanded = setOf(track.key, SchemaNode.Group("track", GroupKind.Columns).key)
+        waitForIdle()
+        val trackRow = state.schema.indexOfFirst { it.name == "track" }
+        assertEquals("Columns | ", line(trackRow + 1))
+        assertEquals("id | INTEGER · PK", line(trackRow + 2))
+        assertEquals("title | TEXT · NOT NULL", line(trackRow + 3))
+        assertEquals(1, state.groupsRead, "only the opened group read")
+        assertTrue(Rtable_get_row_count(schema) > state.schema.size + 3)
     }
 
     @Test

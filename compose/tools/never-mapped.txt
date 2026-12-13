@@ -254,6 +254,16 @@ Rtree_item_get_text
 Rtree_item_get_user_handle
 Rtree_item_is_selected
 Rtree_item_is_valid
+Rtree_table_get_child
+Rtree_table_get_child_count
+Rtree_table_get_depth
+Rtree_table_get_guide_lines
+Rtree_table_get_node_cell
+Rtree_table_get_node_count
+Rtree_table_get_node_icon
+Rtree_table_get_parent
+Rtree_table_get_selected_node
+Rtree_table_is_node_valid
 Rtree_view_get_selected_item
 Rvector_map_get_attribution
 Rvector_map_get_marker_count
@@ -354,6 +364,13 @@ Rtoast_set_action_callback
 Rtoast_set_kind
 Rtoast_show
 Rtoast_show_kind
+Rtree_table_add_node
+Rtree_table_insert_node
+Rtree_table_move_node
+Rtree_table_remove_node
+Rtree_table_set_node_cell
+Rtree_table_set_node_has_children
+Rtree_table_set_node_icon
 Rtree_view_clear_items
 Rtree_view_set_selected_item
 Rvector_map_clear_markers
@@ -517,3 +534,9 @@ Rnotification_show
 
 # Written off in 0425, Coverage: drag out of the window (its Resolution gives each reason)
 Rtile_view_set_drag_data_callback
+
+# Written off in 0510, Coverage: TreeTable (its Resolution gives each reason)
+Rtree_table_collapse_all
+Rtree_table_expand_all
+Rtree_table_reveal_node
+Rtree_table_select_node

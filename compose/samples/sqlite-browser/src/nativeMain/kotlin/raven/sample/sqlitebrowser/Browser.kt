@@ -9,14 +9,21 @@ import androidx.compose.runtime.setValue
 import raven.compose.foundation.TableSort
 import raven.compose.ui.geometry.Offset
 
-/** A line of the schema tree: a table or view, one of its groups, or an item of a group. */
+/**
+ * A line of the schema tree: a table or view, one of its groups, or an item of a group. [text] is
+ * the line in one, and the tree table shows it as a [name] and a [detail] (a column's type).
+ */
 sealed interface SchemaNode {
     val key: String
     val text: String
+    val name: String get() = text
+    val detail: String get() = ""
 
     data class Object(val obj: SchemaObject) : SchemaNode {
         override val key: String get() = "object:${obj.name}"
         override val text: String get() = if (obj.isView) "${obj.name} (view)" else obj.name
+        override val name: String get() = obj.name
+        override val detail: String get() = if (obj.isView) "view" else "table"
     }
 
     data class Group(val table: String, val kind: GroupKind) : SchemaNode {
@@ -24,8 +31,9 @@ sealed interface SchemaNode {
         override val text: String get() = kind.title
     }
 
-    data class Item(val group: Group, val index: Int, override val text: String) : SchemaNode {
+    data class Item(val group: Group, val index: Int, override val name: String, override val detail: String = "") : SchemaNode {
         override val key: String get() = "${group.key}:$index"
+        override val text: String get() = if (detail.isEmpty()) name else "$name $detail"
     }
 }
 
@@ -151,19 +159,18 @@ class BrowserState {
 
     private fun readGroup(group: SchemaNode.Group): List<SchemaNode> {
         val db = database ?: return emptyList()
-        val texts = when (group.kind) {
+        val lines = when (group.kind) {
             GroupKind.Columns -> db.columns(group.table).map { column ->
-                buildString {
-                    append(column.name)
-                    if (column.type.isNotEmpty()) append(' ').append(column.type)
+                column.name to buildString {
+                    append(column.type)
                     if (column.primaryKey > 0) append(" · PK")
                     if (column.notNull) append(" · NOT NULL")
-                }
+                }.removePrefix(" · ")
             }
-            GroupKind.Indexes -> db.indexes(group.table)
-            GroupKind.ForeignKeys -> db.foreignKeys(group.table).map { "${it.from} → ${it.table}.${it.to}" }
+            GroupKind.Indexes -> db.indexes(group.table).map { it to "" }
+            GroupKind.ForeignKeys -> db.foreignKeys(group.table).map { "${it.from} → ${it.table}.${it.to}" to "" }
         }
-        return texts.mapIndexed { i, text -> SchemaNode.Item(group, i, text) }
+        return lines.mapIndexed { i, (name, detail) -> SchemaNode.Item(group, i, name, detail) }
     }
 
     private fun reload() {

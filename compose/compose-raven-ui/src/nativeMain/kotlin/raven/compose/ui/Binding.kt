@@ -1320,7 +1320,7 @@ private fun listViewItemText(index: Int, userData: COpaquePointer?): CPointer<By
 }
 
 /** [text] as a C string that lives until the next one: Raven copies or draws it at once. */
-private fun lastTextCopy(text: String): CPointer<ByteVar>? {
+internal fun lastTextCopy(text: String): CPointer<ByteVar>? {
     lastItemText?.let { nativeHeap.free(it) }
     val bytes = text.encodeToByteArray()
     val copy = nativeHeap.allocArray<ByteVar>(bytes.size + 1)

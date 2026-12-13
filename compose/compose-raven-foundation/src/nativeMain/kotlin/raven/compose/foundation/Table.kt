@@ -120,7 +120,7 @@ public interface TableScope<T> {
 }
 
 /** What Raven is told of a column; its text stays on the Kotlin side. */
-private data class TableColumnSpec(
+internal data class TableColumnSpec(
     val header: String,
     val width: Float,
     val fill: Float,
@@ -137,7 +137,7 @@ public enum class TableColumnKind(internal val raven: RTableColumnKind) {
     Progress(R_TABLE_COLUMN_PROGRESS),
 }
 
-private class TableColumns<T> : TableScope<T> {
+internal class TableColumns<T> : TableScope<T> {
     val specs = ArrayList<TableColumnSpec>()
     val texts = ArrayList<(T) -> String>()
 
@@ -166,7 +166,7 @@ private class TableColumns<T> : TableScope<T> {
  * columns makes them all again, keeping the sort. A width is set only when the app's changes, so a
  * column the user resized keeps its width until then.
  */
-private class TableColumnMirror {
+internal class TableColumnMirror {
     private var applied: List<TableColumnSpec> = emptyList()
 
     fun sync(table: Rid, specs: List<TableColumnSpec>) {
