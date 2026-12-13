@@ -416,7 +416,7 @@ Each under 1%.
 | [x] | [Drawing: drawWithContent and drawWithCache](issues/archive/0492-drawing-drawwithcontent-and-drawwithcache.md) | decorations |
 | [x] | [Raven: a window's key filter](issues/archive/0493-raven-a-windows-key-filter.md) | Raven change 48 |
 | [x] | [Keys: onPreviewKeyEvent](issues/archive/0495-keys-onpreviewkeyevent.md) | Raven: a window's key filter |
-| [ ] | [Tooltips: TooltipArea and BasicTooltipBox](issues/0496-tooltips-tooltiparea-and-basictooltipbox.md) |  |
+| [x] | [Tooltips: TooltipArea and BasicTooltipBox](issues/archive/0496-tooltips-tooltiparea-and-basictooltipbox.md) |  |
 
 ## Later
 

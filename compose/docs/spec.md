@@ -1513,6 +1513,15 @@ Decided in: [Compose parity: interaction and semantics](issues/archive/0441-comp
   position provider, and hides when the pointer leaves or a key is pressed. `Modifier.tooltip(text)`
   stays as Raven's own text tooltip. Material's `TooltipBox` and `PlainTooltip` wait with
   [Material 3](issues/on-hold/0439-compose-parity-material-3.md).
+  - *As built* ([Tooltips: TooltipArea and BasicTooltipBox](issues/archive/0496-tooltips-tooltiparea-and-basictooltipbox.md)):
+    - **`TooltipArea`** watches its area's Enter, Move, Exit and Press, and the keys through
+      `onPreviewKeyEvent`. A wait on the frame clock (so the test clock drives it, starting again
+      at each move) shows the tooltip in a `Popup` that takes no focus, placed where the pointer
+      was when it showed.
+    - **Placements**: `CursorPoint` places it against the pointer (`BottomEnd`: below and after),
+      kept inside the window; `ComponentRect` against a point of the area's rectangle.
+    - **`BasicTooltipBox`** shows while its `BasicTooltipState` says so. Hovering calls `show()`;
+      a non-persistent state goes after 1.5 s, and leaving dismisses it.
 - Kept as section 12 rows, as no corpus reaches them: `FlowColumn`, `ContentScale.Inside`,
   `FillWidth` and `FillHeight`, `stringArrayResource`, and resource qualifiers other than language.
 
@@ -4834,7 +4843,7 @@ each difference that map decides to keep.
 | `ClipboardManager.getText()` returns a `String`; `setText` takes an `AnnotatedString` too, as its plain text (the suspending `Clipboard` and `ClipEntry` are offered beside it) | `AnnotatedString` both ways | [4](#4-application-host) |
 | No `getStringArray`, `ClipEntry(Transferable)` or `asAwtTransferable` (AWT interop) | string arrays; AWT's clipboard objects | [6](#platform-shims-compose-parity) |
 | `RavenTheme(metrics)` sets Raven's theme metrics at run time | Material has no metrics; sizes are per component | [8](#phase-2-theming) |
-| `Modifier.tooltip(text)` is text only | `TooltipArea(tooltip = { ... })` takes any composable | [6](#6-layout-and-modifiers) |
+| `Modifier.tooltip(text)` is Raven's own text tooltip, beside the composable `TooltipArea` and `BasicTooltipBox`; `BasicTooltipBox` shows on hovering the mouse, with no long press, and Material's `TooltipBox` and `PlainTooltip` wait with Material 3 | tooltips of every kind and input | [6](#keys-and-tooltips-compose-parity) |
 | `Dialog` is a sheet over its window, sized to its content (`DialogProperties.usePlatformDefaultWidth` is taken and ignored) | a separate window on desktop, at the platform's default width | [4](#4-application-host) |
 | `WindowPlacement.Fullscreen` maximises the window, with a warning: Raven has no full screen | the window filling the whole screen | [6](#platform-shims-compose-parity) |
 | A `Popup` is always kept inside the window (no `clippingEnabled = false`), and the click outside that dismisses it isn't passed on | popups may cross the window's edge | [4](#4-application-host) |

@@ -788,3 +788,18 @@ What an original sample should show:
   Up and Down before the field;
 - a chip input whose Backspace on an empty field removes the last chip;
 - an app-wide shortcut on the `Window` that works even while a text field has the focus.
+
+## Tooltips
+
+[Tooltips: TooltipArea and BasicTooltipBox](issues/archive/0496-tooltips-tooltiparea-and-basictooltipbox.md):
+`TooltipArea`, `TooltipPlacement`, `BasicTooltipBox` and `rememberBasicTooltipState`.
+
+How the corpora use them (3 files):
+- **`TooltipArea`**: one desktop file, with a composable tooltip of its own.
+- **`BasicTooltipBox`**: a header's toggle button and a top menu button, each with
+  `rememberBasicTooltipState`.
+
+What an original sample should show:
+- a toolbar whose icon buttons show a composable tooltip (an icon, a label and a shortcut) after
+  half a second's hover with `TooltipArea`;
+- a toggle button with a `BasicTooltipBox` hint placed below it.

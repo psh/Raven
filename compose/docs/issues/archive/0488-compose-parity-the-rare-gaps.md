@@ -20,7 +20,7 @@ Resolved on 2026-12-10 by grilling, designed into
 [Raven: a window's key filter](0493-raven-a-windows-key-filter.md) (its upstream proposal
 [on hold](0494-propose-a-windows-key-filter-upstream.md)),
 [Keys: onPreviewKeyEvent](0495-keys-onpreviewkeyevent.md) and
-[Tooltips: TooltipArea and BasicTooltipBox](../0496-tooltips-tooltiparea-and-basictooltipbox.md).
+[Tooltips: TooltipArea and BasicTooltipBox](0496-tooltips-tooltiparea-and-basictooltipbox.md).
 
 - **`onPreviewKeyEvent`**: a small Raven key filter, none by default, through which compose-raven
   tunnels the preview handlers root to leaf; the one way to catch a key before a `TextField`.
