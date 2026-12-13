@@ -31,6 +31,7 @@ Risland_create
 Rlabel_create
 Rmap_view_create
 Rnode_graph_create
+Rrich_text_editor_create
 Rsystem_web_view_create
 Rtext_editor_create
 Rtimeline_create
@@ -167,6 +168,8 @@ Rplot_get_title
 Rplot_is_axis_auto_fit
 Rplot_is_series_visible
 Rrating_get_max
+Rrich_text_editor_get_toolbar
+Rrich_text_editor_is_read_only
 Rshader_get_flags
 Rshader_is_valid
 Rslider_get_range
@@ -540,3 +543,6 @@ Rtree_table_collapse_all
 Rtree_table_expand_all
 Rtree_table_reveal_node
 Rtree_table_select_node
+
+# Written off in 0511, Coverage: RichTextEditor (its Resolution gives each reason)
+Rrich_text_editor_set_selection_callback
