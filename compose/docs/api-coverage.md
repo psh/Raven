@@ -256,6 +256,14 @@ is left waits for an app or sample that needs it, or for another phase:
   (searching a large PDF incrementally, PDF thumbnails and a rotated view, writing links into a
   PDF, Raven's drawing over a native viewport, Lottie clip specs and markers) needs Raven changes
   first.
+- **Raven 0.3.1** (upstream, fast-forwarded into `main` on 2026-12-13): 182 new functions and 4
+  widget types, not yet merged into `compose-raven` or counted here.
+  [Merge Raven 0.3.1 into compose-raven](issues/0509-merge-raven-0-3-1-into-compose-raven.md)
+  comes first, then [TreeTable](issues/0510-coverage-treetable.md) (31),
+  [RichTextEditor](issues/0511-coverage-richtexteditor.md) (46), [Mermaid](issues/0512-coverage-mermaid.md) (25),
+  [video and sound](issues/0513-coverage-video-and-sound.md) (46), [date ranges](issues/0514-coverage-date-ranges.md) (14)
+  and [remembered windows and state](issues/0515-coverage-remembered-windows-and-state.md) (17); the other 3
+  (the C test API and the mobile headers) are never mapped.
 - **Open tickets**: the maps ([The Map widget on Windows and Linux](issues/0141-map-widget-on-windows-and-linux.md),
   [Vector map: one tile source seam](issues/0315-vector-map-one-tile-source-seam.md),
   [Maps: tiles over HTTP](issues/0316-maps-http-tile-source.md)).
