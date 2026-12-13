@@ -137,7 +137,7 @@ static inline void Rtest_fail_at(const char* file, int line, const char* format,
 		for (i = 0; i < count; i++) {
 			char path[1024];
 			snprintf(path, sizeof(path), "%s/%s-%d-window%d.png", folder, g_rtest.capture_name, g_rtest.failures, i);
-			if (Rwindow_save_preview(Rwindow_get(i), path, 1.0f)) fprintf(stderr, "  captured %s\n", path);
+			if (Rwindow_save_preview(Rwindow_get_at(i), path, 1.0f)) fprintf(stderr, "  captured %s\n", path);
 		}
 		g_rtest.failing = 0;
 	}

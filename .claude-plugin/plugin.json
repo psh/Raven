@@ -1,6 +1,6 @@
 {
   "name": "raven",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The raven agent skill: preview, drive and test a Raven UI in C, any language Raven binds, or Kotlin through compose-raven.",
   "repository": "https://github.com/oscar-soirey/Raven",
   "license": "Apache-2.0",

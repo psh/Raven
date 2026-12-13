@@ -2,14 +2,19 @@
 #
 #   test_layout, test_widgets, test_xml, test_threads, test_memory, test_animation,
 #   test_text_editor, test_shell, test_dialogs, test_themes, test_markdown, test_tools,
-#   test_locale, test_datetime, test_fonts, test_touch, test_more_widgets, test_notifications,
+#   test_locale, test_datetime, test_fonts, test_touch, test_more_widgets, test_date_range, test_notifications,
 #   test_pdf, test_pdf_document, test_chart, test_carousel, test_animated_images, test_diff_view,
-#   test_diff_engine, test_system_web_view, test_deep_trees, test_lifecycle, test_package,
+#   test_diff_engine, test_mermaid, test_system_web_view, test_deep_trees, test_lifecycle, test_package,
 #   test_testing, test_table_edit, test_combo_search, test_transfer, test_device, test_preedit,
-#   test_icons, test_spell, test_headless, test_web_input,
+#   test_icons, test_spell, test_headless, test_web_input, test_script, test_window_state,
+#   test_video_view,
 #   test_mask_textures (with a backend of its own that records the textures)
 #       run headless (null platform + null backend): no display and no GPU are
 #       needed, so they run on any build machine.
+#   test_media_system
+#       plays the clips of examples/media_player/media with the media framework
+#       of the system (AVFoundation, Media Foundation, GStreamer), headless;
+#       skipped where there is none, or where it cannot decode H.264.
 #   headless_cli_tree, headless_cli_script, headless_cli_fail, headless_cli_syntax,
 #   headless_cli_quit, headless_cli_snap
 #       headless_app.c, an ordinary application, driven from outside by the
@@ -32,6 +37,11 @@
 #       the golden images of tests/goldens/ (one per OS and backend); skipped
 #       without a GPU or without goldens for this OS and backend.
 #
+#   test_script_core
+#       the core of Raven Script (lexer, parser, type checker, bytecode, virtual
+#       machine, formatter, analysis) without the library; it ends with a short
+#       fuzzing of mutated scripts (RS_FUZZ_ROUNDS and RS_FUZZ_SEED run it longer).
+#
 #   raven_benchmark
 #       not a test: prints layout and paint timings for a large widget tree.
 #
@@ -50,10 +60,27 @@ function(raven_add_test name)
 	if(NOT RAVEN_WITH_STB_IMAGE)
 		target_compile_definitions(${name} PRIVATE RAVEN_TEST_NO_IMAGE_DECODER)
 	endif()
+	if(RAVEN_BUILD_SHARED)
+		# a shared library exports only the API: the checks of a test that look at the
+		# internals (src/...) are left out under #if !defined(RAVEN_TEST_SHARED)
+		target_compile_definitions(${name} PRIVATE RAVEN_TEST_SHARED)
+	endif()
 	add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
 raven_add_test(test_layout)
+raven_add_test(test_script)
+
+# the core of Raven Script alone (src/script/rs_*.c): no library, no window
+add_executable(test_script_core test_script_core.c ${RAVEN_SCRIPT_CORE_SOURCES_ABSOLUTE})
+set_target_properties(test_script_core PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON FOLDER "tests")
+if(NOT WIN32)
+	target_link_libraries(test_script_core PRIVATE m)
+endif()
+if(MSVC)
+	target_compile_definitions(test_script_core PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+add_test(NAME test_script_core COMMAND test_script_core)
 raven_add_test(test_widgets)
 if(NOT RAVEN_BUILD_SHARED)
 	raven_add_test(test_menu_decorations)
@@ -88,13 +115,14 @@ endif()
 raven_add_test(test_locale)
 # the clock of the locale, the TimePicker on 12 hours, time zones read from tests/data/zoneinfo
 raven_add_test(test_datetime)
+# remembered windows: size, place, monitors, maximized, the widgets inside, damaged files (widget/window_state.c)
+raven_add_test(test_window_state)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test_window_state_output")
+target_compile_definitions(test_window_state PRIVATE "RAVEN_TEST_OUTPUT=\"${CMAKE_CURRENT_BINARY_DIR}/test_window_state_output\"")
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test_datetime_output")
 target_compile_definitions(test_datetime PRIVATE
 	"RAVEN_TEST_ZONEINFO=\"${CMAKE_CURRENT_SOURCE_DIR}/data/zoneinfo\""
 	"RAVEN_TEST_OUTPUT=\"${CMAKE_CURRENT_BINARY_DIR}/test_datetime_output\"")
-if(RAVEN_BUILD_SHARED)
-	target_compile_definitions(test_datetime PRIVATE RAVEN_TEST_SHARED)
-endif()
 if(NOT RAVEN_BUILD_SHARED)
 	# Tests the shared screen-reader tree/actions used by all native platforms.
 	raven_add_test(test_accessibility)
@@ -102,6 +130,10 @@ endif()
 raven_add_test(test_host_platform)
 # permissions, pickers, camera, share, haptics, downloads: a phone played by the host platform, then a desktop
 raven_add_test(test_device)
+if(NOT RAVEN_BUILD_SHARED)
+	# text selected with a finger as on phones: handles, the edit menu (widget/text_touch.c)
+	raven_add_test(test_text_touch)
+endif()
 if(NOT RAVEN_BUILD_SHARED)
 	# the bookkeeping of the input methods of Linux (text-input-v3, XIM), apart from the window systems
 	raven_add_test(test_preedit)
@@ -129,7 +161,7 @@ if(RAVEN_PLATFORM_SELECTED STREQUAL "win32")
 	# a real Microsoft Edge WebView2 in a Win32 window (skipped without the WebView2 Runtime); each step of WebView2 is printed
 	raven_add_test(test_win32_web_view)
 	target_link_libraries(test_win32_web_view PRIVATE user32)
-	set_tests_properties(test_win32_web_view PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 150 ENVIRONMENT "RAVEN_WEBVIEW2_LOG=1")
+	set_tests_properties(test_win32_web_view PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 ENVIRONMENT "RAVEN_WEBVIEW2_LOG=1")
 endif()
 raven_add_test(test_touch)
 raven_add_test(test_idle)
@@ -148,33 +180,37 @@ if(NOT RAVEN_BUILD_SHARED)
 endif()
 raven_add_test(test_more_widgets)
 raven_add_test(test_mask_textures)
+# a DatePicker that chooses a range of two dates: clicks, keyboard, limits, presets, callbacks
+raven_add_test(test_date_range)
 # notifications with tags, buttons and an icon, through the fallback toast (the null platform has none of its own)
 raven_add_test(test_notifications)
-if(RAVEN_BUILD_SHARED)
-	# (what the platforms report and share is internal: checked with the static library)
-	target_compile_definitions(test_notifications PRIVATE RAVEN_TEST_SHARED)
-endif()
 raven_add_test(test_chart)
 raven_add_test(test_carousel)
 # the clipboard formats and the drags out of the windows (the null platform's clipboard)
 raven_add_test(test_transfer)
 # SystemWebView where the system has no web view (headless): the widget, its API, its XML, its message
 raven_add_test(test_system_web_view)
+# media players and VideoView on the fake media of the tests (Rtest_set_fake_media)
+raven_add_test(test_video_view)
+# real files played by the framework of the system (AVFoundation, Media Foundation, GStreamer);
+# skipped where there is none
+raven_add_test(test_media_system)
+target_compile_definitions(test_media_system PRIVATE "RAVEN_TEST_MEDIA=\"${PROJECT_SOURCE_DIR}/examples/media_player/media\"")
+set_tests_properties(test_media_system PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
 raven_add_test(test_animated_images)
 target_sources(test_animated_images PRIVATE anim_foreign_gif.h anim_foreign_expected.h)
 raven_add_test(test_diff_view)
+raven_add_test(test_rich_text)
 if(NOT RAVEN_BUILD_SHARED)
 	# the comparison itself (core/diff.c), through its internal header
 	raven_add_test(test_diff_engine)
+	# Mermaid diagrams: the reader and the layouts through their internal header, the widget, the Markdown
+	raven_add_test(test_mermaid)
 endif()
 raven_add_test(test_pdf)
 # without PDFium (RAVEN_PDFIUM, or the library next to the test) it is reported as skipped
 set_tests_properties(test_pdf PROPERTIES SKIP_RETURN_CODE 77)
 raven_add_test(test_map_view)
-if(RAVEN_BUILD_SHARED)
-	# (what a paint drew and the tree of the screen readers are internal: checked with the static library)
-	target_compile_definitions(test_map_view PRIVATE RAVEN_TEST_SHARED)
-endif()
 # PDF documents written by Raven (read back by PdfView when PDFium is there) and printing to a file
 raven_add_test(test_pdf_document)
 target_compile_definitions(test_pdf_document PRIVATE "RAVEN_TEST_FONT=\"${PROJECT_SOURCE_DIR}/third_party/roboto/Roboto-Regular-subset.ttf\"")
@@ -182,6 +218,8 @@ if(NOT RAVEN_BUILD_SHARED)
 	raven_add_test(test_table_features)
 	# cells edited in place, frozen columns; editable and searchable combo boxes (the screen reader tree is internal)
 	raven_add_test(test_table_edit)
+	# TreeTable: the nodes, the rows shown, sorting within parents, keys, a virtual tree of 100 000 nodes (the screen reader tree is internal)
+	raven_add_test(test_tree_table)
 	raven_add_test(test_combo_search)
 endif()
 # the icons shipped with Raven and SVGs in currentColor, tinted by the widgets (a backend of the test records what is drawn)
@@ -277,6 +315,10 @@ endif()
 # one executable for both GPU backends: RAVEN_BACKEND picks the one it renders with
 if(RAVEN_BACKEND_VULKAN OR RAVEN_BACKEND_METAL)
 	raven_add_test(test_render)
+	if(APPLE)
+		# it sends messages to a Metal encoder itself (objc_msgSend): libobjc comes with a static Raven only
+		target_link_libraries(test_render PRIVATE objc)
+	endif()
 	if(RAVEN_BACKEND_VULKAN)
 		target_compile_definitions(test_render PRIVATE RAVEN_TEST_VULKAN=1)
 		set_tests_properties(test_render PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "RAVEN_BACKEND=vulkan")

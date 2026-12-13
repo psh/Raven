@@ -282,6 +282,9 @@ code of a working tree rather than a release, see
   the window (`SystemWebView`: WKWebView on macOS and iOS, Microsoft Edge
   WebView2 on Windows), or (`raven_web.h`,
   built into the same library) by driving a browser already installed.
+- **Video and sound** played by the media framework of the system
+  (AVFoundation, Media Foundation, GStreamer, each loaded only when something
+  plays): a `VideoView` with its controls, and sounds for the interface.
 - **Every language.** Translations in **CSV tables**, read with `Rtr("key")`
   in C or `Text="@key"` in XML, with plurals, arguments, numbers and times
   (12 or 24 hours) in the conventions of each language, and the **time
@@ -624,7 +627,11 @@ Version 0.2.3. Everything in this README has been tested: the headless test
 programs (layout, widgets, XML, threads, memory, animations, text editor,
 shell, dialogs, themes, Markdown, tools, locales and accessibility, clean
 under AddressSanitizer, UBSan and ThreadSanitizer; run on every push on Linux,
-macOS and Windows, with the tests of the Cocoa and Win32 platforms), the renderer and glass on
+macOS and Windows, with the static and the shared library, with the tests of
+the Cocoa and Win32 platforms, and on Linux once more under AddressSanitizer,
+UBSan and LeakSanitizer), the fuzzers of [tests/fuzz](tests/fuzz/README.md)
+(XML, fonts, SVG, images, the PNG encoder, diffs, Raven Script: libFuzzer,
+run on each pull request), the renderer and glass on
 real GPUs, Windows, macOS and Linux (X11), the screen readers of each system,
 `raven_web`, the designer, the build scripts, `dist.sh`/`dist.bat`, the CMake
 package and every binding but Odin (C++, Python, Rust, Go, C#, Zig, LuaJIT,
@@ -697,6 +704,7 @@ options go after `--`: `generate-cmake.bat -- -DRAVEN_WARNINGS_AS_ERRORS=ON`.
 | `RAVEN_BUILD_EXAMPLES` | `ON` when top level | |
 | `RAVEN_BUILD_TESTS` | `ON` when top level | tests, tests of the bindings, `raven_benchmark` |
 | `RAVEN_BUILD_TOOLS` | `ON` when top level | `raven_designer`, `raven_theme_editor`, `raven_preview` |
+| `RAVEN_BUILD_FUZZERS` | `OFF` | the libFuzzer programs of [tests/fuzz](tests/fuzz/README.md) (clang with libFuzzer, static library; everything is built with AddressSanitizer and UBSan) |
 | `RAVEN_BUILD_WEB` | `ON` | web pages (`raven_web.h`, [docs/WEB.md](docs/WEB.md)), compiled into the Raven library itself; it needs nothing more to build |
 | `RAVEN_BACKEND_VULKAN` | `ON` | the Vulkan backend (on macOS and iOS through MoltenVK, only when asked for); `OFF` with Metal off builds without any GPU code (custom backend or headless) |
 | `RAVEN_BACKEND_METAL` | `ON` on Apple | the Metal backend (macOS, iOS), the default there; no dependency |
@@ -768,6 +776,7 @@ The build trees are in `build\dist\`.
 | `examples/notepad` | a text editor: custom header bar, languages chosen from the name of the file, a language declared by the application, proposals from a callback, markers, the file dialogs of the system, files dropped on the window |
 | `examples/animations` | transitions played on demand, four springs in a custom widget, cards that pop in and out, an island, speed and "reduce motion" |
 | `examples/workspace` | panels that dock, a file browser that opens files in new panels, the three kinds of glass for everything or for one panel, saving and restoring the arrangement |
+| `examples/remember` | a window that comes back as it was left (`Remember="main"`): size and place, a splitter, a dock layout, a tab, the columns and sort of a table, the open nodes of a tree; a value of the application in the same file |
 | `examples/components` | tags declared with `<Widget>`, `<Repeat>`, `<ForEach>`, `<Include>`, and a piece of interface built from C as a document |
 | `examples/memory` | an allocator given by the application, the statistics of the library, the heap check |
 | `examples/studio` | a graph of nodes (widgets inside the nodes, links the application can refuse, nodes added from code), a timeline that plays, a color picker that colors the selected nodes; its XML is loaded again when saved |
@@ -778,7 +787,12 @@ The build trees are in `build\dist\`.
 | `examples/icons` | every icon shipped with Raven, and some in buttons, tabs and a tree, in the color of the text; a button switches between the dark and the light theme |
 | `examples/notifications` | notifications of the system with a tag, buttons and an icon, replaced and closed; what the user did with them; a toast where the system shows none |
 | `examples/animated_images` | animated GIF and APNG files in `Image` widgets: a spinner with a transparent color, a ball with an alpha channel, a countdown that plays once and fires its action; play, pause, stop, a frame chosen with a slider, reduced motion |
+| `examples/mermaid` | a Markdown document with Mermaid diagrams (a flowchart with subgraphs and decisions, a sequence diagram with a loop, alternatives and notes, a state diagram, a pie) and a live editor whose diagram follows the text; SVG and PNG export |
+| `examples/rich_text` | a small notes application: a `RichTextEditor` with its toolbar (the looks of the selection lit), the Markdown of the note kept up to date beside it, read-only mode, the HTML copied, links followed |
 | `examples/diff_view` | two versions of a C file compared by a `DiffView`: side by side or in one column, spaces that count or not, the context, previous / next change, a note on a line |
+| `examples/date_range` | a booking form: a `DatePicker` that chooses the nights of a stay in two months side by side, presets (a weekend, a week), at least one night and at most four weeks, the nights counted; a report period with the presets of Raven |
+| `examples/tree_table` | a file explorer made of a `TreeTable`: generated folders and files with sizes, kinds, dates and icons, the share of its folder as a progress bar, sorting inside every folder, several rows selected, a network share read when it is opened |
+| `examples/media_player` | a `VideoView` with its controls (play / pause, the time, a bar to go anywhere, the sound, full screen), a playlist that goes on at the end of each item, and the sounds of an interface played with `Rsound_play`; the clips are made by `media/generate.sh` |
 | `examples/pdf` | a PDF viewer: open, save, print, pages, zoom and fit around a `PdfView`, and an invoice of three pages that it writes itself with `Rpdf_document_*`. Needs PDFium (`RAVEN_PDFIUM`) to show the pages |
 | `examples/map` | a `MapView` that works offline: its tiles are drawn by the example on worker threads (a coarse world, a graticule, the z/x/y of each tile), markers for sixteen cities that fly there when clicked. `RAVEN_MAP_TILE_DIR` reads real tiles from files instead |
 | `examples/overlay` | a window that is seen through, the backdrops of the system, and the four ways to blur what is behind a panel |
@@ -1115,6 +1129,87 @@ unknown names are rejected without changing the current arrangement;
 legacy descriptions continue to ignore unknown names. Give panels unique
 names to persist their arrangement.
 
+### Remembering windows and layout
+
+`Remember="main"` on a `<Window>` (or `Rwindow_set_remember(window, "main")`)
+brings the window back at the next launch as the user left it, without a line
+of code to save or load anything: its size, its place and its monitor,
+maximized or not, and the named widgets inside it.
+
+```xml
+<Window Title="Notes" Width="1000" Height="640" Remember="main">
+    <Splitter Name="body">
+        <TreeView Name="files" Slot.Fill="1"/>
+        <DockArea Name="dock" Slot.Fill="3">...</DockArea>
+    </Splitter>
+</Window>
+```
+
+```c
+Rapp_set_id("com.example.notes");                    /* before Rinit: the folder of the file */
+Rid window = Rwindow_create_from_xml_file("notes.xml");
+Rstate_set_string("last_file", path);                /* values of the application, in the same file */
+const char* last = Rstate_get_string("last_file", NULL);
+```
+
+| Remembered | |
+|---|---|
+| the window | its size (logical units), its place and its monitor, maximized; its normal size too, for when it is restored. Minimized comes back as it was before |
+| `Splitter` | where its handles were dragged |
+| `DockArea` | how its panels were arranged (`Rdock_area_save_layout`) |
+| `TabView`, `Switcher` | the tab or the page shown (a tab is found again by its title) |
+| `Table` | the widths of the columns, the column sorted and its direction |
+| `TreeView` | the nodes that were open, the item selected (by the path of their texts) |
+| `Expander` | open or closed |
+| `ScrollBox` | its offset, only with `Remember="Always"` |
+
+Widgets are found again by the path of their names from the window
+(`body/dock/tabs`): an unnamed widget is not remembered, and a widget that is
+gone or was renamed keeps what it had in the file. `Remember="false"`
+(`Rwidget_set_remember(widget, R_REMEMBER_NEVER)`) leaves a widget and what it
+contains out. The state of the widgets is put back after the first layout of
+the window, before it is painted; content built later is put back with
+`Rwindow_restore_state`. A window made from XML is created hidden and shown
+once it is in place: nothing jumps from the default size. In C, create the
+window with `R_WINDOW_HIDDEN`, call `Rwindow_set_remember`, then `Rwindow_show`.
+
+**When it is saved.** 1 s after a change has settled (a release of the mouse,
+a key, a resize: `Rstate_set_save_delay`), when the window closes, at
+`Rshutdown`, or now with `Rwindow_save_state` / `Rstate_save`. The file is
+written beside itself and renamed over the old one: a crash never leaves it
+half written.
+
+**Where.** One file per application, `state.ini` in a folder named after
+`Rapp_set_id` (else `RInitDesc::app_name`): `%APPDATA%` on Windows,
+`~/Library/Application Support` on macOS (the sandbox of the application on
+iOS), `$XDG_STATE_HOME` or `~/.local/state` on Linux, the internal storage on
+Android, and `/persistent` in a browser once the application mounted it
+(`Rweb_mount_persistent`: kept in IndexedDB). `RAVEN_STATE_DIR` puts it
+elsewhere (tests); a run driven by the environment (`RAVEN_HEADLESS`,
+`RAVEN_SCRIPT`, `RAVEN_SNAP`...) remembers in memory only unless it is set,
+so that its pictures do not depend on the layout the user left, and do not
+change it. `Rstate_set_path` names the file, `Rstate_get_path` tells
+where it is and `Rstate_clear` forgets everything. It is a versioned INI file
+that can be read and deleted by hand; a damaged one is reported (an
+`R_ERROR_INVALID_FILE_FORMAT` warning), moved aside as `state.ini.damaged`
+and replaced; one written by a later version of Raven is reported and left
+alone.
+
+**Monitors.** A window whose monitor is gone, or that would be off the screen
+after a change of resolution, is put back on the work area of the monitor
+that shows most of it (the nearest one otherwise), made smaller when it does
+not fit, its title bar on the screen. Sizes are kept in logical units, so a
+window keeps its size between monitors of different scales. Wayland does not
+let an application place its windows: the size and the maximized state come
+back there, not the place. Phones, tablets and browsers have no window
+geometry; the state of the widgets still comes back.
+
+![examples/remember: the defaults, the layout changed by the user, and the next launch](docs/images/window_state.png)
+
+*`examples/remember`, driven headless: the first launch, the same launch after
+the splitter, the dock, the tree and the table were changed, and the next
+launch, as it was left.*
+
 ### Dialogs and files
 
 ```c
@@ -1439,6 +1534,54 @@ On a label the text is rendered (headings, lists, quotes, code blocks, tables,
 links that open or fire actions); on the text editor it stays as typed and is
 styled where it stands.
 
+#### Mermaid diagrams
+
+A block of code whose language is `mermaid` is drawn as a diagram, by Raven
+itself: no browser, no JavaScript, no dependency. Flowcharts (`flowchart` /
+`graph`: every direction, the shapes, the kinds of links with their texts,
+chains, `&`, subgraphs, `classDef` / `class` / `style`), sequence diagrams
+(participants and actors, the arrows, activations, notes, `loop`, `alt` /
+`else`, `opt`, `par`, `critical`, `break`, `rect`, `autonumber`), state
+diagrams (`[*]`, composite states, choices, forks, notes) and pies.
+
+````markdown
+```mermaid
+flowchart LR
+    A[Start] --> B{Ready?}
+    B -->|yes| C([Go])
+    B -->|no| A
+```
+````
+
+The graphs are laid out in layers (cycles broken, crossings reduced, long
+links kept straight, subgraphs kept together), the same text always giving
+the same picture; 200 nodes take about a millisecond. The colors are those of
+the theme (or of a Mermaid theme given by `%%{init: {"theme": "forest"}}%%`),
+and a diagram wider than the label is scaled down, sharp at any scale. A text
+with an error is drawn as a box that tells the error and its line.
+`Mermaid="false"` (`Rlabel_set_mermaid`) shows the blocks as code again.
+
+The same diagrams in a widget of their own, for a diagram given as a string:
+
+```xml
+<MermaidView Fit="Width"><![CDATA[
+    sequenceDiagram
+        Alice->>+Bob: Hello
+        Bob-->>-Alice: Hi
+]]></MermaidView>
+```
+
+`Rmermaid_view_create`, `Rmermaid_view_set_source` (or `load_file`), the kind,
+the error and its line, the nodes and links with their places, the fit
+(`Width`, `None` in a ScrollBox to scroll, `Contain`) and the zoom,
+`Rmermaid_view_save_svg` / `to_svg`, `Rmermaid_view_save_png` (the view as
+shown), and `Rmermaid_check` to check a text without drawing it. For screen
+readers a diagram is an image named by its summary ("flowchart with 12 nodes
+and 11 links"), described by its text. `examples/mermaid`: a document with a
+flowchart, a sequence diagram, a state diagram and a pie, and a live editor.
+
+![A Markdown document with a flowchart and a sequence diagram, and a live editor of a state diagram](docs/images/mermaid.png)
+
 ### PDF documents
 
 ```xml
@@ -1587,6 +1730,59 @@ reached by the mouse and the keyboard. Screen readers see a list of tabs, one
 per page (its `Slot.Title`, else "Page 2 of 5").
 
 
+### Rich text editor
+
+```xml
+<RichTextEditor Name="note" Placeholder="Write a note" Slot.Fill="1">
+    # Groceries
+    - **eggs**, *milk*
+</RichTextEditor>
+```
+
+```c
+Rid note = Rrich_text_editor_create();
+Rrich_text_editor_set_markdown(note, "# Groceries\n\n- **eggs**, *milk*");
+Rrich_text_editor_set_changed_callback(note, on_changed, NULL);   /* save it: */
+const char* markdown = Rrich_text_editor_get_markdown(note);       /* the same document back */
+const char* html = Rrich_text_editor_get_html(note);               /* for a mail */
+Rrich_text_editor_toggle_style(note, R_RICH_TEXT_BOLD);            /* what the toolbar and Ctrl+B do */
+Rrich_text_editor_set_block(note, R_RICH_TEXT_NUMBERED_LIST);
+Rrich_text_editor_set_link(note, "https://raven.dev");
+```
+
+![examples/rich_text: a note with titles, looks, a link, lists, a quote and code; the toolbar lit for the bold word of a list the caret is in, the Markdown beside it](docs/images/rich_text.png)
+
+A `RichTextEditor` edits styled text: notes, mails, messages, comments
+(`TextEditor` is for code, a Markdown `Label` only shows). The document is a
+list of paragraphs (text, titles of three levels, items of bulleted and
+numbered lists with lists inside them, quotes, lines of code) whose text is
+bold, italic, underlined, struck, inline code, or a link. A toolbar above
+the text gives the looks and the kinds of paragraphs, lit for the
+selection; `Rrich_text_editor_set_toolbar(note, R_FALSE)` hides it for an
+application that makes its own from `toggle_style`, `set_block`,
+`get_style`, `get_block` and the selection callback. The keys are those of
+word processors (Ctrl+B, I, U, Ctrl+K for a link, Ctrl+Shift+1 to 3 for
+titles, Ctrl+Shift+7 / 8 for lists, Tab and Shift+Tab in a list; Cmd on
+macOS), and Markdown typed is formatted as it is typed: `# ` starts a title,
+`- ` or `1. ` a list, `> ` a quote, three backquotes a block of code,
+`**bold**`, `*italic*`, `~~struck~~` and `` `code` `` take their look when
+they are closed (Ctrl+Z gives back what was typed). Enter on an empty item
+ends its list. Ctrl+click on a link calls the link callback (or opens it).
+
+The document is read and written as Markdown (CommonMark; `<u>` for
+underlined text): what the editor holds comes back unchanged, through
+Markdown and through HTML. Copying puts HTML, plain text and Markdown on the
+clipboard; pasting takes HTML (from a browser, a word processor, Google
+Docs: what the document cannot hold is dropped, and so are scripts, styles,
+attributes and links that would run code), else plain text. Undo and redo
+go by steps (the characters typed in a row are one) and give the selection
+back. Input methods compose in place; spell checking is that of `TextEditor`
+(`SpellCheck="true"`). Each paragraph is laid out once and kept until it
+changes, and only those on screen are drawn: in a note of 5 000 paragraphs a
+character typed lays out one paragraph again (well under a millisecond in
+the tests). Screen readers
+see a document whose value is its text.
+
 ### Diff view
 
 ```xml
@@ -1634,6 +1830,129 @@ and `R_DIFF_IGNORE_CASE` decide which lines are the same. The colors are the
 theme roles `R_COLOR_DIFF_ADDED`, `R_COLOR_DIFF_REMOVED` and their `_WORD`
 shades. Screen readers read each row ("added line 12: return 0;").
 
+### Tree table
+
+```xml
+<TreeTable Name="files" SelectionMode="Multiple" GuideLines="true" Slot.Fill="1">
+    <Column Header="Name" Width="300"/>
+    <Column Header="Size (KB)" Width="100" Align="Right"/>
+    <Column Header="Share of its folder" Kind="Progress" Fill="1"/>
+    <Row Cells="src|599|0.6" Icon="raven:folder" Expanded="true">
+        <Row Cells="table.c|104|0.17" Icon="raven:file"/>
+    </Row>
+    <Row Cells="Network share" Icon="raven:folder" HasChildren="true"/>
+</TreeTable>
+```
+
+```c
+int src = Rtree_table_add_node(files, 0, "src|599|0.6");        /* 0: the top level */
+int file = Rtree_table_add_node(files, src, "table.c|104|0.17");
+Rtree_table_set_node_icon(files, file, Ricon_get("file"));
+Rtree_table_set_expanded(files, src, R_TRUE);
+Rtree_table_set_expanded_callback(files, on_expanded, NULL);      /* load the children of a folder when it opens */
+Rtable_sort(files, 1, R_TRUE);                                    /* every Rtable_* function works on it */
+
+/* a tree of any size: the application gives it, row by row */
+Rtree_table_set_virtual(files, child_count, child, has_children, cell_text, NULL);
+```
+
+![A file explorer made of a TreeTable: nested folders with icons, sizes sorted, a selection and a progress column](docs/images/tree_table.png)
+
+A `TreeTable` is a `Table` whose rows nest: files and folders, an outline,
+the variables of a debugger. It is the same widget, so everything a table
+does it does too, with the `Rtable_*` functions: columns that are resized,
+check and progress columns, cells edited in place, frozen columns, one or
+several selected rows (kept as ranges of the rows shown, following their
+nodes when folders open, close or are sorted). The first column shows the
+hierarchy: the indentation, a chevron, an icon and, with `GuideLines`, a
+line down each level. Nodes are named by numbers that never change
+(`Rtree_table_add_node`, `insert_node`, `remove_node` with its subtree,
+`move_node`); `Rtree_table_get_row_node` and `get_node_row` go between the
+nodes and the rows shown. Sorting a column sorts the children of each node
+among themselves.
+
+A click on a chevron or a double click opens and closes a node. Right opens
+it or goes to its first child, Left closes it or goes to its parent, `+` and
+`-` open and close, `*` opens everything under it, and typing the first
+letters of a name goes to it. The expanded callback is called before a node
+opens: a folder marked `HasChildren` gets its children then (lazy loading).
+A virtual tree (`Rtree_table_set_virtual`) stores nothing: the application
+says how many children a node has, which one is at an index and what its
+cells read, only for the rows drawn, so a hundred thousand files open and
+scroll as fast as ten. Screen readers see a tree grid: each row with its
+level, its place among its siblings and whether it is open. The
+`tree_table` example is a small file explorer.
+### Video and sound
+
+```xml
+<VideoView Name="video" Source="media/clip.mp4" AutoPlay="true" Loop="true" Muted="true" Controls="true" Slot.Fill="1"/>
+```
+
+```c
+Rid video = Rvideo_view_create();
+Rvideo_view_set_controls(video, R_TRUE);
+Rvideo_view_load_file(video, "intro.mp4");              /* or _load_url("https://...") */
+Rmedia_player_play(video);                              /* the Rmedia_player_* functions take the view */
+Rmedia_player_set_event_callback(video, on_media, NULL);  /* state, loaded, time, ended, error */
+Rmedia_player_seek(video, 30.0);
+
+Rsound_play("click.wav", 0.8f);                         /* a sound of the interface, played once */
+
+Rid music = Rmedia_player_create();                     /* a player without a view: sound, or pictures */
+Rmedia_player_load_file(music, "theme.m4a");            /* drawn by the application (Rmedia_player_get_texture) */
+Rmedia_player_set_loop(music, R_TRUE);
+Rmedia_player_play(music);
+```
+
+![A VideoView playing with its controls](docs/images/media_player.png)
+
+A `VideoView` plays a video file, or an address where the system streams it,
+with the media framework of the system: **AVFoundation** on macOS and iOS,
+**Media Foundation** on Windows (8 and later), **GStreamer** on Linux and the
+BSDs where it is installed. Raven links none of them and needs none to build:
+each is opened when something is played for the first time (a program that
+plays nothing loads nothing more), so an application starts on a Windows "N"
+edition without Media Foundation, or on a Linux without GStreamer, and
+`Rmedia_is_supported()` is then false. The formats are those of the system:
+H.264 and AAC in MP4, and WAV, everywhere a framework is (on Linux, H.264
+needs one of the plugin sets that decode it); in the browser and on Android
+nothing plays yet. Where nothing plays, the widget says so in place of the
+picture, and the player ends in `R_MEDIA_ERROR`: the same program and the
+same XML run everywhere.
+
+The picture is fitted in the widget as an `Image` is (`Stretch`: `Fit`,
+`Cover`, `Fill`, `None`). The sound keeps the time: the picture drawn is the
+one due now, at the pace of the display. A paused view asks for no frame, and
+a view that is hidden, scrolled away or in a window not shown takes no
+picture at all. `Controls="true"` lays play / pause, the time, a bar to go
+anywhere, the sound and its loudness over the bottom of the picture (made of
+the buttons, icons and sliders of Raven, in the dark look of the theme); they
+hide while it plays and come back with the pointer. A full screen button
+appears when the application handles it (`Rvideo_view_set_fullscreen_callback`
+gives it the room). The keyboard: Space or K plays and pauses, Left / Right go
+5 seconds back and forth, Home / End, Up / Down the loudness, M the sound.
+Screen readers see a group named "Video" whose value is "playing, 0:05 of
+2:00", which a press plays or pauses, and the controls in it.
+
+A player without a view (`Rmedia_player_create`) plays sound, or gives the
+picture of now as a texture to draw (`Rmedia_player_get_texture`).
+`Rsound_play` plays a sound once and forgets it: the sounds of an interface.
+The events come between frames, never inside a call (a callback may delete
+its player); `R_MEDIA_EVENT_TIME` comes four times a second while it plays.
+
+The pictures are copied once into a texture of Raven (BGRA from
+AVFoundation and Media Foundation, RGBA from GStreamer), the same on every
+renderer (8 MB for a picture of 1080p), only while it is shown.
+The decoded pictures are in GPU memory on macOS (an IOSurface) and could be
+drawn without a copy by the Metal backend; that is left for later, as the
+copy keeps one path for every backend.
+
+Tests use fake media (`Rtest_set_fake_media`): pictures computed from the
+time, played on the clock of the animations, so a test of a player or of its
+controls is exact and runs anywhere. With that clock (tests, headless runs),
+a frame waits for its 1/60 s while a real player plays, so that headless
+pictures and films follow the video.
+
 ### Tables, dates and the small controls
 
 ```xml
@@ -1670,6 +1989,38 @@ wait their turn (`Queue="Sequence"`) or stack up, the newest at the bottom
 notification (Windows, macOS, `org.freedesktop.Notifications` on Linux) and,
 where there is none, calls the fallback the application gave
 (`Rnotification_set_fallback`), to show it in a toast for instance.
+
+```xml
+<DatePicker Name="stay" SelectionMode="Range" FirstDayOfWeek="Monday" Format="ddd D MMM YYYY"
+    MinDays="2" MaxDays="29" Presets="Today|Last7Days|ThisMonth|LastMonth"/>
+```
+
+A `DatePicker` with `SelectionMode="Range"` chooses a range of two dates: a
+booking, the period of a report, a filter. The first click in the calendar
+is one end, the second the other (clicked before the first, the ends are
+swapped); in between, the days up to the one under the pointer are shown as
+the range to come. The range is a band with round ends, in the accent and
+selection colors of the theme. The calendar shows two months side by side
+(`Months` says 1 to 3), and the arrows move them together. `Min` and `Max`
+still bound the days that can be chosen; `MinDays` and `MaxDays` bound the
+length of a range (both ends counted: 2 days is one night), and the days that
+would break them cannot end it. Presets in a column at the left choose a
+range at once: `Presets="Today|Yesterday|Last7Days|Last30Days|ThisMonth|LastMonth"`
+(computed from the day they are used), or ranges of the application
+(`Rdate_picker_add_preset`). The field writes "12 Mar 2026 – 18 Mar 2026" in
+the `Format` of the picker, and a `Placeholder` while there is no range. On
+the keyboard, the arrows move the day, Enter or Space takes one end then the
+other, Shift+arrows grow a range from the day of the keyboard, Page Up and
+Page Down change the month, and Escape forgets a first end (a second Escape
+closes the calendar). The changed callback and `OnChanged` come once per
+range, when its second end is chosen; `Rdate_picker_set_selection_callback`
+gives both ends, `Rdate_picker_get_selection` reads them, and
+`Rdate_picker_get_selection_instants` gives the range in the zone of the
+picker, from the midnight of its first day to the midnight after its last.
+Screen readers hear "from 12 March 2026 to 18 March 2026"; the days of the
+open calendar are items, those of the range selected.
+
+![A range being chosen over two months (dark), and the range chosen (light), with presets](docs/images/date_range_picker.png)
 
 `Rnotification_show_desc` adds a tag (a notification shown again with the same
 tag replaces the first one; `Rnotification_close` takes it away), up to three
@@ -1741,14 +2092,16 @@ for (int i = 0; i < Ricon_get_count(); i++)     /* "add", "arrow-down"... in ord
     printf("%s\n", Ricon_get_name(i));
 ```
 
-Raven ships a set of 63 icons for the usual actions: add, remove, close,
+Raven ships a set of 79 icons for the usual actions: add, remove, close,
 check, chevrons and arrows, menu, search, settings, edit, delete, copy, cut,
 paste, undo, redo, save, open, folder, file, home, user, info, warning, error,
 help, refresh, download, upload, share, link, lock, eye, star, heart,
-calendar, clock, bell, mail, play, pause, stop, filter, sort, more,
-external-link, zoom, print, sun, moon... They are the icons of
+calendar, clock, bell, mail, play, pause, stop, volume, maximize, filter, sort, more,
+external-link, zoom, print, sun, moon, and those of text formatting (bold,
+italic, underline, strikethrough, code, code-block, heading-1 to 3, list,
+list-ordered, quote)... They are the icons of
 [Lucide](https://lucide.dev) (ISC License), drawn with lines on a grid of
-24 x 24, and take 7 KB in the library. `Ricon_get` gives one by its name, and
+24 x 24, and take 9 KB in the library. `Ricon_get` gives one by its name, and
 XML names one with `raven:` wherever an image goes: `Image Source`,
 `MenuItem Icon`, the `Icon` of a `TreeView` item, `Slot.Icon` (the tab of a
 `TabView` with `Documents="true"`, a docked panel), a `Node Icon`, a Markdown
@@ -2494,6 +2847,7 @@ src/render/vulkan/   the Vulkan backend and its shaders (vk_glass.c: backdrop bl
 src/render/metal/    the Metal backend (macOS, iOS) and its shaders in MSL, compiled at run time
 src/widget/          widget base: tree, layout, events, painting, animation, windows, style, themes
 src/widgets/         one file per widget type (text_editor.c, markdown.c, node_graph.c, timeline.c, dialogs.c...)
+src/media/           video and sound: the players, and the frameworks of the systems that play (AVFoundation, Media Foundation, GStreamer)
 src/xml/             parser, loader, declared widgets, documents, watched files, the list of tags and attributes
 web/                 web pages (raven_web.h), compiled into the Raven library
 examples/            sixteen programs (bevy_editor: a scene editor in Rust; languages: one program in eight languages)
@@ -2522,6 +2876,11 @@ What Raven does not do yet, by area. Contributions are welcome.
   need an application id and a COM activator). A click on a notification
   brings the window back everywhere but on Wayland, where Raven does not use
   xdg-activation yet (the token the notification server gives is not used).
+- Remembered windows (`Remember`): full screen is not a state of Raven
+  windows, so it is not remembered; on X11 the monitors are the whole screen
+  and its work area (Xinerama and RandR outputs are not read), and the
+  normal size of a window maximized by a window manager is the one Raven saw
+  last.
 - Wayland: placing windows (`Rwindow_set_position`, `Rwindow_center`), keeping
   one above the others (so picture in picture and splash screens too) and fading a whole window:
   the protocol does not let an application do it.
@@ -2531,6 +2890,10 @@ What Raven does not do yet, by area. Contributions are welcome.
   browser instead. On Windows an HTTP error page (404...) is told as a failure
   (WebView2 1.0 does not give the status), and a page given as text with no
   `http(s)` base is 2 MB at most.
+- Video and sound in the browser and on Android: `VideoView` and the media
+  players play nothing there yet (`Rmedia_is_supported` is false). Pictures of
+  a video are copied into their texture; drawing the IOSurface of
+  AVFoundation directly with Metal is not done.
 - iOS and Android are experimental ([examples/mobile](examples/mobile/README.md)).
   On both, a window fills the screen: its size, position and title are left
   to the system. There are no native child windows, no tray icon, menu bar
@@ -2580,7 +2943,8 @@ What Raven does not do yet, by area. Contributions are welcome.
 `stb_truetype` and `stb_image` (public domain / MIT, Sean Barrett), `nanosvg`
 (zlib, Mikko Mononen), a subset
 of the Roboto font (Apache 2.0, Google), a subset of Roboto Mono (SIL Open
-Font License 1.1) and 63 icons of Lucide (ISC, some MIT from Feather) are
+Font License 1.1) and 75 icons of Lucide (ISC, some MIT from Feather) are
+Font License 1.1) and 67 icons of Lucide (ISC, some MIT from Feather) are
 included under `third_party/`; see
 [THIRD_PARTY.md](THIRD_PARTY.md). The Vulkan headers (Apache 2.0 / MIT,
 Khronos) are needed to build but are not part of this repository.

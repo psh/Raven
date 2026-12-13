@@ -8,7 +8,7 @@ Raven 0.3.1's DatePicker chooses a range of two dates (`R_DATE_SELECTION_RANGE`)
 months, limits a range's length and offers presets ("Last 7 days"). `DatePicker` binds one date;
 add the range.
 
-**Depends on:** [Merge Raven 0.3.1 into compose-raven](0509-merge-raven-0-3-1-into-compose-raven.md).
+**Depends on:** [Merge Raven 0.3.1 into compose-raven](archive/0509-merge-raven-0-3-1-into-compose-raven.md).
 
 14 functions (`Rdate_picker_*`, in `raven_controls.h`): `set_selection_mode`,
 `get_selection_mode`, `set_selection`, `get_selection`, `clear_selection`,

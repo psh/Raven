@@ -96,6 +96,11 @@ public:
 	using Handle::Handle;
 	constexpr Widget() noexcept = default;
 
+	/// Whether a widget, and what it contains, is remembered with its window. Default: R_REMEMBER_DEFAULT.
+	void set_remember(RRemember mode) const { Rwidget_set_remember(id_, mode); }
+
+	RRemember get_remember() const { return Rwidget_get_remember(id_); }
+
 	/// What a finger does on the widget and what it contains (default R_TOUCH_MODE_AUTO: as its parent says).
 	void set_touch_mode(RTouchMode mode) const { Rwidget_set_touch_mode(id_, mode); }
 
@@ -597,6 +602,13 @@ public:
 	void set_markdown(int enabled) const { Rlabel_set_markdown(id_, enabled); }
 
 	int get_markdown() const { return Rlabel_get_markdown(id_); }
+
+	/// Markdown: draws the blocks of code whose language is "mermaid"
+	/// as diagrams (on by default; see MERMAID VIEW in raven_tools.h). Off,
+	/// they are shown as code. A diagram wider than the label is scaled down.
+	void set_mermaid(int enabled) const { Rlabel_set_mermaid(id_, enabled); }
+
+	int get_mermaid() const { return Rlabel_get_mermaid(id_); }
 
 	void set_link_callback(RLabelLinkCallback callback, void* user_data) const { Rlabel_set_link_callback(id_, callback, user_data); }
 	void set_link_callback(std::function<void(Rid, const char*)> callback) const {
@@ -2263,14 +2275,24 @@ public:
 
 	int is_valid() const { return Rwindow_is_valid(id_); }
 
-	/// Returns: The number of open windows, hidden ones included.
+	/// Number of windows of the application: every window made with
+	/// Rwindow_create or from XML that is not destroyed yet, the hidden ones,
+	/// the splash screen, owned windows (Rwindow_set_owner), the floating
+	/// windows of dock areas and a window Raven opened to show a dialog
+	/// included. The window of an inspector (Rwindow_get_inspector) and the
+	/// one that shows an island in the camera housing are not counted: they
+	/// belong to their window. A window is no longer counted from the moment
+	/// it starts to be destroyed (Rwindow_destroy, closed, or with its
+	/// owner). Menus, lists and popups are inside their window
+	/// (Rwindow_get_popup_count).
 	static int get_count() { return Rwindow_get_count(); }
 
-	/// An open window, from 0 to Rwindow_get_count() - 1. The order is the
-	/// order of creation until a window closes; after that, a new window may
-	/// take its place.
-	/// Returns: R_INVALID_ID for an index out of range.
-	static Window get(int index) { return Window(Rwindow_get(index)); }
+	/// Returns: The index-th window, from 0 to Rwindow_get_count() - 1, in the
+	/// order they were created; R_INVALID_ID out of range. Destroying a window
+	/// moves the ones after it down, and takes the windows it owns with it:
+	/// to destroy several, read the handles first, then destroy the ones that
+	/// are still valid (Rwindow_is_valid).
+	static Window get_at(int index) { return Window(Rwindow_get_at(index)); }
 
 	/// Sets the root widget of the window. The window takes ownership of
 	/// the widget; the previous content is deleted.
@@ -2656,6 +2678,27 @@ public:
 	void register_shortcut(RKey key, Ruint modifiers, const char* action) const { Rwindow_register_shortcut(id_, key, modifiers, action); }
 
 	void unregister_shortcut(RKey key, Ruint modifiers) const { Rwindow_unregister_shortcut(id_, key, modifiers); }
+
+	/// Remembers the window under `key` (several windows take
+	/// different keys): what was saved under that key is put back now, the
+	/// size and place at once and the state of the widgets at the next
+	/// layout, then the window is saved as it changes. NULL stops remembering
+	/// it (what was saved stays). To see no jump from the default size,
+	/// create the window with R_WINDOW_HIDDEN, call this, then Rwindow_show
+	/// (XML does that for Remember="key").
+	void set_remember(const char* key) const { Rwindow_set_remember(id_, key); }
+
+	/// Returns: The key given to Rwindow_set_remember, or NULL.
+	const char* get_remember() const { return Rwindow_get_remember(id_); }
+
+	/// Saves the window and its widgets now and writes the file.
+	/// Returns: R_FALSE when the window is not remembered or the file cannot be written.
+	int save_state() const { return Rwindow_save_state(id_); }
+
+	/// Puts back what was saved for the window now (its widgets
+	/// included): after the application has built content that was not there
+	/// at Rwindow_set_remember. Returns: R_FALSE when nothing was saved for it.
+	int restore_state() const { return Rwindow_restore_state(id_); }
 
 	/// Settings of one window; NULL: it follows Rtouch_set_settings again.
 	void set_touch_settings(const RTouchSettings* settings) const { Rwindow_set_touch_settings(id_, settings); }
@@ -3637,6 +3680,52 @@ inline int drag_external_supported() { return Rdrag_external_supported(); }
 /// R_TRUE from Rdrag_begin_external until its callback was called.
 inline int drag_external_is_active() { return Rdrag_external_is_active(); }
 
+/// The name of the application, as a reverse domain name
+/// ("com.example.notes"): the folder of its remembered state. May be
+/// called before Rinit. Without it, RInitDesc::app_name is used, else
+/// "raven". Characters other than letters, digits, '.', '-' and '_'
+/// become '_'.
+inline void app_set_id(const char* id) { Rapp_set_id(id); }
+
+/// Returns: The id given to Rapp_set_id, else RInitDesc::app_name, else "raven".
+inline const char* app_get_id() { return Rapp_get_id(); }
+
+/// Keeps a value of the application in the same file (the last
+/// file opened, a choice of the user): it is there at the next launch.
+/// NULL removes it. Written with the rest (Rstate_save to write now).
+inline void state_set_string(const char* key, const char* value) { Rstate_set_string(key, value); }
+
+/// Returns: The value kept under `key`, or `fallback`. Valid until that value changes.
+inline const char* state_get_string(const char* key, const char* fallback) { return Rstate_get_string(key, fallback); }
+
+/// Forgets everything remembered (windows, widgets and values); the
+/// file is emptied at the next save. A window still remembered is saved
+/// again when it changes or closes: Rwindow_set_remember(window, NULL)
+/// first for a next launch that starts from the defaults.
+inline void state_clear() { Rstate_clear(); }
+
+/// Writes what changed now. Returns: R_FALSE when the file cannot be written.
+inline int state_save() { return Rstate_save(); }
+
+/// The file of the remembered state. NULL (the default): state.ini
+/// in a folder named after Rapp_get_id in RAVEN_STATE_DIR when that
+/// variable is set, else in
+///   Windows   %APPDATA%
+///   macOS     ~/Library/Application Support (iOS: in the sandbox of the application)
+///   Linux     $XDG_STATE_HOME, else ~/.local/state
+///   Android   the internal storage of the application
+///   browsers  /persistent when the application mounted it (Rweb_mount_persistent): kept in IndexedDB
+/// A run driven by the environment (RAVEN_HEADLESS, RAVEN_SCRIPT...) has no
+/// file unless RAVEN_STATE_DIR is set or a path given here: it remembers in
+/// memory only, and Rstate_get_path gives "".
+inline void state_set_path(const char* path) { Rstate_set_path(path); }
+
+/// Returns: The file of the remembered state (it may not exist yet).
+inline const char* state_get_path() { return Rstate_get_path(); }
+
+/// Seconds a change has to settle before it is written. Default: 1.
+inline void state_set_save_delay(double seconds) { Rstate_set_save_delay(seconds); }
+
 /// The settings every window follows, unless it has its own.
 inline void touch_get_settings(RTouchSettings* settings) { Rtouch_get_settings(settings); }
 
@@ -4200,6 +4289,115 @@ inline int table_is_cell_checked(Rid table, int row, int column) { return Rtable
 /// Stored rows: writes "1" or "0" in the cell (no callback is called).
 inline void table_set_cell_checked(Rid table, int row, int column, int checked) { Rtable_set_cell_checked(table, row, column, checked); }
 
+/// Adds a node at the end of the children of `parent` (0: the top
+/// level), with its cells separated by '|' as in Rtable_add_row (NULL:
+/// empty). Returns: The number naming the node (> 0), or 0 on error.
+inline int tree_table_add_node(Rid tree_table, int parent, const char* cells) { return Rtree_table_add_node(tree_table, parent, cells); }
+
+/// Adds a node among the children of `parent` at `index` (from 0; -1 or past the end: last).
+inline int tree_table_insert_node(Rid tree_table, int parent, int index, const char* cells) { return Rtree_table_insert_node(tree_table, parent, index, cells); }
+
+/// Removes a node and every node under it.
+inline void tree_table_remove_node(Rid tree_table, int node) { Rtree_table_remove_node(tree_table, node); }
+
+/// Moves a node, with its subtree, among the children of `parent` at
+/// `index` (-1: last). A node cannot go under itself. Returns: R_TRUE when moved.
+inline int tree_table_move_node(Rid tree_table, int node, int parent, int index) { return Rtree_table_move_node(tree_table, node, parent, index); }
+
+/// R_TRUE for a node of the tree table (0, the root, included). Virtual: a node expanded or shown.
+inline int tree_table_is_node_valid(Rid tree_table, int node) { return Rtree_table_is_node_valid(tree_table, node); }
+
+/// Stored nodes, shown or not (the root not counted).
+inline int tree_table_get_node_count(Rid tree_table) { return Rtree_table_get_node_count(tree_table); }
+
+/// The parent of a node (0 at the top level), -1 for none. Virtual: of a node expanded or shown.
+inline int tree_table_get_parent(Rid tree_table, int node) { return Rtree_table_get_parent(tree_table, node); }
+
+/// Children of a node (0: the top-level nodes). Virtual: asks the application.
+inline int tree_table_get_child_count(Rid tree_table, int node) { return Rtree_table_get_child_count(tree_table, node); }
+
+/// The child of a node at `index`, or 0. Virtual: asks the application.
+inline int tree_table_get_child(Rid tree_table, int node, int index) { return Rtree_table_get_child(tree_table, node, index); }
+
+/// Level of a node: 0 at the top, -1 for none. Virtual: of a node expanded or shown.
+inline int tree_table_get_depth(Rid tree_table, int node) { return Rtree_table_get_depth(tree_table, node); }
+
+/// The text of a cell of a stored node, shown or not.
+inline void tree_table_set_node_cell(Rid tree_table, int node, int column, const char* text) { Rtree_table_set_node_cell(tree_table, node, column, text); }
+
+/// The text of a cell of a node (virtual: asks the application). "" for none.
+inline const char* tree_table_get_node_cell(Rid tree_table, int node, int column) { return Rtree_table_get_node_cell(tree_table, node, column); }
+
+/// An icon before the text of the first column (Ricon_get("folder"), any texture), R_INVALID_ID for none.
+inline void tree_table_set_node_icon(Rid tree_table, int node, Rid texture) { Rtree_table_set_node_icon(tree_table, node, texture); }
+
+inline Rid tree_table_get_node_icon(Rid tree_table, int node) { return Rtree_table_get_node_icon(tree_table, node); }
+
+/// A stored node shows a chevron before it has children
+/// (HasChildren="true"): opening it calls the expanded callback, where the
+/// application adds them (now, or later when they are loaded).
+inline void tree_table_set_node_has_children(Rid tree_table, int node, int has_children) { Rtree_table_set_node_has_children(tree_table, node, has_children); }
+
+/// Opens or closes a node (a node inside a closed one keeps the state it is given).
+inline void tree_table_set_expanded(Rid tree_table, int node, int expanded) { Rtree_table_set_expanded(tree_table, node, expanded); }
+
+inline int tree_table_is_expanded(Rid tree_table, int node) { return Rtree_table_is_expanded(tree_table, node); }
+
+/// Opens a node and every node under it (0: the whole tree). Virtual: asks for every node under it.
+inline void tree_table_expand_all(Rid tree_table, int node) { Rtree_table_expand_all(tree_table, node); }
+
+/// Closes a node and every node under it (0: the whole tree).
+inline void tree_table_collapse_all(Rid tree_table, int node) { Rtree_table_collapse_all(tree_table, node); }
+
+/// The node shown at a row, 0 for none.
+inline int tree_table_get_row_node(Rid tree_table, int row) { return Rtree_table_get_row_node(tree_table, row); }
+
+/// The row a node is shown at, -1 when it is inside a closed node (or does not exist).
+inline int tree_table_get_node_row(Rid tree_table, int node) { return Rtree_table_get_node_row(tree_table, node); }
+
+/// Opens the parents of a stored node and scrolls to it.
+inline void tree_table_reveal_node(Rid tree_table, int node) { Rtree_table_reveal_node(tree_table, node); }
+
+/// Reveals a node and makes it the selection (0: none); the selection callback is not called.
+inline void tree_table_select_node(Rid tree_table, int node) { Rtree_table_select_node(tree_table, node); }
+
+/// The node of the selected row (the last one clicked in multiple selection), 0 for none.
+inline int tree_table_get_selected_node(Rid tree_table) { return Rtree_table_get_selected_node(tree_table); }
+
+/// Called when the user or the application opens or closes a node (lazy loading).
+inline void tree_table_set_expanded_callback(Rid tree_table, RTreeTableExpandCallback callback, void* user_data) { Rtree_table_set_expanded_callback(tree_table, callback, user_data); }
+inline void tree_table_set_expanded_callback(Rid tree_table, std::function<void(Rid, int, int)> callback) {
+	Rtree_table_set_expanded_callback(tree_table, [](Rid tree_table, int node, int expanded, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int)>*>(kept_))(tree_table, node, expanded); }, detail::keep(tree_table, 84, std::move(callback)));
+}
+
+/// Makes the tree virtual: the stored nodes are removed and the
+/// application gives the tree with the callbacks, asked for the rows
+/// drawn only. `has_children` may be NULL (the count is asked then).
+/// `child_count` NULL makes the tree stored again, empty.
+inline void tree_table_set_virtual(Rid tree_table, RTreeTableChildCountCallback child_count, RTreeTableChildCallback child, RTreeTableHasChildrenCallback has_children, RTreeTableNodeTextCallback cell_text, void* user_data) { Rtree_table_set_virtual(tree_table, child_count, child, has_children, cell_text, user_data); }
+inline void tree_table_set_virtual(Rid tree_table, RTreeTableChildCountCallback child_count, RTreeTableChildCallback child, RTreeTableHasChildrenCallback has_children, std::function<const char*(Rid, int, int)> cell_text) {
+	Rtree_table_set_virtual(tree_table, child_count, child, has_children, [](Rid tree_table, int node, int column, void* kept_) -> const char* { return (*static_cast<std::function<const char*(Rid, int, int)>*>(kept_))(tree_table, node, column); }, detail::keep(tree_table, 85, std::move(cell_text)));
+}
+
+/// Virtual tree: the icons of the nodes.
+inline void tree_table_set_icon_callback(Rid tree_table, RTreeTableNodeIconCallback callback, void* user_data) { Rtree_table_set_icon_callback(tree_table, callback, user_data); }
+inline void tree_table_set_icon_callback(Rid tree_table, std::function<Rid(Rid, int)> callback) {
+	Rtree_table_set_icon_callback(tree_table, [](Rid tree_table, int node, void* kept_) -> Rid { return (*static_cast<std::function<Rid(Rid, int)>*>(kept_))(tree_table, node); }, detail::keep(tree_table, 86, std::move(callback)));
+}
+
+/// Virtual tree: the children of `node` changed (0: anything, after a
+/// sort for instance). Their counts are asked again; the nodes that were
+/// open stay open, found again by their numbers.
+inline void tree_table_refresh(Rid tree_table, int node) { Rtree_table_refresh(tree_table, node); }
+
+/// Vertical lines that join the children of a node (GuideLines="true").
+inline void tree_table_set_guide_lines(Rid tree_table, int visible) { Rtree_table_set_guide_lines(tree_table, visible); }
+
+inline int tree_table_get_guide_lines(Rid tree_table) { return Rtree_table_get_guide_lines(tree_table); }
+
+/// Typing the first letters of a name goes to it (TypeSearch, on by default).
+inline void tree_table_set_type_search(Rid tree_table, int enabled) { Rtree_table_set_type_search(tree_table, enabled); }
+
 /// Sets the date (today when the picker is created). An invalid date is refused.
 inline void date_picker_set_date(Rid date_picker, int year, int month, int day) { Rdate_picker_set_date(date_picker, year, month, day); }
 
@@ -4226,7 +4424,7 @@ inline int date_picker_is_open(Rid date_picker) { return Rdate_picker_is_open(da
 
 inline void date_picker_set_changed_callback(Rid date_picker, RDateChangedCallback callback, void* user_data) { Rdate_picker_set_changed_callback(date_picker, callback, user_data); }
 inline void date_picker_set_changed_callback(Rid date_picker, std::function<void(Rid, int, int, int)> callback) {
-	Rdate_picker_set_changed_callback(date_picker, [](Rid date_picker, int year, int month, int day, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, int)>*>(kept_))(date_picker, year, month, day); }, detail::keep(date_picker, 84, std::move(callback)));
+	Rdate_picker_set_changed_callback(date_picker, [](Rid date_picker, int year, int month, int day, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, int)>*>(kept_))(date_picker, year, month, day); }, detail::keep(date_picker, 87, std::move(callback)));
 }
 
 /// The time zone of the date, for the instants below; NULL or "" (default): the zone of the system. TimeZone="..." in XML.
@@ -4240,6 +4438,59 @@ inline void date_picker_set_instant(Rid date_picker, double utc) { Rdate_picker_
 /// The first instant of the date in the zone: its midnight (or, where the clocks skip midnight, the time they go to).
 inline double date_picker_get_instant(Rid date_picker) { return Rdate_picker_get_instant(date_picker); }
 
+/// One date (default) or a range of two. In the range mode the field
+/// shows "first – last" in the Format of the picker (the placeholder while
+/// there is no range) and the calendar shows two months unless
+/// Rdate_picker_set_month_count says another number.
+inline void date_picker_set_selection_mode(Rid date_picker, RDateSelectionMode mode) { Rdate_picker_set_selection_mode(date_picker, mode); }
+
+inline RDateSelectionMode date_picker_get_selection_mode(Rid date_picker) { return Rdate_picker_get_selection_mode(date_picker); }
+
+/// Sets the range (no callback is called): the ends are swapped if the
+/// first is the later, and kept inside the bounds of Rdate_picker_set_range.
+/// The date (Rdate_picker_get_date) becomes the first day. Selection="YYYY-MM-DD/YYYY-MM-DD" in XML.
+inline void date_picker_set_selection(Rid date_picker, int start_year, int start_month, int start_day, int end_year, int end_month, int end_day) { Rdate_picker_set_selection(date_picker, start_year, start_month, start_day, end_year, end_month, end_day); }
+
+/// The range, first and last day included; R_FALSE (and zeros) when there is none. Any pointer may be NULL.
+inline int date_picker_get_selection(Rid date_picker, int* start_year, int* start_month, int* start_day, int* end_year, int* end_month, int* end_day) { return Rdate_picker_get_selection(date_picker, start_year, start_month, start_day, end_year, end_month, end_day); }
+
+/// No range any more: the field shows its placeholder.
+inline void date_picker_clear_selection(Rid date_picker) { Rdate_picker_clear_selection(date_picker); }
+
+/// The range as instants of the time zone of the picker: the first
+/// instant of the first day, and the first instant of the day after the
+/// last one (an end excluded, so that the range holds its last day whole).
+/// R_FALSE (and zeros) when there is no range.
+inline int date_picker_get_selection_instants(Rid date_picker, double* start_utc, double* end_utc) { return Rdate_picker_get_selection_instants(date_picker, start_utc, end_utc); }
+
+inline void date_picker_set_selection_callback(Rid date_picker, RDateSelectionCallback callback, void* user_data) { Rdate_picker_set_selection_callback(date_picker, callback, user_data); }
+inline void date_picker_set_selection_callback(Rid date_picker, std::function<void(Rid, int, int, int, int, int, int)> callback) {
+	Rdate_picker_set_selection_callback(date_picker, [](Rid date_picker, int start_year, int start_month, int start_day, int end_year, int end_month, int end_day, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, int, int, int, int)>*>(kept_))(date_picker, start_year, start_month, start_day, end_year, end_month, end_day); }, detail::keep(date_picker, 88, std::move(callback)));
+}
+
+/// The months the calendar shows side by side, 1 to 3; 0 (default): 2 for a range, 1 for a date. Months="2" in XML.
+inline void date_picker_set_month_count(Rid date_picker, int months) { Rdate_picker_set_month_count(date_picker, months); }
+
+/// The months the calendar shows (the default resolved).
+inline int date_picker_get_month_count(Rid date_picker) { return Rdate_picker_get_month_count(date_picker); }
+
+/// The fewest and the most days a range chosen by the user can have,
+/// both ends counted (2 days = 1 night); 0: no limit. The days that would
+/// break them cannot be clicked as the second end. MinDays, MaxDays in XML.
+inline void date_picker_set_selection_limits(Rid date_picker, int min_days, int max_days) { Rdate_picker_set_selection_limits(date_picker, min_days, max_days); }
+
+/// Shown, dimmed, while a range picker has no range; NULL: "Start date – End date" (Raven.DateRangePlaceholder).
+inline void date_picker_set_placeholder(Rid date_picker, const char* text) { Rdate_picker_set_placeholder(date_picker, text); }
+
+/// Adds a preset to the column at the left of the calendar: a click
+/// chooses its range at once. Presets="Today|Yesterday|Last7Days|Last30Days|ThisMonth|LastMonth"
+/// in XML adds those computed from the day they are used (their names: Raven.DatePresetToday...).
+inline void date_picker_add_preset(Rid date_picker, const char* label, int start_year, int start_month, int start_day, int end_year, int end_month, int end_day) { Rdate_picker_add_preset(date_picker, label, start_year, start_month, start_day, end_year, end_month, end_day); }
+
+inline void date_picker_clear_presets(Rid date_picker) { Rdate_picker_clear_presets(date_picker); }
+
+inline int date_picker_get_preset_count(Rid date_picker) { return Rdate_picker_get_preset_count(date_picker); }
+
 inline void time_picker_set_time(Rid time_picker, int hour, int minute, int second) { Rtime_picker_set_time(time_picker, hour, minute, second); }
 
 inline void time_picker_get_time(Rid time_picker, int* hour, int* minute, int* second) { Rtime_picker_get_time(time_picker, hour, minute, second); }
@@ -4251,7 +4502,7 @@ inline void time_picker_set_minute_step(Rid time_picker, int step) { Rtime_picke
 
 inline void time_picker_set_changed_callback(Rid time_picker, RTimeChangedCallback callback, void* user_data) { Rtime_picker_set_changed_callback(time_picker, callback, user_data); }
 inline void time_picker_set_changed_callback(Rid time_picker, std::function<void(Rid, int, int, int)> callback) {
-	Rtime_picker_set_changed_callback(time_picker, [](Rid time_picker, int hour, int minute, int second, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, int)>*>(kept_))(time_picker, hour, minute, second); }, detail::keep(time_picker, 85, std::move(callback)));
+	Rtime_picker_set_changed_callback(time_picker, [](Rid time_picker, int hour, int minute, int second, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, int)>*>(kept_))(time_picker, hour, minute, second); }, detail::keep(time_picker, 89, std::move(callback)));
 }
 
 /// 12 or 24 hours for this picker; R_CLOCK_AUTO (default): the clock of the locale. Clock="Auto|12|24" in XML.
@@ -4328,12 +4579,12 @@ inline void toast_set_action_text(Rid toast, const char* text) { Rtoast_set_acti
 
 inline void toast_set_action_callback(Rid toast, RToastCallback callback, void* user_data) { Rtoast_set_action_callback(toast, callback, user_data); }
 inline void toast_set_action_callback(Rid toast, std::function<void(Rid)> callback) {
-	Rtoast_set_action_callback(toast, [](Rid toast, void* kept_) -> void { return (*static_cast<std::function<void(Rid)>*>(kept_))(toast); }, detail::keep(toast, 86, std::move(callback)));
+	Rtoast_set_action_callback(toast, [](Rid toast, void* kept_) -> void { return (*static_cast<std::function<void(Rid)>*>(kept_))(toast); }, detail::keep(toast, 90, std::move(callback)));
 }
 
 inline void toast_set_message_ended_callback(Rid toast, RToastEndedCallback callback, void* user_data) { Rtoast_set_message_ended_callback(toast, callback, user_data); }
 inline void toast_set_message_ended_callback(Rid toast, std::function<void(Rid, int, int)> callback) {
-	Rtoast_set_message_ended_callback(toast, [](Rid toast, int id, int by_action, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int)>*>(kept_))(toast, id, by_action); }, detail::keep(toast, 87, std::move(callback)));
+	Rtoast_set_message_ended_callback(toast, [](Rid toast, int id, int by_action, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int)>*>(kept_))(toast, id, by_action); }, detail::keep(toast, 91, std::move(callback)));
 }
 
 /// Replaces the items: their texts separated by '|'.
@@ -4351,7 +4602,7 @@ inline const char* breadcrumb_get_item_text(Rid breadcrumb, int index) { return 
 
 inline void breadcrumb_set_clicked_callback(Rid breadcrumb, RBreadcrumbCallback callback, void* user_data) { Rbreadcrumb_set_clicked_callback(breadcrumb, callback, user_data); }
 inline void breadcrumb_set_clicked_callback(Rid breadcrumb, std::function<void(Rid, int)> callback) {
-	Rbreadcrumb_set_clicked_callback(breadcrumb, [](Rid breadcrumb, int index, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(breadcrumb, index); }, detail::keep(breadcrumb, 88, std::move(callback)));
+	Rbreadcrumb_set_clicked_callback(breadcrumb, [](Rid breadcrumb, int index, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(breadcrumb, index); }, detail::keep(breadcrumb, 92, std::move(callback)));
 }
 
 /// The score, from 0 to the number of stars.
@@ -4375,7 +4626,7 @@ inline void rating_set_star_size(Rid rating, float size) { Rrating_set_star_size
 
 inline void rating_set_changed_callback(Rid rating, RRatingChangedCallback callback, void* user_data) { Rrating_set_changed_callback(rating, callback, user_data); }
 inline void rating_set_changed_callback(Rid rating, std::function<void(Rid, float)> callback) {
-	Rrating_set_changed_callback(rating, [](Rid rating, float value, void* kept_) -> void { return (*static_cast<std::function<void(Rid, float)>*>(kept_))(rating, value); }, detail::keep(rating, 89, std::move(callback)));
+	Rrating_set_changed_callback(rating, [](Rid rating, float value, void* kept_) -> void { return (*static_cast<std::function<void(Rid, float)>*>(kept_))(rating, value); }, detail::keep(rating, 93, std::move(callback)));
 }
 
 inline void pagination_set_page_count(Rid pagination, int count) { Rpagination_set_page_count(pagination, count); }
@@ -4391,7 +4642,7 @@ inline void pagination_set_siblings(Rid pagination, int siblings) { Rpagination_
 
 inline void pagination_set_changed_callback(Rid pagination, RPageChangedCallback callback, void* user_data) { Rpagination_set_changed_callback(pagination, callback, user_data); }
 inline void pagination_set_changed_callback(Rid pagination, std::function<void(Rid, int)> callback) {
-	Rpagination_set_changed_callback(pagination, [](Rid pagination, int page, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(pagination, page); }, detail::keep(pagination, 90, std::move(callback)));
+	Rpagination_set_changed_callback(pagination, [](Rid pagination, int page, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(pagination, page); }, detail::keep(pagination, 94, std::move(callback)));
 }
 
 inline void plot_set_title(Rid plot, const char* title) { Rplot_set_title(plot, title); }
@@ -4539,17 +4790,17 @@ inline void plot_set_drag_line_color(Rid plot, int line, float r, float g, float
 
 inline void plot_set_view_changed_callback(Rid plot, RPlotViewCallback callback, void* user_data) { Rplot_set_view_changed_callback(plot, callback, user_data); }
 inline void plot_set_view_changed_callback(Rid plot, std::function<void(Rid)> callback) {
-	Rplot_set_view_changed_callback(plot, [](Rid plot, void* kept_) -> void { return (*static_cast<std::function<void(Rid)>*>(kept_))(plot); }, detail::keep(plot, 91, std::move(callback)));
+	Rplot_set_view_changed_callback(plot, [](Rid plot, void* kept_) -> void { return (*static_cast<std::function<void(Rid)>*>(kept_))(plot); }, detail::keep(plot, 95, std::move(callback)));
 }
 
 inline void plot_set_drag_line_callback(Rid plot, RPlotDragLineCallback callback, void* user_data) { Rplot_set_drag_line_callback(plot, callback, user_data); }
 inline void plot_set_drag_line_callback(Rid plot, std::function<void(Rid, int, double)> callback) {
-	Rplot_set_drag_line_callback(plot, [](Rid plot, int line, double value, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, double)>*>(kept_))(plot, line, value); }, detail::keep(plot, 92, std::move(callback)));
+	Rplot_set_drag_line_callback(plot, [](Rid plot, int line, double value, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, double)>*>(kept_))(plot, line, value); }, detail::keep(plot, 96, std::move(callback)));
 }
 
 inline void plot_set_series_toggled_callback(Rid plot, RPlotSeriesCallback callback, void* user_data) { Rplot_set_series_toggled_callback(plot, callback, user_data); }
 inline void plot_set_series_toggled_callback(Rid plot, std::function<void(Rid, int, int)> callback) {
-	Rplot_set_series_toggled_callback(plot, [](Rid plot, int series, int visible, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int)>*>(kept_))(plot, series, visible); }, detail::keep(plot, 93, std::move(callback)));
+	Rplot_set_series_toggled_callback(plot, [](Rid plot, int series, int visible, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int)>*>(kept_))(plot, series, visible); }, detail::keep(plot, 97, std::move(callback)));
 }
 
 /// Sets the style: MapLibre style JSON, @p length bytes (-1: null-terminated).
@@ -4575,7 +4826,7 @@ inline void vector_map_set_tile_zoom_range(Rid map, int min_zoom, int max_zoom) 
 /// for nothing and draws what it is handed.
 inline void vector_map_set_tile_source(Rid map, int min_zoom, int max_zoom, RVectorMapTileRequestCallback request, RVectorMapTileCancelCallback cancel, void* user_data) { Rvector_map_set_tile_source(map, min_zoom, max_zoom, request, cancel, user_data); }
 inline void vector_map_set_tile_source(Rid map, int min_zoom, int max_zoom, RVectorMapTileRequestCallback request, std::function<void(Rid, int, int, int)> cancel) {
-	Rvector_map_set_tile_source(map, min_zoom, max_zoom, request, [](Rid map, int z, int x, int y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, int)>*>(kept_))(map, z, x, y); }, detail::keep(map, 94, std::move(cancel)));
+	Rvector_map_set_tile_source(map, min_zoom, max_zoom, request, [](Rid map, int z, int x, int y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, int)>*>(kept_))(map, z, x, y); }, detail::keep(map, 98, std::move(cancel)));
 }
 
 /// Hands the map the bytes of tile @p z / @p x / @p y (a Mapbox Vector
@@ -4657,13 +4908,13 @@ inline void vector_map_set_marker_color(Rid map, int marker, float r, float g, f
 
 inline void vector_map_set_marker_clicked_callback(Rid map, RVectorMapMarkerCallback callback, void* user_data) { Rvector_map_set_marker_clicked_callback(map, callback, user_data); }
 inline void vector_map_set_marker_clicked_callback(Rid map, std::function<void(Rid, int)> callback) {
-	Rvector_map_set_marker_clicked_callback(map, [](Rid map, int marker, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(map, marker); }, detail::keep(map, 95, std::move(callback)));
+	Rvector_map_set_marker_clicked_callback(map, [](Rid map, int marker, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(map, marker); }, detail::keep(map, 99, std::move(callback)));
 }
 
 /// Called when the user moves or zooms the map, and when a flight (Rvector_map_animate_to) lands.
 inline void vector_map_set_camera_changed_callback(Rid map, RVectorMapCameraCallback callback, void* user_data) { Rvector_map_set_camera_changed_callback(map, callback, user_data); }
 inline void vector_map_set_camera_changed_callback(Rid map, std::function<void(Rid)> callback) {
-	Rvector_map_set_camera_changed_callback(map, [](Rid map, void* kept_) -> void { return (*static_cast<std::function<void(Rid)>*>(kept_))(map); }, detail::keep(map, 96, std::move(callback)));
+	Rvector_map_set_camera_changed_callback(map, [](Rid map, void* kept_) -> void { return (*static_cast<std::function<void(Rid)>*>(kept_))(map); }, detail::keep(map, 100, std::move(callback)));
 }
 
 /// A chart of a kind (Rwidget_create(R_WIDGET_CHART) makes a pie).
@@ -4732,7 +4983,7 @@ inline void chart_set_center_text(Rid chart, const char* text, const char* capti
 
 inline void chart_set_slice_clicked_callback(Rid chart, RChartSliceCallback callback, void* user_data) { Rchart_set_slice_clicked_callback(chart, callback, user_data); }
 inline void chart_set_slice_clicked_callback(Rid chart, std::function<void(Rid, int, int)> callback) {
-	Rchart_set_slice_clicked_callback(chart, [](Rid chart, int slice, int selected, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int)>*>(kept_))(chart, slice, selected); }, detail::keep(chart, 97, std::move(callback)));
+	Rchart_set_slice_clicked_callback(chart, [](Rid chart, int slice, int selected, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int)>*>(kept_))(chart, slice, selected); }, detail::keep(chart, 101, std::move(callback)));
 }
 
 /// The range of a gauge (default 0 to 100), and a fixed range for the
@@ -4785,7 +5036,7 @@ inline void chart_set_color_scale(Rid chart, float low_r, float low_g, float low
 
 inline void chart_set_cell_clicked_callback(Rid chart, RChartCellCallback callback, void* user_data) { Rchart_set_cell_clicked_callback(chart, callback, user_data); }
 inline void chart_set_cell_clicked_callback(Rid chart, std::function<void(Rid, int, int, float)> callback) {
-	Rchart_set_cell_clicked_callback(chart, [](Rid chart, int row, int column, float value, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, float)>*>(kept_))(chart, row, column, value); }, detail::keep(chart, 98, std::move(callback)));
+	Rchart_set_cell_clicked_callback(chart, [](Rid chart, int row, int column, float value, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, float)>*>(kept_))(chart, row, column, value); }, detail::keep(chart, 102, std::move(callback)));
 }
 
 /// The values of a sparkline, copied. NaN leaves a gap.
@@ -4868,7 +5119,7 @@ inline int pdf_view_get_match_page(Rid view, int index) { return Rpdf_view_get_m
 
 inline void pdf_view_set_link_callback(Rid view, RPdfLinkCallback callback, void* user_data) { Rpdf_view_set_link_callback(view, callback, user_data); }
 inline void pdf_view_set_link_callback(Rid view, std::function<void(Rid, const char*)> callback) {
-	Rpdf_view_set_link_callback(view, [](Rid view, const char* uri, void* kept_) -> void { return (*static_cast<std::function<void(Rid, const char*)>*>(kept_))(view, uri); }, detail::keep(view, 99, std::move(callback)));
+	Rpdf_view_set_link_callback(view, [](Rid view, const char* uri, void* kept_) -> void { return (*static_cast<std::function<void(Rid, const char*)>*>(kept_))(view, uri); }, detail::keep(view, 103, std::move(callback)));
 }
 
 /// How many items the document's outline (its bookmarks) has, flattened depth first.
@@ -4894,12 +5145,12 @@ inline const char* pdf_view_get_metadata(Rid view, const char* key) { return Rpd
 
 inline void pdf_view_set_page_changed_callback(Rid view, RPdfPageChangedCallback callback, void* user_data) { Rpdf_view_set_page_changed_callback(view, callback, user_data); }
 inline void pdf_view_set_page_changed_callback(Rid view, std::function<void(Rid, int)> callback) {
-	Rpdf_view_set_page_changed_callback(view, [](Rid view, int page, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(view, page); }, detail::keep(view, 100, std::move(callback)));
+	Rpdf_view_set_page_changed_callback(view, [](Rid view, int page, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(view, page); }, detail::keep(view, 104, std::move(callback)));
 }
 
 inline void pdf_view_set_zoom_changed_callback(Rid view, RPdfZoomChangedCallback callback, void* user_data) { Rpdf_view_set_zoom_changed_callback(view, callback, user_data); }
 inline void pdf_view_set_zoom_changed_callback(Rid view, std::function<void(Rid, float, RPdfFit)> callback) {
-	Rpdf_view_set_zoom_changed_callback(view, [](Rid view, float zoom, RPdfFit fit, void* kept_) -> void { return (*static_cast<std::function<void(Rid, float, RPdfFit)>*>(kept_))(view, zoom, fit); }, detail::keep(view, 101, std::move(callback)));
+	Rpdf_view_set_zoom_changed_callback(view, [](Rid view, float zoom, RPdfFit fit, void* kept_) -> void { return (*static_cast<std::function<void(Rid, float, RPdfFit)>*>(kept_))(view, zoom, fit); }, detail::keep(view, 105, std::move(callback)));
 }
 
 inline Rid carousel_create() { return Rcarousel_create(); }
@@ -4950,7 +5201,7 @@ inline ROrientation carousel_get_orientation(Rid carousel) { return Rcarousel_ge
 
 inline void carousel_set_page_changed_callback(Rid carousel, RCarouselPageChangedCallback callback, void* user_data) { Rcarousel_set_page_changed_callback(carousel, callback, user_data); }
 inline void carousel_set_page_changed_callback(Rid carousel, std::function<void(Rid, int)> callback) {
-	Rcarousel_set_page_changed_callback(carousel, [](Rid carousel, int page, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(carousel, page); }, detail::keep(carousel, 102, std::move(callback)));
+	Rcarousel_set_page_changed_callback(carousel, [](Rid carousel, int page, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(carousel, page); }, detail::keep(carousel, 106, std::move(callback)));
 }
 
 /// Prints the document shown (see Rpdf_print); the job is named after its title.
@@ -4988,13 +5239,13 @@ inline void map_view_latlon_to_screen(Rid map, double latitude, double longitude
 /// at once or later. Setting it forgets the tiles of the previous source.
 inline void map_view_set_tile_callback(Rid map, RMapTileCallback callback, void* user_data) { Rmap_view_set_tile_callback(map, callback, user_data); }
 inline void map_view_set_tile_callback(Rid map, std::function<void(Rid, int, int, int)> callback) {
-	Rmap_view_set_tile_callback(map, [](Rid map, int z, int x, int y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, int)>*>(kept_))(map, z, x, y); }, detail::keep(map, 103, std::move(callback)));
+	Rmap_view_set_tile_callback(map, [](Rid map, int z, int x, int y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, int)>*>(kept_))(map, z, x, y); }, detail::keep(map, 107, std::move(callback)));
 }
 
 /// Called when a tile asked for and not answered yet is no longer wanted (the user went elsewhere). Optional.
 inline void map_view_set_tile_cancel_callback(Rid map, RMapTileCallback callback, void* user_data) { Rmap_view_set_tile_cancel_callback(map, callback, user_data); }
 inline void map_view_set_tile_cancel_callback(Rid map, std::function<void(Rid, int, int, int)> callback) {
-	Rmap_view_set_tile_cancel_callback(map, [](Rid map, int z, int x, int y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, int)>*>(kept_))(map, z, x, y); }, detail::keep(map, 104, std::move(callback)));
+	Rmap_view_set_tile_cancel_callback(map, [](Rid map, int z, int x, int y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, int, int)>*>(kept_))(map, z, x, y); }, detail::keep(map, 108, std::move(callback)));
 }
 
 /// The pixels of a tile: `width` x `height` RGBA8, tightly packed
@@ -5051,12 +5302,12 @@ inline void map_view_set_marker_color(Rid map, int marker, float r, float g, flo
 
 inline void map_view_set_marker_clicked_callback(Rid map, RMapMarkerCallback callback, void* user_data) { Rmap_view_set_marker_clicked_callback(map, callback, user_data); }
 inline void map_view_set_marker_clicked_callback(Rid map, std::function<void(Rid, int)> callback) {
-	Rmap_view_set_marker_clicked_callback(map, [](Rid map, int marker, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(map, marker); }, detail::keep(map, 105, std::move(callback)));
+	Rmap_view_set_marker_clicked_callback(map, [](Rid map, int marker, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(map, marker); }, detail::keep(map, 109, std::move(callback)));
 }
 
 inline void map_view_set_view_changed_callback(Rid map, RMapViewCallback callback, void* user_data) { Rmap_view_set_view_changed_callback(map, callback, user_data); }
 inline void map_view_set_view_changed_callback(Rid map, std::function<void(Rid, double, double, double)> callback) {
-	Rmap_view_set_view_changed_callback(map, [](Rid map, double latitude, double longitude, double zoom, void* kept_) -> void { return (*static_cast<std::function<void(Rid, double, double, double)>*>(kept_))(map, latitude, longitude, zoom); }, detail::keep(map, 106, std::move(callback)));
+	Rmap_view_set_view_changed_callback(map, [](Rid map, double latitude, double longitude, double zoom, void* kept_) -> void { return (*static_cast<std::function<void(Rid, double, double, double)>*>(kept_))(map, latitude, longitude, zoom); }, detail::keep(map, 110, std::move(callback)));
 }
 
 /// A line written in the bottom right corner: the credit most tile
@@ -5110,18 +5361,18 @@ inline const char* system_web_view_get_error(Rid view) { return Rsystem_web_view
 /// during this call.
 inline void system_web_view_run_javascript(Rid view, const char* script, RSystemWebViewResultCallback callback, void* user_data) { Rsystem_web_view_run_javascript(view, script, callback, user_data); }
 inline void system_web_view_run_javascript(Rid view, const char* script, std::function<void(Rid, const char*, const char*)> callback) {
-	Rsystem_web_view_run_javascript(view, script, [](Rid view, const char* result, const char* error, void* kept_) -> void { return (*static_cast<std::function<void(Rid, const char*, const char*)>*>(kept_))(view, result, error); }, detail::keep(view, 107, std::move(callback)));
+	Rsystem_web_view_run_javascript(view, script, [](Rid view, const char* result, const char* error, void* kept_) -> void { return (*static_cast<std::function<void(Rid, const char*, const char*)>*>(kept_))(view, result, error); }, detail::keep(view, 111, std::move(callback)));
 }
 
 inline void system_web_view_set_message_callback(Rid view, RSystemWebViewMessageCallback callback, void* user_data) { Rsystem_web_view_set_message_callback(view, callback, user_data); }
 inline void system_web_view_set_message_callback(Rid view, std::function<void(Rid, const char*)> callback) {
-	Rsystem_web_view_set_message_callback(view, [](Rid view, const char* message, void* kept_) -> void { return (*static_cast<std::function<void(Rid, const char*)>*>(kept_))(view, message); }, detail::keep(view, 108, std::move(callback)));
+	Rsystem_web_view_set_message_callback(view, [](Rid view, const char* message, void* kept_) -> void { return (*static_cast<std::function<void(Rid, const char*)>*>(kept_))(view, message); }, detail::keep(view, 112, std::move(callback)));
 }
 
 /// Without a callback, every call is rejected at once.
 inline void system_web_view_set_call_callback(Rid view, RSystemWebViewCallCallback callback, void* user_data) { Rsystem_web_view_set_call_callback(view, callback, user_data); }
 inline void system_web_view_set_call_callback(Rid view, std::function<void(Rid, uint64_t, const char*, const char*)> callback) {
-	Rsystem_web_view_set_call_callback(view, [](Rid view, uint64_t id, const char* name, const char* value, void* kept_) -> void { return (*static_cast<std::function<void(Rid, uint64_t, const char*, const char*)>*>(kept_))(view, id, name, value); }, detail::keep(view, 109, std::move(callback)));
+	Rsystem_web_view_set_call_callback(view, [](Rid view, uint64_t id, const char* name, const char* value, void* kept_) -> void { return (*static_cast<std::function<void(Rid, uint64_t, const char*, const char*)>*>(kept_))(view, id, name, value); }, detail::keep(view, 113, std::move(callback)));
 }
 
 /// Settles the call `id`: `error` NULL resolves its promise with
@@ -5132,7 +5383,7 @@ inline void system_web_view_reply(Rid view, uint64_t id, const char* result, con
 
 inline void system_web_view_set_navigation_callback(Rid view, RSystemWebViewNavigationCallback callback, void* user_data) { Rsystem_web_view_set_navigation_callback(view, callback, user_data); }
 inline void system_web_view_set_navigation_callback(Rid view, std::function<int(Rid, const char*, int)> callback) {
-	Rsystem_web_view_set_navigation_callback(view, [](Rid view, const char* url, int new_window, void* kept_) -> int { return (*static_cast<std::function<int(Rid, const char*, int)>*>(kept_))(view, url, new_window); }, detail::keep(view, 110, std::move(callback)));
+	Rsystem_web_view_set_navigation_callback(view, [](Rid view, const char* url, int new_window, void* kept_) -> int { return (*static_cast<std::function<int(Rid, const char*, int)>*>(kept_))(view, url, new_window); }, detail::keep(view, 114, std::move(callback)));
 }
 
 /// Called when something happens in the page. The action of the
@@ -5140,7 +5391,7 @@ inline void system_web_view_set_navigation_callback(Rid view, std::function<int(
 /// time the address changes.
 inline void system_web_view_set_event_callback(Rid view, RSystemWebViewEventCallback callback, void* user_data) { Rsystem_web_view_set_event_callback(view, callback, user_data); }
 inline void system_web_view_set_event_callback(Rid view, std::function<void(Rid, RSystemWebViewEvent)> callback) {
-	Rsystem_web_view_set_event_callback(view, [](Rid view, RSystemWebViewEvent event, void* kept_) -> void { return (*static_cast<std::function<void(Rid, RSystemWebViewEvent)>*>(kept_))(view, event); }, detail::keep(view, 111, std::move(callback)));
+	Rsystem_web_view_set_event_callback(view, [](Rid view, RSystemWebViewEvent event, void* kept_) -> void { return (*static_cast<std::function<void(Rid, RSystemWebViewEvent)>*>(kept_))(view, event); }, detail::keep(view, 115, std::move(callback)));
 }
 
 /// The view of the system, to go further than these functions:
@@ -5148,6 +5399,163 @@ inline void system_web_view_set_event_callback(Rid view, std::function<void(Rid,
 /// until WebView2 has made the view, a moment after it is created). NULL
 /// where unsupported.
 inline void* system_web_view_get_native_handle(Rid view) { return Rsystem_web_view_get_native_handle(view); }
+
+/// Returns: R_TRUE when the system can play media here (the framework is there).
+inline int media_is_supported() { return Rmedia_is_supported(); }
+
+/// Returns: The framework that plays: "AVFoundation", "Media Foundation", "GStreamer"; "" where none.
+inline const char* media_get_backend_name() { return Rmedia_get_backend_name(); }
+
+/// A player with nothing loaded, for sound or for pictures drawn by the application.
+inline Rid media_player_create() { return Rmedia_player_create(); }
+
+/// Stops and deletes a player made by Rmedia_player_create (the one of a VideoView goes with it).
+inline void media_player_destroy(Rid player) { Rmedia_player_destroy(player); }
+
+/// Returns: R_TRUE while the player exists (a sound of Rsound_play is gone once it ended).
+inline int media_player_is_valid(Rid player) { return Rmedia_player_is_valid(player); }
+
+/// Opens a file; it is then paused at its start (R_MEDIA_LOADING,
+/// then R_MEDIA_PAUSED). What was loaded before is stopped.
+/// Returns: R_FALSE when it cannot even be opened (the state is then R_MEDIA_ERROR).
+inline int media_player_load_file(Rid player, const char* path) { return Rmedia_player_load_file(player, path); }
+
+/// Opens an address ("https://...", "file:///..."), where the system streams it.
+inline int media_player_load_url(Rid player, const char* url) { return Rmedia_player_load_url(player, url); }
+
+/// Stops and lets go of what is loaded (R_MEDIA_EMPTY).
+inline void media_player_close(Rid player) { Rmedia_player_close(player); }
+
+/// Returns: The file or address loaded, "" when none.
+inline const char* media_player_get_source(Rid player) { return Rmedia_player_get_source(player); }
+
+/// Plays. While it loads, it plays as soon as it can; at its end, it starts again.
+inline void media_player_play(Rid player) { Rmedia_player_play(player); }
+
+inline void media_player_pause(Rid player) { Rmedia_player_pause(player); }
+
+/// Pauses and goes back to the start.
+inline void media_player_stop(Rid player) { Rmedia_player_stop(player); }
+
+/// Goes to a time, in seconds from the start (playing or paused, it stays so).
+inline void media_player_seek(Rid player, double seconds) { Rmedia_player_seek(player, seconds); }
+
+inline RMediaState media_player_get_state(Rid player) { return Rmedia_player_get_state(player); }
+
+/// Returns: Seconds from the start.
+inline double media_player_get_position(Rid player) { return Rmedia_player_get_position(player); }
+
+/// Returns: Seconds; 0 while it loads, and for a live stream.
+inline double media_player_get_duration(Rid player) { return Rmedia_player_get_duration(player); }
+
+/// Returns: R_TRUE when it has a picture; `width` and `height` (may be NULL) receive its size in pixels.
+inline int media_player_get_video_size(Rid player, int* width, int* height) { return Rmedia_player_get_video_size(player, width, height); }
+
+inline int media_player_has_audio(Rid player) { return Rmedia_player_has_audio(player); }
+
+/// Returns: Why it cannot be played, "" when all is well.
+inline const char* media_player_get_error(Rid player) { return Rmedia_player_get_error(player); }
+
+/// The loudness, 0 (silent) to 1 (as recorded, the default).
+inline void media_player_set_volume(Rid player, float volume) { Rmedia_player_set_volume(player, volume); }
+
+inline float media_player_get_volume(Rid player) { return Rmedia_player_get_volume(player); }
+
+inline void media_player_set_muted(Rid player, int muted) { Rmedia_player_set_muted(player, muted); }
+
+inline int media_player_is_muted(Rid player) { return Rmedia_player_is_muted(player); }
+
+/// R_TRUE: at its end it starts again (R_MEDIA_EVENT_ENDED is not sent).
+inline void media_player_set_loop(Rid player, int loop) { Rmedia_player_set_loop(player, loop); }
+
+inline int media_player_get_loop(Rid player) { return Rmedia_player_get_loop(player); }
+
+/// The speed: 1 normal, 0.5 half, 2 twice (0.25 to 4; the sound follows where the system can).
+inline void media_player_set_rate(Rid player, float rate) { Rmedia_player_set_rate(player, rate); }
+
+inline float media_player_get_rate(Rid player) { return Rmedia_player_get_rate(player); }
+
+/// The picture of now, as a texture to draw (Rdraw_image, an
+/// Image): brought up to date by this call, so call it each time you
+/// draw, from the UI thread. The same texture all along, while the size of
+/// the picture stays the same. R_INVALID_ID before the first picture.
+inline Rid media_player_get_texture(Rid player) { return Rmedia_player_get_texture(player); }
+
+/// Returns: The pictures taken from the stream since it was loaded (a measure of the frame rate, a test).
+inline int media_player_get_frame_count(Rid player) { return Rmedia_player_get_frame_count(player); }
+
+/// Called when the player changes; `player` is the player itself, even for the player of a VideoView.
+inline void media_player_set_event_callback(Rid player, RMediaEventCallback callback, void* user_data) { Rmedia_player_set_event_callback(player, callback, user_data); }
+inline void media_player_set_event_callback(Rid player, std::function<void(Rid, RMediaEvent)> callback) {
+	Rmedia_player_set_event_callback(player, [](Rid player, RMediaEvent event, void* kept_) -> void { return (*static_cast<std::function<void(Rid, RMediaEvent)>*>(kept_))(player, event); }, detail::keep(player, 116, std::move(callback)));
+}
+
+/// Plays a sound once, for the interface (a click, a chime), and
+/// forgets it: the player it makes deletes itself at the end, or on an
+/// error. Several play at once.
+/// volume 0 to 1.
+/// Returns: That player, valid until the sound ends (to stop it sooner);
+/// R_INVALID_ID when it cannot be played.
+inline Rid sound_play(const char* path, float volume) { return Rsound_play(path, volume); }
+
+/// Stops every sound of Rsound_play.
+inline void sound_stop_all() { Rsound_stop_all(); }
+
+/// VideoView: the picture of a media player, fitted in the widget as an
+/// Image (Rvideo_view_set_stretch), with controls over it when asked:
+/// play / pause, the time, a bar to go anywhere in it, the sound and its
+/// loudness, and full screen when the application handles it. The
+/// keyboard: Space or K plays and pauses, Left / Right go 5 seconds back
+/// and forth, Home / End to the start and the end, Up / Down change the
+/// loudness, M turns the sound off and on. A sound without picture shows
+/// its name. Where media cannot be played (Rmedia_is_supported) it shows
+/// why.
+///
+/// The action of the widget (Rwidget_set_action, OnChanged in XML) is
+/// fired each time its state changes.
+inline Rid video_view_create() { return Rvideo_view_create(); }
+
+/// Returns: Its player, for every Rmedia_player_* function (they also take the VideoView itself).
+inline Rid video_view_get_player(Rid view) { return Rvideo_view_get_player(view); }
+
+/// Shortcuts for Rmedia_player_load_file / _load_url on its player; with AutoPlay, it plays.
+inline int video_view_load_file(Rid view, const char* path) { return Rvideo_view_load_file(view, path); }
+
+inline int video_view_load_url(Rid view, const char* url) { return Rvideo_view_load_url(view, url); }
+
+/// R_TRUE: what is loaded plays at once (XML AutoPlay). Default R_FALSE.
+inline void video_view_set_autoplay(Rid view, int autoplay) { Rvideo_view_set_autoplay(view, autoplay); }
+
+inline int video_view_get_autoplay(Rid view) { return Rvideo_view_get_autoplay(view); }
+
+/// How the picture fills the widget, as an Image: R_STRETCH_FIT (the default) keeps all of it.
+inline void video_view_set_stretch(Rid view, RStretch stretch) { Rvideo_view_set_stretch(view, stretch); }
+
+inline RStretch video_view_get_stretch(Rid view) { return Rvideo_view_get_stretch(view); }
+
+/// R_TRUE shows the controls over the bottom of the picture (XML
+/// Controls): always while it does not play, while the pointer moves
+/// over it or the keyboard uses them; they hide 3 seconds after. Default R_FALSE.
+inline void video_view_set_controls(Rid view, int shown) { Rvideo_view_set_controls(view, shown); }
+
+inline int video_view_get_controls(Rid view) { return Rvideo_view_get_controls(view); }
+
+/// Returns: R_TRUE while the controls are shown (they hide while it plays).
+inline int video_view_are_controls_visible(Rid view) { return Rvideo_view_are_controls_visible(view); }
+
+/// The controls get a full screen button, which calls this with
+/// the state asked for: the application gives the view the room (hides
+/// what is around it, makes its window fill the screen) and the button
+/// shows the way back. NULL removes the button.
+inline void video_view_set_fullscreen_callback(Rid view, RVideoViewFullscreenCallback callback, void* user_data) { Rvideo_view_set_fullscreen_callback(view, callback, user_data); }
+inline void video_view_set_fullscreen_callback(Rid view, std::function<void(Rid, int)> callback) {
+	Rvideo_view_set_fullscreen_callback(view, [](Rid view, int fullscreen, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(view, fullscreen); }, detail::keep(view, 117, std::move(callback)));
+}
+
+/// The state the button shows (also set by its clicks).
+inline void video_view_set_fullscreen(Rid view, int fullscreen) { Rvideo_view_set_fullscreen(view, fullscreen); }
+
+inline int video_view_is_fullscreen(Rid view) { return Rvideo_view_is_fullscreen(view); }
 
 inline Rid pdf_document_create() { return Rpdf_document_create(); }
 
@@ -5265,6 +5673,143 @@ inline void theme_get_token_color(RToken token, float* r, float* g, float* b, fl
 /// Back to the colors Raven picks.
 inline void theme_clear_token_colors() { Rtheme_clear_token_colors(); }
 
+inline Rid rich_text_editor_create() { return Rrich_text_editor_create(); }
+
+/// Replaces the document with Markdown (CommonMark: titles, lists, quotes, code, emphasis, links; <u> for underlined). Clears the history. XML: the text inside the element, or Markdown.
+inline void rich_text_editor_set_markdown(Rid editor, const char* markdown) { Rrich_text_editor_set_markdown(editor, markdown); }
+
+/// The document as Markdown; set_markdown gives the same document back. Valid until the next call.
+inline const char* rich_text_editor_get_markdown(Rid editor) { return Rrich_text_editor_get_markdown(editor); }
+
+/// Replaces the document with HTML, keeping what it can hold. Clears the history. XML: Html.
+inline void rich_text_editor_set_html(Rid editor, const char* html) { Rrich_text_editor_set_html(editor, html); }
+
+/// The document as HTML (a fragment: h1-h3, p, ul / ol / li, blockquote, pre, strong, em, u, s, code, a). Valid until the next call.
+inline const char* rich_text_editor_get_html(Rid editor) { return Rrich_text_editor_get_html(editor); }
+
+/// Replaces the document with plain text: a paragraph per line. Clears the history.
+inline void rich_text_editor_set_text(Rid editor, const char* text) { Rrich_text_editor_set_text(editor, text); }
+
+/// The text without its looks, a line per paragraph. Valid until the next call.
+inline const char* rich_text_editor_get_text(Rid editor) { return Rrich_text_editor_get_text(editor); }
+
+/// Types plain text in place of the selection, as one step of the history (the changed callback is called).
+inline void rich_text_editor_insert_text(Rid editor, const char* text) { Rrich_text_editor_insert_text(editor, text); }
+
+/// Puts HTML in place of the selection, as pasting it would (one step of the history).
+inline void rich_text_editor_insert_html(Rid editor, const char* html) { Rrich_text_editor_insert_html(editor, html); }
+
+/// Puts Markdown in place of the selection (one step of the history).
+inline void rich_text_editor_insert_markdown(Rid editor, const char* markdown) { Rrich_text_editor_insert_markdown(editor, markdown); }
+
+inline int rich_text_editor_get_paragraph_count(Rid editor) { return Rrich_text_editor_get_paragraph_count(editor); }
+
+/// The text of a paragraph, without its looks. Valid until the next call.
+inline const char* rich_text_editor_get_paragraph_text(Rid editor, int paragraph) { return Rrich_text_editor_get_paragraph_text(editor, paragraph); }
+
+inline RRichTextBlock rich_text_editor_get_paragraph_block(Rid editor, int paragraph) { return Rrich_text_editor_get_paragraph_block(editor, paragraph); }
+
+/// How deep an item of a list is (0: not in another list).
+inline int rich_text_editor_get_paragraph_indent(Rid editor, int paragraph) { return Rrich_text_editor_get_paragraph_indent(editor, paragraph); }
+
+/// The looks (RRichTextStyle) of the character at `offset` of a paragraph.
+inline Ruint rich_text_editor_get_style_at(Rid editor, int paragraph, int offset) { return Rrich_text_editor_get_style_at(editor, paragraph, offset); }
+
+/// Selects from the anchor to the caret (equal: no selection, the caret there).
+inline void rich_text_editor_set_selection(Rid editor, int anchor_paragraph, int anchor_offset, int caret_paragraph, int caret_offset) { Rrich_text_editor_set_selection(editor, anchor_paragraph, anchor_offset, caret_paragraph, caret_offset); }
+
+inline void rich_text_editor_get_selection(Rid editor, int* anchor_paragraph, int* anchor_offset, int* caret_paragraph, int* caret_offset) { Rrich_text_editor_get_selection(editor, anchor_paragraph, anchor_offset, caret_paragraph, caret_offset); }
+
+inline void rich_text_editor_select_all(Rid editor) { Rrich_text_editor_select_all(editor); }
+
+/// The selected text, without its looks. Valid until the next call.
+inline const char* rich_text_editor_get_selected_text(Rid editor) { return Rrich_text_editor_get_selected_text(editor); }
+
+/// Turns looks (RRichTextStyle, R_RICH_TEXT_LINK aside) on or off
+/// over the selection; with no selection, for what is typed next at the
+/// caret.
+inline void rich_text_editor_set_style(Rid editor, Ruint style, int enabled) { Rrich_text_editor_set_style(editor, style, enabled); }
+
+/// Turns a look off where all the selection has it, else on (Ctrl+B...).
+inline void rich_text_editor_toggle_style(Rid editor, Ruint style) { Rrich_text_editor_toggle_style(editor, style); }
+
+/// The looks the whole selection has (with no selection: those
+/// that what is typed will have), R_RICH_TEXT_LINK when some of it is a link.
+inline Ruint rich_text_editor_get_style(Rid editor) { return Rrich_text_editor_get_style(editor); }
+
+/// Makes the paragraphs of the selection of a kind. Lines of code lose their looks.
+inline void rich_text_editor_set_block(Rid editor, RRichTextBlock block) { Rrich_text_editor_set_block(editor, block); }
+
+/// The kind of the paragraph of the caret.
+inline RRichTextBlock rich_text_editor_get_block(Rid editor) { return Rrich_text_editor_get_block(editor); }
+
+/// Indents (`levels` > 0) or outdents the items of lists of the selection (Tab, Shift+Tab).
+inline void rich_text_editor_indent(Rid editor, int levels) { Rrich_text_editor_indent(editor, levels); }
+
+/// Makes the selection a link to `url` (NULL or "": no link any
+/// more). With no selection: the link the caret is in; outside of any, the
+/// address is typed as a link.
+inline void rich_text_editor_set_link(Rid editor, const char* url) { Rrich_text_editor_set_link(editor, url); }
+
+/// The address of the link at the caret (or at the start of the selection), NULL when there is none.
+inline const char* rich_text_editor_get_link(Rid editor) { return Rrich_text_editor_get_link(editor); }
+
+/// Opens the bar where the address of the link of the selection is typed (Ctrl+K).
+inline void rich_text_editor_edit_link(Rid editor) { Rrich_text_editor_edit_link(editor); }
+
+inline int rich_text_editor_undo(Rid editor) { return Rrich_text_editor_undo(editor); }
+
+inline int rich_text_editor_redo(Rid editor) { return Rrich_text_editor_redo(editor); }
+
+inline int rich_text_editor_can_undo(Rid editor) { return Rrich_text_editor_can_undo(editor); }
+
+inline int rich_text_editor_can_redo(Rid editor) { return Rrich_text_editor_can_redo(editor); }
+
+inline void rich_text_editor_clear_history(Rid editor) { Rrich_text_editor_clear_history(editor); }
+
+/// The text can be selected and copied, not changed; links follow on a plain click. XML: ReadOnly.
+inline void rich_text_editor_set_read_only(Rid editor, int read_only) { Rrich_text_editor_set_read_only(editor, read_only); }
+
+inline int rich_text_editor_is_read_only(Rid editor) { return Rrich_text_editor_is_read_only(editor); }
+
+/// Text shown while the document is empty. XML: Placeholder.
+inline void rich_text_editor_set_placeholder(Rid editor, const char* text) { Rrich_text_editor_set_placeholder(editor, text); }
+
+/// Shows or hides the toolbar (shown by default). XML: Toolbar.
+inline void rich_text_editor_set_toolbar(Rid editor, int visible) { Rrich_text_editor_set_toolbar(editor, visible); }
+
+inline int rich_text_editor_get_toolbar(Rid editor) { return Rrich_text_editor_get_toolbar(editor); }
+
+/// Formats what is typed as Markdown ("# ", "- ", **bold**...), on by default. XML: MarkdownShortcuts.
+inline void rich_text_editor_set_markdown_shortcuts(Rid editor, int enabled) { Rrich_text_editor_set_markdown_shortcuts(editor, enabled); }
+
+/// Underlines the misspelled words (off by default; widgets/spelling.c, as TextEditor). XML: SpellCheck, SpellLanguage.
+inline void rich_text_editor_set_spell_check(Rid editor, int enabled) { Rrich_text_editor_set_spell_check(editor, enabled); }
+
+inline void rich_text_editor_set_spell_language(Rid editor, const char* language) { Rrich_text_editor_set_spell_language(editor, language); }
+
+/// The font of the text (titles are made from it, code is in the monospace font) and its size (0: the theme's). XML: Font, TextSize.
+inline void rich_text_editor_set_font(Rid editor, Rid font, float size) { Rrich_text_editor_set_font(editor, font, size); }
+
+/// Scrolls so that the caret is seen.
+inline void rich_text_editor_scroll_to_caret(Rid editor) { Rrich_text_editor_scroll_to_caret(editor); }
+
+inline void rich_text_editor_set_changed_callback(Rid editor, RRichTextChangedCallback callback, void* user_data) { Rrich_text_editor_set_changed_callback(editor, callback, user_data); }
+inline void rich_text_editor_set_changed_callback(Rid editor, std::function<void(Rid)> callback) {
+	Rrich_text_editor_set_changed_callback(editor, [](Rid editor, void* kept_) -> void { return (*static_cast<std::function<void(Rid)>*>(kept_))(editor); }, detail::keep(editor, 118, std::move(callback)));
+}
+
+/// Called when the selection or the caret moved (to update a toolbar of the application).
+inline void rich_text_editor_set_selection_callback(Rid editor, RRichTextChangedCallback callback, void* user_data) { Rrich_text_editor_set_selection_callback(editor, callback, user_data); }
+inline void rich_text_editor_set_selection_callback(Rid editor, std::function<void(Rid)> callback) {
+	Rrich_text_editor_set_selection_callback(editor, [](Rid editor, void* kept_) -> void { return (*static_cast<std::function<void(Rid)>*>(kept_))(editor); }, detail::keep(editor, 119, std::move(callback)));
+}
+
+inline void rich_text_editor_set_link_callback(Rid editor, RRichTextLinkCallback callback, void* user_data) { Rrich_text_editor_set_link_callback(editor, callback, user_data); }
+inline void rich_text_editor_set_link_callback(Rid editor, std::function<void(Rid, const char*)> callback) {
+	Rrich_text_editor_set_link_callback(editor, [](Rid editor, const char* url, void* kept_) -> void { return (*static_cast<std::function<void(Rid, const char*)>*>(kept_))(editor, url); }, detail::keep(editor, 120, std::move(callback)));
+}
+
 /// A short text on the icon of the application: a number of unread
 /// messages, "!". macOS: the badge of the Dock. Windows: a small round
 /// icon on the taskbar buttons of the windows, drawn from the text (one
@@ -5319,7 +5864,7 @@ inline void tray_set_menu(Rid tray, Rid menu) { Rtray_set_menu(tray, menu); }
 /// opens it instead.
 inline void tray_set_clicked_callback(Rid tray, RTrayClickedCallback callback, void* user_data) { Rtray_set_clicked_callback(tray, callback, user_data); }
 inline void tray_set_clicked_callback(Rid tray, std::function<void(Rid, RMouseButton)> callback) {
-	Rtray_set_clicked_callback(tray, [](Rid tray, RMouseButton button, void* kept_) -> void { return (*static_cast<std::function<void(Rid, RMouseButton)>*>(kept_))(tray, button); }, detail::keep(tray, 112, std::move(callback)));
+	Rtray_set_clicked_callback(tray, [](Rid tray, RMouseButton button, void* kept_) -> void { return (*static_cast<std::function<void(Rid, RMouseButton)>*>(kept_))(tray, button); }, detail::keep(tray, 121, std::move(callback)));
 }
 
 /// A short text shown beside the icon (macOS menu bar), drawn by the
@@ -5379,7 +5924,7 @@ inline void color_picker_set_compact(Rid picker, int compact) { Rcolor_picker_se
 
 inline void color_picker_set_changed_callback(Rid picker, RColorChangedCallback callback, void* user_data) { Rcolor_picker_set_changed_callback(picker, callback, user_data); }
 inline void color_picker_set_changed_callback(Rid picker, std::function<void(Rid, float, float, float, float)> callback) {
-	Rcolor_picker_set_changed_callback(picker, [](Rid picker, float r, float g, float b, float a, void* kept_) -> void { return (*static_cast<std::function<void(Rid, float, float, float, float)>*>(kept_))(picker, r, g, b, a); }, detail::keep(picker, 113, std::move(callback)));
+	Rcolor_picker_set_changed_callback(picker, [](Rid picker, float r, float g, float b, float a, void* kept_) -> void { return (*static_cast<std::function<void(Rid, float, float, float, float)>*>(kept_))(picker, r, g, b, a); }, detail::keep(picker, 122, std::move(callback)));
 }
 
 /// Red, green, blue (0..1) to hue (0..360), saturation, value (0..1).
@@ -5538,7 +6083,7 @@ inline int timeline_get_selected(Rid timeline, int index) { return Rtimeline_get
 
 inline void timeline_set_time_callback(Rid timeline, RTimelineTimeCallback callback, void* user_data) { Rtimeline_set_time_callback(timeline, callback, user_data); }
 inline void timeline_set_time_callback(Rid timeline, std::function<void(Rid, double)> callback) {
-	Rtimeline_set_time_callback(timeline, [](Rid timeline, double seconds, void* kept_) -> void { return (*static_cast<std::function<void(Rid, double)>*>(kept_))(timeline, seconds); }, detail::keep(timeline, 114, std::move(callback)));
+	Rtimeline_set_time_callback(timeline, [](Rid timeline, double seconds, void* kept_) -> void { return (*static_cast<std::function<void(Rid, double)>*>(kept_))(timeline, seconds); }, detail::keep(timeline, 123, std::move(callback)));
 }
 
 /// Called for each item the user moved, stretched or retimed, as
@@ -5546,19 +6091,19 @@ inline void timeline_set_time_callback(Rid timeline, std::function<void(Rid, dou
 /// per gesture, when the button is released.
 inline void timeline_set_changed_callback(Rid timeline, RTimelineItemCallback callback, void* user_data) { Rtimeline_set_changed_callback(timeline, callback, user_data); }
 inline void timeline_set_changed_callback(Rid timeline, std::function<void(Rid, int)> callback) {
-	Rtimeline_set_changed_callback(timeline, [](Rid timeline, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(timeline, item); }, detail::keep(timeline, 115, std::move(callback)));
+	Rtimeline_set_changed_callback(timeline, [](Rid timeline, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(timeline, item); }, detail::keep(timeline, 124, std::move(callback)));
 }
 
 /// Called when the selection changed; `item` is the item just clicked, or 0.
 inline void timeline_set_selection_callback(Rid timeline, RTimelineItemCallback callback, void* user_data) { Rtimeline_set_selection_callback(timeline, callback, user_data); }
 inline void timeline_set_selection_callback(Rid timeline, std::function<void(Rid, int)> callback) {
-	Rtimeline_set_selection_callback(timeline, [](Rid timeline, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(timeline, item); }, detail::keep(timeline, 116, std::move(callback)));
+	Rtimeline_set_selection_callback(timeline, [](Rid timeline, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(timeline, item); }, detail::keep(timeline, 125, std::move(callback)));
 }
 
 /// Called when an item is double-clicked.
 inline void timeline_set_activated_callback(Rid timeline, RTimelineItemCallback callback, void* user_data) { Rtimeline_set_activated_callback(timeline, callback, user_data); }
 inline void timeline_set_activated_callback(Rid timeline, std::function<void(Rid, int)> callback) {
-	Rtimeline_set_activated_callback(timeline, [](Rid timeline, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(timeline, item); }, detail::keep(timeline, 117, std::move(callback)));
+	Rtimeline_set_activated_callback(timeline, [](Rid timeline, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(timeline, item); }, detail::keep(timeline, 126, std::move(callback)));
 }
 
 /// Called when the user deletes an item (the Delete key), before
@@ -5566,7 +6111,7 @@ inline void timeline_set_activated_callback(Rid timeline, std::function<void(Rid
 /// Delete key does nothing: the application decides what can be deleted.
 inline void timeline_set_removed_callback(Rid timeline, RTimelineItemCallback callback, void* user_data) { Rtimeline_set_removed_callback(timeline, callback, user_data); }
 inline void timeline_set_removed_callback(Rid timeline, std::function<void(Rid, int)> callback) {
-	Rtimeline_set_removed_callback(timeline, [](Rid timeline, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(timeline, item); }, detail::keep(timeline, 118, std::move(callback)));
+	Rtimeline_set_removed_callback(timeline, [](Rid timeline, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(timeline, item); }, detail::keep(timeline, 127, std::move(callback)));
 }
 
 inline Rid node_graph_create() { return Rnode_graph_create(); }
@@ -5727,30 +6272,30 @@ inline int node_graph_get_selected_node(Rid graph, int index) { return Rnode_gra
 
 inline void node_graph_set_connect_callback(Rid graph, RNodeGraphConnectCallback callback, void* user_data) { Rnode_graph_set_connect_callback(graph, callback, user_data); }
 inline void node_graph_set_connect_callback(Rid graph, std::function<int(Rid, int, int)> callback) {
-	Rnode_graph_set_connect_callback(graph, [](Rid graph, int output_pin, int input_pin, void* kept_) -> int { return (*static_cast<std::function<int(Rid, int, int)>*>(kept_))(graph, output_pin, input_pin); }, detail::keep(graph, 119, std::move(callback)));
+	Rnode_graph_set_connect_callback(graph, [](Rid graph, int output_pin, int input_pin, void* kept_) -> int { return (*static_cast<std::function<int(Rid, int, int)>*>(kept_))(graph, output_pin, input_pin); }, detail::keep(graph, 128, std::move(callback)));
 }
 
 /// Called after the user made a link, and before a link the user removed goes (its pins can still be read).
 inline void node_graph_set_linked_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data) { Rnode_graph_set_linked_callback(graph, callback, user_data); }
 inline void node_graph_set_linked_callback(Rid graph, std::function<void(Rid, int)> callback) {
-	Rnode_graph_set_linked_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 120, std::move(callback)));
+	Rnode_graph_set_linked_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 129, std::move(callback)));
 }
 
 inline void node_graph_set_unlinked_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data) { Rnode_graph_set_unlinked_callback(graph, callback, user_data); }
 inline void node_graph_set_unlinked_callback(Rid graph, std::function<void(Rid, int)> callback) {
-	Rnode_graph_set_unlinked_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 121, std::move(callback)));
+	Rnode_graph_set_unlinked_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 130, std::move(callback)));
 }
 
 /// Called for each node the user moved, when the button is released.
 inline void node_graph_set_moved_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data) { Rnode_graph_set_moved_callback(graph, callback, user_data); }
 inline void node_graph_set_moved_callback(Rid graph, std::function<void(Rid, int)> callback) {
-	Rnode_graph_set_moved_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 122, std::move(callback)));
+	Rnode_graph_set_moved_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 131, std::move(callback)));
 }
 
 /// Called when the selection changed; `item` is the node just clicked, or 0.
 inline void node_graph_set_selection_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data) { Rnode_graph_set_selection_callback(graph, callback, user_data); }
 inline void node_graph_set_selection_callback(Rid graph, std::function<void(Rid, int)> callback) {
-	Rnode_graph_set_selection_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 123, std::move(callback)));
+	Rnode_graph_set_selection_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 132, std::move(callback)));
 }
 
 /// Called when the user deletes a node (the Delete key), before
@@ -5758,30 +6303,30 @@ inline void node_graph_set_selection_callback(Rid graph, std::function<void(Rid,
 /// links: the application decides whether nodes can be deleted.
 inline void node_graph_set_removed_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data) { Rnode_graph_set_removed_callback(graph, callback, user_data); }
 inline void node_graph_set_removed_callback(Rid graph, std::function<void(Rid, int)> callback) {
-	Rnode_graph_set_removed_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 124, std::move(callback)));
+	Rnode_graph_set_removed_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 133, std::move(callback)));
 }
 
 inline void node_graph_set_view_changed_callback(Rid graph, RNodeGraphViewChangedCallback callback, void* user_data) { Rnode_graph_set_view_changed_callback(graph, callback, user_data); }
 inline void node_graph_set_view_changed_callback(Rid graph, std::function<void(Rid, float, float, float)> callback) {
-	Rnode_graph_set_view_changed_callback(graph, [](Rid graph, float center_x, float center_y, float zoom, void* kept_) -> void { return (*static_cast<std::function<void(Rid, float, float, float)>*>(kept_))(graph, center_x, center_y, zoom); }, detail::keep(graph, 125, std::move(callback)));
+	Rnode_graph_set_view_changed_callback(graph, [](Rid graph, float center_x, float center_y, float zoom, void* kept_) -> void { return (*static_cast<std::function<void(Rid, float, float, float)>*>(kept_))(graph, center_x, center_y, zoom); }, detail::keep(graph, 134, std::move(callback)));
 }
 
 /// Called when the user double-clicks a node (to open what it stands for).
 inline void node_graph_set_activated_callback(Rid graph, RNodeGraphItemCallback callback, void* user_data) { Rnode_graph_set_activated_callback(graph, callback, user_data); }
 inline void node_graph_set_activated_callback(Rid graph, std::function<void(Rid, int)> callback) {
-	Rnode_graph_set_activated_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 126, std::move(callback)));
+	Rnode_graph_set_activated_callback(graph, [](Rid graph, int item, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(graph, item); }, detail::keep(graph, 135, std::move(callback)));
 }
 
 inline void node_graph_set_context_callback(Rid graph, RNodeGraphContextCallback callback, void* user_data) { Rnode_graph_set_context_callback(graph, callback, user_data); }
 inline void node_graph_set_context_callback(Rid graph, std::function<void(Rid, int, float, float)> callback) {
-	Rnode_graph_set_context_callback(graph, [](Rid graph, int node, float x, float y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, float, float)>*>(kept_))(graph, node, x, y); }, detail::keep(graph, 127, std::move(callback)));
+	Rnode_graph_set_context_callback(graph, [](Rid graph, int node, float x, float y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, float, float)>*>(kept_))(graph, node, x, y); }, detail::keep(graph, 136, std::move(callback)));
 }
 
 /// Double click on the empty canvas (`item` 0): the application acts
 /// there (a search to add a node...). Without this callback it frames all nodes.
 inline void node_graph_set_canvas_activated_callback(Rid graph, RNodeGraphPointCallback callback, void* user_data) { Rnode_graph_set_canvas_activated_callback(graph, callback, user_data); }
 inline void node_graph_set_canvas_activated_callback(Rid graph, std::function<void(Rid, int, float, float)> callback) {
-	Rnode_graph_set_canvas_activated_callback(graph, [](Rid graph, int item, float x, float y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, float, float)>*>(kept_))(graph, item, x, y); }, detail::keep(graph, 128, std::move(callback)));
+	Rnode_graph_set_canvas_activated_callback(graph, [](Rid graph, int item, float x, float y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, float, float)>*>(kept_))(graph, item, x, y); }, detail::keep(graph, 137, std::move(callback)));
 }
 
 /// A wire the user pulled from a pin was released on nothing: `item` is
@@ -5789,7 +6334,7 @@ inline void node_graph_set_canvas_activated_callback(Rid graph, std::function<vo
 /// wire draws back as usual.
 inline void node_graph_set_wire_dropped_callback(Rid graph, RNodeGraphPointCallback callback, void* user_data) { Rnode_graph_set_wire_dropped_callback(graph, callback, user_data); }
 inline void node_graph_set_wire_dropped_callback(Rid graph, std::function<void(Rid, int, float, float)> callback) {
-	Rnode_graph_set_wire_dropped_callback(graph, [](Rid graph, int item, float x, float y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, float, float)>*>(kept_))(graph, item, x, y); }, detail::keep(graph, 129, std::move(callback)));
+	Rnode_graph_set_wire_dropped_callback(graph, [](Rid graph, int item, float x, float y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, float, float)>*>(kept_))(graph, item, x, y); }, detail::keep(graph, 138, std::move(callback)));
 }
 
 /// A pin was clicked, not dragged (`item` is the pin, x, y on the canvas):
@@ -5798,7 +6343,7 @@ inline void node_graph_set_wire_dropped_callback(Rid graph, std::function<void(R
 /// of an input nor counts as a wire dropped on nothing.
 inline void node_graph_set_pin_clicked_callback(Rid graph, RNodeGraphPointCallback callback, void* user_data) { Rnode_graph_set_pin_clicked_callback(graph, callback, user_data); }
 inline void node_graph_set_pin_clicked_callback(Rid graph, std::function<void(Rid, int, float, float)> callback) {
-	Rnode_graph_set_pin_clicked_callback(graph, [](Rid graph, int item, float x, float y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, float, float)>*>(kept_))(graph, item, x, y); }, detail::keep(graph, 130, std::move(callback)));
+	Rnode_graph_set_pin_clicked_callback(graph, [](Rid graph, int item, float x, float y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, float, float)>*>(kept_))(graph, item, x, y); }, detail::keep(graph, 139, std::move(callback)));
 }
 
 /// The node under a point of the widget (x, y as in the events: Rnode_graph_to_canvas), or 0.
@@ -5946,17 +6491,17 @@ inline int block_editor_load(Rid editor, const char* text) { return Rblock_edito
 
 inline void block_editor_set_changed_callback(Rid editor, RBlockEditorCallback callback, void* user_data) { Rblock_editor_set_changed_callback(editor, callback, user_data); }
 inline void block_editor_set_changed_callback(Rid editor, std::function<void(Rid, int)> callback) {
-	Rblock_editor_set_changed_callback(editor, [](Rid editor, int block, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(editor, block); }, detail::keep(editor, 131, std::move(callback)));
+	Rblock_editor_set_changed_callback(editor, [](Rid editor, int block, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(editor, block); }, detail::keep(editor, 140, std::move(callback)));
 }
 
 inline void block_editor_set_clicked_callback(Rid editor, RBlockEditorCallback callback, void* user_data) { Rblock_editor_set_clicked_callback(editor, callback, user_data); }
 inline void block_editor_set_clicked_callback(Rid editor, std::function<void(Rid, int)> callback) {
-	Rblock_editor_set_clicked_callback(editor, [](Rid editor, int block, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(editor, block); }, detail::keep(editor, 132, std::move(callback)));
+	Rblock_editor_set_clicked_callback(editor, [](Rid editor, int block, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(editor, block); }, detail::keep(editor, 141, std::move(callback)));
 }
 
 inline void block_editor_set_context_callback(Rid editor, RBlockEditorContextCallback callback, void* user_data) { Rblock_editor_set_context_callback(editor, callback, user_data); }
 inline void block_editor_set_context_callback(Rid editor, std::function<void(Rid, int, float, float)> callback) {
-	Rblock_editor_set_context_callback(editor, [](Rid editor, int block, float x, float y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, float, float)>*>(kept_))(editor, block, x, y); }, detail::keep(editor, 133, std::move(callback)));
+	Rblock_editor_set_context_callback(editor, [](Rid editor, int block, float x, float y, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int, float, float)>*>(kept_))(editor, block, x, y); }, detail::keep(editor, 142, std::move(callback)));
 }
 
 /// The choices of a %m slot of a kind, separated by '\n' ("" : the slot is typed in).
@@ -6094,8 +6639,85 @@ inline const char* diff_view_get_selected_text(Rid diff_view) { return Rdiff_vie
 /// Called when a line or its number is clicked (the action of the widget is fired too).
 inline void diff_view_set_line_clicked_callback(Rid diff_view, RDiffViewLineCallback callback, void* user_data) { Rdiff_view_set_line_clicked_callback(diff_view, callback, user_data); }
 inline void diff_view_set_line_clicked_callback(Rid diff_view, std::function<void(Rid, RDiffSide, int, int)> callback) {
-	Rdiff_view_set_line_clicked_callback(diff_view, [](Rid diff_view, RDiffSide side, int line, int in_gutter, void* kept_) -> void { return (*static_cast<std::function<void(Rid, RDiffSide, int, int)>*>(kept_))(diff_view, side, line, in_gutter); }, detail::keep(diff_view, 134, std::move(callback)));
+	Rdiff_view_set_line_clicked_callback(diff_view, [](Rid diff_view, RDiffSide side, int line, int in_gutter, void* kept_) -> void { return (*static_cast<std::function<void(Rid, RDiffSide, int, int)>*>(kept_))(diff_view, side, line, in_gutter); }, detail::keep(diff_view, 143, std::move(callback)));
 }
+
+inline Rid mermaid_view_create(const char* source) { return Rmermaid_view_create(source); }
+
+/// The text of the diagram (NULL: none). It is read and laid out again.
+inline void mermaid_view_set_source(Rid view, const char* source) { Rmermaid_view_set_source(view, source); }
+
+inline const char* mermaid_view_get_source(Rid view) { return Rmermaid_view_get_source(view); }
+
+/// Reads the text of a file (a .mmd) as the diagram. Returns: R_FALSE when it cannot be read.
+inline int mermaid_view_load_file(Rid view, const char* path) { return Rmermaid_view_load_file(view, path); }
+
+/// The kind of diagram read; R_MERMAID_NONE for an empty text or an error.
+inline RMermaidKind mermaid_view_get_kind(Rid view) { return Rmermaid_view_get_kind(view); }
+
+/// The line (from 1) of the first error of the text; 0 when it was read.
+inline int mermaid_view_get_error_line(Rid view) { return Rmermaid_view_get_error_line(view); }
+
+/// What the error is ("unknown statement \"foo\""); "" when none.
+inline const char* mermaid_view_get_error(Rid view) { return Rmermaid_view_get_error(view); }
+
+/// "flowchart with 12 nodes and 11 links": the accessible name of the view.
+inline const char* mermaid_view_get_summary(Rid view) { return Rmermaid_view_get_summary(view); }
+
+/// The nodes of a flowchart or a state diagram (states, the start
+/// and end points), the participants of a sequence diagram, the slices of
+/// a pie.
+inline int mermaid_view_get_node_count(Rid view) { return Rmermaid_view_get_node_count(view); }
+
+/// A node: its name in the text, its label, and its rectangle in the
+/// units of the diagram (Rmermaid_view_get_scale gives the size on screen).
+/// Any pointer may be NULL. The texts are valid until the source changes.
+/// Returns: R_FALSE when `index` is out of range.
+inline int mermaid_view_get_node(Rid view, int index, const char** id, const char** label, float* x, float* y, float* width, float* height) { return Rmermaid_view_get_node(view, index, id, label, x, y, width, height); }
+
+/// Links of a graph, transitions of a state diagram, messages of a sequence diagram.
+inline int mermaid_view_get_edge_count(Rid view) { return Rmermaid_view_get_edge_count(view); }
+
+/// The nodes a link goes from and to (indices of Rmermaid_view_get_node), and its label.
+inline int mermaid_view_get_edge(Rid view, int index, int* from, int* to, const char** label) { return Rmermaid_view_get_edge(view, index, from, to, label); }
+
+/// The size of the diagram in its own units (at the font size of the widget).
+inline void mermaid_view_get_diagram_size(Rid view, float* width, float* height) { Rmermaid_view_get_diagram_size(view, width, height); }
+
+inline void mermaid_view_set_fit(Rid view, RMermaidFit fit) { Rmermaid_view_set_fit(view, fit); }
+
+inline RMermaidFit mermaid_view_get_fit(Rid view) { return Rmermaid_view_get_fit(view); }
+
+/// A factor applied to the size of the diagram (1 by default; 0.25 to 8).
+inline void mermaid_view_set_zoom(Rid view, float zoom) { Rmermaid_view_set_zoom(view, zoom); }
+
+inline float mermaid_view_get_zoom(Rid view) { return Rmermaid_view_get_zoom(view); }
+
+/// The scale the diagram is drawn at: the zoom, and what the fit made of it.
+inline float mermaid_view_get_scale(Rid view) { return Rmermaid_view_get_scale(view); }
+
+/// Writes the view as shown as a PNG file (the window is captured,
+/// Rwindow_capture). Returns: R_FALSE when the view is not in a shown
+/// window, the backend cannot capture, or the file cannot be written.
+inline int mermaid_view_save_png(Rid view, const char* path) { return Rmermaid_view_save_png(view, path); }
+
+/// Writes the diagram as an SVG file, in the colors of the theme.
+inline int mermaid_view_save_svg(Rid view, const char* path) { return Rmermaid_view_save_svg(view, path); }
+
+/// The diagram as an SVG document, to release with Rmemory_free.
+/// `size` receives its length in bytes, and may be NULL.
+inline char* mermaid_view_to_svg(Rid view, size_t* size) { return Rmermaid_view_to_svg(view, size); }
+
+/// Reads a text without drawing it: what an editor checks as the
+/// user types. Callable from any thread.
+/// error_line Receives the line of the first error (from 1), 0 when none; may be NULL.
+/// Returns: The kind of diagram; R_MERMAID_NONE when the text is empty or has an error.
+inline RMermaidKind mermaid_check(const char* source, int* error_line) { return Rmermaid_check(source, error_line); }
+
+/// What the first error of a text is ("unknown statement \"foo\""),
+/// to release with Rmemory_free; NULL when the text has none. `size`
+/// receives its length in bytes, and may be NULL. Callable from any thread.
+inline char* mermaid_check_message(const char* source, size_t* size) { return Rmermaid_check_message(source, size); }
 
 /// Shows a widget as a dialog of a window. The window takes
 /// ownership of `content`: it is deleted when the dialog closes, so read
@@ -6103,7 +6725,7 @@ inline void diff_view_set_line_clicked_callback(Rid diff_view, std::function<voi
 /// The Escape key dismisses the dialog (result 0).
 inline void dialog_open(Rid window, Rid content, RDialogClosedCallback closed, void* user_data) { Rdialog_open(window, content, closed, user_data); }
 inline void dialog_open(Rid window, Rid content, std::function<void(Rid, int)> closed) {
-	Rdialog_open(window, content, [](Rid content, int result, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(content, result); }, detail::keep(window, 135, std::move(closed)));
+	Rdialog_open(window, content, [](Rid content, int result, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(content, result); }, detail::keep(window, 144, std::move(closed)));
 }
 
 /// Closes the dialog that contains a widget (the content itself or
@@ -6117,7 +6739,7 @@ inline void dialog_close(Rid widget, int result) { Rdialog_close(widget, result)
 /// not the content of an open dialog.
 inline void dialog_set_dismiss_callback(Rid content, RDialogDismissCallback callback, void* user_data) { Rdialog_set_dismiss_callback(content, callback, user_data); }
 inline void dialog_set_dismiss_callback(Rid content, std::function<int(Rid)> callback) {
-	Rdialog_set_dismiss_callback(content, [](Rid content, void* kept_) -> int { return (*static_cast<std::function<int(Rid)>*>(kept_))(content); }, detail::keep(content, 136, std::move(callback)));
+	Rdialog_set_dismiss_callback(content, [](Rid content, void* kept_) -> int { return (*static_cast<std::function<int(Rid)>*>(kept_))(content); }, detail::keep(content, 145, std::move(callback)));
 }
 
 /// R_TRUE: a click on the veil around the dialog dismisses it, as Escape does (its
@@ -6137,7 +6759,7 @@ inline int dialog_run(Rid window, Rid content) { return Rdialog_run(window, cont
 /// The content draws its own background (a Border with a Background...).
 inline void popup_open(Rid window, Rid content, float x, float y, RDialogClosedCallback closed, void* user_data) { Rpopup_open(window, content, x, y, closed, user_data); }
 inline void popup_open(Rid window, Rid content, float x, float y, std::function<void(Rid, int)> closed) {
-	Rpopup_open(window, content, x, y, [](Rid content, int result, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(content, result); }, detail::keep(window, 137, std::move(closed)));
+	Rpopup_open(window, content, x, y, [](Rid content, int result, void* kept_) -> void { return (*static_cast<std::function<void(Rid, int)>*>(kept_))(content, result); }, detail::keep(window, 146, std::move(closed)));
 }
 
 /// Closes the popup that contains a widget (the content or anything inside it).
@@ -6153,7 +6775,7 @@ inline void popup_set_position(Rid content, float x, float y) { Rpopup_set_posit
 
 inline void popup_set_dismiss_callback(Rid content, RPopupDismissCallback callback, void* user_data) { Rpopup_set_dismiss_callback(content, callback, user_data); }
 inline void popup_set_dismiss_callback(Rid content, std::function<int(Rid, RPopupDismissReason)> callback) {
-	Rpopup_set_dismiss_callback(content, [](Rid content, RPopupDismissReason reason, void* kept_) -> int { return (*static_cast<std::function<int(Rid, RPopupDismissReason)>*>(kept_))(content, reason); }, detail::keep(content, 138, std::move(callback)));
+	Rpopup_set_dismiss_callback(content, [](Rid content, RPopupDismissReason reason, void* kept_) -> int { return (*static_cast<std::function<int(Rid, RPopupDismissReason)>*>(kept_))(content, reason); }, detail::keep(content, 147, std::move(callback)));
 }
 
 /// Shows a message with buttons and waits for the answer.
@@ -6215,7 +6837,7 @@ inline int notification_is_supported() { return Rnotification_is_supported(); }
 /// Called with the notifications the system could not show; NULL: none.
 inline void notification_set_fallback(RNotificationFallback callback, void* user_data) { Rnotification_set_fallback(callback, user_data); }
 inline void notification_set_fallback(std::function<void(const char*, const char*, RNotificationUrgency)> callback) {
-	Rnotification_set_fallback([](const char* title, const char* body, RNotificationUrgency urgency, void* kept_) -> void { return (*static_cast<std::function<void(const char*, const char*, RNotificationUrgency)>*>(kept_))(title, body, urgency); }, detail::keep(0, 139, std::move(callback)));
+	Rnotification_set_fallback([](const char* title, const char* body, RNotificationUrgency urgency, void* kept_) -> void { return (*static_cast<std::function<void(const char*, const char*, RNotificationUrgency)>*>(kept_))(title, body, urgency); }, detail::keep(0, 148, std::move(callback)));
 }
 
 /// Called when the user clicks a notification of Rnotification_show
@@ -6223,7 +6845,7 @@ inline void notification_set_fallback(std::function<void(const char*, const char
 /// Rnotification_set_callback, which also tells which one. NULL: none.
 inline void notification_set_clicked_callback(RNotificationClickedCallback callback, void* user_data) { Rnotification_set_clicked_callback(callback, user_data); }
 inline void notification_set_clicked_callback(std::function<void()> callback) {
-	Rnotification_set_clicked_callback([](void* kept_) -> void { return (*static_cast<std::function<void()>*>(kept_))(); }, detail::keep(0, 140, std::move(callback)));
+	Rnotification_set_clicked_callback([](void* kept_) -> void { return (*static_cast<std::function<void()>*>(kept_))(); }, detail::keep(0, 149, std::move(callback)));
 }
 
 /// Shows a notification described by `desc` (see RNotificationDesc).
@@ -6235,7 +6857,7 @@ inline void notification_close(const char* tag) { Rnotification_close(tag); }
 
 inline void notification_set_callback(RNotificationCallback callback, void* user_data) { Rnotification_set_callback(callback, user_data); }
 inline void notification_set_callback(std::function<void(const char*, RNotificationEvent, const char*)> callback) {
-	Rnotification_set_callback([](const char* tag, RNotificationEvent event, const char* action, void* kept_) -> void { return (*static_cast<std::function<void(const char*, RNotificationEvent, const char*)>*>(kept_))(tag, event, action); }, detail::keep(0, 141, std::move(callback)));
+	Rnotification_set_callback([](const char* tag, RNotificationEvent event, const char* action, void* kept_) -> void { return (*static_cast<std::function<void(const char*, RNotificationEvent, const char*)>*>(kept_))(tag, event, action); }, detail::keep(0, 150, std::move(callback)));
 }
 
 /// R_TRUE (the default): a click on a notification (not on one of
@@ -6265,7 +6887,7 @@ inline RPermissionStatus permission_get_status(RPermission permission) { return 
 /// question. `callback` may be NULL.
 inline void permission_request(RPermission permission, RPermissionCallback callback, void* user_data) { Rpermission_request(permission, callback, user_data); }
 inline void permission_request(RPermission permission, std::function<void(RPermission, RPermissionStatus)> callback) {
-	Rpermission_request(permission, [](RPermission permission, RPermissionStatus status, void* kept_) -> void { return (*static_cast<std::function<void(RPermission, RPermissionStatus)>*>(kept_))(permission, status); }, detail::keep(0, 142, std::move(callback)));
+	Rpermission_request(permission, [](RPermission permission, RPermissionStatus status, void* kept_) -> void { return (*static_cast<std::function<void(RPermission, RPermissionStatus)>*>(kept_))(permission, status); }, detail::keep(0, 151, std::move(callback)));
 }
 
 /// Opens the page of the application in the Settings of the system,
@@ -6281,7 +6903,7 @@ inline const char* permission_status_to_string(RPermissionStatus status) { retur
 /// Asks for one file to read (several with R_FILE_DIALOG_MULTIPLE). `desc` may be NULL.
 inline void file_open_async(const RFileDialogDesc* desc, RDeviceCallback callback, void* user_data) { Rfile_open_async(desc, callback, user_data); }
 inline void file_open_async(const RFileDialogDesc* desc, std::function<void(RDeviceResult, const RPickedFile*, int)> callback) {
-	Rfile_open_async(desc, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 143, std::move(callback)));
+	Rfile_open_async(desc, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 152, std::move(callback)));
 }
 
 /// Saves `size` bytes (copied: `data` may be freed at once) as a
@@ -6289,19 +6911,19 @@ inline void file_open_async(const RFileDialogDesc* desc, std::function<void(RDev
 /// callback gives the file as saved: its name, and its path on desktops.
 inline void file_save_async(const RFileDialogDesc* desc, const void* data, size_t size, RDeviceCallback callback, void* user_data) { Rfile_save_async(desc, data, size, callback, user_data); }
 inline void file_save_async(const RFileDialogDesc* desc, const void* data, size_t size, std::function<void(RDeviceResult, const RPickedFile*, int)> callback) {
-	Rfile_save_async(desc, data, size, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 144, std::move(callback)));
+	Rfile_save_async(desc, data, size, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 153, std::move(callback)));
 }
 
 /// Same as Rfile_save_async, for a file that already exists (a path Raven can read), copied where the user chooses.
 inline void file_export_async(const RFileDialogDesc* desc, const char* path, RDeviceCallback callback, void* user_data) { Rfile_export_async(desc, path, callback, user_data); }
 inline void file_export_async(const RFileDialogDesc* desc, const char* path, std::function<void(RDeviceResult, const RPickedFile*, int)> callback) {
-	Rfile_export_async(desc, path, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 145, std::move(callback)));
+	Rfile_export_async(desc, path, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 154, std::move(callback)));
 }
 
 /// Asks for a folder: desktops only for now (R_DEVICE_UNSUPPORTED on iOS and Android).
 inline void file_select_folder_async(const RFileDialogDesc* desc, RDeviceCallback callback, void* user_data) { Rfile_select_folder_async(desc, callback, user_data); }
 inline void file_select_folder_async(const RFileDialogDesc* desc, std::function<void(RDeviceResult, const RPickedFile*, int)> callback) {
-	Rfile_select_folder_async(desc, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 146, std::move(callback)));
+	Rfile_select_folder_async(desc, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 155, std::move(callback)));
 }
 
 /// Returns: R_TRUE when Rcamera_take_photo can show a camera (none on desktops, nor in the iOS Simulator).
@@ -6313,7 +6935,7 @@ inline int camera_is_available() { return Rcamera_is_available(); }
 /// size in pixels, upright.
 inline void camera_take_photo(RDeviceCallback callback, void* user_data) { Rcamera_take_photo(callback, user_data); }
 inline void camera_take_photo(std::function<void(RDeviceResult, const RPickedFile*, int)> callback) {
-	Rcamera_take_photo([](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 147, std::move(callback)));
+	Rcamera_take_photo([](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 156, std::move(callback)));
 }
 
 /// Shows the photo picker of the system (desktops: a file dialog for
@@ -6323,7 +6945,7 @@ inline void camera_take_photo(std::function<void(RDeviceResult, const RPickedFil
 /// max_count How many photos may be picked; 0: no limit.
 inline void photo_pick(int max_count, RDeviceCallback callback, void* user_data) { Rphoto_pick(max_count, callback, user_data); }
 inline void photo_pick(int max_count, std::function<void(RDeviceResult, const RPickedFile*, int)> callback) {
-	Rphoto_pick(max_count, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 148, std::move(callback)));
+	Rphoto_pick(max_count, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 157, std::move(callback)));
 }
 
 /// Returns: R_TRUE when the device can play haptics (a phone; never a desktop).
@@ -6341,7 +6963,18 @@ inline int haptic_play(RHaptic haptic) { return Rhaptic_play(haptic); }
 /// closed. R_DEVICE_UNSUPPORTED on desktops.
 inline void share_show(const RShareDesc* desc, RDeviceCallback callback, void* user_data) { Rshare_show(desc, callback, user_data); }
 inline void share_show(const RShareDesc* desc, std::function<void(RDeviceResult, const RPickedFile*, int)> callback) {
-	Rshare_show(desc, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 149, std::move(callback)));
+	Rshare_show(desc, [](RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceResult, const RPickedFile*, int)>*>(kept_))(result, files, count); }, detail::keep(0, 158, std::move(callback)));
+}
+
+/// Sets the function that gets the answers to requests made before
+/// a restart. Set it at the start, after Rinit: the answers waiting are
+/// then given to it, and those that come later too, on the UI thread at a
+/// later frame (never inside this call), each once. Until a callback is
+/// set they are kept (Android: also across further restarts, for a day).
+/// `callback` NULL keeps them again. Forgotten by Rshutdown.
+inline void device_set_restored_callback(RDeviceRestoredCallback callback, void* user_data) { Rdevice_set_restored_callback(callback, user_data); }
+inline void device_set_restored_callback(std::function<void(RDeviceRequest, RDeviceResult, const RPickedFile*, int)> callback) {
+	Rdevice_set_restored_callback([](RDeviceRequest request, RDeviceResult result, const RPickedFile* files, int count, void* kept_) -> void { return (*static_cast<std::function<void(RDeviceRequest, RDeviceResult, const RPickedFile*, int)>*>(kept_))(request, result, files, count); }, detail::keep(0, 159, std::move(callback)));
 }
 
 /// Pushes a spring away from its target (units per second): it bounces back.
@@ -6404,7 +7037,7 @@ inline int xml_get_live_reload() { return Rxml_get_live_reload(); }
 
 inline void xml_set_reload_callback(RXmlReloadCallback callback, void* user_data) { Rxml_set_reload_callback(callback, user_data); }
 inline void xml_set_reload_callback(std::function<void(const char*, int)> callback) {
-	Rxml_set_reload_callback([](const char* path, int ok, void* kept_) -> void { return (*static_cast<std::function<void(const char*, int)>*>(kept_))(path, ok); }, detail::keep(0, 150, std::move(callback)));
+	Rxml_set_reload_callback([](const char* path, int ok, void* kept_) -> void { return (*static_cast<std::function<void(const char*, int)>*>(kept_))(path, ok); }, detail::keep(0, 160, std::move(callback)));
 }
 
 /// Looks at the files now, without waiting for the next look
@@ -6433,7 +7066,7 @@ inline const char* xml_get_registered_widget_name(int index) { return Rxml_get_r
 /// Returns: R_FALSE when the name is the one of a widget of Raven, or when too many tags are registered (64).
 inline int xml_register_tag(const char* tag, RXmlTagCreateCallback create, RXmlTagAttributeCallback set_attribute, void* user_data) { return Rxml_register_tag(tag, create, set_attribute, user_data); }
 inline int xml_register_tag(const char* tag, RXmlTagCreateCallback create, std::function<int(Rid, const char*, const char*)> set_attribute) {
-	return Rxml_register_tag(tag, create, [](Rid widget, const char* name, const char* value, void* kept_) -> int { return (*static_cast<std::function<int(Rid, const char*, const char*)>*>(kept_))(widget, name, value); }, detail::keep(detail::key_of(tag), 151, std::move(set_attribute)));
+	return Rxml_register_tag(tag, create, [](Rid widget, const char* name, const char* value, void* kept_) -> int { return (*static_cast<std::function<int(Rid, const char*, const char*)>*>(kept_))(widget, name, value); }, detail::keep(detail::key_of(tag), 161, std::move(set_attribute)));
 }
 
 inline void xml_unregister_tag(const char* tag) { Rxml_unregister_tag(tag); }
@@ -6515,12 +7148,12 @@ inline void script_set_limits(Ruint max_instructions, int max_depth, size_t max_
 
 inline void script_set_log_callback(RScriptLogCallback callback, void* user_data) { Rscript_set_log_callback(callback, user_data); }
 inline void script_set_log_callback(std::function<void(const char*)> callback) {
-	Rscript_set_log_callback([](const char* message, void* kept_) -> void { return (*static_cast<std::function<void(const char*)>*>(kept_))(message); }, detail::keep(0, 152, std::move(callback)));
+	Rscript_set_log_callback([](const char* message, void* kept_) -> void { return (*static_cast<std::function<void(const char*)>*>(kept_))(message); }, detail::keep(0, 162, std::move(callback)));
 }
 
 inline void script_set_diagnostic_callback(RScriptDiagnosticCallback callback, void* user_data) { Rscript_set_diagnostic_callback(callback, user_data); }
 inline void script_set_diagnostic_callback(std::function<void(RSeverity, const char*, const char*, int, int, const char*)> callback) {
-	Rscript_set_diagnostic_callback([](RSeverity severity, const char* code, const char* file, int line, int column, const char* text, void* kept_) -> void { return (*static_cast<std::function<void(RSeverity, const char*, const char*, int, int, const char*)>*>(kept_))(severity, code, file, line, column, text); }, detail::keep(0, 153, std::move(callback)));
+	Rscript_set_diagnostic_callback([](RSeverity severity, const char* code, const char* file, int line, int column, const char* text, void* kept_) -> void { return (*static_cast<std::function<void(RSeverity, const char*, const char*, int, int, const char*)>*>(kept_))(severity, code, file, line, column, text); }, detail::keep(0, 163, std::move(callback)));
 }
 
 /// Loads a CSV table of translations from a file. Returns the number of keys read, -1 on an error.
@@ -6562,7 +7195,7 @@ inline int locale_is_rtl() { return Rlocale_is_rtl(); }
 /// Called after the language or the tables changed (the widgets are already updated).
 inline void locale_set_changed_callback(RLocaleChangedCallback callback, void* user_data) { Rlocale_set_changed_callback(callback, user_data); }
 inline void locale_set_changed_callback(std::function<void(const char*)> callback) {
-	Rlocale_set_changed_callback([](const char* language, void* kept_) -> void { return (*static_cast<std::function<void(const char*)>*>(kept_))(language); }, detail::keep(0, 154, std::move(callback)));
+	Rlocale_set_changed_callback([](const char* language, void* kept_) -> void { return (*static_cast<std::function<void(const char*)>*>(kept_))(language); }, detail::keep(0, 164, std::move(callback)));
 }
 
 /// The text of a key in the current language (see the fallbacks above). Never NULL.
@@ -6793,6 +7426,14 @@ inline void host_permission_answer(RPermission permission, RPermissionStatus sta
 /// per request. Any thread.
 inline void host_service_complete(Ruint request, RDeviceResult result, const RPickedFile* files, int count) { Rhost_service_complete(request, result, files, count); }
 
+/// The answer to a request made before the application was started
+/// again (an embedder whose process the system ended while its screen was
+/// in front), for the Rdevice_set_restored_callback of the application:
+/// `service` is the kind of request it was (not R_HOST_SERVICE_SHARE); the
+/// files are copied. Kept until the application sets the callback, then
+/// given to it at a later frame. Any thread.
+inline void host_service_restored(RHostService service, RDeviceResult result, const RPickedFile* files, int count) { Rhost_service_restored(service, result, files, count); }
+
 /// R_TRUE makes what is drawn depend only on what the test does:
 /// every frame advances the animations by 1/60 s (Rset_animation_time_step),
 /// and the carets of the text fields stay lit instead of blinking. R_FALSE
@@ -6800,6 +7441,18 @@ inline void host_service_complete(Ruint request, RDeviceResult result, const RPi
 inline void test_set_deterministic(int enabled) { Rtest_set_deterministic(enabled); }
 
 inline int test_is_deterministic() { return Rtest_is_deterministic(); }
+
+/// Media players (raven_controls.h, VIDEO AND SOUND) made from now
+/// on play a fake clip instead of their file: `duration` seconds of
+/// `width` x `height` pictures, `fps` per second, computed from the time
+/// (the red channel of the top-left pixel is the number of the picture,
+/// modulo 256), with a sound track. It plays on the clock of the
+/// animations, so with Rtest_set_deterministic each frame is 1/60 s of
+/// it. It opens at the first frame after the load; a source whose name
+/// contains "invalid" fails then, one that ends in .wav, .mp3, .m4a, .aac,
+/// .ogg or .flac has no picture. Rmedia_is_supported is then R_TRUE.
+/// A duration of 0 or less gives the media of the system back.
+inline void test_set_fake_media(double duration, int width, int height, double fps) { Rtest_set_fake_media(duration, width, height, fps); }
 
 /// Returns: What the goldens of this run are made with, "OS-backend":
 /// "macos-metal", "linux-vulkan", "windows-vulkan", "web-webgl"... and

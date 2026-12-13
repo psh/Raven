@@ -10,9 +10,10 @@ in one state file per app; an app keeps its own strings there too. It also lists
 windows. Decide how much of it a Compose app should get from Raven rather than from its own state,
 and bind that.
 
-**Depends on:** [Merge Raven 0.3.1 into compose-raven](0509-merge-raven-0-3-1-into-compose-raven.md).
+**Depends on:** [Merge Raven 0.3.1 into compose-raven](archive/0509-merge-raven-0-3-1-into-compose-raven.md).
 
-17 functions (`raven_window.h`).
+15 functions (`raven_window.h`). Its window list (`Rwindow_get_count`, `Rwindow_get_at`) was the
+fork's already, merged with it in [0509](archive/0509-merge-raven-0-3-1-into-compose-raven.md).
 
 ## Remembering
 
@@ -21,17 +22,13 @@ and bind that.
 `Rstate_set_string`, `Rstate_get_string`, `Rstate_clear`, `Rstate_save`, `Rstate_set_path`,
 `Rstate_get_path`, `Rstate_set_save_delay`.
 
-## The windows
-
-`Rwindow_get_count`, `Rwindow_get_at`.
-
 Proposed: `application(id = "com.example.notes")` over `Rapp_set_id`;
 `rememberWindowState(key = "main")` restoring the placement, position and size Raven saved, and
 written back through `WindowState` (Compose holds the state, so Raven's own saving of the window
 may be what is bound, or only its file); a `Modifier.remember(RRemember)` or a parameter on the
 widgets Raven remembers, weighed against the Compose state that already drives them (a Splitter's
 fraction, a TabView's selection); `rememberSaveable`'s registry kept in `Rstate_*` so it survives
-a relaunch. The window list is likely written off: the composition knows its windows.
+a relaunch.
 
 ## Deliverables
 

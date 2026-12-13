@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(raven VERSION 0.3.0 DESCRIPTION "Raven - lightweight multithreaded GUI library in C" LANGUAGES C)
+project(raven VERSION 0.3.1 DESCRIPTION "Raven - lightweight multithreaded GUI library in C" LANGUAGES C)
 
 if(APPLE)
 	# Cocoa is the native macOS window API; almost all Raven code remains C.
@@ -35,6 +35,7 @@ option(RAVEN_BUILD_EXAMPLES "Build the example programs" ${RAVEN_IS_TOP_LEVEL})
 option(RAVEN_BUILD_TESTS "Build the tests and the benchmark" ${RAVEN_IS_TOP_LEVEL})
 option(RAVEN_BUILD_TOOLS "Build the tools (the designer)" ${RAVEN_IS_TOP_LEVEL})
 option(RAVEN_BUILD_INSTALLER "Build the Raven SDK Installer (tools/installer, C++17)" OFF)
+option(RAVEN_BUILD_FUZZERS "Build the libFuzzer programs of tests/fuzz (clang; the whole build is instrumented with ASan and UBSan)" OFF)
 option(RAVEN_BUILD_WEB "Compile the web pages (raven_web.h: they drive an installed Chromium-based browser) into the library" ON)
 option(RAVEN_BACKEND_VULKAN "Compile the Vulkan backend" ON)
 option(RAVEN_BACKEND_METAL "Compile the Metal backend (macOS, iOS)" ${APPLE})
@@ -73,6 +74,19 @@ endif()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(RavenCompilerOptions)
+
+if(RAVEN_BUILD_FUZZERS)
+	# libFuzzer comes with clang (not with Apple's: on macOS, the clang of Homebrew's llvm);
+	# the library is linked into each fuzzer, so it is static
+	if(NOT CMAKE_C_COMPILER_ID MATCHES "Clang" OR CMAKE_C_COMPILER_ID STREQUAL "AppleClang" OR MSVC OR RAVEN_BUILD_SHARED)
+		message(FATAL_ERROR "RAVEN_BUILD_FUZZERS needs clang with libFuzzer (not Apple clang, not clang-cl) and RAVEN_BUILD_SHARED=OFF")
+	endif()
+	# every file is instrumented for the coverage of libFuzzer and for the sanitizers, the library
+	# included; RAVEN_FUZZING: nothing is downloaded or opened outside (core/fs.c)
+	add_compile_options(-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -g)
+	add_link_options(-fsanitize=address,undefined)
+	add_compile_definitions(RAVEN_FUZZING)
+endif()
 
 if(EMSCRIPTEN)
     if(RAVEN_BACKEND_VULKAN OR RAVEN_BUILD_WEB OR RAVEN_BUILD_SHARED)
@@ -148,6 +162,9 @@ set(RAVEN_CORE_SOURCES
 	src/core/deflate.c
 	src/core/diff.c
 	src/core/diff.h
+	src/core/mermaid.c
+	src/core/mermaid.h
+	src/core/mermaid_layout.c
 	src/core/error.c
 	src/core/file.c
 	src/core/handle.c
@@ -216,6 +233,7 @@ set(RAVEN_WIDGET_SOURCES
 	src/widget/anim.c
 	src/widget/events.c
 	src/widget/touch.c
+	src/widget/text_touch.c
 	src/widget/layout.c
 	src/widget/direction.c
 	src/widget/paint.c
@@ -227,6 +245,7 @@ set(RAVEN_WIDGET_SOURCES
 	src/widget/widget.c
 	src/widget/widget.h
 	src/widget/window.c
+	src/widget/window_state.c
 	src/widget/inspector.c
 	src/widget/testing.c
 	src/widget/headless.c
@@ -280,6 +299,7 @@ set(RAVEN_WIDGETS_SOURCES
 	src/widgets/tree_view.c
 	src/widgets/viewport.c
 	src/widgets/table.c
+	src/widgets/tree_table.c
 	src/widgets/date_picker.c
 	src/widgets/time_picker.c
 	src/widgets/toast.c
@@ -294,6 +314,13 @@ set(RAVEN_WIDGETS_SOURCES
 	src/widgets/carousel.c
 	src/widgets/system_web_view.c
 	src/widgets/diff_view.c
+	src/widgets/mermaid_view.c
+	src/widgets/rich_text.c
+	src/widgets/rich_text.h
+	src/widgets/rich_text_doc.c
+	src/widgets/video_view.c
+	src/media/media.c
+	src/media/media.h
 	src/widgets/pdf_document.c
 	src/widgets/pdf_print.c
 )
@@ -490,6 +517,27 @@ elseif(NOT RAVEN_PLATFORM_SELECTED STREQUAL "null")
 	message(FATAL_ERROR "Raven: unknown RAVEN_PLATFORM '${RAVEN_PLATFORM_SELECTED}' (expected auto, win32, x11, cocoa, uikit, emscripten, android or null)")
 endif()
 
+# Video and sound (src/media): the media framework of the system. Each is loaded at run time, the
+# first time something is played, so that a program that plays nothing loads none of it and an
+# application links nothing more: AVFoundation with dlopen, Media Foundation with LoadLibrary (it is
+# missing from the "N" editions of Windows), GStreamer with dlopen where it is installed.
+if(APPLE)
+	list(APPEND RAVEN_PLATFORM_SOURCES src/media/media_avfoundation.m)
+	set_source_files_properties(src/media/media_avfoundation.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+	list(APPEND RAVEN_DEFINITIONS RAVEN_MEDIA_AVFOUNDATION)
+	find_library(RAVEN_FOUNDATION_FRAMEWORK Foundation)
+	if(NOT RAVEN_FOUNDATION_FRAMEWORK)
+		message(FATAL_ERROR "Raven: Apple builds require the Foundation framework (media/media_avfoundation.m)")
+	endif()
+	list(APPEND RAVEN_LIBRARIES ${RAVEN_FOUNDATION_FRAMEWORK})
+elseif(WIN32)
+	list(APPEND RAVEN_PLATFORM_SOURCES src/media/media_mf.c)
+	list(APPEND RAVEN_DEFINITIONS RAVEN_MEDIA_MEDIA_FOUNDATION)
+elseif(UNIX AND NOT ANDROID AND NOT EMSCRIPTEN)
+	list(APPEND RAVEN_PLATFORM_SOURCES src/media/media_gstreamer.c)
+	list(APPEND RAVEN_DEFINITIONS RAVEN_MEDIA_GSTREAMER)
+endif()
+
 if(RAVEN_BACKEND_WEBGL)
     if(NOT EMSCRIPTEN)
         message(FATAL_ERROR "The WebGL backend requires Emscripten")
@@ -565,6 +613,12 @@ if(RAVEN_WITH_SVG)
 endif()
 if(RAVEN_WITH_STB_IMAGE)
 	list(APPEND RAVEN_DEFINITIONS RAVEN_WITH_STB_IMAGE)
+	if(NOT MSVC)
+		# the integer IDCT of stb_image wraps on the coefficients of a damaged JPEG, as its SSE2
+		# version does by design (they give the same pixels): not a finding of UBSan in a build
+		# with the sanitizers (THIRD_PARTY.md); its other checks, and AddressSanitizer, stay
+		set_source_files_properties(src/render/image_decode.c PROPERTIES COMPILE_OPTIONS "-fno-sanitize=signed-integer-overflow")
+	endif()
 endif()
 
 # ---------------------------------------------------------------------------
@@ -696,6 +750,13 @@ if(RAVEN_BUILD_TESTS)
 	enable_testing()
 	add_subdirectory(tests)
 	add_subdirectory(bindings)
+endif()
+
+# the fuzzers (tests/fuzz): libFuzzer programs, or, in the tests of a static library, programs
+# that run their corpus (the fuzzers reach internal functions, which a shared library hides)
+if(RAVEN_BUILD_FUZZERS OR (RAVEN_BUILD_TESTS AND NOT RAVEN_BUILD_SHARED))
+	enable_testing()
+	add_subdirectory(tests/fuzz)
 endif()
 
 # (before the examples: one of them shows web pages; after enable_testing: it has a test)

@@ -122,23 +122,23 @@ static void test_waiting_inside_a_callback_is_refused(void) {
 static void test_the_window_list(void) {
 	Rid first, second, third;
 	CHECK(Rwindow_get_count() == 0);
-	CHECK(Rwindow_get(0) == R_INVALID_ID);
+	CHECK(Rwindow_get_at(0) == R_INVALID_ID);
 	first = window_from("<Window Title=\"first\"/>");
 	second = window_from("<Window Title=\"second\"/>");
 	CHECK(Rwindow_get_count() == 2);
-	CHECK(Rwindow_get(0) == first);
-	CHECK(Rwindow_get(1) == second);
-	CHECK(Rwindow_get(2) == R_INVALID_ID);
-	CHECK(Rwindow_get(-1) == R_INVALID_ID);
+	CHECK(Rwindow_get_at(0) == first);
+	CHECK(Rwindow_get_at(1) == second);
+	CHECK(Rwindow_get_at(2) == R_INVALID_ID);
+	CHECK(Rwindow_get_at(-1) == R_INVALID_ID);
 	/* a hidden window is still open */
 	Rwindow_hide(second);
 	CHECK(Rwindow_get_count() == 2);
 	Rwindow_destroy(first);
 	CHECK(Rwindow_get_count() == 1);
-	CHECK(Rwindow_get(0) == second);
+	CHECK(Rwindow_get_at(0) == second);
 	third = window_from("<Window Title=\"third\"/>");
 	CHECK(Rwindow_get_count() == 2);
-	CHECK((Rwindow_get(0) == second && Rwindow_get(1) == third) || (Rwindow_get(0) == third && Rwindow_get(1) == second));
+	CHECK((Rwindow_get_at(0) == second && Rwindow_get_at(1) == third) || (Rwindow_get_at(0) == third && Rwindow_get_at(1) == second));
 	Rwindow_destroy(second);
 	Rwindow_destroy(third);
 	CHECK(Rwindow_get_count() == 0);

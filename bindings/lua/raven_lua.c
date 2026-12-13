@@ -165,7 +165,7 @@ typedef struct rl_table {
 	void (*Rwindow_destroy)(Rid);
 	int (*Rwindow_is_valid)(Rid);
 	int (*Rwindow_get_count)(void);
-	Rid (*Rwindow_get)(int);
+	Rid (*Rwindow_get_at)(int);
 	void (*Rwindow_set_content)(Rid, Rid);
 	Rid (*Rwindow_get_content)(Rid);
 	void (*Rwindow_set_title)(Rid, const char*);
@@ -272,6 +272,21 @@ typedef struct rl_table {
 	int (*Rdrag_external_is_active)(void);
 	void (*Rwindow_register_shortcut)(Rid, RKey, Ruint, const char*);
 	void (*Rwindow_unregister_shortcut)(Rid, RKey, Ruint);
+	void (*Rapp_set_id)(const char*);
+	const char* (*Rapp_get_id)(void);
+	void (*Rwindow_set_remember)(Rid, const char*);
+	const char* (*Rwindow_get_remember)(Rid);
+	int (*Rwindow_save_state)(Rid);
+	int (*Rwindow_restore_state)(Rid);
+	void (*Rwidget_set_remember)(Rid, RRemember);
+	RRemember (*Rwidget_get_remember)(Rid);
+	void (*Rstate_set_string)(const char*, const char*);
+	const char* (*Rstate_get_string)(const char*, const char*);
+	void (*Rstate_clear)(void);
+	int (*Rstate_save)(void);
+	void (*Rstate_set_path)(const char*);
+	const char* (*Rstate_get_path)(void);
+	void (*Rstate_set_save_delay)(double);
 	void (*Rtouch_get_settings)(RTouchSettings*);
 	void (*Rtouch_set_settings)(const RTouchSettings*);
 	void (*Rtouch_get_default_settings)(RTouchSettings*);
@@ -534,6 +549,8 @@ typedef struct rl_table {
 	void (*Rlabel_set_color)(Rid, float, float, float, float);
 	void (*Rlabel_set_markdown)(Rid, int);
 	int (*Rlabel_get_markdown)(Rid);
+	void (*Rlabel_set_mermaid)(Rid, int);
+	int (*Rlabel_get_mermaid)(Rid);
 	void (*Rlabel_set_link_callback)(Rid, RLabelLinkCallback, void*);
 	const char* (*Rlabel_get_plain_text)(Rid);
 	void (*Rlabel_set_max_lines)(Rid, int);
@@ -803,6 +820,37 @@ typedef struct rl_table {
 	RTableColumnKind (*Rtable_get_column_kind)(Rid, int);
 	int (*Rtable_is_cell_checked)(Rid, int, int);
 	void (*Rtable_set_cell_checked)(Rid, int, int, int);
+	int (*Rtree_table_add_node)(Rid, int, const char*);
+	int (*Rtree_table_insert_node)(Rid, int, int, const char*);
+	void (*Rtree_table_remove_node)(Rid, int);
+	int (*Rtree_table_move_node)(Rid, int, int, int);
+	int (*Rtree_table_is_node_valid)(Rid, int);
+	int (*Rtree_table_get_node_count)(Rid);
+	int (*Rtree_table_get_parent)(Rid, int);
+	int (*Rtree_table_get_child_count)(Rid, int);
+	int (*Rtree_table_get_child)(Rid, int, int);
+	int (*Rtree_table_get_depth)(Rid, int);
+	void (*Rtree_table_set_node_cell)(Rid, int, int, const char*);
+	const char* (*Rtree_table_get_node_cell)(Rid, int, int);
+	void (*Rtree_table_set_node_icon)(Rid, int, Rid);
+	Rid (*Rtree_table_get_node_icon)(Rid, int);
+	void (*Rtree_table_set_node_has_children)(Rid, int, int);
+	void (*Rtree_table_set_expanded)(Rid, int, int);
+	int (*Rtree_table_is_expanded)(Rid, int);
+	void (*Rtree_table_expand_all)(Rid, int);
+	void (*Rtree_table_collapse_all)(Rid, int);
+	int (*Rtree_table_get_row_node)(Rid, int);
+	int (*Rtree_table_get_node_row)(Rid, int);
+	void (*Rtree_table_reveal_node)(Rid, int);
+	void (*Rtree_table_select_node)(Rid, int);
+	int (*Rtree_table_get_selected_node)(Rid);
+	void (*Rtree_table_set_expanded_callback)(Rid, RTreeTableExpandCallback, void*);
+	void (*Rtree_table_set_virtual)(Rid, RTreeTableChildCountCallback, RTreeTableChildCallback, RTreeTableHasChildrenCallback, RTreeTableNodeTextCallback, void*);
+	void (*Rtree_table_set_icon_callback)(Rid, RTreeTableNodeIconCallback, void*);
+	void (*Rtree_table_refresh)(Rid, int);
+	void (*Rtree_table_set_guide_lines)(Rid, int);
+	int (*Rtree_table_get_guide_lines)(Rid);
+	void (*Rtree_table_set_type_search)(Rid, int);
 	void (*Rdate_picker_set_date)(Rid, int, int, int);
 	void (*Rdate_picker_get_date)(Rid, int*, int*, int*);
 	void (*Rdate_picker_set_range)(Rid, int, int, int, int, int, int);
@@ -816,6 +864,20 @@ typedef struct rl_table {
 	const char* (*Rdate_picker_get_time_zone)(Rid);
 	void (*Rdate_picker_set_instant)(Rid, double);
 	double (*Rdate_picker_get_instant)(Rid);
+	void (*Rdate_picker_set_selection_mode)(Rid, RDateSelectionMode);
+	RDateSelectionMode (*Rdate_picker_get_selection_mode)(Rid);
+	void (*Rdate_picker_set_selection)(Rid, int, int, int, int, int, int);
+	int (*Rdate_picker_get_selection)(Rid, int*, int*, int*, int*, int*, int*);
+	void (*Rdate_picker_clear_selection)(Rid);
+	int (*Rdate_picker_get_selection_instants)(Rid, double*, double*);
+	void (*Rdate_picker_set_selection_callback)(Rid, RDateSelectionCallback, void*);
+	void (*Rdate_picker_set_month_count)(Rid, int);
+	int (*Rdate_picker_get_month_count)(Rid);
+	void (*Rdate_picker_set_selection_limits)(Rid, int, int);
+	void (*Rdate_picker_set_placeholder)(Rid, const char*);
+	void (*Rdate_picker_add_preset)(Rid, const char*, int, int, int, int, int, int);
+	void (*Rdate_picker_clear_presets)(Rid);
+	int (*Rdate_picker_get_preset_count)(Rid);
 	void (*Rtime_picker_set_time)(Rid, int, int, int);
 	void (*Rtime_picker_get_time)(Rid, int*, int*, int*);
 	void (*Rtime_picker_set_seconds_visible)(Rid, int);
@@ -1106,6 +1168,52 @@ typedef struct rl_table {
 	void (*Rsystem_web_view_set_navigation_callback)(Rid, RSystemWebViewNavigationCallback, void*);
 	void (*Rsystem_web_view_set_event_callback)(Rid, RSystemWebViewEventCallback, void*);
 	void* (*Rsystem_web_view_get_native_handle)(Rid);
+	int (*Rmedia_is_supported)(void);
+	const char* (*Rmedia_get_backend_name)(void);
+	Rid (*Rmedia_player_create)(void);
+	void (*Rmedia_player_destroy)(Rid);
+	int (*Rmedia_player_is_valid)(Rid);
+	int (*Rmedia_player_load_file)(Rid, const char*);
+	int (*Rmedia_player_load_url)(Rid, const char*);
+	void (*Rmedia_player_close)(Rid);
+	const char* (*Rmedia_player_get_source)(Rid);
+	void (*Rmedia_player_play)(Rid);
+	void (*Rmedia_player_pause)(Rid);
+	void (*Rmedia_player_stop)(Rid);
+	void (*Rmedia_player_seek)(Rid, double);
+	RMediaState (*Rmedia_player_get_state)(Rid);
+	double (*Rmedia_player_get_position)(Rid);
+	double (*Rmedia_player_get_duration)(Rid);
+	int (*Rmedia_player_get_video_size)(Rid, int*, int*);
+	int (*Rmedia_player_has_audio)(Rid);
+	const char* (*Rmedia_player_get_error)(Rid);
+	void (*Rmedia_player_set_volume)(Rid, float);
+	float (*Rmedia_player_get_volume)(Rid);
+	void (*Rmedia_player_set_muted)(Rid, int);
+	int (*Rmedia_player_is_muted)(Rid);
+	void (*Rmedia_player_set_loop)(Rid, int);
+	int (*Rmedia_player_get_loop)(Rid);
+	void (*Rmedia_player_set_rate)(Rid, float);
+	float (*Rmedia_player_get_rate)(Rid);
+	Rid (*Rmedia_player_get_texture)(Rid);
+	int (*Rmedia_player_get_frame_count)(Rid);
+	void (*Rmedia_player_set_event_callback)(Rid, RMediaEventCallback, void*);
+	Rid (*Rsound_play)(const char*, float);
+	void (*Rsound_stop_all)(void);
+	Rid (*Rvideo_view_create)(void);
+	Rid (*Rvideo_view_get_player)(Rid);
+	int (*Rvideo_view_load_file)(Rid, const char*);
+	int (*Rvideo_view_load_url)(Rid, const char*);
+	void (*Rvideo_view_set_autoplay)(Rid, int);
+	int (*Rvideo_view_get_autoplay)(Rid);
+	void (*Rvideo_view_set_stretch)(Rid, RStretch);
+	RStretch (*Rvideo_view_get_stretch)(Rid);
+	void (*Rvideo_view_set_controls)(Rid, int);
+	int (*Rvideo_view_get_controls)(Rid);
+	int (*Rvideo_view_are_controls_visible)(Rid);
+	void (*Rvideo_view_set_fullscreen_callback)(Rid, RVideoViewFullscreenCallback, void*);
+	void (*Rvideo_view_set_fullscreen)(Rid, int);
+	int (*Rvideo_view_is_fullscreen)(Rid);
 	Rid (*Rpdf_document_create)(void);
 	void (*Rpdf_document_delete)(Rid);
 	void (*Rpdf_document_set_title)(Rid, const char*);
@@ -1228,6 +1336,52 @@ typedef struct rl_table {
 	void (*Rtext_editor_clear_token_colors)(Rid);
 	void (*Rtext_editor_get_token_color)(Rid, RToken, float*, float*, float*, float*);
 	void (*Rtext_editor_set_changed_callback)(Rid, RTextEditorChangedCallback, void*);
+	Rid (*Rrich_text_editor_create)(void);
+	void (*Rrich_text_editor_set_markdown)(Rid, const char*);
+	const char* (*Rrich_text_editor_get_markdown)(Rid);
+	void (*Rrich_text_editor_set_html)(Rid, const char*);
+	const char* (*Rrich_text_editor_get_html)(Rid);
+	void (*Rrich_text_editor_set_text)(Rid, const char*);
+	const char* (*Rrich_text_editor_get_text)(Rid);
+	void (*Rrich_text_editor_insert_text)(Rid, const char*);
+	void (*Rrich_text_editor_insert_html)(Rid, const char*);
+	void (*Rrich_text_editor_insert_markdown)(Rid, const char*);
+	int (*Rrich_text_editor_get_paragraph_count)(Rid);
+	const char* (*Rrich_text_editor_get_paragraph_text)(Rid, int);
+	RRichTextBlock (*Rrich_text_editor_get_paragraph_block)(Rid, int);
+	int (*Rrich_text_editor_get_paragraph_indent)(Rid, int);
+	Ruint (*Rrich_text_editor_get_style_at)(Rid, int, int);
+	void (*Rrich_text_editor_set_selection)(Rid, int, int, int, int);
+	void (*Rrich_text_editor_get_selection)(Rid, int*, int*, int*, int*);
+	void (*Rrich_text_editor_select_all)(Rid);
+	const char* (*Rrich_text_editor_get_selected_text)(Rid);
+	void (*Rrich_text_editor_set_style)(Rid, Ruint, int);
+	void (*Rrich_text_editor_toggle_style)(Rid, Ruint);
+	Ruint (*Rrich_text_editor_get_style)(Rid);
+	void (*Rrich_text_editor_set_block)(Rid, RRichTextBlock);
+	RRichTextBlock (*Rrich_text_editor_get_block)(Rid);
+	void (*Rrich_text_editor_indent)(Rid, int);
+	void (*Rrich_text_editor_set_link)(Rid, const char*);
+	const char* (*Rrich_text_editor_get_link)(Rid);
+	void (*Rrich_text_editor_edit_link)(Rid);
+	int (*Rrich_text_editor_undo)(Rid);
+	int (*Rrich_text_editor_redo)(Rid);
+	int (*Rrich_text_editor_can_undo)(Rid);
+	int (*Rrich_text_editor_can_redo)(Rid);
+	void (*Rrich_text_editor_clear_history)(Rid);
+	void (*Rrich_text_editor_set_read_only)(Rid, int);
+	int (*Rrich_text_editor_is_read_only)(Rid);
+	void (*Rrich_text_editor_set_placeholder)(Rid, const char*);
+	void (*Rrich_text_editor_set_toolbar)(Rid, int);
+	int (*Rrich_text_editor_get_toolbar)(Rid);
+	void (*Rrich_text_editor_set_markdown_shortcuts)(Rid, int);
+	void (*Rrich_text_editor_set_spell_check)(Rid, int);
+	void (*Rrich_text_editor_set_spell_language)(Rid, const char*);
+	void (*Rrich_text_editor_set_font)(Rid, Rid, float);
+	void (*Rrich_text_editor_scroll_to_caret)(Rid);
+	void (*Rrich_text_editor_set_changed_callback)(Rid, RRichTextChangedCallback, void*);
+	void (*Rrich_text_editor_set_selection_callback)(Rid, RRichTextChangedCallback, void*);
+	void (*Rrich_text_editor_set_link_callback)(Rid, RRichTextLinkCallback, void*);
 	Rid (*Rheader_bar_create)(const char*);
 	void (*Rheader_bar_set_title)(Rid, const char*);
 	void (*Rheader_bar_set_buttons)(Rid, Ruint);
@@ -1522,6 +1676,29 @@ typedef struct rl_table {
 	void (*Rdiff_view_clear_annotations)(Rid);
 	const char* (*Rdiff_view_get_selected_text)(Rid);
 	void (*Rdiff_view_set_line_clicked_callback)(Rid, RDiffViewLineCallback, void*);
+	Rid (*Rmermaid_view_create)(const char*);
+	void (*Rmermaid_view_set_source)(Rid, const char*);
+	const char* (*Rmermaid_view_get_source)(Rid);
+	int (*Rmermaid_view_load_file)(Rid, const char*);
+	RMermaidKind (*Rmermaid_view_get_kind)(Rid);
+	int (*Rmermaid_view_get_error_line)(Rid);
+	const char* (*Rmermaid_view_get_error)(Rid);
+	const char* (*Rmermaid_view_get_summary)(Rid);
+	int (*Rmermaid_view_get_node_count)(Rid);
+	int (*Rmermaid_view_get_node)(Rid, int, const char**, const char**, float*, float*, float*, float*);
+	int (*Rmermaid_view_get_edge_count)(Rid);
+	int (*Rmermaid_view_get_edge)(Rid, int, int*, int*, const char**);
+	void (*Rmermaid_view_get_diagram_size)(Rid, float*, float*);
+	void (*Rmermaid_view_set_fit)(Rid, RMermaidFit);
+	RMermaidFit (*Rmermaid_view_get_fit)(Rid);
+	void (*Rmermaid_view_set_zoom)(Rid, float);
+	float (*Rmermaid_view_get_zoom)(Rid);
+	float (*Rmermaid_view_get_scale)(Rid);
+	int (*Rmermaid_view_save_png)(Rid, const char*);
+	int (*Rmermaid_view_save_svg)(Rid, const char*);
+	char* (*Rmermaid_view_to_svg)(Rid, size_t*);
+	RMermaidKind (*Rmermaid_check)(const char*, int*);
+	char* (*Rmermaid_check_message)(const char*, size_t*);
 	void (*Rdialog_open)(Rid, Rid, RDialogClosedCallback, void*);
 	void (*Rdialog_close)(Rid, int);
 	void (*Rdialog_set_dismiss_callback)(Rid, RDialogDismissCallback, void*);
@@ -1587,6 +1764,7 @@ typedef struct rl_table {
 	int (*Rhaptic_is_supported)(void);
 	int (*Rhaptic_play)(RHaptic);
 	void (*Rshare_show)(const RShareDesc*, RDeviceCallback, void*);
+	void (*Rdevice_set_restored_callback)(RDeviceRestoredCallback, void*);
 	void (*Rviewport_set_texture)(Rid, Rid);
 	void (*Rviewport_set_stretch)(Rid, RStretch);
 	void (*Rviewport_set_flip_y)(Rid, int);
@@ -1798,8 +1976,10 @@ typedef struct rl_table {
 	void (*Rhost_inject_close)(Rid);
 	void (*Rhost_permission_answer)(RPermission, RPermissionStatus);
 	void (*Rhost_service_complete)(Ruint, RDeviceResult, const RPickedFile*, int);
+	void (*Rhost_service_restored)(RHostService, RDeviceResult, const RPickedFile*, int);
 	void (*Rtest_set_deterministic)(int);
 	int (*Rtest_is_deterministic)(void);
+	void (*Rtest_set_fake_media)(double, int, int, double);
 	const char* (*Rtest_get_platform_tag)(void);
 	int (*Rtest_system_web_view_cutouts)(Rid, int*, int);
 	Rid (*Rtest_find)(Rid, const char*);
@@ -1926,7 +2106,7 @@ static const struct {
 	{"Rwindow_destroy", offsetof(rl_table, Rwindow_destroy)},
 	{"Rwindow_is_valid", offsetof(rl_table, Rwindow_is_valid)},
 	{"Rwindow_get_count", offsetof(rl_table, Rwindow_get_count)},
-	{"Rwindow_get", offsetof(rl_table, Rwindow_get)},
+	{"Rwindow_get_at", offsetof(rl_table, Rwindow_get_at)},
 	{"Rwindow_set_content", offsetof(rl_table, Rwindow_set_content)},
 	{"Rwindow_get_content", offsetof(rl_table, Rwindow_get_content)},
 	{"Rwindow_set_title", offsetof(rl_table, Rwindow_set_title)},
@@ -2033,6 +2213,21 @@ static const struct {
 	{"Rdrag_external_is_active", offsetof(rl_table, Rdrag_external_is_active)},
 	{"Rwindow_register_shortcut", offsetof(rl_table, Rwindow_register_shortcut)},
 	{"Rwindow_unregister_shortcut", offsetof(rl_table, Rwindow_unregister_shortcut)},
+	{"Rapp_set_id", offsetof(rl_table, Rapp_set_id)},
+	{"Rapp_get_id", offsetof(rl_table, Rapp_get_id)},
+	{"Rwindow_set_remember", offsetof(rl_table, Rwindow_set_remember)},
+	{"Rwindow_get_remember", offsetof(rl_table, Rwindow_get_remember)},
+	{"Rwindow_save_state", offsetof(rl_table, Rwindow_save_state)},
+	{"Rwindow_restore_state", offsetof(rl_table, Rwindow_restore_state)},
+	{"Rwidget_set_remember", offsetof(rl_table, Rwidget_set_remember)},
+	{"Rwidget_get_remember", offsetof(rl_table, Rwidget_get_remember)},
+	{"Rstate_set_string", offsetof(rl_table, Rstate_set_string)},
+	{"Rstate_get_string", offsetof(rl_table, Rstate_get_string)},
+	{"Rstate_clear", offsetof(rl_table, Rstate_clear)},
+	{"Rstate_save", offsetof(rl_table, Rstate_save)},
+	{"Rstate_set_path", offsetof(rl_table, Rstate_set_path)},
+	{"Rstate_get_path", offsetof(rl_table, Rstate_get_path)},
+	{"Rstate_set_save_delay", offsetof(rl_table, Rstate_set_save_delay)},
 	{"Rtouch_get_settings", offsetof(rl_table, Rtouch_get_settings)},
 	{"Rtouch_set_settings", offsetof(rl_table, Rtouch_set_settings)},
 	{"Rtouch_get_default_settings", offsetof(rl_table, Rtouch_get_default_settings)},
@@ -2295,6 +2490,8 @@ static const struct {
 	{"Rlabel_set_color", offsetof(rl_table, Rlabel_set_color)},
 	{"Rlabel_set_markdown", offsetof(rl_table, Rlabel_set_markdown)},
 	{"Rlabel_get_markdown", offsetof(rl_table, Rlabel_get_markdown)},
+	{"Rlabel_set_mermaid", offsetof(rl_table, Rlabel_set_mermaid)},
+	{"Rlabel_get_mermaid", offsetof(rl_table, Rlabel_get_mermaid)},
 	{"Rlabel_set_link_callback", offsetof(rl_table, Rlabel_set_link_callback)},
 	{"Rlabel_get_plain_text", offsetof(rl_table, Rlabel_get_plain_text)},
 	{"Rlabel_set_max_lines", offsetof(rl_table, Rlabel_set_max_lines)},
@@ -2564,6 +2761,37 @@ static const struct {
 	{"Rtable_get_column_kind", offsetof(rl_table, Rtable_get_column_kind)},
 	{"Rtable_is_cell_checked", offsetof(rl_table, Rtable_is_cell_checked)},
 	{"Rtable_set_cell_checked", offsetof(rl_table, Rtable_set_cell_checked)},
+	{"Rtree_table_add_node", offsetof(rl_table, Rtree_table_add_node)},
+	{"Rtree_table_insert_node", offsetof(rl_table, Rtree_table_insert_node)},
+	{"Rtree_table_remove_node", offsetof(rl_table, Rtree_table_remove_node)},
+	{"Rtree_table_move_node", offsetof(rl_table, Rtree_table_move_node)},
+	{"Rtree_table_is_node_valid", offsetof(rl_table, Rtree_table_is_node_valid)},
+	{"Rtree_table_get_node_count", offsetof(rl_table, Rtree_table_get_node_count)},
+	{"Rtree_table_get_parent", offsetof(rl_table, Rtree_table_get_parent)},
+	{"Rtree_table_get_child_count", offsetof(rl_table, Rtree_table_get_child_count)},
+	{"Rtree_table_get_child", offsetof(rl_table, Rtree_table_get_child)},
+	{"Rtree_table_get_depth", offsetof(rl_table, Rtree_table_get_depth)},
+	{"Rtree_table_set_node_cell", offsetof(rl_table, Rtree_table_set_node_cell)},
+	{"Rtree_table_get_node_cell", offsetof(rl_table, Rtree_table_get_node_cell)},
+	{"Rtree_table_set_node_icon", offsetof(rl_table, Rtree_table_set_node_icon)},
+	{"Rtree_table_get_node_icon", offsetof(rl_table, Rtree_table_get_node_icon)},
+	{"Rtree_table_set_node_has_children", offsetof(rl_table, Rtree_table_set_node_has_children)},
+	{"Rtree_table_set_expanded", offsetof(rl_table, Rtree_table_set_expanded)},
+	{"Rtree_table_is_expanded", offsetof(rl_table, Rtree_table_is_expanded)},
+	{"Rtree_table_expand_all", offsetof(rl_table, Rtree_table_expand_all)},
+	{"Rtree_table_collapse_all", offsetof(rl_table, Rtree_table_collapse_all)},
+	{"Rtree_table_get_row_node", offsetof(rl_table, Rtree_table_get_row_node)},
+	{"Rtree_table_get_node_row", offsetof(rl_table, Rtree_table_get_node_row)},
+	{"Rtree_table_reveal_node", offsetof(rl_table, Rtree_table_reveal_node)},
+	{"Rtree_table_select_node", offsetof(rl_table, Rtree_table_select_node)},
+	{"Rtree_table_get_selected_node", offsetof(rl_table, Rtree_table_get_selected_node)},
+	{"Rtree_table_set_expanded_callback", offsetof(rl_table, Rtree_table_set_expanded_callback)},
+	{"Rtree_table_set_virtual", offsetof(rl_table, Rtree_table_set_virtual)},
+	{"Rtree_table_set_icon_callback", offsetof(rl_table, Rtree_table_set_icon_callback)},
+	{"Rtree_table_refresh", offsetof(rl_table, Rtree_table_refresh)},
+	{"Rtree_table_set_guide_lines", offsetof(rl_table, Rtree_table_set_guide_lines)},
+	{"Rtree_table_get_guide_lines", offsetof(rl_table, Rtree_table_get_guide_lines)},
+	{"Rtree_table_set_type_search", offsetof(rl_table, Rtree_table_set_type_search)},
 	{"Rdate_picker_set_date", offsetof(rl_table, Rdate_picker_set_date)},
 	{"Rdate_picker_get_date", offsetof(rl_table, Rdate_picker_get_date)},
 	{"Rdate_picker_set_range", offsetof(rl_table, Rdate_picker_set_range)},
@@ -2577,6 +2805,20 @@ static const struct {
 	{"Rdate_picker_get_time_zone", offsetof(rl_table, Rdate_picker_get_time_zone)},
 	{"Rdate_picker_set_instant", offsetof(rl_table, Rdate_picker_set_instant)},
 	{"Rdate_picker_get_instant", offsetof(rl_table, Rdate_picker_get_instant)},
+	{"Rdate_picker_set_selection_mode", offsetof(rl_table, Rdate_picker_set_selection_mode)},
+	{"Rdate_picker_get_selection_mode", offsetof(rl_table, Rdate_picker_get_selection_mode)},
+	{"Rdate_picker_set_selection", offsetof(rl_table, Rdate_picker_set_selection)},
+	{"Rdate_picker_get_selection", offsetof(rl_table, Rdate_picker_get_selection)},
+	{"Rdate_picker_clear_selection", offsetof(rl_table, Rdate_picker_clear_selection)},
+	{"Rdate_picker_get_selection_instants", offsetof(rl_table, Rdate_picker_get_selection_instants)},
+	{"Rdate_picker_set_selection_callback", offsetof(rl_table, Rdate_picker_set_selection_callback)},
+	{"Rdate_picker_set_month_count", offsetof(rl_table, Rdate_picker_set_month_count)},
+	{"Rdate_picker_get_month_count", offsetof(rl_table, Rdate_picker_get_month_count)},
+	{"Rdate_picker_set_selection_limits", offsetof(rl_table, Rdate_picker_set_selection_limits)},
+	{"Rdate_picker_set_placeholder", offsetof(rl_table, Rdate_picker_set_placeholder)},
+	{"Rdate_picker_add_preset", offsetof(rl_table, Rdate_picker_add_preset)},
+	{"Rdate_picker_clear_presets", offsetof(rl_table, Rdate_picker_clear_presets)},
+	{"Rdate_picker_get_preset_count", offsetof(rl_table, Rdate_picker_get_preset_count)},
 	{"Rtime_picker_set_time", offsetof(rl_table, Rtime_picker_set_time)},
 	{"Rtime_picker_get_time", offsetof(rl_table, Rtime_picker_get_time)},
 	{"Rtime_picker_set_seconds_visible", offsetof(rl_table, Rtime_picker_set_seconds_visible)},
@@ -2867,6 +3109,52 @@ static const struct {
 	{"Rsystem_web_view_set_navigation_callback", offsetof(rl_table, Rsystem_web_view_set_navigation_callback)},
 	{"Rsystem_web_view_set_event_callback", offsetof(rl_table, Rsystem_web_view_set_event_callback)},
 	{"Rsystem_web_view_get_native_handle", offsetof(rl_table, Rsystem_web_view_get_native_handle)},
+	{"Rmedia_is_supported", offsetof(rl_table, Rmedia_is_supported)},
+	{"Rmedia_get_backend_name", offsetof(rl_table, Rmedia_get_backend_name)},
+	{"Rmedia_player_create", offsetof(rl_table, Rmedia_player_create)},
+	{"Rmedia_player_destroy", offsetof(rl_table, Rmedia_player_destroy)},
+	{"Rmedia_player_is_valid", offsetof(rl_table, Rmedia_player_is_valid)},
+	{"Rmedia_player_load_file", offsetof(rl_table, Rmedia_player_load_file)},
+	{"Rmedia_player_load_url", offsetof(rl_table, Rmedia_player_load_url)},
+	{"Rmedia_player_close", offsetof(rl_table, Rmedia_player_close)},
+	{"Rmedia_player_get_source", offsetof(rl_table, Rmedia_player_get_source)},
+	{"Rmedia_player_play", offsetof(rl_table, Rmedia_player_play)},
+	{"Rmedia_player_pause", offsetof(rl_table, Rmedia_player_pause)},
+	{"Rmedia_player_stop", offsetof(rl_table, Rmedia_player_stop)},
+	{"Rmedia_player_seek", offsetof(rl_table, Rmedia_player_seek)},
+	{"Rmedia_player_get_state", offsetof(rl_table, Rmedia_player_get_state)},
+	{"Rmedia_player_get_position", offsetof(rl_table, Rmedia_player_get_position)},
+	{"Rmedia_player_get_duration", offsetof(rl_table, Rmedia_player_get_duration)},
+	{"Rmedia_player_get_video_size", offsetof(rl_table, Rmedia_player_get_video_size)},
+	{"Rmedia_player_has_audio", offsetof(rl_table, Rmedia_player_has_audio)},
+	{"Rmedia_player_get_error", offsetof(rl_table, Rmedia_player_get_error)},
+	{"Rmedia_player_set_volume", offsetof(rl_table, Rmedia_player_set_volume)},
+	{"Rmedia_player_get_volume", offsetof(rl_table, Rmedia_player_get_volume)},
+	{"Rmedia_player_set_muted", offsetof(rl_table, Rmedia_player_set_muted)},
+	{"Rmedia_player_is_muted", offsetof(rl_table, Rmedia_player_is_muted)},
+	{"Rmedia_player_set_loop", offsetof(rl_table, Rmedia_player_set_loop)},
+	{"Rmedia_player_get_loop", offsetof(rl_table, Rmedia_player_get_loop)},
+	{"Rmedia_player_set_rate", offsetof(rl_table, Rmedia_player_set_rate)},
+	{"Rmedia_player_get_rate", offsetof(rl_table, Rmedia_player_get_rate)},
+	{"Rmedia_player_get_texture", offsetof(rl_table, Rmedia_player_get_texture)},
+	{"Rmedia_player_get_frame_count", offsetof(rl_table, Rmedia_player_get_frame_count)},
+	{"Rmedia_player_set_event_callback", offsetof(rl_table, Rmedia_player_set_event_callback)},
+	{"Rsound_play", offsetof(rl_table, Rsound_play)},
+	{"Rsound_stop_all", offsetof(rl_table, Rsound_stop_all)},
+	{"Rvideo_view_create", offsetof(rl_table, Rvideo_view_create)},
+	{"Rvideo_view_get_player", offsetof(rl_table, Rvideo_view_get_player)},
+	{"Rvideo_view_load_file", offsetof(rl_table, Rvideo_view_load_file)},
+	{"Rvideo_view_load_url", offsetof(rl_table, Rvideo_view_load_url)},
+	{"Rvideo_view_set_autoplay", offsetof(rl_table, Rvideo_view_set_autoplay)},
+	{"Rvideo_view_get_autoplay", offsetof(rl_table, Rvideo_view_get_autoplay)},
+	{"Rvideo_view_set_stretch", offsetof(rl_table, Rvideo_view_set_stretch)},
+	{"Rvideo_view_get_stretch", offsetof(rl_table, Rvideo_view_get_stretch)},
+	{"Rvideo_view_set_controls", offsetof(rl_table, Rvideo_view_set_controls)},
+	{"Rvideo_view_get_controls", offsetof(rl_table, Rvideo_view_get_controls)},
+	{"Rvideo_view_are_controls_visible", offsetof(rl_table, Rvideo_view_are_controls_visible)},
+	{"Rvideo_view_set_fullscreen_callback", offsetof(rl_table, Rvideo_view_set_fullscreen_callback)},
+	{"Rvideo_view_set_fullscreen", offsetof(rl_table, Rvideo_view_set_fullscreen)},
+	{"Rvideo_view_is_fullscreen", offsetof(rl_table, Rvideo_view_is_fullscreen)},
 	{"Rpdf_document_create", offsetof(rl_table, Rpdf_document_create)},
 	{"Rpdf_document_delete", offsetof(rl_table, Rpdf_document_delete)},
 	{"Rpdf_document_set_title", offsetof(rl_table, Rpdf_document_set_title)},
@@ -2989,6 +3277,52 @@ static const struct {
 	{"Rtext_editor_clear_token_colors", offsetof(rl_table, Rtext_editor_clear_token_colors)},
 	{"Rtext_editor_get_token_color", offsetof(rl_table, Rtext_editor_get_token_color)},
 	{"Rtext_editor_set_changed_callback", offsetof(rl_table, Rtext_editor_set_changed_callback)},
+	{"Rrich_text_editor_create", offsetof(rl_table, Rrich_text_editor_create)},
+	{"Rrich_text_editor_set_markdown", offsetof(rl_table, Rrich_text_editor_set_markdown)},
+	{"Rrich_text_editor_get_markdown", offsetof(rl_table, Rrich_text_editor_get_markdown)},
+	{"Rrich_text_editor_set_html", offsetof(rl_table, Rrich_text_editor_set_html)},
+	{"Rrich_text_editor_get_html", offsetof(rl_table, Rrich_text_editor_get_html)},
+	{"Rrich_text_editor_set_text", offsetof(rl_table, Rrich_text_editor_set_text)},
+	{"Rrich_text_editor_get_text", offsetof(rl_table, Rrich_text_editor_get_text)},
+	{"Rrich_text_editor_insert_text", offsetof(rl_table, Rrich_text_editor_insert_text)},
+	{"Rrich_text_editor_insert_html", offsetof(rl_table, Rrich_text_editor_insert_html)},
+	{"Rrich_text_editor_insert_markdown", offsetof(rl_table, Rrich_text_editor_insert_markdown)},
+	{"Rrich_text_editor_get_paragraph_count", offsetof(rl_table, Rrich_text_editor_get_paragraph_count)},
+	{"Rrich_text_editor_get_paragraph_text", offsetof(rl_table, Rrich_text_editor_get_paragraph_text)},
+	{"Rrich_text_editor_get_paragraph_block", offsetof(rl_table, Rrich_text_editor_get_paragraph_block)},
+	{"Rrich_text_editor_get_paragraph_indent", offsetof(rl_table, Rrich_text_editor_get_paragraph_indent)},
+	{"Rrich_text_editor_get_style_at", offsetof(rl_table, Rrich_text_editor_get_style_at)},
+	{"Rrich_text_editor_set_selection", offsetof(rl_table, Rrich_text_editor_set_selection)},
+	{"Rrich_text_editor_get_selection", offsetof(rl_table, Rrich_text_editor_get_selection)},
+	{"Rrich_text_editor_select_all", offsetof(rl_table, Rrich_text_editor_select_all)},
+	{"Rrich_text_editor_get_selected_text", offsetof(rl_table, Rrich_text_editor_get_selected_text)},
+	{"Rrich_text_editor_set_style", offsetof(rl_table, Rrich_text_editor_set_style)},
+	{"Rrich_text_editor_toggle_style", offsetof(rl_table, Rrich_text_editor_toggle_style)},
+	{"Rrich_text_editor_get_style", offsetof(rl_table, Rrich_text_editor_get_style)},
+	{"Rrich_text_editor_set_block", offsetof(rl_table, Rrich_text_editor_set_block)},
+	{"Rrich_text_editor_get_block", offsetof(rl_table, Rrich_text_editor_get_block)},
+	{"Rrich_text_editor_indent", offsetof(rl_table, Rrich_text_editor_indent)},
+	{"Rrich_text_editor_set_link", offsetof(rl_table, Rrich_text_editor_set_link)},
+	{"Rrich_text_editor_get_link", offsetof(rl_table, Rrich_text_editor_get_link)},
+	{"Rrich_text_editor_edit_link", offsetof(rl_table, Rrich_text_editor_edit_link)},
+	{"Rrich_text_editor_undo", offsetof(rl_table, Rrich_text_editor_undo)},
+	{"Rrich_text_editor_redo", offsetof(rl_table, Rrich_text_editor_redo)},
+	{"Rrich_text_editor_can_undo", offsetof(rl_table, Rrich_text_editor_can_undo)},
+	{"Rrich_text_editor_can_redo", offsetof(rl_table, Rrich_text_editor_can_redo)},
+	{"Rrich_text_editor_clear_history", offsetof(rl_table, Rrich_text_editor_clear_history)},
+	{"Rrich_text_editor_set_read_only", offsetof(rl_table, Rrich_text_editor_set_read_only)},
+	{"Rrich_text_editor_is_read_only", offsetof(rl_table, Rrich_text_editor_is_read_only)},
+	{"Rrich_text_editor_set_placeholder", offsetof(rl_table, Rrich_text_editor_set_placeholder)},
+	{"Rrich_text_editor_set_toolbar", offsetof(rl_table, Rrich_text_editor_set_toolbar)},
+	{"Rrich_text_editor_get_toolbar", offsetof(rl_table, Rrich_text_editor_get_toolbar)},
+	{"Rrich_text_editor_set_markdown_shortcuts", offsetof(rl_table, Rrich_text_editor_set_markdown_shortcuts)},
+	{"Rrich_text_editor_set_spell_check", offsetof(rl_table, Rrich_text_editor_set_spell_check)},
+	{"Rrich_text_editor_set_spell_language", offsetof(rl_table, Rrich_text_editor_set_spell_language)},
+	{"Rrich_text_editor_set_font", offsetof(rl_table, Rrich_text_editor_set_font)},
+	{"Rrich_text_editor_scroll_to_caret", offsetof(rl_table, Rrich_text_editor_scroll_to_caret)},
+	{"Rrich_text_editor_set_changed_callback", offsetof(rl_table, Rrich_text_editor_set_changed_callback)},
+	{"Rrich_text_editor_set_selection_callback", offsetof(rl_table, Rrich_text_editor_set_selection_callback)},
+	{"Rrich_text_editor_set_link_callback", offsetof(rl_table, Rrich_text_editor_set_link_callback)},
 	{"Rheader_bar_create", offsetof(rl_table, Rheader_bar_create)},
 	{"Rheader_bar_set_title", offsetof(rl_table, Rheader_bar_set_title)},
 	{"Rheader_bar_set_buttons", offsetof(rl_table, Rheader_bar_set_buttons)},
@@ -3283,6 +3617,29 @@ static const struct {
 	{"Rdiff_view_clear_annotations", offsetof(rl_table, Rdiff_view_clear_annotations)},
 	{"Rdiff_view_get_selected_text", offsetof(rl_table, Rdiff_view_get_selected_text)},
 	{"Rdiff_view_set_line_clicked_callback", offsetof(rl_table, Rdiff_view_set_line_clicked_callback)},
+	{"Rmermaid_view_create", offsetof(rl_table, Rmermaid_view_create)},
+	{"Rmermaid_view_set_source", offsetof(rl_table, Rmermaid_view_set_source)},
+	{"Rmermaid_view_get_source", offsetof(rl_table, Rmermaid_view_get_source)},
+	{"Rmermaid_view_load_file", offsetof(rl_table, Rmermaid_view_load_file)},
+	{"Rmermaid_view_get_kind", offsetof(rl_table, Rmermaid_view_get_kind)},
+	{"Rmermaid_view_get_error_line", offsetof(rl_table, Rmermaid_view_get_error_line)},
+	{"Rmermaid_view_get_error", offsetof(rl_table, Rmermaid_view_get_error)},
+	{"Rmermaid_view_get_summary", offsetof(rl_table, Rmermaid_view_get_summary)},
+	{"Rmermaid_view_get_node_count", offsetof(rl_table, Rmermaid_view_get_node_count)},
+	{"Rmermaid_view_get_node", offsetof(rl_table, Rmermaid_view_get_node)},
+	{"Rmermaid_view_get_edge_count", offsetof(rl_table, Rmermaid_view_get_edge_count)},
+	{"Rmermaid_view_get_edge", offsetof(rl_table, Rmermaid_view_get_edge)},
+	{"Rmermaid_view_get_diagram_size", offsetof(rl_table, Rmermaid_view_get_diagram_size)},
+	{"Rmermaid_view_set_fit", offsetof(rl_table, Rmermaid_view_set_fit)},
+	{"Rmermaid_view_get_fit", offsetof(rl_table, Rmermaid_view_get_fit)},
+	{"Rmermaid_view_set_zoom", offsetof(rl_table, Rmermaid_view_set_zoom)},
+	{"Rmermaid_view_get_zoom", offsetof(rl_table, Rmermaid_view_get_zoom)},
+	{"Rmermaid_view_get_scale", offsetof(rl_table, Rmermaid_view_get_scale)},
+	{"Rmermaid_view_save_png", offsetof(rl_table, Rmermaid_view_save_png)},
+	{"Rmermaid_view_save_svg", offsetof(rl_table, Rmermaid_view_save_svg)},
+	{"Rmermaid_view_to_svg", offsetof(rl_table, Rmermaid_view_to_svg)},
+	{"Rmermaid_check", offsetof(rl_table, Rmermaid_check)},
+	{"Rmermaid_check_message", offsetof(rl_table, Rmermaid_check_message)},
 	{"Rdialog_open", offsetof(rl_table, Rdialog_open)},
 	{"Rdialog_close", offsetof(rl_table, Rdialog_close)},
 	{"Rdialog_set_dismiss_callback", offsetof(rl_table, Rdialog_set_dismiss_callback)},
@@ -3348,6 +3705,7 @@ static const struct {
 	{"Rhaptic_is_supported", offsetof(rl_table, Rhaptic_is_supported)},
 	{"Rhaptic_play", offsetof(rl_table, Rhaptic_play)},
 	{"Rshare_show", offsetof(rl_table, Rshare_show)},
+	{"Rdevice_set_restored_callback", offsetof(rl_table, Rdevice_set_restored_callback)},
 	{"Rviewport_set_texture", offsetof(rl_table, Rviewport_set_texture)},
 	{"Rviewport_set_stretch", offsetof(rl_table, Rviewport_set_stretch)},
 	{"Rviewport_set_flip_y", offsetof(rl_table, Rviewport_set_flip_y)},
@@ -3559,8 +3917,10 @@ static const struct {
 	{"Rhost_inject_close", offsetof(rl_table, Rhost_inject_close)},
 	{"Rhost_permission_answer", offsetof(rl_table, Rhost_permission_answer)},
 	{"Rhost_service_complete", offsetof(rl_table, Rhost_service_complete)},
+	{"Rhost_service_restored", offsetof(rl_table, Rhost_service_restored)},
 	{"Rtest_set_deterministic", offsetof(rl_table, Rtest_set_deterministic)},
 	{"Rtest_is_deterministic", offsetof(rl_table, Rtest_is_deterministic)},
+	{"Rtest_set_fake_media", offsetof(rl_table, Rtest_set_fake_media)},
 	{"Rtest_get_platform_tag", offsetof(rl_table, Rtest_get_platform_tag)},
 	{"Rtest_system_web_view_cutouts", offsetof(rl_table, Rtest_system_web_view_cutouts)},
 	{"Rtest_find", offsetof(rl_table, Rtest_find)},
@@ -8013,6 +8373,203 @@ static int rl_t_RTableCellEditedCallback(Rid a0, int a1, int a2, const char* a3,
 	return c.r;
 }
 
+typedef struct rl_c_RTreeTableExpandCallback {
+	rl_cb* cb;
+	Rid a0;
+	int a1;
+	int a2;
+} rl_c_RTreeTableExpandCallback;
+
+static int rl_k_RTreeTableExpandCallback(lua_State* L) {
+	rl_c_RTreeTableExpandCallback* c = (rl_c_RTreeTableExpandCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 12, "raven");
+	if (!rl_push_fn(L, c->cb, 0)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	lua_pushinteger(L, (lua_Integer)c->a1);
+	lua_pushinteger(L, (lua_Integer)c->a2);
+	rl_push_user(L, c->cb);
+	lua_call(L, 4, 0);
+	return 0;
+}
+
+static void rl_t_RTreeTableExpandCallback(Rid a0, int a1, int a2, void* a3) {
+	rl_cb* cb = (rl_cb*)a3;
+	rl_c_RTreeTableExpandCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	c.a2 = a2;
+	if (!rl_cb_enter(cb)) return;
+	rl_run(cb, rl_k_RTreeTableExpandCallback, &c);
+	rl_cb_leave(cb);
+}
+
+typedef struct rl_c_RTreeTableChildCountCallback {
+	rl_cb* cb;
+	Rid a0;
+	int a1;
+	int r;
+} rl_c_RTreeTableChildCountCallback;
+
+static int rl_k_RTreeTableChildCountCallback(lua_State* L) {
+	rl_c_RTreeTableChildCountCallback* c = (rl_c_RTreeTableChildCountCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 11, "raven");
+	if (!rl_push_fn(L, c->cb, 0)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	lua_pushinteger(L, (lua_Integer)c->a1);
+	rl_push_user(L, c->cb);
+	lua_call(L, 3, 1);
+	c->r = rl_result_int(L, -1);
+	return 0;
+}
+
+static int rl_t_RTreeTableChildCountCallback(Rid a0, int a1, void* a2) {
+	rl_cb* cb = (rl_cb*)a2;
+	rl_c_RTreeTableChildCountCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	c.r = 0;
+	if (!rl_cb_enter(cb)) return c.r;
+	rl_run(cb, rl_k_RTreeTableChildCountCallback, &c);
+	rl_cb_leave(cb);
+	return c.r;
+}
+
+typedef struct rl_c_RTreeTableChildCallback {
+	rl_cb* cb;
+	Rid a0;
+	int a1;
+	int a2;
+	int r;
+} rl_c_RTreeTableChildCallback;
+
+static int rl_k_RTreeTableChildCallback(lua_State* L) {
+	rl_c_RTreeTableChildCallback* c = (rl_c_RTreeTableChildCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 12, "raven");
+	if (!rl_push_fn(L, c->cb, 1)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	lua_pushinteger(L, (lua_Integer)c->a1);
+	lua_pushinteger(L, (lua_Integer)c->a2);
+	rl_push_user(L, c->cb);
+	lua_call(L, 4, 1);
+	c->r = rl_result_int(L, -1);
+	return 0;
+}
+
+static int rl_t_RTreeTableChildCallback(Rid a0, int a1, int a2, void* a3) {
+	rl_cb* cb = (rl_cb*)a3;
+	rl_c_RTreeTableChildCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	c.a2 = a2;
+	c.r = 0;
+	if (!rl_cb_enter(cb)) return c.r;
+	rl_run(cb, rl_k_RTreeTableChildCallback, &c);
+	rl_cb_leave(cb);
+	return c.r;
+}
+
+typedef struct rl_c_RTreeTableHasChildrenCallback {
+	rl_cb* cb;
+	Rid a0;
+	int a1;
+	int r;
+} rl_c_RTreeTableHasChildrenCallback;
+
+static int rl_k_RTreeTableHasChildrenCallback(lua_State* L) {
+	rl_c_RTreeTableHasChildrenCallback* c = (rl_c_RTreeTableHasChildrenCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 11, "raven");
+	if (!rl_push_fn(L, c->cb, 2)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	lua_pushinteger(L, (lua_Integer)c->a1);
+	rl_push_user(L, c->cb);
+	lua_call(L, 3, 1);
+	c->r = rl_result_int(L, -1);
+	return 0;
+}
+
+static int rl_t_RTreeTableHasChildrenCallback(Rid a0, int a1, void* a2) {
+	rl_cb* cb = (rl_cb*)a2;
+	rl_c_RTreeTableHasChildrenCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	c.r = 0;
+	if (!rl_cb_enter(cb)) return c.r;
+	rl_run(cb, rl_k_RTreeTableHasChildrenCallback, &c);
+	rl_cb_leave(cb);
+	return c.r;
+}
+
+typedef struct rl_c_RTreeTableNodeTextCallback {
+	rl_cb* cb;
+	Rid a0;
+	int a1;
+	int a2;
+	const char* r;
+} rl_c_RTreeTableNodeTextCallback;
+
+static int rl_k_RTreeTableNodeTextCallback(lua_State* L) {
+	rl_c_RTreeTableNodeTextCallback* c = (rl_c_RTreeTableNodeTextCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 12, "raven");
+	if (!rl_push_fn(L, c->cb, 3)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	lua_pushinteger(L, (lua_Integer)c->a1);
+	lua_pushinteger(L, (lua_Integer)c->a2);
+	rl_push_user(L, c->cb);
+	lua_call(L, 4, 1);
+	c->r = rl_result_text(L, c->cb, -1, 0);
+	return 0;
+}
+
+static const char* rl_t_RTreeTableNodeTextCallback(Rid a0, int a1, int a2, void* a3) {
+	rl_cb* cb = (rl_cb*)a3;
+	rl_c_RTreeTableNodeTextCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	c.a2 = a2;
+	c.r = "";
+	if (!rl_cb_enter(cb)) return c.r;
+	rl_run(cb, rl_k_RTreeTableNodeTextCallback, &c);
+	rl_cb_leave(cb);
+	return c.r;
+}
+
+typedef struct rl_c_RTreeTableNodeIconCallback {
+	rl_cb* cb;
+	Rid a0;
+	int a1;
+	Rid r;
+} rl_c_RTreeTableNodeIconCallback;
+
+static int rl_k_RTreeTableNodeIconCallback(lua_State* L) {
+	rl_c_RTreeTableNodeIconCallback* c = (rl_c_RTreeTableNodeIconCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 11, "raven");
+	if (!rl_push_fn(L, c->cb, 0)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	lua_pushinteger(L, (lua_Integer)c->a1);
+	rl_push_user(L, c->cb);
+	lua_call(L, 3, 1);
+	c->r = rl_result_id(L, -1);
+	return 0;
+}
+
+static Rid rl_t_RTreeTableNodeIconCallback(Rid a0, int a1, void* a2) {
+	rl_cb* cb = (rl_cb*)a2;
+	rl_c_RTreeTableNodeIconCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	c.r = R_INVALID_ID;
+	if (!rl_cb_enter(cb)) return c.r;
+	rl_run(cb, rl_k_RTreeTableNodeIconCallback, &c);
+	rl_cb_leave(cb);
+	return c.r;
+}
+
 typedef struct rl_c_RDateChangedCallback {
 	rl_cb* cb;
 	Rid a0;
@@ -8044,6 +8601,49 @@ static void rl_t_RDateChangedCallback(Rid a0, int a1, int a2, int a3, void* a4) 
 	c.a3 = a3;
 	if (!rl_cb_enter(cb)) return;
 	rl_run(cb, rl_k_RDateChangedCallback, &c);
+	rl_cb_leave(cb);
+}
+
+typedef struct rl_c_RDateSelectionCallback {
+	rl_cb* cb;
+	Rid a0;
+	int a1;
+	int a2;
+	int a3;
+	int a4;
+	int a5;
+	int a6;
+} rl_c_RDateSelectionCallback;
+
+static int rl_k_RDateSelectionCallback(lua_State* L) {
+	rl_c_RDateSelectionCallback* c = (rl_c_RDateSelectionCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 16, "raven");
+	if (!rl_push_fn(L, c->cb, 0)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	lua_pushinteger(L, (lua_Integer)c->a1);
+	lua_pushinteger(L, (lua_Integer)c->a2);
+	lua_pushinteger(L, (lua_Integer)c->a3);
+	lua_pushinteger(L, (lua_Integer)c->a4);
+	lua_pushinteger(L, (lua_Integer)c->a5);
+	lua_pushinteger(L, (lua_Integer)c->a6);
+	rl_push_user(L, c->cb);
+	lua_call(L, 8, 0);
+	return 0;
+}
+
+static void rl_t_RDateSelectionCallback(Rid a0, int a1, int a2, int a3, int a4, int a5, int a6, void* a7) {
+	rl_cb* cb = (rl_cb*)a7;
+	rl_c_RDateSelectionCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	c.a2 = a2;
+	c.a3 = a3;
+	c.a4 = a4;
+	c.a5 = a5;
+	c.a6 = a6;
+	if (!rl_cb_enter(cb)) return;
+	rl_run(cb, rl_k_RDateSelectionCallback, &c);
 	rl_cb_leave(cb);
 }
 
@@ -8861,6 +9461,62 @@ static void rl_t_RSystemWebViewEventCallback(Rid a0, RSystemWebViewEvent a1, voi
 	rl_cb_leave(cb);
 }
 
+typedef struct rl_c_RMediaEventCallback {
+	rl_cb* cb;
+	Rid a0;
+	RMediaEvent a1;
+} rl_c_RMediaEventCallback;
+
+static int rl_k_RMediaEventCallback(lua_State* L) {
+	rl_c_RMediaEventCallback* c = (rl_c_RMediaEventCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 11, "raven");
+	if (!rl_push_fn(L, c->cb, 0)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	lua_pushinteger(L, (lua_Integer)c->a1);
+	rl_push_user(L, c->cb);
+	lua_call(L, 3, 0);
+	return 0;
+}
+
+static void rl_t_RMediaEventCallback(Rid a0, RMediaEvent a1, void* a2) {
+	rl_cb* cb = (rl_cb*)a2;
+	rl_c_RMediaEventCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	if (!rl_cb_enter(cb)) return;
+	rl_run(cb, rl_k_RMediaEventCallback, &c);
+	rl_cb_leave(cb);
+}
+
+typedef struct rl_c_RVideoViewFullscreenCallback {
+	rl_cb* cb;
+	Rid a0;
+	int a1;
+} rl_c_RVideoViewFullscreenCallback;
+
+static int rl_k_RVideoViewFullscreenCallback(lua_State* L) {
+	rl_c_RVideoViewFullscreenCallback* c = (rl_c_RVideoViewFullscreenCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 11, "raven");
+	if (!rl_push_fn(L, c->cb, 0)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	lua_pushinteger(L, (lua_Integer)c->a1);
+	rl_push_user(L, c->cb);
+	lua_call(L, 3, 0);
+	return 0;
+}
+
+static void rl_t_RVideoViewFullscreenCallback(Rid a0, int a1, void* a2) {
+	rl_cb* cb = (rl_cb*)a2;
+	rl_c_RVideoViewFullscreenCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	if (!rl_cb_enter(cb)) return;
+	rl_run(cb, rl_k_RVideoViewFullscreenCallback, &c);
+	rl_cb_leave(cb);
+}
+
 typedef struct rl_c_RTextEditorZoomCallback {
 	rl_cb* cb;
 	Rid a0;
@@ -8974,6 +9630,59 @@ static void rl_t_RTextEditorChangedCallback(Rid a0, void* a1) {
 	c.a0 = a0;
 	if (!rl_cb_enter(cb)) return;
 	rl_run(cb, rl_k_RTextEditorChangedCallback, &c);
+	rl_cb_leave(cb);
+}
+
+typedef struct rl_c_RRichTextChangedCallback {
+	rl_cb* cb;
+	Rid a0;
+} rl_c_RRichTextChangedCallback;
+
+static int rl_k_RRichTextChangedCallback(lua_State* L) {
+	rl_c_RRichTextChangedCallback* c = (rl_c_RRichTextChangedCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 10, "raven");
+	if (!rl_push_fn(L, c->cb, 0)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	rl_push_user(L, c->cb);
+	lua_call(L, 2, 0);
+	return 0;
+}
+
+static void rl_t_RRichTextChangedCallback(Rid a0, void* a1) {
+	rl_cb* cb = (rl_cb*)a1;
+	rl_c_RRichTextChangedCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	if (!rl_cb_enter(cb)) return;
+	rl_run(cb, rl_k_RRichTextChangedCallback, &c);
+	rl_cb_leave(cb);
+}
+
+typedef struct rl_c_RRichTextLinkCallback {
+	rl_cb* cb;
+	Rid a0;
+	const char* a1;
+} rl_c_RRichTextLinkCallback;
+
+static int rl_k_RRichTextLinkCallback(lua_State* L) {
+	rl_c_RRichTextLinkCallback* c = (rl_c_RRichTextLinkCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 11, "raven");
+	if (!rl_push_fn(L, c->cb, 0)) return 0;
+	rl_push_u32(L, (uint32_t)c->a0);
+	rl_push_text(L, c->a1);
+	rl_push_user(L, c->cb);
+	lua_call(L, 3, 0);
+	return 0;
+}
+
+static void rl_t_RRichTextLinkCallback(Rid a0, const char* a1, void* a2) {
+	rl_cb* cb = (rl_cb*)a2;
+	rl_c_RRichTextLinkCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	if (!rl_cb_enter(cb)) return;
+	rl_run(cb, rl_k_RRichTextLinkCallback, &c);
 	rl_cb_leave(cb);
 }
 
@@ -9739,6 +10448,40 @@ static void rl_t_RDeviceCallback(RDeviceResult a0, const RPickedFile* a1, int a2
 	c.a2 = a2;
 	if (!rl_cb_enter(cb)) return;
 	rl_run(cb, rl_k_RDeviceCallback, &c);
+	rl_cb_leave(cb);
+}
+
+typedef struct rl_c_RDeviceRestoredCallback {
+	rl_cb* cb;
+	RDeviceRequest a0;
+	RDeviceResult a1;
+	const RPickedFile* a2;
+	int a3;
+} rl_c_RDeviceRestoredCallback;
+
+static int rl_k_RDeviceRestoredCallback(lua_State* L) {
+	rl_c_RDeviceRestoredCallback* c = (rl_c_RDeviceRestoredCallback*)lua_touserdata(L, 1);
+	luaL_checkstack(L, 13, "raven");
+	if (!rl_push_fn(L, c->cb, 0)) return 0;
+	lua_pushinteger(L, (lua_Integer)c->a0);
+	lua_pushinteger(L, (lua_Integer)c->a1);
+	rl_push_RPickedFile(L, c->a2);
+	lua_pushinteger(L, (lua_Integer)c->a3);
+	rl_push_user(L, c->cb);
+	lua_call(L, 5, 0);
+	return 0;
+}
+
+static void rl_t_RDeviceRestoredCallback(RDeviceRequest a0, RDeviceResult a1, const RPickedFile* a2, int a3, void* a4) {
+	rl_cb* cb = (rl_cb*)a4;
+	rl_c_RDeviceRestoredCallback c;
+	c.cb = cb;
+	c.a0 = a0;
+	c.a1 = a1;
+	c.a2 = a2;
+	c.a3 = a3;
+	if (!rl_cb_enter(cb)) return;
+	rl_run(cb, rl_k_RDeviceRestoredCallback, &c);
 	rl_cb_leave(cb);
 }
 
@@ -11368,14 +12111,14 @@ static int rl_w_Rwindow_get_count(lua_State* L) {
 	return results_;
 }
 
-static int rl_w_Rwindow_get(lua_State* L) {
+static int rl_w_Rwindow_get_at(lua_State* L) {
 	int a0;
 	int results_ = 0;
 	(void)L;
 	lua_settop(L, 1);
 	a0 = rl_int(L, 1, NULL);
 	{
-		Rid value_ = RL(Rwindow_get)((int)a0);
+		Rid value_ = RL(Rwindow_get_at)((int)a0);
 		rl_push_u32(L, (uint32_t)value_);
 		results_++;
 	}
@@ -13045,6 +13788,184 @@ static int rl_w_Rwindow_unregister_shortcut(lua_State* L) {
 	a1 = rl_enum(L, 2, NULL);
 	a2 = rl_u32(L, 3, NULL);
 	RL(Rwindow_unregister_shortcut)((Rid)a0, (RKey)a1, (Ruint)a2);
+	return results_;
+}
+
+static int rl_w_Rapp_set_id(lua_State* L) {
+	const char* a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_str(L, 1, NULL);
+	RL(Rapp_set_id)(a0);
+	return results_;
+}
+
+static int rl_w_Rapp_get_id(lua_State* L) {
+	int results_ = 0;
+	(void)L;
+	{
+		const char* value_ = RL(Rapp_get_id)();
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rwindow_set_remember(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rwindow_set_remember)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rwindow_get_remember(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rwindow_get_remember)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rwindow_save_state(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rwindow_save_state)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rwindow_restore_state(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rwindow_restore_state)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rwidget_set_remember(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_enum(L, 2, NULL);
+	RL(Rwidget_set_remember)((Rid)a0, (RRemember)a1);
+	return results_;
+}
+
+static int rl_w_Rwidget_get_remember(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		RRemember value_ = RL(Rwidget_get_remember)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rstate_set_string(lua_State* L) {
+	const char* a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_str(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rstate_set_string)(a0, a1);
+	return results_;
+}
+
+static int rl_w_Rstate_get_string(lua_State* L) {
+	const char* a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_str(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	{
+		const char* value_ = RL(Rstate_get_string)(a0, a1);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rstate_clear(lua_State* L) {
+	int results_ = 0;
+	(void)L;
+	RL(Rstate_clear)();
+	return results_;
+}
+
+static int rl_w_Rstate_save(lua_State* L) {
+	int results_ = 0;
+	(void)L;
+	{
+		int value_ = RL(Rstate_save)();
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rstate_set_path(lua_State* L) {
+	const char* a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_str(L, 1, NULL);
+	RL(Rstate_set_path)(a0);
+	return results_;
+}
+
+static int rl_w_Rstate_get_path(lua_State* L) {
+	int results_ = 0;
+	(void)L;
+	{
+		const char* value_ = RL(Rstate_get_path)();
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rstate_set_save_delay(lua_State* L) {
+	double a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_number(L, 1, NULL);
+	RL(Rstate_set_save_delay)((double)a0);
 	return results_;
 }
 
@@ -16913,6 +17834,32 @@ static int rl_w_Rlabel_get_markdown(lua_State* L) {
 	a0 = rl_u32(L, 1, NULL);
 	{
 		int value_ = RL(Rlabel_get_markdown)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rlabel_set_mermaid(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rlabel_set_mermaid)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rlabel_get_mermaid(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rlabel_get_mermaid)((Rid)a0);
 		lua_pushinteger(L, (lua_Integer)value_);
 		results_++;
 	}
@@ -20873,6 +21820,493 @@ static int rl_w_Rtable_set_cell_checked(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rtree_table_add_node(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	const char* a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_str(L, 3, NULL);
+	{
+		int value_ = RL(Rtree_table_add_node)((Rid)a0, (int)a1, a2);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_insert_node(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	const char* a3;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 4);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	a3 = rl_str(L, 4, NULL);
+	{
+		int value_ = RL(Rtree_table_insert_node)((Rid)a0, (int)a1, (int)a2, a3);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_remove_node(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rtree_table_remove_node)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rtree_table_move_node(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int a3;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 4);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	a3 = rl_int(L, 4, NULL);
+	{
+		int value_ = RL(Rtree_table_move_node)((Rid)a0, (int)a1, (int)a2, (int)a3);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_is_node_valid(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		int value_ = RL(Rtree_table_is_node_valid)((Rid)a0, (int)a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_get_node_count(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rtree_table_get_node_count)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_get_parent(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		int value_ = RL(Rtree_table_get_parent)((Rid)a0, (int)a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_get_child_count(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		int value_ = RL(Rtree_table_get_child_count)((Rid)a0, (int)a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_get_child(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	{
+		int value_ = RL(Rtree_table_get_child)((Rid)a0, (int)a1, (int)a2);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_get_depth(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		int value_ = RL(Rtree_table_get_depth)((Rid)a0, (int)a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_set_node_cell(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	const char* a3;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 4);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	a3 = rl_str(L, 4, NULL);
+	RL(Rtree_table_set_node_cell)((Rid)a0, (int)a1, (int)a2, a3);
+	return results_;
+}
+
+static int rl_w_Rtree_table_get_node_cell(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	{
+		const char* value_ = RL(Rtree_table_get_node_cell)((Rid)a0, (int)a1, (int)a2);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_set_node_icon(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	uint32_t a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_u32(L, 3, NULL);
+	RL(Rtree_table_set_node_icon)((Rid)a0, (int)a1, (Rid)a2);
+	return results_;
+}
+
+static int rl_w_Rtree_table_get_node_icon(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		Rid value_ = RL(Rtree_table_get_node_icon)((Rid)a0, (int)a1);
+		rl_push_u32(L, (uint32_t)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_set_node_has_children(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	RL(Rtree_table_set_node_has_children)((Rid)a0, (int)a1, (int)a2);
+	return results_;
+}
+
+static int rl_w_Rtree_table_set_expanded(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	RL(Rtree_table_set_expanded)((Rid)a0, (int)a1, (int)a2);
+	return results_;
+}
+
+static int rl_w_Rtree_table_is_expanded(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		int value_ = RL(Rtree_table_is_expanded)((Rid)a0, (int)a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_expand_all(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rtree_table_expand_all)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rtree_table_collapse_all(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rtree_table_collapse_all)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rtree_table_get_row_node(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		int value_ = RL(Rtree_table_get_row_node)((Rid)a0, (int)a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_get_node_row(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		int value_ = RL(Rtree_table_get_node_row)((Rid)a0, (int)a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_reveal_node(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rtree_table_reveal_node)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rtree_table_select_node(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rtree_table_select_node)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rtree_table_get_selected_node(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rtree_table_get_selected_node)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_set_expanded_callback(lua_State* L) {
+	uint32_t a0;
+	void* a2;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	k0_ = rl_callback_arg(L, 2, &n0_);
+	a2 = lua_touserdata(L, 3);
+	if ((k0_ == RL_CALLBACK_FUNCTION) && RL(Rwidget_is_valid)(a0)) {
+		cb_ = rl_cb_new(L, 2, 0, 3);
+	}
+	RL(Rtree_table_set_expanded_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTreeTableExpandCallback)rl_t_RTreeTableExpandCallback : (RTreeTableExpandCallback)n0_, cb_ ? (void*)cb_ : a2);
+	rl_bind(a0, RL_OWNER_WIDGET, 67, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rtree_table_set_virtual(lua_State* L) {
+	uint32_t a0;
+	void* a5;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	void* n1_;
+	int k1_;
+	void* n2_;
+	int k2_;
+	void* n3_;
+	int k3_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 6);
+	a0 = rl_u32(L, 1, NULL);
+	k0_ = rl_callback_arg(L, 2, &n0_);
+	k1_ = rl_callback_arg(L, 3, &n1_);
+	k2_ = rl_callback_arg(L, 4, &n2_);
+	k3_ = rl_callback_arg(L, 5, &n3_);
+	a5 = lua_touserdata(L, 6);
+	if ((k0_ == RL_CALLBACK_FUNCTION || k1_ == RL_CALLBACK_FUNCTION || k2_ == RL_CALLBACK_FUNCTION || k3_ == RL_CALLBACK_FUNCTION) && RL(Rwidget_is_valid)(a0)) {
+		cb_ = rl_cb_new(L, 2, 3, 6);
+	}
+	RL(Rtree_table_set_virtual)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTreeTableChildCountCallback)rl_t_RTreeTableChildCountCallback : (RTreeTableChildCountCallback)n0_, cb_ && k1_ == RL_CALLBACK_FUNCTION ? (RTreeTableChildCallback)rl_t_RTreeTableChildCallback : (RTreeTableChildCallback)n1_, cb_ && k2_ == RL_CALLBACK_FUNCTION ? (RTreeTableHasChildrenCallback)rl_t_RTreeTableHasChildrenCallback : (RTreeTableHasChildrenCallback)n2_, cb_ && k3_ == RL_CALLBACK_FUNCTION ? (RTreeTableNodeTextCallback)rl_t_RTreeTableNodeTextCallback : (RTreeTableNodeTextCallback)n3_, cb_ ? (void*)cb_ : a5);
+	rl_bind(a0, RL_OWNER_WIDGET, 68, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rtree_table_set_icon_callback(lua_State* L) {
+	uint32_t a0;
+	void* a2;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	k0_ = rl_callback_arg(L, 2, &n0_);
+	a2 = lua_touserdata(L, 3);
+	if ((k0_ == RL_CALLBACK_FUNCTION) && RL(Rwidget_is_valid)(a0)) {
+		cb_ = rl_cb_new(L, 2, 0, 3);
+	}
+	RL(Rtree_table_set_icon_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTreeTableNodeIconCallback)rl_t_RTreeTableNodeIconCallback : (RTreeTableNodeIconCallback)n0_, cb_ ? (void*)cb_ : a2);
+	rl_bind(a0, RL_OWNER_WIDGET, 69, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rtree_table_refresh(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rtree_table_refresh)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rtree_table_set_guide_lines(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rtree_table_set_guide_lines)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rtree_table_get_guide_lines(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rtree_table_get_guide_lines)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rtree_table_set_type_search(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rtree_table_set_type_search)((Rid)a0, (int)a1);
+	return results_;
+}
+
 static int rl_w_Rdate_picker_set_date(lua_State* L) {
 	uint32_t a0;
 	int a1;
@@ -21014,7 +22448,7 @@ static int rl_w_Rdate_picker_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rdate_picker_set_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RDateChangedCallback)rl_t_RDateChangedCallback : (RDateChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 67, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 70, NULL, cb_);
 	return results_;
 }
 
@@ -21065,6 +22499,246 @@ static int rl_w_Rdate_picker_get_instant(lua_State* L) {
 	{
 		double value_ = RL(Rdate_picker_get_instant)((Rid)a0);
 		lua_pushnumber(L, (lua_Number)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rdate_picker_set_selection_mode(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_enum(L, 2, NULL);
+	RL(Rdate_picker_set_selection_mode)((Rid)a0, (RDateSelectionMode)a1);
+	return results_;
+}
+
+static int rl_w_Rdate_picker_get_selection_mode(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		RDateSelectionMode value_ = RL(Rdate_picker_get_selection_mode)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rdate_picker_set_selection(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int a3;
+	int a4;
+	int a5;
+	int a6;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 7);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	a3 = rl_int(L, 4, NULL);
+	a4 = rl_int(L, 5, NULL);
+	a5 = rl_int(L, 6, NULL);
+	a6 = rl_int(L, 7, NULL);
+	RL(Rdate_picker_set_selection)((Rid)a0, (int)a1, (int)a2, (int)a3, (int)a4, (int)a5, (int)a6);
+	return results_;
+}
+
+static int rl_w_Rdate_picker_get_selection(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int a3;
+	int a4;
+	int a5;
+	int a6;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	memset(&a1, 0, sizeof(a1));
+	memset(&a2, 0, sizeof(a2));
+	memset(&a3, 0, sizeof(a3));
+	memset(&a4, 0, sizeof(a4));
+	memset(&a5, 0, sizeof(a5));
+	memset(&a6, 0, sizeof(a6));
+	{
+		int value_ = RL(Rdate_picker_get_selection)((Rid)a0, &a1, &a2, &a3, &a4, &a5, &a6);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	luaL_checkstack(L, 8, "raven");
+	lua_pushinteger(L, (lua_Integer)a1);
+	results_++;
+	lua_pushinteger(L, (lua_Integer)a2);
+	results_++;
+	lua_pushinteger(L, (lua_Integer)a3);
+	results_++;
+	lua_pushinteger(L, (lua_Integer)a4);
+	results_++;
+	lua_pushinteger(L, (lua_Integer)a5);
+	results_++;
+	lua_pushinteger(L, (lua_Integer)a6);
+	results_++;
+	return results_;
+}
+
+static int rl_w_Rdate_picker_clear_selection(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rdate_picker_clear_selection)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rdate_picker_get_selection_instants(lua_State* L) {
+	uint32_t a0;
+	double a1;
+	double a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	memset(&a1, 0, sizeof(a1));
+	memset(&a2, 0, sizeof(a2));
+	{
+		int value_ = RL(Rdate_picker_get_selection_instants)((Rid)a0, &a1, &a2);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	luaL_checkstack(L, 4, "raven");
+	lua_pushnumber(L, (lua_Number)a1);
+	results_++;
+	lua_pushnumber(L, (lua_Number)a2);
+	results_++;
+	return results_;
+}
+
+static int rl_w_Rdate_picker_set_selection_callback(lua_State* L) {
+	uint32_t a0;
+	void* a2;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	k0_ = rl_callback_arg(L, 2, &n0_);
+	a2 = lua_touserdata(L, 3);
+	if ((k0_ == RL_CALLBACK_FUNCTION) && RL(Rwidget_is_valid)(a0)) {
+		cb_ = rl_cb_new(L, 2, 0, 3);
+	}
+	RL(Rdate_picker_set_selection_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RDateSelectionCallback)rl_t_RDateSelectionCallback : (RDateSelectionCallback)n0_, cb_ ? (void*)cb_ : a2);
+	rl_bind(a0, RL_OWNER_WIDGET, 71, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rdate_picker_set_month_count(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rdate_picker_set_month_count)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rdate_picker_get_month_count(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rdate_picker_get_month_count)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rdate_picker_set_selection_limits(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	RL(Rdate_picker_set_selection_limits)((Rid)a0, (int)a1, (int)a2);
+	return results_;
+}
+
+static int rl_w_Rdate_picker_set_placeholder(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rdate_picker_set_placeholder)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rdate_picker_add_preset(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int a2;
+	int a3;
+	int a4;
+	int a5;
+	int a6;
+	int a7;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 8);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	a3 = rl_int(L, 4, NULL);
+	a4 = rl_int(L, 5, NULL);
+	a5 = rl_int(L, 6, NULL);
+	a6 = rl_int(L, 7, NULL);
+	a7 = rl_int(L, 8, NULL);
+	RL(Rdate_picker_add_preset)((Rid)a0, a1, (int)a2, (int)a3, (int)a4, (int)a5, (int)a6, (int)a7);
+	return results_;
+}
+
+static int rl_w_Rdate_picker_clear_presets(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rdate_picker_clear_presets)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rdate_picker_get_preset_count(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rdate_picker_get_preset_count)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
 		results_++;
 	}
 	return results_;
@@ -21149,7 +22823,7 @@ static int rl_w_Rtime_picker_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtime_picker_set_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTimeChangedCallback)rl_t_RTimeChangedCallback : (RTimeChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 68, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 72, NULL, cb_);
 	return results_;
 }
 
@@ -21498,7 +23172,7 @@ static int rl_w_Rtoast_set_action_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtoast_set_action_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RToastCallback)rl_t_RToastCallback : (RToastCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 69, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 73, NULL, cb_);
 	return results_;
 }
 
@@ -21518,7 +23192,7 @@ static int rl_w_Rtoast_set_message_ended_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtoast_set_message_ended_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RToastEndedCallback)rl_t_RToastEndedCallback : (RToastEndedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 70, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 74, NULL, cb_);
 	return results_;
 }
 
@@ -21608,7 +23282,7 @@ static int rl_w_Rbreadcrumb_set_clicked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rbreadcrumb_set_clicked_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RBreadcrumbCallback)rl_t_RBreadcrumbCallback : (RBreadcrumbCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 71, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 75, NULL, cb_);
 	return results_;
 }
 
@@ -21716,7 +23390,7 @@ static int rl_w_Rrating_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rrating_set_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RRatingChangedCallback)rl_t_RRatingChangedCallback : (RRatingChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 72, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 76, NULL, cb_);
 	return results_;
 }
 
@@ -21800,7 +23474,7 @@ static int rl_w_Rpagination_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rpagination_set_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RPageChangedCallback)rl_t_RPageChangedCallback : (RPageChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 73, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 77, NULL, cb_);
 	return results_;
 }
 
@@ -22623,7 +24297,7 @@ static int rl_w_Rplot_set_view_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rplot_set_view_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RPlotViewCallback)rl_t_RPlotViewCallback : (RPlotViewCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 74, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 78, NULL, cb_);
 	return results_;
 }
 
@@ -22643,7 +24317,7 @@ static int rl_w_Rplot_set_drag_line_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rplot_set_drag_line_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RPlotDragLineCallback)rl_t_RPlotDragLineCallback : (RPlotDragLineCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 75, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 79, NULL, cb_);
 	return results_;
 }
 
@@ -22663,7 +24337,7 @@ static int rl_w_Rplot_set_series_toggled_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rplot_set_series_toggled_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RPlotSeriesCallback)rl_t_RPlotSeriesCallback : (RPlotSeriesCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 76, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 80, NULL, cb_);
 	return results_;
 }
 
@@ -22749,7 +24423,7 @@ static int rl_w_Rvector_map_set_tile_source(lua_State* L) {
 		cb_ = rl_cb_new(L, 4, 5, 6);
 	}
 	RL(Rvector_map_set_tile_source)((Rid)a0, (int)a1, (int)a2, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RVectorMapTileRequestCallback)rl_t_RVectorMapTileRequestCallback : (RVectorMapTileRequestCallback)n0_, cb_ && k1_ == RL_CALLBACK_FUNCTION ? (RVectorMapTileCancelCallback)rl_t_RVectorMapTileCancelCallback : (RVectorMapTileCancelCallback)n1_, cb_ ? (void*)cb_ : a5);
-	rl_bind(a0, RL_OWNER_WIDGET, 77, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 81, NULL, cb_);
 	return results_;
 }
 
@@ -23185,7 +24859,7 @@ static int rl_w_Rvector_map_set_marker_clicked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rvector_map_set_marker_clicked_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RVectorMapMarkerCallback)rl_t_RVectorMapMarkerCallback : (RVectorMapMarkerCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 78, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 82, NULL, cb_);
 	return results_;
 }
 
@@ -23205,7 +24879,7 @@ static int rl_w_Rvector_map_set_camera_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rvector_map_set_camera_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RVectorMapCameraCallback)rl_t_RVectorMapCameraCallback : (RVectorMapCameraCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 79, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 83, NULL, cb_);
 	return results_;
 }
 
@@ -23547,7 +25221,7 @@ static int rl_w_Rchart_set_slice_clicked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rchart_set_slice_clicked_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RChartSliceCallback)rl_t_RChartSliceCallback : (RChartSliceCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 80, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 84, NULL, cb_);
 	return results_;
 }
 
@@ -23836,7 +25510,7 @@ static int rl_w_Rchart_set_cell_clicked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rchart_set_cell_clicked_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RChartCellCallback)rl_t_RChartCellCallback : (RChartCellCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 81, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 85, NULL, cb_);
 	return results_;
 }
 
@@ -24228,7 +25902,7 @@ static int rl_w_Rpdf_view_set_link_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rpdf_view_set_link_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RPdfLinkCallback)rl_t_RPdfLinkCallback : (RPdfLinkCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 82, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 86, NULL, cb_);
 	return results_;
 }
 
@@ -24354,7 +26028,7 @@ static int rl_w_Rpdf_view_set_page_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rpdf_view_set_page_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RPdfPageChangedCallback)rl_t_RPdfPageChangedCallback : (RPdfPageChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 83, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 87, NULL, cb_);
 	return results_;
 }
 
@@ -24374,7 +26048,7 @@ static int rl_w_Rpdf_view_set_zoom_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rpdf_view_set_zoom_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RPdfZoomChangedCallback)rl_t_RPdfZoomChangedCallback : (RPdfZoomChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 84, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 88, NULL, cb_);
 	return results_;
 }
 
@@ -24597,7 +26271,7 @@ static int rl_w_Rcarousel_set_page_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rcarousel_set_page_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RCarouselPageChangedCallback)rl_t_RCarouselPageChangedCallback : (RCarouselPageChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 85, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 89, NULL, cb_);
 	return results_;
 }
 
@@ -24804,7 +26478,7 @@ static int rl_w_Rmap_view_set_tile_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rmap_view_set_tile_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RMapTileCallback)rl_t_RMapTileCallback : (RMapTileCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 86, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 90, NULL, cb_);
 	return results_;
 }
 
@@ -24824,7 +26498,7 @@ static int rl_w_Rmap_view_set_tile_cancel_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rmap_view_set_tile_cancel_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RMapTileCallback)rl_t_RMapTileCallback : (RMapTileCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 87, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 91, NULL, cb_);
 	return results_;
 }
 
@@ -25118,7 +26792,7 @@ static int rl_w_Rmap_view_set_marker_clicked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rmap_view_set_marker_clicked_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RMapMarkerCallback)rl_t_RMapMarkerCallback : (RMapMarkerCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 88, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 92, NULL, cb_);
 	return results_;
 }
 
@@ -25138,7 +26812,7 @@ static int rl_w_Rmap_view_set_view_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rmap_view_set_view_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RMapViewCallback)rl_t_RMapViewCallback : (RMapViewCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 89, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 93, NULL, cb_);
 	return results_;
 }
 
@@ -25370,7 +27044,7 @@ static int rl_w_Rsystem_web_view_run_javascript(lua_State* L) {
 		cb_ = rl_cb_new(L, 3, 0, 4);
 	}
 	RL(Rsystem_web_view_run_javascript)((Rid)a0, a1, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RSystemWebViewResultCallback)rl_t_RSystemWebViewResultCallback : (RSystemWebViewResultCallback)n0_, cb_ ? (void*)cb_ : a3);
-	rl_bind(a0, RL_OWNER_WIDGET, 90, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 94, NULL, cb_);
 	return results_;
 }
 
@@ -25390,7 +27064,7 @@ static int rl_w_Rsystem_web_view_set_message_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rsystem_web_view_set_message_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RSystemWebViewMessageCallback)rl_t_RSystemWebViewMessageCallback : (RSystemWebViewMessageCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 91, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 95, NULL, cb_);
 	return results_;
 }
 
@@ -25410,7 +27084,7 @@ static int rl_w_Rsystem_web_view_set_call_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rsystem_web_view_set_call_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RSystemWebViewCallCallback)rl_t_RSystemWebViewCallCallback : (RSystemWebViewCallCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 92, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 96, NULL, cb_);
 	return results_;
 }
 
@@ -25446,7 +27120,7 @@ static int rl_w_Rsystem_web_view_set_navigation_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rsystem_web_view_set_navigation_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RSystemWebViewNavigationCallback)rl_t_RSystemWebViewNavigationCallback : (RSystemWebViewNavigationCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 93, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 97, NULL, cb_);
 	return results_;
 }
 
@@ -25466,7 +27140,7 @@ static int rl_w_Rsystem_web_view_set_event_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rsystem_web_view_set_event_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RSystemWebViewEventCallback)rl_t_RSystemWebViewEventCallback : (RSystemWebViewEventCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 94, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 98, NULL, cb_);
 	return results_;
 }
 
@@ -25479,6 +27153,624 @@ static int rl_w_Rsystem_web_view_get_native_handle(lua_State* L) {
 	{
 		const void* value_ = RL(Rsystem_web_view_get_native_handle)((Rid)a0);
 		rl_push_ptr(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_is_supported(lua_State* L) {
+	int results_ = 0;
+	(void)L;
+	{
+		int value_ = RL(Rmedia_is_supported)();
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_get_backend_name(lua_State* L) {
+	int results_ = 0;
+	(void)L;
+	{
+		const char* value_ = RL(Rmedia_get_backend_name)();
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_create(lua_State* L) {
+	int results_ = 0;
+	(void)L;
+	{
+		Rid value_ = RL(Rmedia_player_create)();
+		rl_push_u32(L, (uint32_t)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_destroy(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rmedia_player_destroy)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rmedia_player_is_valid(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rmedia_player_is_valid)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_load_file(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	{
+		int value_ = RL(Rmedia_player_load_file)((Rid)a0, a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_load_url(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	{
+		int value_ = RL(Rmedia_player_load_url)((Rid)a0, a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_close(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rmedia_player_close)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rmedia_player_get_source(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rmedia_player_get_source)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_play(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rmedia_player_play)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rmedia_player_pause(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rmedia_player_pause)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rmedia_player_stop(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rmedia_player_stop)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rmedia_player_seek(lua_State* L) {
+	uint32_t a0;
+	double a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_number(L, 2, NULL);
+	RL(Rmedia_player_seek)((Rid)a0, (double)a1);
+	return results_;
+}
+
+static int rl_w_Rmedia_player_get_state(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		RMediaState value_ = RL(Rmedia_player_get_state)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_get_position(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		double value_ = RL(Rmedia_player_get_position)((Rid)a0);
+		lua_pushnumber(L, (lua_Number)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_get_duration(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		double value_ = RL(Rmedia_player_get_duration)((Rid)a0);
+		lua_pushnumber(L, (lua_Number)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_get_video_size(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	memset(&a1, 0, sizeof(a1));
+	memset(&a2, 0, sizeof(a2));
+	{
+		int value_ = RL(Rmedia_player_get_video_size)((Rid)a0, &a1, &a2);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	luaL_checkstack(L, 4, "raven");
+	lua_pushinteger(L, (lua_Integer)a1);
+	results_++;
+	lua_pushinteger(L, (lua_Integer)a2);
+	results_++;
+	return results_;
+}
+
+static int rl_w_Rmedia_player_has_audio(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rmedia_player_has_audio)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_get_error(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rmedia_player_get_error)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_set_volume(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	RL(Rmedia_player_set_volume)((Rid)a0, (float)a1);
+	return results_;
+}
+
+static int rl_w_Rmedia_player_get_volume(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		float value_ = RL(Rmedia_player_get_volume)((Rid)a0);
+		lua_pushnumber(L, (lua_Number)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_set_muted(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rmedia_player_set_muted)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rmedia_player_is_muted(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rmedia_player_is_muted)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_set_loop(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rmedia_player_set_loop)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rmedia_player_get_loop(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rmedia_player_get_loop)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_set_rate(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	RL(Rmedia_player_set_rate)((Rid)a0, (float)a1);
+	return results_;
+}
+
+static int rl_w_Rmedia_player_get_rate(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		float value_ = RL(Rmedia_player_get_rate)((Rid)a0);
+		lua_pushnumber(L, (lua_Number)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_get_texture(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		Rid value_ = RL(Rmedia_player_get_texture)((Rid)a0);
+		rl_push_u32(L, (uint32_t)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_get_frame_count(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rmedia_player_get_frame_count)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmedia_player_set_event_callback(lua_State* L) {
+	uint32_t a0;
+	void* a2;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	k0_ = rl_callback_arg(L, 2, &n0_);
+	a2 = lua_touserdata(L, 3);
+	if ((k0_ == RL_CALLBACK_FUNCTION) && RL(Rwidget_is_valid)(a0)) {
+		cb_ = rl_cb_new(L, 2, 0, 3);
+	}
+	RL(Rmedia_player_set_event_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RMediaEventCallback)rl_t_RMediaEventCallback : (RMediaEventCallback)n0_, cb_ ? (void*)cb_ : a2);
+	rl_bind(a0, RL_OWNER_WIDGET, 99, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rsound_play(lua_State* L) {
+	const char* a0;
+	float a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_str(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	{
+		Rid value_ = RL(Rsound_play)(a0, (float)a1);
+		rl_push_u32(L, (uint32_t)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rsound_stop_all(lua_State* L) {
+	int results_ = 0;
+	(void)L;
+	RL(Rsound_stop_all)();
+	return results_;
+}
+
+static int rl_w_Rvideo_view_create(lua_State* L) {
+	int results_ = 0;
+	(void)L;
+	{
+		Rid value_ = RL(Rvideo_view_create)();
+		rl_push_u32(L, (uint32_t)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rvideo_view_get_player(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		Rid value_ = RL(Rvideo_view_get_player)((Rid)a0);
+		rl_push_u32(L, (uint32_t)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rvideo_view_load_file(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	{
+		int value_ = RL(Rvideo_view_load_file)((Rid)a0, a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rvideo_view_load_url(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	{
+		int value_ = RL(Rvideo_view_load_url)((Rid)a0, a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rvideo_view_set_autoplay(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rvideo_view_set_autoplay)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rvideo_view_get_autoplay(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rvideo_view_get_autoplay)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rvideo_view_set_stretch(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_enum(L, 2, NULL);
+	RL(Rvideo_view_set_stretch)((Rid)a0, (RStretch)a1);
+	return results_;
+}
+
+static int rl_w_Rvideo_view_get_stretch(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		RStretch value_ = RL(Rvideo_view_get_stretch)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rvideo_view_set_controls(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rvideo_view_set_controls)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rvideo_view_get_controls(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rvideo_view_get_controls)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rvideo_view_are_controls_visible(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rvideo_view_are_controls_visible)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rvideo_view_set_fullscreen_callback(lua_State* L) {
+	uint32_t a0;
+	void* a2;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	k0_ = rl_callback_arg(L, 2, &n0_);
+	a2 = lua_touserdata(L, 3);
+	if ((k0_ == RL_CALLBACK_FUNCTION) && RL(Rwidget_is_valid)(a0)) {
+		cb_ = rl_cb_new(L, 2, 0, 3);
+	}
+	RL(Rvideo_view_set_fullscreen_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RVideoViewFullscreenCallback)rl_t_RVideoViewFullscreenCallback : (RVideoViewFullscreenCallback)n0_, cb_ ? (void*)cb_ : a2);
+	rl_bind(a0, RL_OWNER_WIDGET, 100, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rvideo_view_set_fullscreen(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rvideo_view_set_fullscreen)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rvideo_view_is_fullscreen(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rvideo_view_is_fullscreen)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
 		results_++;
 	}
 	return results_;
@@ -26642,7 +28934,7 @@ static int rl_w_Rtext_editor_set_zoom_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtext_editor_set_zoom_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTextEditorZoomCallback)rl_t_RTextEditorZoomCallback : (RTextEditorZoomCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 95, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 101, NULL, cb_);
 	return results_;
 }
 
@@ -26891,7 +29183,7 @@ static int rl_w_Rtext_editor_set_completion_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtext_editor_set_completion_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RCompletionCallback)rl_t_RCompletionCallback : (RCompletionCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 96, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 102, NULL, cb_);
 	return results_;
 }
 
@@ -27009,7 +29301,7 @@ static int rl_w_Rtext_editor_set_hover_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtext_editor_set_hover_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTextEditorHoverCallback)rl_t_RTextEditorHoverCallback : (RTextEditorHoverCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 97, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 103, NULL, cb_);
 	return results_;
 }
 
@@ -27363,7 +29655,645 @@ static int rl_w_Rtext_editor_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtext_editor_set_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTextEditorChangedCallback)rl_t_RTextEditorChangedCallback : (RTextEditorChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 98, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 104, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_create(lua_State* L) {
+	int results_ = 0;
+	(void)L;
+	{
+		Rid value_ = RL(Rrich_text_editor_create)();
+		rl_push_u32(L, (uint32_t)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_markdown(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rrich_text_editor_set_markdown)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_markdown(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rrich_text_editor_get_markdown)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_html(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rrich_text_editor_set_html)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_html(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rrich_text_editor_get_html)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_text(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rrich_text_editor_set_text)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_text(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rrich_text_editor_get_text)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_insert_text(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rrich_text_editor_insert_text)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_insert_html(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rrich_text_editor_insert_html)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_insert_markdown(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rrich_text_editor_insert_markdown)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_paragraph_count(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rrich_text_editor_get_paragraph_count)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_paragraph_text(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		const char* value_ = RL(Rrich_text_editor_get_paragraph_text)((Rid)a0, (int)a1);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_paragraph_block(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		RRichTextBlock value_ = RL(Rrich_text_editor_get_paragraph_block)((Rid)a0, (int)a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_paragraph_indent(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	{
+		int value_ = RL(Rrich_text_editor_get_paragraph_indent)((Rid)a0, (int)a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_style_at(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	{
+		Ruint value_ = RL(Rrich_text_editor_get_style_at)((Rid)a0, (int)a1, (int)a2);
+		rl_push_u32(L, (uint32_t)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_selection(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int a3;
+	int a4;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 5);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	a3 = rl_int(L, 4, NULL);
+	a4 = rl_int(L, 5, NULL);
+	RL(Rrich_text_editor_set_selection)((Rid)a0, (int)a1, (int)a2, (int)a3, (int)a4);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_selection(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int a3;
+	int a4;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	memset(&a1, 0, sizeof(a1));
+	memset(&a2, 0, sizeof(a2));
+	memset(&a3, 0, sizeof(a3));
+	memset(&a4, 0, sizeof(a4));
+	RL(Rrich_text_editor_get_selection)((Rid)a0, &a1, &a2, &a3, &a4);
+	luaL_checkstack(L, 6, "raven");
+	lua_pushinteger(L, (lua_Integer)a1);
+	results_++;
+	lua_pushinteger(L, (lua_Integer)a2);
+	results_++;
+	lua_pushinteger(L, (lua_Integer)a3);
+	results_++;
+	lua_pushinteger(L, (lua_Integer)a4);
+	results_++;
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_select_all(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rrich_text_editor_select_all)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_selected_text(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rrich_text_editor_get_selected_text)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_style(lua_State* L) {
+	uint32_t a0;
+	uint32_t a1;
+	int a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_u32(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	RL(Rrich_text_editor_set_style)((Rid)a0, (Ruint)a1, (int)a2);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_toggle_style(lua_State* L) {
+	uint32_t a0;
+	uint32_t a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_u32(L, 2, NULL);
+	RL(Rrich_text_editor_toggle_style)((Rid)a0, (Ruint)a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_style(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		Ruint value_ = RL(Rrich_text_editor_get_style)((Rid)a0);
+		rl_push_u32(L, (uint32_t)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_block(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_enum(L, 2, NULL);
+	RL(Rrich_text_editor_set_block)((Rid)a0, (RRichTextBlock)a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_block(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		RRichTextBlock value_ = RL(Rrich_text_editor_get_block)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_indent(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rrich_text_editor_indent)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_link(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rrich_text_editor_set_link)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_link(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rrich_text_editor_get_link)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_edit_link(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rrich_text_editor_edit_link)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_undo(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rrich_text_editor_undo)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_redo(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rrich_text_editor_redo)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_can_undo(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rrich_text_editor_can_undo)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_can_redo(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rrich_text_editor_can_redo)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_clear_history(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rrich_text_editor_clear_history)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_read_only(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rrich_text_editor_set_read_only)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_is_read_only(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rrich_text_editor_is_read_only)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_placeholder(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rrich_text_editor_set_placeholder)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_toolbar(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rrich_text_editor_set_toolbar)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_get_toolbar(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rrich_text_editor_get_toolbar)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_markdown_shortcuts(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rrich_text_editor_set_markdown_shortcuts)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_spell_check(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	RL(Rrich_text_editor_set_spell_check)((Rid)a0, (int)a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_spell_language(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rrich_text_editor_set_spell_language)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_font(lua_State* L) {
+	uint32_t a0;
+	uint32_t a1;
+	float a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_u32(L, 2, NULL);
+	a2 = (float)rl_number(L, 3, NULL);
+	RL(Rrich_text_editor_set_font)((Rid)a0, (Rid)a1, (float)a2);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_scroll_to_caret(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	RL(Rrich_text_editor_scroll_to_caret)((Rid)a0);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_changed_callback(lua_State* L) {
+	uint32_t a0;
+	void* a2;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	k0_ = rl_callback_arg(L, 2, &n0_);
+	a2 = lua_touserdata(L, 3);
+	if ((k0_ == RL_CALLBACK_FUNCTION) && RL(Rwidget_is_valid)(a0)) {
+		cb_ = rl_cb_new(L, 2, 0, 3);
+	}
+	RL(Rrich_text_editor_set_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RRichTextChangedCallback)rl_t_RRichTextChangedCallback : (RRichTextChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
+	rl_bind(a0, RL_OWNER_WIDGET, 105, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_selection_callback(lua_State* L) {
+	uint32_t a0;
+	void* a2;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	k0_ = rl_callback_arg(L, 2, &n0_);
+	a2 = lua_touserdata(L, 3);
+	if ((k0_ == RL_CALLBACK_FUNCTION) && RL(Rwidget_is_valid)(a0)) {
+		cb_ = rl_cb_new(L, 2, 0, 3);
+	}
+	RL(Rrich_text_editor_set_selection_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RRichTextChangedCallback)rl_t_RRichTextChangedCallback : (RRichTextChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
+	rl_bind(a0, RL_OWNER_WIDGET, 106, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rrich_text_editor_set_link_callback(lua_State* L) {
+	uint32_t a0;
+	void* a2;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 3);
+	a0 = rl_u32(L, 1, NULL);
+	k0_ = rl_callback_arg(L, 2, &n0_);
+	a2 = lua_touserdata(L, 3);
+	if ((k0_ == RL_CALLBACK_FUNCTION) && RL(Rwidget_is_valid)(a0)) {
+		cb_ = rl_cb_new(L, 2, 0, 3);
+	}
+	RL(Rrich_text_editor_set_link_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RRichTextLinkCallback)rl_t_RRichTextLinkCallback : (RRichTextLinkCallback)n0_, cb_ ? (void*)cb_ : a2);
+	rl_bind(a0, RL_OWNER_WIDGET, 107, NULL, cb_);
 	return results_;
 }
 
@@ -27704,7 +30634,7 @@ static int rl_w_Rdock_area_set_close_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rdock_area_set_close_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RDockCloseCallback)rl_t_RDockCloseCallback : (RDockCloseCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 99, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 108, NULL, cb_);
 	return results_;
 }
 
@@ -27764,7 +30694,7 @@ static int rl_w_Rdock_area_set_float_window(lua_State* L) {
 		cb_ = rl_cb_new(L, 3, 0, 4);
 	}
 	RL(Rdock_area_set_float_window)((Rid)a0, (Ruint)a1, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RDockFloatWindowCallback)rl_t_RDockFloatWindowCallback : (RDockFloatWindowCallback)n0_, cb_ ? (void*)cb_ : a3);
-	rl_bind(a0, RL_OWNER_WIDGET, 100, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 109, NULL, cb_);
 	return results_;
 }
 
@@ -27832,7 +30762,7 @@ static int rl_w_Rdock_area_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rdock_area_set_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RDockChangedCallback)rl_t_RDockChangedCallback : (RDockChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 101, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 110, NULL, cb_);
 	return results_;
 }
 
@@ -27977,7 +30907,7 @@ static int rl_w_Risland_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Risland_set_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RIslandChangedCallback)rl_t_RIslandChangedCallback : (RIslandChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 102, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 111, NULL, cb_);
 	return results_;
 }
 
@@ -28201,7 +31131,7 @@ static int rl_w_Rtray_set_clicked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtray_set_clicked_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTrayClickedCallback)rl_t_RTrayClickedCallback : (RTrayClickedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_PLAIN, 103, NULL, cb_);
+	rl_bind(a0, RL_OWNER_PLAIN, 112, NULL, cb_);
 	return results_;
 }
 
@@ -28485,7 +31415,7 @@ static int rl_w_Rcolor_picker_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rcolor_picker_set_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RColorChangedCallback)rl_t_RColorChangedCallback : (RColorChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 104, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 113, NULL, cb_);
 	return results_;
 }
 
@@ -29349,7 +32279,7 @@ static int rl_w_Rtimeline_set_time_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtimeline_set_time_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTimelineTimeCallback)rl_t_RTimelineTimeCallback : (RTimelineTimeCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 105, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 114, NULL, cb_);
 	return results_;
 }
 
@@ -29369,7 +32299,7 @@ static int rl_w_Rtimeline_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtimeline_set_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTimelineItemCallback)rl_t_RTimelineItemCallback : (RTimelineItemCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 106, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 115, NULL, cb_);
 	return results_;
 }
 
@@ -29389,7 +32319,7 @@ static int rl_w_Rtimeline_set_selection_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtimeline_set_selection_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTimelineItemCallback)rl_t_RTimelineItemCallback : (RTimelineItemCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 107, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 116, NULL, cb_);
 	return results_;
 }
 
@@ -29409,7 +32339,7 @@ static int rl_w_Rtimeline_set_activated_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtimeline_set_activated_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTimelineItemCallback)rl_t_RTimelineItemCallback : (RTimelineItemCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 108, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 117, NULL, cb_);
 	return results_;
 }
 
@@ -29429,7 +32359,7 @@ static int rl_w_Rtimeline_set_removed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rtimeline_set_removed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RTimelineItemCallback)rl_t_RTimelineItemCallback : (RTimelineItemCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 109, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 118, NULL, cb_);
 	return results_;
 }
 
@@ -30362,7 +33292,7 @@ static int rl_w_Rnode_graph_set_connect_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_connect_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphConnectCallback)rl_t_RNodeGraphConnectCallback : (RNodeGraphConnectCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 110, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 119, NULL, cb_);
 	return results_;
 }
 
@@ -30382,7 +33312,7 @@ static int rl_w_Rnode_graph_set_linked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_linked_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphItemCallback)rl_t_RNodeGraphItemCallback : (RNodeGraphItemCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 111, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 120, NULL, cb_);
 	return results_;
 }
 
@@ -30402,7 +33332,7 @@ static int rl_w_Rnode_graph_set_unlinked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_unlinked_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphItemCallback)rl_t_RNodeGraphItemCallback : (RNodeGraphItemCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 112, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 121, NULL, cb_);
 	return results_;
 }
 
@@ -30422,7 +33352,7 @@ static int rl_w_Rnode_graph_set_moved_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_moved_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphItemCallback)rl_t_RNodeGraphItemCallback : (RNodeGraphItemCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 113, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 122, NULL, cb_);
 	return results_;
 }
 
@@ -30442,7 +33372,7 @@ static int rl_w_Rnode_graph_set_selection_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_selection_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphItemCallback)rl_t_RNodeGraphItemCallback : (RNodeGraphItemCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 114, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 123, NULL, cb_);
 	return results_;
 }
 
@@ -30462,7 +33392,7 @@ static int rl_w_Rnode_graph_set_removed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_removed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphItemCallback)rl_t_RNodeGraphItemCallback : (RNodeGraphItemCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 115, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 124, NULL, cb_);
 	return results_;
 }
 
@@ -30482,7 +33412,7 @@ static int rl_w_Rnode_graph_set_view_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_view_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphViewChangedCallback)rl_t_RNodeGraphViewChangedCallback : (RNodeGraphViewChangedCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 116, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 125, NULL, cb_);
 	return results_;
 }
 
@@ -30502,7 +33432,7 @@ static int rl_w_Rnode_graph_set_activated_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_activated_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphItemCallback)rl_t_RNodeGraphItemCallback : (RNodeGraphItemCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 117, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 126, NULL, cb_);
 	return results_;
 }
 
@@ -30522,7 +33452,7 @@ static int rl_w_Rnode_graph_set_context_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_context_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphContextCallback)rl_t_RNodeGraphContextCallback : (RNodeGraphContextCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 118, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 127, NULL, cb_);
 	return results_;
 }
 
@@ -30542,7 +33472,7 @@ static int rl_w_Rnode_graph_set_canvas_activated_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_canvas_activated_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphPointCallback)rl_t_RNodeGraphPointCallback : (RNodeGraphPointCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 119, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 128, NULL, cb_);
 	return results_;
 }
 
@@ -30562,7 +33492,7 @@ static int rl_w_Rnode_graph_set_wire_dropped_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_wire_dropped_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphPointCallback)rl_t_RNodeGraphPointCallback : (RNodeGraphPointCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 120, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 129, NULL, cb_);
 	return results_;
 }
 
@@ -30582,7 +33512,7 @@ static int rl_w_Rnode_graph_set_pin_clicked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rnode_graph_set_pin_clicked_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNodeGraphPointCallback)rl_t_RNodeGraphPointCallback : (RNodeGraphPointCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 121, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 130, NULL, cb_);
 	return results_;
 }
 
@@ -31322,7 +34252,7 @@ static int rl_w_Rblock_editor_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rblock_editor_set_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RBlockEditorCallback)rl_t_RBlockEditorCallback : (RBlockEditorCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 122, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 131, NULL, cb_);
 	return results_;
 }
 
@@ -31342,7 +34272,7 @@ static int rl_w_Rblock_editor_set_clicked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rblock_editor_set_clicked_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RBlockEditorCallback)rl_t_RBlockEditorCallback : (RBlockEditorCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 123, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 132, NULL, cb_);
 	return results_;
 }
 
@@ -31362,7 +34292,7 @@ static int rl_w_Rblock_editor_set_context_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rblock_editor_set_context_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RBlockEditorContextCallback)rl_t_RBlockEditorContextCallback : (RBlockEditorContextCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 124, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 133, NULL, cb_);
 	return results_;
 }
 
@@ -32003,7 +34933,392 @@ static int rl_w_Rdiff_view_set_line_clicked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rdiff_view_set_line_clicked_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RDiffViewLineCallback)rl_t_RDiffViewLineCallback : (RDiffViewLineCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 125, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 134, NULL, cb_);
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_create(lua_State* L) {
+	const char* a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_str(L, 1, NULL);
+	{
+		Rid value_ = RL(Rmermaid_view_create)(a0);
+		rl_push_u32(L, (uint32_t)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_set_source(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	RL(Rmermaid_view_set_source)((Rid)a0, a1);
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_source(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rmermaid_view_get_source)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_load_file(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	{
+		int value_ = RL(Rmermaid_view_load_file)((Rid)a0, a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_kind(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		RMermaidKind value_ = RL(Rmermaid_view_get_kind)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_error_line(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rmermaid_view_get_error_line)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_error(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rmermaid_view_get_error)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_summary(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		const char* value_ = RL(Rmermaid_view_get_summary)((Rid)a0);
+		rl_push_text(L, value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_node_count(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rmermaid_view_get_node_count)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_node(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	const char* a2 = NULL;
+	const char* a3 = NULL;
+	float a4;
+	float a5;
+	float a6;
+	float a7;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	memset(&a4, 0, sizeof(a4));
+	memset(&a5, 0, sizeof(a5));
+	memset(&a6, 0, sizeof(a6));
+	memset(&a7, 0, sizeof(a7));
+	{
+		int value_ = RL(Rmermaid_view_get_node)((Rid)a0, (int)a1, &a2, &a3, &a4, &a5, &a6, &a7);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	luaL_checkstack(L, 8, "raven");
+	rl_push_text(L, a2);
+	results_++;
+	rl_push_text(L, a3);
+	results_++;
+	lua_pushnumber(L, (lua_Number)a4);
+	results_++;
+	lua_pushnumber(L, (lua_Number)a5);
+	results_++;
+	lua_pushnumber(L, (lua_Number)a6);
+	results_++;
+	lua_pushnumber(L, (lua_Number)a7);
+	results_++;
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_edge_count(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		int value_ = RL(Rmermaid_view_get_edge_count)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_edge(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int a2;
+	int a3;
+	const char* a4 = NULL;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	memset(&a2, 0, sizeof(a2));
+	memset(&a3, 0, sizeof(a3));
+	{
+		int value_ = RL(Rmermaid_view_get_edge)((Rid)a0, (int)a1, &a2, &a3, &a4);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	luaL_checkstack(L, 5, "raven");
+	lua_pushinteger(L, (lua_Integer)a2);
+	results_++;
+	lua_pushinteger(L, (lua_Integer)a3);
+	results_++;
+	rl_push_text(L, a4);
+	results_++;
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_diagram_size(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	float a2;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	memset(&a1, 0, sizeof(a1));
+	memset(&a2, 0, sizeof(a2));
+	RL(Rmermaid_view_get_diagram_size)((Rid)a0, &a1, &a2);
+	luaL_checkstack(L, 4, "raven");
+	lua_pushnumber(L, (lua_Number)a1);
+	results_++;
+	lua_pushnumber(L, (lua_Number)a2);
+	results_++;
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_set_fit(lua_State* L) {
+	uint32_t a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_enum(L, 2, NULL);
+	RL(Rmermaid_view_set_fit)((Rid)a0, (RMermaidFit)a1);
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_fit(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		RMermaidFit value_ = RL(Rmermaid_view_get_fit)((Rid)a0);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_set_zoom(lua_State* L) {
+	uint32_t a0;
+	float a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = (float)rl_number(L, 2, NULL);
+	RL(Rmermaid_view_set_zoom)((Rid)a0, (float)a1);
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_zoom(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		float value_ = RL(Rmermaid_view_get_zoom)((Rid)a0);
+		lua_pushnumber(L, (lua_Number)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_get_scale(lua_State* L) {
+	uint32_t a0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	{
+		float value_ = RL(Rmermaid_view_get_scale)((Rid)a0);
+		lua_pushnumber(L, (lua_Number)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_save_png(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	{
+		int value_ = RL(Rmermaid_view_save_png)((Rid)a0, a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_save_svg(lua_State* L) {
+	uint32_t a0;
+	const char* a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	a0 = rl_u32(L, 1, NULL);
+	a1 = rl_str(L, 2, NULL);
+	{
+		int value_ = RL(Rmermaid_view_save_svg)((Rid)a0, a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_view_to_svg(lua_State* L) {
+	uint32_t a0;
+	size_t a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_u32(L, 1, NULL);
+	memset(&a1, 0, sizeof(a1));
+	{
+		char* value_ = RL(Rmermaid_view_to_svg)((Rid)a0, &a1);
+		if (value_) {
+			lua_pushlstring(L, (const char*)value_, (size_t)a1);
+			RL(Rmemory_free)(value_);
+		} else {
+			lua_pushnil(L);
+		}
+		results_++;
+	}
+	return results_;
+}
+
+static int rl_w_Rmermaid_check(lua_State* L) {
+	const char* a0;
+	int a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_str(L, 1, NULL);
+	memset(&a1, 0, sizeof(a1));
+	{
+		RMermaidKind value_ = RL(Rmermaid_check)(a0, &a1);
+		lua_pushinteger(L, (lua_Integer)value_);
+		results_++;
+	}
+	luaL_checkstack(L, 3, "raven");
+	lua_pushinteger(L, (lua_Integer)a1);
+	results_++;
+	return results_;
+}
+
+static int rl_w_Rmermaid_check_message(lua_State* L) {
+	const char* a0;
+	size_t a1;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 1);
+	a0 = rl_str(L, 1, NULL);
+	memset(&a1, 0, sizeof(a1));
+	{
+		char* value_ = RL(Rmermaid_check_message)(a0, &a1);
+		if (value_) {
+			lua_pushlstring(L, (const char*)value_, (size_t)a1);
+			RL(Rmemory_free)(value_);
+		} else {
+			lua_pushnil(L);
+		}
+		results_++;
+	}
 	return results_;
 }
 
@@ -32021,13 +35336,13 @@ static int rl_w_Rdialog_open(lua_State* L) {
 	a1 = rl_u32(L, 2, NULL);
 	k0_ = rl_callback_arg(L, 3, &n0_);
 	a3 = lua_touserdata(L, 4);
-	if ((k0_ == RL_CALLBACK_FUNCTION) && RL(Rwindow_is_valid)(a0) && RL(Rwidget_is_valid)(a1) && !rl_dialog_pending(a1, 126)) {
+	if ((k0_ == RL_CALLBACK_FUNCTION) && RL(Rwindow_is_valid)(a0) && RL(Rwidget_is_valid)(a1) && !rl_dialog_pending(a1, 135)) {
 		cb_ = rl_cb_new(L, 3, 0, 4);
 	}
 	RL(Rdialog_open)((Rid)a0, (Rid)a1, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RDialogClosedCallback)rl_t_RDialogClosedCallback : (RDialogClosedCallback)n0_, cb_ ? (void*)cb_ : a3);
 	if (cb_) {
 		cb_->once = 1;
-		rl_bind(a1, RL_OWNER_WIDGET, 126, NULL, cb_);
+		rl_bind(a1, RL_OWNER_WIDGET, 135, NULL, cb_);
 	}
 	return results_;
 }
@@ -32060,7 +35375,7 @@ static int rl_w_Rdialog_set_dismiss_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rdialog_set_dismiss_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RDialogDismissCallback)rl_t_RDialogDismissCallback : (RDialogDismissCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 127, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 136, NULL, cb_);
 	return results_;
 }
 
@@ -32114,7 +35429,7 @@ static int rl_w_Rpopup_open(lua_State* L) {
 		cb_ = rl_cb_new(L, 5, 0, 6);
 	}
 	RL(Rpopup_open)((Rid)a0, (Rid)a1, (float)a2, (float)a3, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RDialogClosedCallback)rl_t_RDialogClosedCallback : (RDialogClosedCallback)n0_, cb_ ? (void*)cb_ : a5);
-	rl_bind(a0, RL_OWNER_WIDGET, 128, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 137, NULL, cb_);
 	return results_;
 }
 
@@ -32174,7 +35489,7 @@ static int rl_w_Rpopup_set_dismiss_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rpopup_set_dismiss_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RPopupDismissCallback)rl_t_RPopupDismissCallback : (RPopupDismissCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 129, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 138, NULL, cb_);
 	return results_;
 }
 
@@ -32598,7 +35913,7 @@ static int rl_w_Rfile_browser_set_accepted_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rfile_browser_set_accepted_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RFileBrowserCallback)rl_t_RFileBrowserCallback : (RFileBrowserCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 130, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 139, NULL, cb_);
 	return results_;
 }
 
@@ -32618,7 +35933,7 @@ static int rl_w_Rfile_browser_set_cancelled_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rfile_browser_set_cancelled_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RFileBrowserCallback)rl_t_RFileBrowserCallback : (RFileBrowserCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 131, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 140, NULL, cb_);
 	return results_;
 }
 
@@ -32638,7 +35953,7 @@ static int rl_w_Rfile_browser_set_selection_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rfile_browser_set_selection_changed_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RFileBrowserCallback)rl_t_RFileBrowserCallback : (RFileBrowserCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 132, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 141, NULL, cb_);
 	return results_;
 }
 
@@ -32685,7 +36000,7 @@ static int rl_w_Rnotification_set_fallback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rnotification_set_fallback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNotificationFallback)rl_t_RNotificationFallback : (RNotificationFallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 133, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 142, NULL, cb_);
 	return results_;
 }
 
@@ -32703,7 +36018,7 @@ static int rl_w_Rnotification_set_clicked_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rnotification_set_clicked_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNotificationClickedCallback)rl_t_RNotificationClickedCallback : (RNotificationClickedCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 134, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 143, NULL, cb_);
 	return results_;
 }
 
@@ -32751,7 +36066,7 @@ static int rl_w_Rnotification_set_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rnotification_set_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RNotificationCallback)rl_t_RNotificationCallback : (RNotificationCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 135, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 144, NULL, cb_);
 	return results_;
 }
 
@@ -33096,6 +36411,24 @@ static int rl_w_Rshare_show(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rdevice_set_restored_callback(lua_State* L) {
+	void* a1;
+	rl_cb* cb_ = NULL;
+	void* n0_;
+	int k0_;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 2);
+	k0_ = rl_callback_arg(L, 1, &n0_);
+	a1 = lua_touserdata(L, 2);
+	if ((k0_ == RL_CALLBACK_FUNCTION) && 1) {
+		cb_ = rl_cb_new(L, 1, 0, 2);
+	}
+	RL(Rdevice_set_restored_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RDeviceRestoredCallback)rl_t_RDeviceRestoredCallback : (RDeviceRestoredCallback)n0_, cb_ ? (void*)cb_ : a1);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 153, NULL, cb_);
+	return results_;
+}
+
 static int rl_w_Rviewport_set_texture(lua_State* L) {
 	uint32_t a0;
 	uint32_t a1;
@@ -33223,7 +36556,7 @@ static int rl_w_Rviewport_set_resize_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rviewport_set_resize_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RViewportResizeCallback)rl_t_RViewportResizeCallback : (RViewportResizeCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 144, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 154, NULL, cb_);
 	return results_;
 }
 
@@ -33255,7 +36588,7 @@ static int rl_w_Rcustom_set_paint_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rcustom_set_paint_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RPaintCallback)rl_t_RPaintCallback : (RPaintCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 145, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 155, NULL, cb_);
 	return results_;
 }
 
@@ -33275,7 +36608,7 @@ static int rl_w_Rcustom_set_measure_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rcustom_set_measure_callback)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RMeasureCallback)rl_t_RMeasureCallback : (RMeasureCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 146, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 156, NULL, cb_);
 	return results_;
 }
 
@@ -33301,7 +36634,7 @@ static int rl_w_Rcustom_set_layout_callbacks(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 3, 4);
 	}
 	RL(Rcustom_set_layout_callbacks)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RCustomMeasureCallback)rl_t_RCustomMeasureCallback : (RCustomMeasureCallback)n0_, cb_ && k1_ == RL_CALLBACK_FUNCTION ? (RCustomArrangeCallback)rl_t_RCustomArrangeCallback : (RCustomArrangeCallback)n1_, cb_ ? (void*)cb_ : a3);
-	rl_bind(a0, RL_OWNER_WIDGET, 147, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 157, NULL, cb_);
 	return results_;
 }
 
@@ -34264,7 +37597,7 @@ static int rl_w_Rxml_set_reload_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rxml_set_reload_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RXmlReloadCallback)rl_t_RXmlReloadCallback : (RXmlReloadCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 148, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 158, NULL, cb_);
 	return results_;
 }
 
@@ -34385,7 +37718,7 @@ static int rl_w_Rxml_register_tag(lua_State* L) {
 			rl_cb_release(cb_);
 			cb_ = NULL;
 		}
-		if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 149, a0, cb_);
+		if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 159, a0, cb_);
 		lua_pushinteger(L, (lua_Integer)value_);
 		results_++;
 	}
@@ -34399,7 +37732,7 @@ static int rl_w_Rxml_unregister_tag(lua_State* L) {
 	lua_settop(L, 1);
 	a0 = rl_str(L, 1, NULL);
 	RL(Rxml_unregister_tag)(a0);
-	if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 149, a0, NULL);
+	if (a0 && a0[0]) rl_bind(rl_name_key(a0), RL_OWNER_PLAIN, 159, a0, NULL);
 	return results_;
 }
 
@@ -35230,7 +38563,7 @@ static int rl_w_Rscript_set_log_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rscript_set_log_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RScriptLogCallback)rl_t_RScriptLogCallback : (RScriptLogCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 150, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 160, NULL, cb_);
 	return results_;
 }
 
@@ -35248,7 +38581,7 @@ static int rl_w_Rscript_set_diagnostic_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rscript_set_diagnostic_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RScriptDiagnosticCallback)rl_t_RScriptDiagnosticCallback : (RScriptDiagnosticCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 151, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 161, NULL, cb_);
 	return results_;
 }
 
@@ -35399,7 +38732,7 @@ static int rl_w_Rlocale_set_changed_callback(lua_State* L) {
 		cb_ = rl_cb_new(L, 1, 0, 2);
 	}
 	RL(Rlocale_set_changed_callback)(cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RLocaleChangedCallback)rl_t_RLocaleChangedCallback : (RLocaleChangedCallback)n0_, cb_ ? (void*)cb_ : a1);
-	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 152, NULL, cb_);
+	rl_bind(RL_KEY_APPLICATION, RL_OWNER_PLAIN, 162, NULL, cb_);
 	return results_;
 }
 
@@ -36003,7 +39336,7 @@ static int rl_w_Rwidget_set_accessible_action(lua_State* L) {
 		cb_ = rl_cb_new(L, 2, 0, 3);
 	}
 	RL(Rwidget_set_accessible_action)((Rid)a0, cb_ && k0_ == RL_CALLBACK_FUNCTION ? (RAccessiblePressCallback)rl_t_RAccessiblePressCallback : (RAccessiblePressCallback)n0_, cb_ ? (void*)cb_ : a2);
-	rl_bind(a0, RL_OWNER_WIDGET, 153, NULL, cb_);
+	rl_bind(a0, RL_OWNER_WIDGET, 163, NULL, cb_);
 	return results_;
 }
 
@@ -36507,6 +39840,33 @@ static int rl_w_Rhost_service_complete(lua_State* L) {
 	return results_;
 }
 
+static int rl_w_Rhost_service_restored(lua_State* L) {
+	int a0;
+	int a1;
+	RPickedFile* a2 = NULL;
+	int a2_count = 0;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 4);
+	a0 = rl_enum(L, 1, NULL);
+	a1 = rl_enum(L, 2, NULL);
+	if (!lua_isnoneornil(L, 3)) {
+		int k_;
+		luaL_checktype(L, 3, LUA_TTABLE);
+		a2_count = (int)rl_rawlen(L, 3);
+		a2 = (RPickedFile*)rl_scratch(L, (size_t)a2_count * sizeof(RPickedFile));
+		for (k_ = 0; k_ < a2_count; k_++) {
+			luaL_checkstack(L, 4, "raven");
+			lua_rawgeti(L, 3, k_ + 1);
+			if (!lua_istable(L, -1)) luaL_argerror(L, 3, "every element must be a table");
+			rl_get_RPickedFile(L, lua_gettop(L), &a2[k_]);
+		}
+	}
+	a2_count = rl_count_opt(L, 4, a2_count);
+	RL(Rhost_service_restored)((RHostService)a0, (RDeviceResult)a1, a2_count > 0 ? a2 : NULL, a2_count);
+	return results_;
+}
+
 static int rl_w_Rtest_set_deterministic(lua_State* L) {
 	int a0;
 	int results_ = 0;
@@ -36525,6 +39885,22 @@ static int rl_w_Rtest_is_deterministic(lua_State* L) {
 		lua_pushinteger(L, (lua_Integer)value_);
 		results_++;
 	}
+	return results_;
+}
+
+static int rl_w_Rtest_set_fake_media(lua_State* L) {
+	double a0;
+	int a1;
+	int a2;
+	double a3;
+	int results_ = 0;
+	(void)L;
+	lua_settop(L, 4);
+	a0 = rl_number(L, 1, NULL);
+	a1 = rl_int(L, 2, NULL);
+	a2 = rl_int(L, 3, NULL);
+	a3 = rl_number(L, 4, NULL);
+	RL(Rtest_set_fake_media)((double)a0, (int)a1, (int)a2, (double)a3);
 	return results_;
 }
 
@@ -37113,7 +40489,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rwindow_destroy", rl_w_Rwindow_destroy},
 	{"Rwindow_is_valid", rl_w_Rwindow_is_valid},
 	{"Rwindow_get_count", rl_w_Rwindow_get_count},
-	{"Rwindow_get", rl_w_Rwindow_get},
+	{"Rwindow_get_at", rl_w_Rwindow_get_at},
 	{"Rwindow_set_content", rl_w_Rwindow_set_content},
 	{"Rwindow_get_content", rl_w_Rwindow_get_content},
 	{"Rwindow_set_title", rl_w_Rwindow_set_title},
@@ -37220,6 +40596,21 @@ static const luaL_Reg rl_functions[] = {
 	{"Rdrag_external_is_active", rl_w_Rdrag_external_is_active},
 	{"Rwindow_register_shortcut", rl_w_Rwindow_register_shortcut},
 	{"Rwindow_unregister_shortcut", rl_w_Rwindow_unregister_shortcut},
+	{"Rapp_set_id", rl_w_Rapp_set_id},
+	{"Rapp_get_id", rl_w_Rapp_get_id},
+	{"Rwindow_set_remember", rl_w_Rwindow_set_remember},
+	{"Rwindow_get_remember", rl_w_Rwindow_get_remember},
+	{"Rwindow_save_state", rl_w_Rwindow_save_state},
+	{"Rwindow_restore_state", rl_w_Rwindow_restore_state},
+	{"Rwidget_set_remember", rl_w_Rwidget_set_remember},
+	{"Rwidget_get_remember", rl_w_Rwidget_get_remember},
+	{"Rstate_set_string", rl_w_Rstate_set_string},
+	{"Rstate_get_string", rl_w_Rstate_get_string},
+	{"Rstate_clear", rl_w_Rstate_clear},
+	{"Rstate_save", rl_w_Rstate_save},
+	{"Rstate_set_path", rl_w_Rstate_set_path},
+	{"Rstate_get_path", rl_w_Rstate_get_path},
+	{"Rstate_set_save_delay", rl_w_Rstate_set_save_delay},
 	{"Rtouch_get_settings", rl_w_Rtouch_get_settings},
 	{"Rtouch_set_settings", rl_w_Rtouch_set_settings},
 	{"Rtouch_get_default_settings", rl_w_Rtouch_get_default_settings},
@@ -37482,6 +40873,8 @@ static const luaL_Reg rl_functions[] = {
 	{"Rlabel_set_color", rl_w_Rlabel_set_color},
 	{"Rlabel_set_markdown", rl_w_Rlabel_set_markdown},
 	{"Rlabel_get_markdown", rl_w_Rlabel_get_markdown},
+	{"Rlabel_set_mermaid", rl_w_Rlabel_set_mermaid},
+	{"Rlabel_get_mermaid", rl_w_Rlabel_get_mermaid},
 	{"Rlabel_set_link_callback", rl_w_Rlabel_set_link_callback},
 	{"Rlabel_get_plain_text", rl_w_Rlabel_get_plain_text},
 	{"Rlabel_set_max_lines", rl_w_Rlabel_set_max_lines},
@@ -37751,6 +41144,37 @@ static const luaL_Reg rl_functions[] = {
 	{"Rtable_get_column_kind", rl_w_Rtable_get_column_kind},
 	{"Rtable_is_cell_checked", rl_w_Rtable_is_cell_checked},
 	{"Rtable_set_cell_checked", rl_w_Rtable_set_cell_checked},
+	{"Rtree_table_add_node", rl_w_Rtree_table_add_node},
+	{"Rtree_table_insert_node", rl_w_Rtree_table_insert_node},
+	{"Rtree_table_remove_node", rl_w_Rtree_table_remove_node},
+	{"Rtree_table_move_node", rl_w_Rtree_table_move_node},
+	{"Rtree_table_is_node_valid", rl_w_Rtree_table_is_node_valid},
+	{"Rtree_table_get_node_count", rl_w_Rtree_table_get_node_count},
+	{"Rtree_table_get_parent", rl_w_Rtree_table_get_parent},
+	{"Rtree_table_get_child_count", rl_w_Rtree_table_get_child_count},
+	{"Rtree_table_get_child", rl_w_Rtree_table_get_child},
+	{"Rtree_table_get_depth", rl_w_Rtree_table_get_depth},
+	{"Rtree_table_set_node_cell", rl_w_Rtree_table_set_node_cell},
+	{"Rtree_table_get_node_cell", rl_w_Rtree_table_get_node_cell},
+	{"Rtree_table_set_node_icon", rl_w_Rtree_table_set_node_icon},
+	{"Rtree_table_get_node_icon", rl_w_Rtree_table_get_node_icon},
+	{"Rtree_table_set_node_has_children", rl_w_Rtree_table_set_node_has_children},
+	{"Rtree_table_set_expanded", rl_w_Rtree_table_set_expanded},
+	{"Rtree_table_is_expanded", rl_w_Rtree_table_is_expanded},
+	{"Rtree_table_expand_all", rl_w_Rtree_table_expand_all},
+	{"Rtree_table_collapse_all", rl_w_Rtree_table_collapse_all},
+	{"Rtree_table_get_row_node", rl_w_Rtree_table_get_row_node},
+	{"Rtree_table_get_node_row", rl_w_Rtree_table_get_node_row},
+	{"Rtree_table_reveal_node", rl_w_Rtree_table_reveal_node},
+	{"Rtree_table_select_node", rl_w_Rtree_table_select_node},
+	{"Rtree_table_get_selected_node", rl_w_Rtree_table_get_selected_node},
+	{"Rtree_table_set_expanded_callback", rl_w_Rtree_table_set_expanded_callback},
+	{"Rtree_table_set_virtual", rl_w_Rtree_table_set_virtual},
+	{"Rtree_table_set_icon_callback", rl_w_Rtree_table_set_icon_callback},
+	{"Rtree_table_refresh", rl_w_Rtree_table_refresh},
+	{"Rtree_table_set_guide_lines", rl_w_Rtree_table_set_guide_lines},
+	{"Rtree_table_get_guide_lines", rl_w_Rtree_table_get_guide_lines},
+	{"Rtree_table_set_type_search", rl_w_Rtree_table_set_type_search},
 	{"Rdate_picker_set_date", rl_w_Rdate_picker_set_date},
 	{"Rdate_picker_get_date", rl_w_Rdate_picker_get_date},
 	{"Rdate_picker_set_range", rl_w_Rdate_picker_set_range},
@@ -37764,6 +41188,20 @@ static const luaL_Reg rl_functions[] = {
 	{"Rdate_picker_get_time_zone", rl_w_Rdate_picker_get_time_zone},
 	{"Rdate_picker_set_instant", rl_w_Rdate_picker_set_instant},
 	{"Rdate_picker_get_instant", rl_w_Rdate_picker_get_instant},
+	{"Rdate_picker_set_selection_mode", rl_w_Rdate_picker_set_selection_mode},
+	{"Rdate_picker_get_selection_mode", rl_w_Rdate_picker_get_selection_mode},
+	{"Rdate_picker_set_selection", rl_w_Rdate_picker_set_selection},
+	{"Rdate_picker_get_selection", rl_w_Rdate_picker_get_selection},
+	{"Rdate_picker_clear_selection", rl_w_Rdate_picker_clear_selection},
+	{"Rdate_picker_get_selection_instants", rl_w_Rdate_picker_get_selection_instants},
+	{"Rdate_picker_set_selection_callback", rl_w_Rdate_picker_set_selection_callback},
+	{"Rdate_picker_set_month_count", rl_w_Rdate_picker_set_month_count},
+	{"Rdate_picker_get_month_count", rl_w_Rdate_picker_get_month_count},
+	{"Rdate_picker_set_selection_limits", rl_w_Rdate_picker_set_selection_limits},
+	{"Rdate_picker_set_placeholder", rl_w_Rdate_picker_set_placeholder},
+	{"Rdate_picker_add_preset", rl_w_Rdate_picker_add_preset},
+	{"Rdate_picker_clear_presets", rl_w_Rdate_picker_clear_presets},
+	{"Rdate_picker_get_preset_count", rl_w_Rdate_picker_get_preset_count},
 	{"Rtime_picker_set_time", rl_w_Rtime_picker_set_time},
 	{"Rtime_picker_get_time", rl_w_Rtime_picker_get_time},
 	{"Rtime_picker_set_seconds_visible", rl_w_Rtime_picker_set_seconds_visible},
@@ -38054,6 +41492,52 @@ static const luaL_Reg rl_functions[] = {
 	{"Rsystem_web_view_set_navigation_callback", rl_w_Rsystem_web_view_set_navigation_callback},
 	{"Rsystem_web_view_set_event_callback", rl_w_Rsystem_web_view_set_event_callback},
 	{"Rsystem_web_view_get_native_handle", rl_w_Rsystem_web_view_get_native_handle},
+	{"Rmedia_is_supported", rl_w_Rmedia_is_supported},
+	{"Rmedia_get_backend_name", rl_w_Rmedia_get_backend_name},
+	{"Rmedia_player_create", rl_w_Rmedia_player_create},
+	{"Rmedia_player_destroy", rl_w_Rmedia_player_destroy},
+	{"Rmedia_player_is_valid", rl_w_Rmedia_player_is_valid},
+	{"Rmedia_player_load_file", rl_w_Rmedia_player_load_file},
+	{"Rmedia_player_load_url", rl_w_Rmedia_player_load_url},
+	{"Rmedia_player_close", rl_w_Rmedia_player_close},
+	{"Rmedia_player_get_source", rl_w_Rmedia_player_get_source},
+	{"Rmedia_player_play", rl_w_Rmedia_player_play},
+	{"Rmedia_player_pause", rl_w_Rmedia_player_pause},
+	{"Rmedia_player_stop", rl_w_Rmedia_player_stop},
+	{"Rmedia_player_seek", rl_w_Rmedia_player_seek},
+	{"Rmedia_player_get_state", rl_w_Rmedia_player_get_state},
+	{"Rmedia_player_get_position", rl_w_Rmedia_player_get_position},
+	{"Rmedia_player_get_duration", rl_w_Rmedia_player_get_duration},
+	{"Rmedia_player_get_video_size", rl_w_Rmedia_player_get_video_size},
+	{"Rmedia_player_has_audio", rl_w_Rmedia_player_has_audio},
+	{"Rmedia_player_get_error", rl_w_Rmedia_player_get_error},
+	{"Rmedia_player_set_volume", rl_w_Rmedia_player_set_volume},
+	{"Rmedia_player_get_volume", rl_w_Rmedia_player_get_volume},
+	{"Rmedia_player_set_muted", rl_w_Rmedia_player_set_muted},
+	{"Rmedia_player_is_muted", rl_w_Rmedia_player_is_muted},
+	{"Rmedia_player_set_loop", rl_w_Rmedia_player_set_loop},
+	{"Rmedia_player_get_loop", rl_w_Rmedia_player_get_loop},
+	{"Rmedia_player_set_rate", rl_w_Rmedia_player_set_rate},
+	{"Rmedia_player_get_rate", rl_w_Rmedia_player_get_rate},
+	{"Rmedia_player_get_texture", rl_w_Rmedia_player_get_texture},
+	{"Rmedia_player_get_frame_count", rl_w_Rmedia_player_get_frame_count},
+	{"Rmedia_player_set_event_callback", rl_w_Rmedia_player_set_event_callback},
+	{"Rsound_play", rl_w_Rsound_play},
+	{"Rsound_stop_all", rl_w_Rsound_stop_all},
+	{"Rvideo_view_create", rl_w_Rvideo_view_create},
+	{"Rvideo_view_get_player", rl_w_Rvideo_view_get_player},
+	{"Rvideo_view_load_file", rl_w_Rvideo_view_load_file},
+	{"Rvideo_view_load_url", rl_w_Rvideo_view_load_url},
+	{"Rvideo_view_set_autoplay", rl_w_Rvideo_view_set_autoplay},
+	{"Rvideo_view_get_autoplay", rl_w_Rvideo_view_get_autoplay},
+	{"Rvideo_view_set_stretch", rl_w_Rvideo_view_set_stretch},
+	{"Rvideo_view_get_stretch", rl_w_Rvideo_view_get_stretch},
+	{"Rvideo_view_set_controls", rl_w_Rvideo_view_set_controls},
+	{"Rvideo_view_get_controls", rl_w_Rvideo_view_get_controls},
+	{"Rvideo_view_are_controls_visible", rl_w_Rvideo_view_are_controls_visible},
+	{"Rvideo_view_set_fullscreen_callback", rl_w_Rvideo_view_set_fullscreen_callback},
+	{"Rvideo_view_set_fullscreen", rl_w_Rvideo_view_set_fullscreen},
+	{"Rvideo_view_is_fullscreen", rl_w_Rvideo_view_is_fullscreen},
 	{"Rpdf_document_create", rl_w_Rpdf_document_create},
 	{"Rpdf_document_delete", rl_w_Rpdf_document_delete},
 	{"Rpdf_document_set_title", rl_w_Rpdf_document_set_title},
@@ -38176,6 +41660,52 @@ static const luaL_Reg rl_functions[] = {
 	{"Rtext_editor_clear_token_colors", rl_w_Rtext_editor_clear_token_colors},
 	{"Rtext_editor_get_token_color", rl_w_Rtext_editor_get_token_color},
 	{"Rtext_editor_set_changed_callback", rl_w_Rtext_editor_set_changed_callback},
+	{"Rrich_text_editor_create", rl_w_Rrich_text_editor_create},
+	{"Rrich_text_editor_set_markdown", rl_w_Rrich_text_editor_set_markdown},
+	{"Rrich_text_editor_get_markdown", rl_w_Rrich_text_editor_get_markdown},
+	{"Rrich_text_editor_set_html", rl_w_Rrich_text_editor_set_html},
+	{"Rrich_text_editor_get_html", rl_w_Rrich_text_editor_get_html},
+	{"Rrich_text_editor_set_text", rl_w_Rrich_text_editor_set_text},
+	{"Rrich_text_editor_get_text", rl_w_Rrich_text_editor_get_text},
+	{"Rrich_text_editor_insert_text", rl_w_Rrich_text_editor_insert_text},
+	{"Rrich_text_editor_insert_html", rl_w_Rrich_text_editor_insert_html},
+	{"Rrich_text_editor_insert_markdown", rl_w_Rrich_text_editor_insert_markdown},
+	{"Rrich_text_editor_get_paragraph_count", rl_w_Rrich_text_editor_get_paragraph_count},
+	{"Rrich_text_editor_get_paragraph_text", rl_w_Rrich_text_editor_get_paragraph_text},
+	{"Rrich_text_editor_get_paragraph_block", rl_w_Rrich_text_editor_get_paragraph_block},
+	{"Rrich_text_editor_get_paragraph_indent", rl_w_Rrich_text_editor_get_paragraph_indent},
+	{"Rrich_text_editor_get_style_at", rl_w_Rrich_text_editor_get_style_at},
+	{"Rrich_text_editor_set_selection", rl_w_Rrich_text_editor_set_selection},
+	{"Rrich_text_editor_get_selection", rl_w_Rrich_text_editor_get_selection},
+	{"Rrich_text_editor_select_all", rl_w_Rrich_text_editor_select_all},
+	{"Rrich_text_editor_get_selected_text", rl_w_Rrich_text_editor_get_selected_text},
+	{"Rrich_text_editor_set_style", rl_w_Rrich_text_editor_set_style},
+	{"Rrich_text_editor_toggle_style", rl_w_Rrich_text_editor_toggle_style},
+	{"Rrich_text_editor_get_style", rl_w_Rrich_text_editor_get_style},
+	{"Rrich_text_editor_set_block", rl_w_Rrich_text_editor_set_block},
+	{"Rrich_text_editor_get_block", rl_w_Rrich_text_editor_get_block},
+	{"Rrich_text_editor_indent", rl_w_Rrich_text_editor_indent},
+	{"Rrich_text_editor_set_link", rl_w_Rrich_text_editor_set_link},
+	{"Rrich_text_editor_get_link", rl_w_Rrich_text_editor_get_link},
+	{"Rrich_text_editor_edit_link", rl_w_Rrich_text_editor_edit_link},
+	{"Rrich_text_editor_undo", rl_w_Rrich_text_editor_undo},
+	{"Rrich_text_editor_redo", rl_w_Rrich_text_editor_redo},
+	{"Rrich_text_editor_can_undo", rl_w_Rrich_text_editor_can_undo},
+	{"Rrich_text_editor_can_redo", rl_w_Rrich_text_editor_can_redo},
+	{"Rrich_text_editor_clear_history", rl_w_Rrich_text_editor_clear_history},
+	{"Rrich_text_editor_set_read_only", rl_w_Rrich_text_editor_set_read_only},
+	{"Rrich_text_editor_is_read_only", rl_w_Rrich_text_editor_is_read_only},
+	{"Rrich_text_editor_set_placeholder", rl_w_Rrich_text_editor_set_placeholder},
+	{"Rrich_text_editor_set_toolbar", rl_w_Rrich_text_editor_set_toolbar},
+	{"Rrich_text_editor_get_toolbar", rl_w_Rrich_text_editor_get_toolbar},
+	{"Rrich_text_editor_set_markdown_shortcuts", rl_w_Rrich_text_editor_set_markdown_shortcuts},
+	{"Rrich_text_editor_set_spell_check", rl_w_Rrich_text_editor_set_spell_check},
+	{"Rrich_text_editor_set_spell_language", rl_w_Rrich_text_editor_set_spell_language},
+	{"Rrich_text_editor_set_font", rl_w_Rrich_text_editor_set_font},
+	{"Rrich_text_editor_scroll_to_caret", rl_w_Rrich_text_editor_scroll_to_caret},
+	{"Rrich_text_editor_set_changed_callback", rl_w_Rrich_text_editor_set_changed_callback},
+	{"Rrich_text_editor_set_selection_callback", rl_w_Rrich_text_editor_set_selection_callback},
+	{"Rrich_text_editor_set_link_callback", rl_w_Rrich_text_editor_set_link_callback},
 	{"Rheader_bar_create", rl_w_Rheader_bar_create},
 	{"Rheader_bar_set_title", rl_w_Rheader_bar_set_title},
 	{"Rheader_bar_set_buttons", rl_w_Rheader_bar_set_buttons},
@@ -38470,6 +42000,29 @@ static const luaL_Reg rl_functions[] = {
 	{"Rdiff_view_clear_annotations", rl_w_Rdiff_view_clear_annotations},
 	{"Rdiff_view_get_selected_text", rl_w_Rdiff_view_get_selected_text},
 	{"Rdiff_view_set_line_clicked_callback", rl_w_Rdiff_view_set_line_clicked_callback},
+	{"Rmermaid_view_create", rl_w_Rmermaid_view_create},
+	{"Rmermaid_view_set_source", rl_w_Rmermaid_view_set_source},
+	{"Rmermaid_view_get_source", rl_w_Rmermaid_view_get_source},
+	{"Rmermaid_view_load_file", rl_w_Rmermaid_view_load_file},
+	{"Rmermaid_view_get_kind", rl_w_Rmermaid_view_get_kind},
+	{"Rmermaid_view_get_error_line", rl_w_Rmermaid_view_get_error_line},
+	{"Rmermaid_view_get_error", rl_w_Rmermaid_view_get_error},
+	{"Rmermaid_view_get_summary", rl_w_Rmermaid_view_get_summary},
+	{"Rmermaid_view_get_node_count", rl_w_Rmermaid_view_get_node_count},
+	{"Rmermaid_view_get_node", rl_w_Rmermaid_view_get_node},
+	{"Rmermaid_view_get_edge_count", rl_w_Rmermaid_view_get_edge_count},
+	{"Rmermaid_view_get_edge", rl_w_Rmermaid_view_get_edge},
+	{"Rmermaid_view_get_diagram_size", rl_w_Rmermaid_view_get_diagram_size},
+	{"Rmermaid_view_set_fit", rl_w_Rmermaid_view_set_fit},
+	{"Rmermaid_view_get_fit", rl_w_Rmermaid_view_get_fit},
+	{"Rmermaid_view_set_zoom", rl_w_Rmermaid_view_set_zoom},
+	{"Rmermaid_view_get_zoom", rl_w_Rmermaid_view_get_zoom},
+	{"Rmermaid_view_get_scale", rl_w_Rmermaid_view_get_scale},
+	{"Rmermaid_view_save_png", rl_w_Rmermaid_view_save_png},
+	{"Rmermaid_view_save_svg", rl_w_Rmermaid_view_save_svg},
+	{"Rmermaid_view_to_svg", rl_w_Rmermaid_view_to_svg},
+	{"Rmermaid_check", rl_w_Rmermaid_check},
+	{"Rmermaid_check_message", rl_w_Rmermaid_check_message},
 	{"Rdialog_open", rl_w_Rdialog_open},
 	{"Rdialog_close", rl_w_Rdialog_close},
 	{"Rdialog_set_dismiss_callback", rl_w_Rdialog_set_dismiss_callback},
@@ -38535,6 +42088,7 @@ static const luaL_Reg rl_functions[] = {
 	{"Rhaptic_is_supported", rl_w_Rhaptic_is_supported},
 	{"Rhaptic_play", rl_w_Rhaptic_play},
 	{"Rshare_show", rl_w_Rshare_show},
+	{"Rdevice_set_restored_callback", rl_w_Rdevice_set_restored_callback},
 	{"Rviewport_set_texture", rl_w_Rviewport_set_texture},
 	{"Rviewport_set_stretch", rl_w_Rviewport_set_stretch},
 	{"Rviewport_set_flip_y", rl_w_Rviewport_set_flip_y},
@@ -38746,8 +42300,10 @@ static const luaL_Reg rl_functions[] = {
 	{"Rhost_inject_close", rl_w_Rhost_inject_close},
 	{"Rhost_permission_answer", rl_w_Rhost_permission_answer},
 	{"Rhost_service_complete", rl_w_Rhost_service_complete},
+	{"Rhost_service_restored", rl_w_Rhost_service_restored},
 	{"Rtest_set_deterministic", rl_w_Rtest_set_deterministic},
 	{"Rtest_is_deterministic", rl_w_Rtest_is_deterministic},
+	{"Rtest_set_fake_media", rl_w_Rtest_set_fake_media},
 	{"Rtest_get_platform_tag", rl_w_Rtest_get_platform_tag},
 	{"Rtest_system_web_view_cutouts", rl_w_Rtest_system_web_view_cutouts},
 	{"Rtest_find", rl_w_Rtest_find},
@@ -38907,7 +42463,7 @@ typedef struct rl_constant {
 static const rl_constant rl_constants[] = {
 	{"RAVEN_VERSION_MAJOR", 0.0},
 	{"RAVEN_VERSION_MINOR", 3.0},
-	{"RAVEN_VERSION_PATCH", 0.0},
+	{"RAVEN_VERSION_PATCH", 1.0},
 	{"R_FALSE", 0.0},
 	{"R_TRUE", 1.0},
 	{"R_INVALID_ID", 4294967295.0},
@@ -38965,6 +42521,9 @@ static const rl_constant rl_constants[] = {
 	{"R_WINDOW_SYSTEM_EMSCRIPTEN", 149.0},
 	{"R_WINDOW_SYSTEM_ANDROID", 150.0},
 	{"R_WINDOW_SYSTEM_UIKIT", 151.0},
+	{"R_REMEMBER_DEFAULT", 3344.0},
+	{"R_REMEMBER_ALWAYS", 3345.0},
+	{"R_REMEMBER_NEVER", 3346.0},
 	{"R_TEXT_INPUT_TYPE_TEXT", 2912.0},
 	{"R_TEXT_INPUT_TYPE_EMAIL", 2913.0},
 	{"R_TEXT_INPUT_TYPE_NUMBER", 2914.0},
@@ -39314,7 +42873,11 @@ static const rl_constant rl_constants[] = {
 	{"R_WIDGET_CAROUSEL", 566.0},
 	{"R_WIDGET_SYSTEM_WEB_VIEW", 567.0},
 	{"R_WIDGET_DIFF_VIEW", 568.0},
-	{"R_WIDGET_VECTOR_MAP", 569.0},
+	{"R_WIDGET_MERMAID_VIEW", 569.0},
+	{"R_WIDGET_TREE_TABLE", 570.0},
+	{"R_WIDGET_RICH_TEXT_EDITOR", 571.0},
+	{"R_WIDGET_VIDEO_VIEW", 572.0},
+	{"R_WIDGET_VECTOR_MAP", 573.0},
 	{"R_HALIGN_FILL", 576.0},
 	{"R_HALIGN_LEFT", 577.0},
 	{"R_HALIGN_CENTER", 578.0},
@@ -39452,12 +43015,25 @@ static const rl_constant rl_constants[] = {
 	{"R_SYSTEM_WEB_VIEW_LOADING", 2962.0},
 	{"R_SYSTEM_WEB_VIEW_LOADED", 2963.0},
 	{"R_SYSTEM_WEB_VIEW_FAILED", 2964.0},
+	{"R_MEDIA_EMPTY", 3280.0},
+	{"R_MEDIA_LOADING", 3281.0},
+	{"R_MEDIA_PAUSED", 3282.0},
+	{"R_MEDIA_PLAYING", 3283.0},
+	{"R_MEDIA_ENDED", 3284.0},
+	{"R_MEDIA_ERROR", 3285.0},
+	{"R_MEDIA_EVENT_STATE", 3288.0},
+	{"R_MEDIA_EVENT_LOADED", 3289.0},
+	{"R_MEDIA_EVENT_TIME", 3290.0},
+	{"R_MEDIA_EVENT_ENDED", 3291.0},
+	{"R_MEDIA_EVENT_ERROR", 3292.0},
 	{"R_TABLE_SELECTION_SINGLE", 3008.0},
 	{"R_TABLE_SELECTION_MULTIPLE", 3009.0},
 	{"R_TABLE_SELECTION_NONE", 3010.0},
 	{"R_TABLE_COLUMN_TEXT", 3024.0},
 	{"R_TABLE_COLUMN_CHECK", 3025.0},
 	{"R_TABLE_COLUMN_PROGRESS", 3026.0},
+	{"R_DATE_SELECTION_SINGLE", 3328.0},
+	{"R_DATE_SELECTION_RANGE", 3329.0},
 	{"R_PDF_FIND_MATCH_CASE", 1.0},
 	{"R_PDF_FIND_WHOLE_WORD", 2.0},
 	{"R_SYNTAX_NONE", 832.0},
@@ -39491,6 +43067,20 @@ static const rl_constant rl_constants[] = {
 	{"R_MARKER_ERROR", 848.0},
 	{"R_MARKER_WARNING", 849.0},
 	{"R_MARKER_INFO", 850.0},
+	{"R_RICH_TEXT_BOLD", 1.0},
+	{"R_RICH_TEXT_ITALIC", 2.0},
+	{"R_RICH_TEXT_UNDERLINE", 4.0},
+	{"R_RICH_TEXT_STRIKETHROUGH", 8.0},
+	{"R_RICH_TEXT_CODE", 16.0},
+	{"R_RICH_TEXT_LINK", 32.0},
+	{"R_RICH_TEXT_PARAGRAPH", 3264.0},
+	{"R_RICH_TEXT_HEADING_1", 3265.0},
+	{"R_RICH_TEXT_HEADING_2", 3266.0},
+	{"R_RICH_TEXT_HEADING_3", 3267.0},
+	{"R_RICH_TEXT_BULLET_LIST", 3268.0},
+	{"R_RICH_TEXT_NUMBERED_LIST", 3269.0},
+	{"R_RICH_TEXT_QUOTE", 3270.0},
+	{"R_RICH_TEXT_CODE_BLOCK", 3271.0},
 	{"R_HEADER_NO_BUTTONS", 0.0},
 	{"R_HEADER_CLOSE", 1.0},
 	{"R_HEADER_MINIMIZE", 2.0},
@@ -39541,6 +43131,14 @@ static const rl_constant rl_constants[] = {
 	{"R_DIFF_IGNORE_TRAILING_SPACE", 1.0},
 	{"R_DIFF_IGNORE_SPACE", 2.0},
 	{"R_DIFF_IGNORE_CASE", 4.0},
+	{"R_MERMAID_NONE", 3312.0},
+	{"R_MERMAID_FLOWCHART", 3313.0},
+	{"R_MERMAID_SEQUENCE", 3314.0},
+	{"R_MERMAID_STATE", 3315.0},
+	{"R_MERMAID_PIE", 3316.0},
+	{"R_MERMAID_FIT_WIDTH", 3320.0},
+	{"R_MERMAID_FIT_NONE", 3321.0},
+	{"R_MERMAID_FIT_CONTAIN", 3322.0},
 	{"R_NOTIFICATION_LOW", 1264.0},
 	{"R_NOTIFICATION_NORMAL", 1265.0},
 	{"R_NOTIFICATION_CRITICAL", 1266.0},
@@ -39593,6 +43191,11 @@ static const rl_constant rl_constants[] = {
 	{"R_HAPTIC_SUCCESS", 3124.0},
 	{"R_HAPTIC_WARNING", 3125.0},
 	{"R_HAPTIC_ERROR", 3126.0},
+	{"R_DEVICE_REQUEST_OPEN_FILES", 3152.0},
+	{"R_DEVICE_REQUEST_SAVE_FILE", 3153.0},
+	{"R_DEVICE_REQUEST_SELECT_FOLDER", 3154.0},
+	{"R_DEVICE_REQUEST_TAKE_PHOTO", 3155.0},
+	{"R_DEVICE_REQUEST_PICK_PHOTOS", 3156.0},
 	{"R_MOTION_SNAPPY", 800.0},
 	{"R_MOTION_SMOOTH", 801.0},
 	{"R_MOTION_BOUNCY", 802.0},

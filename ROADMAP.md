@@ -79,9 +79,13 @@ is a plan, not a promise: issues and pull requests can change the order.
   test it with injected bursts.
 - [ ] **`.gitattributes`**: `* text=auto`, `*.c`, `*.h` `eol=lf` (or `crlf`),
   binary files marked, so that line endings stop changing with the machine.
-- [ ] **Fuzzing in CI.** The font and SVG decoders and the XML parser have
-  been fuzzed by hand; add libFuzzer targets and run them for a few minutes
-  on each pull request.
+- [x] **Fuzzing in CI.** libFuzzer targets (`tests/fuzz`, `RAVEN_BUILD_FUZZERS`)
+  for the XML parser and loader, fonts (TrueType, CFF, COLR, sbix,
+  collections), SVG, images (stb_image, GIF and APNG animations), the PNG
+  encoder in a round trip, unified diffs and Raven Script, run on each pull
+  request; the inputs that crashed are kept as tests of every build. CI also
+  runs every test under AddressSanitizer, UBSan and LeakSanitizer (Linux), and
+  with the shared library on the three systems.
 - [ ] **Reference documentation generated** from the headers
   (`docs/reference.html` is updated by hand; about twenty functions are
   missing from it). `tools/bindgen/cparse.py` already reads every comment.
@@ -116,6 +120,16 @@ is a plan, not a promise: issues and pull requests can change the order.
 
 - [x] Diff view: two texts or a patch, unified or side by side, folds,
   words that changed, notes on lines, virtualized.
+- [x] Tree table (`R_WIDGET_TREE_TABLE`, `<TreeTable>`): a Table whose rows
+  nest, with every feature of the table (columns, kinds, editing, frozen
+  columns, ranges of selected rows), sorting within each folder, icons,
+  guide lines, stored nodes or a virtual tree of any size, lazy loading.
+  Not yet: dragging rows to move nodes.
+- [x] Rich text editor: paragraphs, titles, nested lists, quotes, code;
+  bold, italic, underline, strikethrough, inline code, links; a toolbar;
+  Markdown typed is formatted; Markdown in and out, HTML out and pasted in.
+- [ ] Rich text editor: images, tables, colors of text and highlights, a
+  caret that moves visually in right-to-left text.
 - [x] Table: several selected rows (`SelectionMode="Multiple"`, kept as
   ranges: a million virtual rows cost nothing), cells that are edited in place
   (`Rtable_set_column_editable`, `Rtable_set_cell_edited_callback`), frozen
@@ -124,7 +138,10 @@ is a plan, not a promise: issues and pull requests can change the order.
   not planned: the table draws its cells itself.
 - [x] ComboBox: editable (any text) and searchable (typing filters the list,
   without regard to case or accents).
-- [~] Date picker: a range of two dates (to do). Done: a 12-hour clock with
+- [x] Date picker: a range of two dates (`SelectionMode="Range"`: two
+  clicks, the range to come under the pointer, two months side by side,
+  `MinDays` / `MaxDays`, presets, the keyboard, the range as instants of its
+  zone). Also a 12-hour clock with
   AM and PM where the locale uses one (`Clock="Auto|12|24"`,
   `Rlocale_uses_12_hour_clock`), and time zones (`Rtimezone_*`, the tz
   database of the system, `TimeZone` and `ShowTimeZone` on the pickers).
@@ -134,12 +151,16 @@ is a plan, not a promise: issues and pull requests can change the order.
   Not yet: buttons on Windows (WinRT toasts), xdg-activation on Wayland.
 - [ ] Node graph: knots on links, groups and comments, minimap, undo.
 - [ ] Timeline: nested tracks, curves between keys.
-- [ ] Markdown: images from the network, HTML, footnotes.
+- [x] Markdown: Mermaid diagrams drawn natively (flowchart, sequence, state,
+  pie) in ```mermaid blocks and in a `MermaidView`, with a layered layout,
+  theme colors, SVG and PNG export.
+- [ ] Markdown: images from the network, HTML, footnotes; Mermaid class,
+  entity-relationship and Gantt diagrams.
 
 ### Images
 
 - [x] SVG icons tinted with the theme (`currentColor`), with a set of icons
-  shipped with Raven: 63 icons of Lucide (`Ricon_get`, `raven:search` in
+  shipped with Raven: 67 icons of Lucide (`Ricon_get`, `raven:search` in
   XML), drawn in white and tinted with the text color of the widget.
 - [x] Animated images (GIF, APNG): an `Image` plays them on the clock of the
   animations, only while it is painted; play / pause / stop / seek, loop
@@ -160,6 +181,19 @@ is a plan, not a promise: issues and pull requests can change the order.
   found at run time (no SDK, nothing linked).
 - [ ] The system web view on Linux (WebKitGTK) and Android
   (`android.webkit.WebView`).
+- [x] Windows that come back as they were left (`Remember="main"`,
+  `Rwindow_set_remember`): size, place, monitor (pulled back onto a work area
+  when it is gone), maximized, and the named splitters, dock layouts, tabs,
+  table columns and sort, open tree nodes inside; values of the application
+  (`Rstate_set_string`) in the same versioned file, written atomically.
+- [ ] The same: the monitors of X11 one by one (RandR), full screen once Raven
+  windows have it.
+- [x] Video and sound with the media framework of the system: `VideoView`
+  (controls, keyboard, screen readers), media players and `Rsound_play`, on
+  AVFoundation (macOS, iOS), Media Foundation (Windows) and GStreamer (Linux),
+  each loaded at run time.
+- [ ] Video and sound in the browser (an HTML `<video>`) and on Android
+  (`MediaPlayer`); pictures drawn without a copy (IOSurface on Metal).
 
 ### Rendering
 

@@ -143,6 +143,14 @@ typedef enum RWidgetType{
 	R_WIDGET_SYSTEM_WEB_VIEW,
 	/** The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h). */
 	R_WIDGET_DIFF_VIEW,
+	/** A diagram written in Mermaid: flowchart, sequence, state, pie (raven_tools.h). */
+	R_WIDGET_MERMAID_VIEW,
+	/** A Table whose rows nest (files and folders): a hierarchy with columns, stored or virtual (raven_controls.h). */
+	R_WIDGET_TREE_TABLE,
+	/** Styled text edited: paragraphs, titles, lists, quotes, code; bold, italic, links; Markdown and HTML (raven_text_editor.h). */
+	R_WIDGET_RICH_TEXT_EDITOR,
+	/** The picture of a media player, with controls (raven_controls.h, VIDEO AND SOUND). */
+	R_WIDGET_VIDEO_VIEW,
 	/** A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP). */
 	R_WIDGET_VECTOR_MAP,
 

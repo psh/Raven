@@ -8,11 +8,11 @@ Raven 0.3.1 plays media with the system's frameworks (AVFoundation on macOS, Med
 GStreamer): media players, short sounds, and a VideoView (`R_WIDGET_VIDEO_VIEW`) showing a
 player's picture with its controls and full screen. Bind them.
 
-**Depends on:** [Merge Raven 0.3.1 into compose-raven](0509-merge-raven-0-3-1-into-compose-raven.md).
+**Depends on:** [Merge Raven 0.3.1 into compose-raven](archive/0509-merge-raven-0-3-1-into-compose-raven.md).
 
 46 functions (`raven_controls.h`, "VIDEO AND SOUND"). `Rtest_set_fake_media` (a player that plays
 nothing, for headless tests) is in the C test API, never mapped by
-[0509](0509-merge-raven-0-3-1-into-compose-raven.md), but the tests here can call it.
+[0509](archive/0509-merge-raven-0-3-1-into-compose-raven.md), but the tests here can call it.
 
 ## Players
 

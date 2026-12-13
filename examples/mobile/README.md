@@ -9,6 +9,7 @@ One UI written in C, `shared/showcase.c` with its layout in
 | `shared/assets/` | The files the app reads at run time: the layout and the picture |
 | `ios/` | The iOS app: `src/main.m` (UIKit scene, `CADisplayLink` that drives `Rdraw_frame`), `Info.plist`, `build.sh` |
 | `android/` | The Android app: `main.c` (`android_main`, NativeActivity), `AndroidManifest.xml`, `build.sh`, `smoke.sh` |
+| `ios-swift/` | Another iOS app, in Swift: a label and a button, with the Swift binding over Raven.xcframework (see [Swift](#swift)) |
 | `desktop/` | The same UI in a desktop window (`raven_mobile`, built with the other examples): to work on it without a phone; `raven_mobile --check` runs the Device tab without a window |
 
 Both build scripts compile Raven itself with CMake, then the app by hand, so no
@@ -75,6 +76,33 @@ them, is in `docs/device-services.md`.
 This is an early stage port: see the platform sources
 (`src/platform/uikit/uikit_platform.m`, `src/platform/android/`) and grep for
 `SHORTCUT` for the places that are known to be simplified.
+
+## Text selected with a finger
+
+The Form tab has fields and a Message (a `TextEditor`) to try it on. A long
+press selects the word under the finger (keep the finger down and move it to
+select more), a double tap selects a word, the handles at both ends move the
+selection, and the edit menu of the system offers Cut, Copy, Paste and Select
+All. A tap places the caret: on iOS the caret itself can then be dragged, on
+Android its drop (which goes after a few seconds) can; a tap on the caret (iOS)
+or on its drop (Android) shows Paste and Select All.
+
+How it is split:
+
+- The core (`src/widget/text_touch.c`) decides what a finger does to text
+  and draws the selection and its handles in the look of the system: a bar
+  with a dot at each end on iOS, drops on Android. Neither system draws
+  handles for a view that is not its own text view (UIKit only with
+  `UITextInteraction`, whose gestures would take every touch of Raven's
+  single view and which needs the text and its geometry from the system's
+  side; Android only in `TextView`).
+- The menu is the system's: `UIEditMenuInteraction` on iOS 16+
+  (`UIMenuController` on iOS 15), a floating `ActionMode` on Android, through
+  `edit_menu_show` of the platform. Its entries come back as the keys of the
+  widget (Ctrl+X, C, V, A): Raven's clipboard, the undo of the widget, its
+  changed callbacks.
+- Nothing of it runs where the platform has no edit menu (the desktops): a
+  finger there is still a mouse and a long press a right click.
 
 ## iOS (Simulator)
 
@@ -163,6 +191,37 @@ suggestions, ASCII only) and has no screen reader.
 
 An emulator whose device has a hardware keyboard (`hw.keyboard=yes`) only
 shows Gboard's small toolbar, not the full keyboard.
+
+### Answers after a restart
+
+Android may end the app while the camera or a picker is in front; the
+showcase sets `Rdevice_set_restored_callback` at its start and shows such
+an answer as a normal one, on the Device tab, with "after a restart" in the
+line under the title. To see it, open the system's screen from the Device
+tab, end the app's process while that screen is in front, then finish there:
+
+    adb shell am kill dev.raven.hello     # only ends a process in the background
+    adb shell pidof dev.raven.hello       # nothing: it is gone
+
+- "Take a photo": in the camera app, take the photo, run the two commands
+  before confirming it, then confirm (the check mark).
+- "Pick a file", "Save a text file": run them while the document picker is
+  open, then pick or save there.
+- "Pick a photo": open the picker, run them, then pick a photo (and tap
+  "Done" when it asks for one); on a tablet see below. The emulator's
+  library may be empty: push a picture with
+  `adb push picture.jpg /sdcard/Pictures/` and `adb shell am broadcast -a
+  android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/picture.jpg`.
+
+Android starts the app again and gives it the answer: the log shows
+`stored for after the restart`, then `answer after a restart`
+(`adb logcat -s Raven RavenHello`).
+
+On a tablet the photo picker is a sheet over the app, which stays visible and
+is not ended by `am kill`: press Home while the picker is open, run the two
+commands, then come back to the app (`adb shell am start -n
+dev.raven.hello/android.app.NativeActivity` brings its task back with the
+picker on top) and pick there.
 
 ## Packaging
 
@@ -278,3 +337,77 @@ uses, `registerForTraitChanges`, and falls back to `traitCollectionDidChange:`;
 it builds without availability warnings at `MIN_IOS=15.0`, but has only run
 on iOS 26 Simulators here). The showcase itself (`ios/build.sh`, its
 `Info.plist`) asks for iOS 17. A Swift package (`binaryTarget`) is not made yet.
+
+## Swift
+
+`ios-swift/` is an iOS app written in Swift: `src/App.swift` is the app
+delegate and the scene delegate of `ios/src/main.m` (Raven started when the
+scene connects, a `CADisplayLink` that calls `Rwait_frame(-1)`), and a window
+in XML with a label and a button whose closure (`actionBind`) changes the
+label. It uses the Swift binding (`bindings/swift`) over `Raven.xcframework`:
+
+    cd ios-swift && ./build.sh run     # the booted simulator; UDID=<id> picks one
+
+The script builds the xcframework (`tools/mobile/build-xcframework.sh`;
+`XCFRAMEWORK=<path>` takes a built one), then, with `swiftc` and no Xcode
+project:
+
+1. compiles `bindings/swift/Sources/Raven/Raven.swift` as the Swift part of the
+   xcframework's module `Raven` (`-module-name Raven -import-underlying-module
+   -I <slice>/Headers`): the binding's helpers are written over CRaven, the
+   C module of its Swift package, and use the C module named like them when
+   CRaven is not there;
+2. compiles `src/App.swift` with that module (`import Raven` gives the C API
+   and the helpers) and links `libraven.a`; the module map of the xcframework
+   links the system frameworks;
+3. makes `HelloSwift.app` (`dev.raven.ios.swift`) with `Info.plist`.
+
+`rvn_uikit_set_display_link` has no public header yet (a SHORTCUT of the UIKit
+platform): `src/Bridge.h` declares it for Swift (`-import-objc-header`).
+
+Testing hook: `SIMCTL_CHILD_RAVEN_TAPS=<n>` taps the button `n` times with
+`Rtest_tap`, from 2 seconds after the launch, and logs the label. A change made
+outside a frame of Raven (here the taps, sent from `DispatchQueue.main`; also a
+UIKit callback or a notification of the app) does not restart the paused
+display link by itself: the hook calls `Rwake_up()` after it.
+
+| iOS Simulator, Swift | after three taps | dark |
+|---|---|---|
+| ![The Swift app on iOS](screenshots/ios-swift-launch.png) | ![After three taps](screenshots/ios-swift-tapped.png) | ![Dark](screenshots/ios-swift-dark.png) |
+
+Simulator only so far: the device slice is the same xcframework
+(`ios-arm64`, `-target arm64-apple-ios17.0`), not tried.
+
+## Java and Kotlin
+
+`bindings/java` does not run on Android. It is written over the Foreign
+Function & Memory API of Java 22 (`java.lang.foreign`: `Linker`,
+`MemorySegment`, `Arena`, upcalls for the callbacks), which Android does not
+have: no `android.jar` from API 31 to 36.1 holds a class of
+`java.lang.foreign` (the libraries of Android follow Java 17, without it), so
+`R.java` does not compile against it and its classes would not load. It is the
+same for Kotlin, which would call the same class.
+
+What a Java binding for Android needs:
+
+- **JNI.** A generator in `tools/bindgen` (beside `gen_lua.py` and
+  `gen_napi.py`, which write the C glue of Lua and Node-API) writing a C file
+  of `JNIEXPORT` functions, one per function of the API (texts as `String`,
+  arrays of one element for the values written through pointers, structures
+  copied in and out, the callbacks kept as global references and called on
+  Raven's thread), and a Java class of `native` methods with the surface of
+  `raven.R`. The same binding would then also run on any desktop JDK (8 or
+  later) and could be tested there by `ctest`.
+- **An entry on Raven's thread.** Raven runs on the thread of
+  `android_main` (NativeActivity, `native_app_glue`; `Randroid_set_app` before
+  `Rinit`), not on the main thread of Java. The binding's native library would
+  bring that `android_main`: it attaches its thread to the VM and calls a
+  static method of the app's class (named in the manifest), which then calls
+  `raven.R` from that thread.
+- **Packaging.** The JNI library and the class go into the AAR next to
+  `libraven.so` and Raven's Java part.
+
+Its size, by the generators of the same kind: about 2,000 to 2,500 lines of
+Python (`gen_lua.py` is 2,139 and writes 35,832 lines of C), giving some
+35,000 to 45,000 lines of C and a Java class of the size of `R.java`, plus
+about 200 lines for the entry and the packaging.

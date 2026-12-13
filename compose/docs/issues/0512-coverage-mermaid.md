@@ -8,7 +8,7 @@ Raven 0.3.1 draws Mermaid diagrams (flowchart, sequence, state, pie): in a Merma
 (`R_WIDGET_MERMAID_VIEW`), and in Markdown's fenced `mermaid` blocks and Labels. Bind the view as a
 composable and let `MarkdownText` draw the diagrams.
 
-**Depends on:** [Merge Raven 0.3.1 into compose-raven](0509-merge-raven-0-3-1-into-compose-raven.md).
+**Depends on:** [Merge Raven 0.3.1 into compose-raven](archive/0509-merge-raven-0-3-1-into-compose-raven.md).
 
 25 functions (`raven_tools.h`, `raven_controls.h`).
 

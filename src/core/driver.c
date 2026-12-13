@@ -287,7 +287,7 @@ static int rvn_driver_search(Rid window, rvn_search_t* search) {
 	{
 		int i, count = Rwindow_get_count();
 		for (i = 0; i < count; i++) {
-			rvn_window_t* open = rvn_window_get(Rwindow_get(i));
+			rvn_window_t* open = rvn_window_get(Rwindow_get_at(i));
 			if (open && open->visible) rvn_driver_walk((rvn_a11y_id_t)open->id, search);
 		}
 	}

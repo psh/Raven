@@ -14,11 +14,11 @@
 //     Raven, valid until the next call that changes it
 //   - numbers written through a pointer come back as results, after the result of the function
 //
-// 1248 of the 1753 functions of the C API are here, 32 are written by hand (the other files of this
-// folder), and 473 are raw only: call them through the package `raven`, imported as `raw`.
+// 1353 of the 1933 functions of the C API are here, 32 are written by hand (the other files of this
+// folder), and 548 are raw only: call them through the package `raven`, imported as `raw`.
 // Raw only, and why:
 //
-//   a handle that is not known (221):
+//   a handle that is not known (281):
 //     Rwindow_set_owner Rwrap_box_set_line_spacing Rwrap_box_set_line_alignment Rmenu_add_menu
 //     Rvector_map_set_style_json Rvector_map_set_sprite Rvector_map_set_tile_zoom_range
 //     Rvector_map_set_tile_source Rvector_map_set_tile_data Rvector_map_set_tile_failed
@@ -67,19 +67,35 @@
 //     Rsystem_web_view_get_url Rsystem_web_view_get_title Rsystem_web_view_is_loading
 //     Rsystem_web_view_get_error Rsystem_web_view_run_javascript Rsystem_web_view_set_message_callback
 //     Rsystem_web_view_set_call_callback Rsystem_web_view_reply Rsystem_web_view_set_navigation_callback
-//     Rsystem_web_view_set_event_callback Rsystem_web_view_get_native_handle Rdiff_view_set_texts
-//     Rdiff_view_set_names Rdiff_view_load_files Rdiff_view_set_patch Rdiff_view_set_mode
-//     Rdiff_view_get_mode Rdiff_view_set_context Rdiff_view_get_context Rdiff_view_set_flags
-//     Rdiff_view_get_flags Rdiff_view_set_word_diff Rdiff_view_set_line_numbers Rdiff_view_set_language
-//     Rdiff_view_get_change_count Rdiff_view_get_change Rdiff_view_go_to_change
-//     Rdiff_view_get_current_change Rdiff_view_next_change Rdiff_view_prev_change Rdiff_view_get_row_count
-//     Rdiff_view_get_row Rdiff_view_get_row_text Rdiff_view_expand Rdiff_view_get_first_visible_row
-//     Rdiff_view_scroll_to_row Rdiff_view_add_annotation Rdiff_view_clear_annotations
-//     Rdiff_view_get_selected_text Rdiff_view_set_line_clicked_callback Rtest_system_web_view_cutouts
-//     Rtest_click_at Rtest_hover_at Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden
-//     Rtest_dump_tree Rtest_save_tree Rtest_save_png
+//     Rsystem_web_view_set_event_callback Rsystem_web_view_get_native_handle Rmedia_player_destroy
+//     Rmedia_player_is_valid Rmedia_player_load_file Rmedia_player_load_url Rmedia_player_close
+//     Rmedia_player_get_source Rmedia_player_play Rmedia_player_pause Rmedia_player_stop Rmedia_player_seek
+//     Rmedia_player_get_state Rmedia_player_get_position Rmedia_player_get_duration
+//     Rmedia_player_get_video_size Rmedia_player_has_audio Rmedia_player_get_error Rmedia_player_set_volume
+//     Rmedia_player_get_volume Rmedia_player_set_muted Rmedia_player_is_muted Rmedia_player_set_loop
+//     Rmedia_player_get_loop Rmedia_player_set_rate Rmedia_player_get_rate Rmedia_player_get_texture
+//     Rmedia_player_get_frame_count Rmedia_player_set_event_callback Rvideo_view_get_player
+//     Rvideo_view_load_file Rvideo_view_load_url Rvideo_view_set_autoplay Rvideo_view_get_autoplay
+//     Rvideo_view_set_stretch Rvideo_view_get_stretch Rvideo_view_set_controls Rvideo_view_get_controls
+//     Rvideo_view_are_controls_visible Rvideo_view_set_fullscreen_callback Rvideo_view_set_fullscreen
+//     Rvideo_view_is_fullscreen Rdiff_view_set_texts Rdiff_view_set_names Rdiff_view_load_files
+//     Rdiff_view_set_patch Rdiff_view_set_mode Rdiff_view_get_mode Rdiff_view_set_context
+//     Rdiff_view_get_context Rdiff_view_set_flags Rdiff_view_get_flags Rdiff_view_set_word_diff
+//     Rdiff_view_set_line_numbers Rdiff_view_set_language Rdiff_view_get_change_count Rdiff_view_get_change
+//     Rdiff_view_go_to_change Rdiff_view_get_current_change Rdiff_view_next_change Rdiff_view_prev_change
+//     Rdiff_view_get_row_count Rdiff_view_get_row Rdiff_view_get_row_text Rdiff_view_expand
+//     Rdiff_view_get_first_visible_row Rdiff_view_scroll_to_row Rdiff_view_add_annotation
+//     Rdiff_view_clear_annotations Rdiff_view_get_selected_text Rdiff_view_set_line_clicked_callback
+//     Rmermaid_view_set_source Rmermaid_view_get_source Rmermaid_view_load_file Rmermaid_view_get_kind
+//     Rmermaid_view_get_error_line Rmermaid_view_get_error Rmermaid_view_get_summary
+//     Rmermaid_view_get_node_count Rmermaid_view_get_node Rmermaid_view_get_edge_count
+//     Rmermaid_view_get_edge Rmermaid_view_get_diagram_size Rmermaid_view_set_fit Rmermaid_view_get_fit
+//     Rmermaid_view_set_zoom Rmermaid_view_get_zoom Rmermaid_view_get_scale Rmermaid_view_save_png
+//     Rmermaid_view_save_svg Rmermaid_view_to_svg Rtest_system_web_view_cutouts Rtest_click_at
+//     Rtest_hover_at Rtest_drag_to Rtest_key Rtest_type_text Rtest_expect_golden Rtest_dump_tree
+//     Rtest_save_tree Rtest_save_png
 //
-//   a callback (126):
+//   a callback (134):
 //     Rset_app_event_callback Rtask_post Rtask_run_async Rparallel_for Raction_set_list_callback
 //     Raction_set_default_handler Raction_bind_with_parameters Rset_device_reset_callback
 //     Rwindow_set_keyboard_callback Rwindow_set_back_callback Rwindow_set_close_callback
@@ -101,12 +117,15 @@
 //     Rtile_view_set_activated_callback Rtile_view_set_context_callback Rtable_set_virtual_rows
 //     Rtable_set_cell_color_callback Rtable_set_selection_changed_callback
 //     Rtable_set_column_resized_callback Rtable_set_cell_tooltip_callback Rtable_set_activated_callback
-//     Rtable_set_sort_callback Rtable_set_cell_edited_callback Rdate_picker_set_changed_callback
-//     Rtime_picker_set_changed_callback Rtoast_set_action_callback Rtoast_set_message_ended_callback
-//     Rbreadcrumb_set_clicked_callback Rrating_set_changed_callback Rpagination_set_changed_callback
-//     Rplot_set_view_changed_callback Rplot_set_drag_line_callback Rplot_set_series_toggled_callback
-//     Rtext_editor_set_zoom_callback Rtext_editor_set_completion_callback Rtext_editor_set_hover_callback
-//     Rtext_editor_set_changed_callback Rdock_area_set_close_callback Rdock_area_set_float_window
+//     Rtable_set_sort_callback Rtable_set_cell_edited_callback Rtree_table_set_expanded_callback
+//     Rtree_table_set_virtual Rtree_table_set_icon_callback Rdate_picker_set_changed_callback
+//     Rdate_picker_set_selection_callback Rtime_picker_set_changed_callback Rtoast_set_action_callback
+//     Rtoast_set_message_ended_callback Rbreadcrumb_set_clicked_callback Rrating_set_changed_callback
+//     Rpagination_set_changed_callback Rplot_set_view_changed_callback Rplot_set_drag_line_callback
+//     Rplot_set_series_toggled_callback Rtext_editor_set_zoom_callback Rtext_editor_set_completion_callback
+//     Rtext_editor_set_hover_callback Rtext_editor_set_changed_callback
+//     Rrich_text_editor_set_changed_callback Rrich_text_editor_set_selection_callback
+//     Rrich_text_editor_set_link_callback Rdock_area_set_close_callback Rdock_area_set_float_window
 //     Rdock_area_set_changed_callback Risland_set_changed_callback Rtray_set_clicked_callback
 //     Rcolor_picker_set_changed_callback Rtimeline_set_time_callback Rtimeline_set_changed_callback
 //     Rtimeline_set_selection_callback Rtimeline_set_activated_callback Rtimeline_set_removed_callback
@@ -120,20 +139,22 @@
 //     Rpopup_set_dismiss_callback Rfile_browser_set_accepted_callback Rfile_browser_set_cancelled_callback
 //     Rfile_browser_set_selection_changed_callback Rnotification_set_fallback
 //     Rnotification_set_clicked_callback Rnotification_set_callback Rpermission_request Rcamera_take_photo
-//     Rphoto_pick Rviewport_set_draw_callback Rviewport_set_resize_callback Rcustom_set_paint_callback
-//     Rcustom_set_measure_callback Rcustom_set_layout_callbacks Rxml_set_reload_callback Rxml_register_tag
-//     Rscript_set_log_callback Rscript_set_diagnostic_callback Rlocale_set_changed_callback
-//     Rwidget_set_accessible_action
+//     Rphoto_pick Rdevice_set_restored_callback Rviewport_set_draw_callback Rviewport_set_resize_callback
+//     Rcustom_set_paint_callback Rcustom_set_measure_callback Rcustom_set_layout_callbacks
+//     Rxml_set_reload_callback Rxml_register_tag Rscript_set_log_callback Rscript_set_diagnostic_callback
+//     Rlocale_set_changed_callback Rwidget_set_accessible_action
+//
+//   a handle result that is not known (19):
+//     Rwindow_get_owner Rtheme_get_wallpaper Rtexture_create_mask_from_file_async
+//     Rtexture_create_from_url_async Rmenu_add_header Rmenu_bar_add_divider Rtree_table_get_node_icon
+//     Rchart_create Rcarousel_create Rmap_view_create Rsystem_web_view_create Rmedia_player_create
+//     Rsound_play Rvideo_view_create Rpdf_document_create Rrich_text_editor_create Rdiff_view_create
+//     Rmermaid_view_create Rtest_find
 //
 //   a parameter of type RPainter* (19):
 //     Rdraw_rect Rdraw_shadow Rdraw_rect_outline Rdraw_circle Rdraw_line Rdraw_polyline Rdraw_curve
 //     Rdraw_triangle Rdraw_triangles Rdraw_image Rdraw_image_region Rdraw_image_rotated Rdraw_text
 //     Rdraw_text_rotated Rdraw_glass Rdraw_spring Rdraw_push_clip_rect Rdraw_pop_clip_rect Rdraw_shader
-//
-//   a handle result that is not known (14):
-//     Rwindow_get Rwindow_get_owner Rtheme_get_wallpaper Rtexture_create_mask_from_file_async
-//     Rtexture_create_from_url_async Rmenu_add_header Rmenu_bar_add_divider Rchart_create Rcarousel_create
-//     Rmap_view_create Rsystem_web_view_create Rpdf_document_create Rdiff_view_create Rtest_find
 //
 //   a parameter of type const uint8_t* (10):
 //     Rclipboard_set_image Rwindow_set_icon Rdrag_set_image Rtexture_create_from_pixels Rtexture_update
@@ -154,15 +175,15 @@
 //     Rmemory_realloc Rmemory_free Rwindow_set_user_handle Rwidget_set_user_handle
 //     Rtree_item_set_user_handle Rnode_graph_set_node_user_data
 //
+//   a result of type char* (5):
+//     Rclipboard_get_data Rpdf_document_save_memory Rdiff_unified Rmermaid_check_message Rfile_read
+//
 //   a result of type void* (5):
 //     Rmemory_alloc Rwindow_get_user_handle Rwidget_get_user_handle Rtree_item_get_user_handle
 //     Rnode_graph_get_node_user_data
 //
 //   a parameter of type RActionContext* (4):
 //     Raction_return_number Raction_return_string Raction_return_bool Raction_fail
-//
-//   a result of type char* (4):
-//     Rclipboard_get_data Rpdf_document_save_memory Rdiff_unified Rfile_read
 //
 //   a parameter of type RShaderLook* (3):
 //     Reffect_get_defaults Rshader_look_init Rshader_look_defaults
@@ -184,6 +205,9 @@
 //
 //   a parameter of type const RDataItem* (2):
 //     Rclipboard_set_data Rdrag_begin_external
+//
+//   a parameter of type const RPickedFile* (2):
+//     Rhost_service_complete Rhost_service_restored
 //
 //   a parameter of type const RTouchSettings* (2):
 //     Rtouch_set_settings Rwindow_set_touch_settings
@@ -238,9 +262,6 @@
 //
 //   a parameter of type const RNotificationDesc* (1):
 //     Rnotification_show_desc
-//
-//   a parameter of type const RPickedFile* (1):
-//     Rhost_service_complete
 //
 //   a parameter of type const RShaderLook* (1):
 //     Rborder_set_effect
@@ -543,9 +564,30 @@ window_is_valid :: proc(window: Window) -> bool {
 	return raw.Rwindow_is_valid(raw.Rid(window)) != 0
 }
 
-// Returns: The number of open windows, hidden ones included.
+// Number of windows of the application: every window made with
+// Rwindow_create or from XML that is not destroyed yet, the hidden ones,
+// the splash screen, owned windows (Rwindow_set_owner), the floating
+// windows of dock areas and a window Raven opened to show a dialog
+// included. The window of an inspector (Rwindow_get_inspector) and the
+// one that shows an island in the camera housing are not counted: they
+// belong to their window. A window is no longer counted from the moment
+// it starts to be destroyed (Rwindow_destroy, closed, or with its
+// owner). Menus, lists and popups are inside their window
+// (Rwindow_get_popup_count).
 window_get_count :: proc() -> i32 {
 	return raw.Rwindow_get_count()
+}
+
+// Returns: The index-th window, from 0 to Rwindow_get_count() - 1, in the
+// order they were created; R_INVALID_ID out of range. Destroying a window
+// moves the ones after it down, and takes the windows it owns with it:
+// to destroy several, read the handles first, then destroy the ones that
+// are still valid (Rwindow_is_valid).
+window_get_at :: proc(index: i32) -> (handle: Window, ok: bool) #optional_ok {
+	id := raw.Rwindow_get_at(index)
+	handle = Window(id)
+	ok = id != raw.R_INVALID_ID
+	return
 }
 
 // Sets the root widget of the window. The window takes ownership of
@@ -1076,6 +1118,111 @@ window_register_shortcut :: proc(window: Window, key: Key, modifiers: u32, actio
 
 window_unregister_shortcut :: proc(window: Window, key: Key, modifiers: u32) {
 	raw.Rwindow_unregister_shortcut(raw.Rid(window), raw.RKey(key), modifiers)
+}
+
+// The name of the application, as a reverse domain name
+// ("com.example.notes"): the folder of its remembered state. May be
+// called before Rinit. Without it, RInitDesc::app_name is used, else
+// "raven". Characters other than letters, digits, '.', '-' and '_'
+// become '_'.
+app_set_id :: proc(id: string) {
+	buffer_id: [cstring_buffer_size]u8
+	raw.Rapp_set_id(to_cstring(id, &buffer_id))
+}
+
+// Returns: The id given to Rapp_set_id, else RInitDesc::app_name, else "raven".
+app_get_id :: proc() -> string {
+	return string(raw.Rapp_get_id())
+}
+
+// Remembers the window under `key` (several windows take
+// different keys): what was saved under that key is put back now, the
+// size and place at once and the state of the widgets at the next
+// layout, then the window is saved as it changes. NULL stops remembering
+// it (what was saved stays). To see no jump from the default size,
+// create the window with R_WINDOW_HIDDEN, call this, then Rwindow_show
+// (XML does that for Remember="key").
+window_set_remember :: proc(window: Window, key: cstring) {
+	raw.Rwindow_set_remember(raw.Rid(window), key)
+}
+
+// Returns: The key given to Rwindow_set_remember, or NULL.
+window_get_remember :: proc(window: Window) -> cstring {
+	return raw.Rwindow_get_remember(raw.Rid(window))
+}
+
+// Saves the window and its widgets now and writes the file.
+// Returns: R_FALSE when the window is not remembered or the file cannot be written.
+window_save_state :: proc(window: Window) -> bool {
+	return raw.Rwindow_save_state(raw.Rid(window)) != 0
+}
+
+// Puts back what was saved for the window now (its widgets
+// included): after the application has built content that was not there
+// at Rwindow_set_remember. Returns: R_FALSE when nothing was saved for it.
+window_restore_state :: proc(window: Window) -> bool {
+	return raw.Rwindow_restore_state(raw.Rid(window)) != 0
+}
+
+// Whether a widget, and what it contains, is remembered with its window. Default: R_REMEMBER_DEFAULT.
+widget_set_remember :: proc(widget: Widget, mode: Remember) {
+	raw.Rwidget_set_remember(raw.Rid(widget), raw.RRemember(mode))
+}
+
+widget_get_remember :: proc(widget: Widget) -> Remember {
+	return Remember(raw.Rwidget_get_remember(raw.Rid(widget)))
+}
+
+// Keeps a value of the application in the same file (the last
+// file opened, a choice of the user): it is there at the next launch.
+// NULL removes it. Written with the rest (Rstate_save to write now).
+state_set_string :: proc(key: cstring, value: cstring) {
+	raw.Rstate_set_string(key, value)
+}
+
+// Returns: The value kept under `key`, or `fallback`. Valid until that value changes.
+state_get_string :: proc(key: string, fallback: string) -> string {
+	buffer_key: [cstring_buffer_size]u8
+	buffer_fallback: [cstring_buffer_size]u8
+	return string(raw.Rstate_get_string(to_cstring(key, &buffer_key), to_cstring(fallback, &buffer_fallback)))
+}
+
+// Forgets everything remembered (windows, widgets and values); the
+// file is emptied at the next save. A window still remembered is saved
+// again when it changes or closes: Rwindow_set_remember(window, NULL)
+// first for a next launch that starts from the defaults.
+state_clear :: proc() {
+	raw.Rstate_clear()
+}
+
+// Writes what changed now. Returns: R_FALSE when the file cannot be written.
+state_save :: proc() -> bool {
+	return raw.Rstate_save() != 0
+}
+
+// The file of the remembered state. NULL (the default): state.ini
+// in a folder named after Rapp_get_id in RAVEN_STATE_DIR when that
+// variable is set, else in
+//   Windows   %APPDATA%
+//   macOS     ~/Library/Application Support (iOS: in the sandbox of the application)
+//   Linux     $XDG_STATE_HOME, else ~/.local/state
+//   Android   the internal storage of the application
+//   browsers  /persistent when the application mounted it (Rweb_mount_persistent): kept in IndexedDB
+// A run driven by the environment (RAVEN_HEADLESS, RAVEN_SCRIPT...) has no
+// file unless RAVEN_STATE_DIR is set or a path given here: it remembers in
+// memory only, and Rstate_get_path gives "".
+state_set_path :: proc(path: cstring) {
+	raw.Rstate_set_path(path)
+}
+
+// Returns: The file of the remembered state (it may not exist yet).
+state_get_path :: proc() -> string {
+	return string(raw.Rstate_get_path())
+}
+
+// Seconds a change has to settle before it is written. Default: 1.
+state_set_save_delay :: proc(seconds: f64) {
+	raw.Rstate_set_save_delay(seconds)
 }
 
 // What a finger does on the widget and what it contains (default R_TOUCH_MODE_AUTO: as its parent says).
@@ -2504,6 +2651,17 @@ label_get_markdown :: proc(label: Widget) -> bool {
 	return raw.Rlabel_get_markdown(raw.Rid(label)) != 0
 }
 
+// Markdown: draws the blocks of code whose language is "mermaid"
+// as diagrams (on by default; see MERMAID VIEW in raven_tools.h). Off,
+// they are shown as code. A diagram wider than the label is scaled down.
+label_set_mermaid :: proc(label: Widget, enabled: bool) {
+	raw.Rlabel_set_mermaid(raw.Rid(label), (1 if enabled else 0))
+}
+
+label_get_mermaid :: proc(label: Widget) -> bool {
+	return raw.Rlabel_get_mermaid(raw.Rid(label)) != 0
+}
+
 // The text of a Markdown label without its marks, as a reader sees it. Valid until the next call.
 label_get_plain_text :: proc(label: Widget) -> string {
 	return string(raw.Rlabel_get_plain_text(raw.Rid(label)))
@@ -3680,6 +3838,148 @@ table_set_cell_checked :: proc(table: Widget, row: i32, column: i32, checked: bo
 	raw.Rtable_set_cell_checked(raw.Rid(table), row, column, (1 if checked else 0))
 }
 
+// Adds a node at the end of the children of `parent` (0: the top
+// level), with its cells separated by '|' as in Rtable_add_row (NULL:
+// empty). Returns: The number naming the node (> 0), or 0 on error.
+tree_table_add_node :: proc(tree_table: Widget, parent: i32, cells: cstring) -> i32 {
+	return raw.Rtree_table_add_node(raw.Rid(tree_table), parent, cells)
+}
+
+// Adds a node among the children of `parent` at `index` (from 0; -1 or past the end: last).
+tree_table_insert_node :: proc(tree_table: Widget, parent: i32, index: i32, cells: string) -> i32 {
+	buffer_cells: [cstring_buffer_size]u8
+	return raw.Rtree_table_insert_node(raw.Rid(tree_table), parent, index, to_cstring(cells, &buffer_cells))
+}
+
+// Removes a node and every node under it.
+tree_table_remove_node :: proc(tree_table: Widget, node: i32) {
+	raw.Rtree_table_remove_node(raw.Rid(tree_table), node)
+}
+
+// Moves a node, with its subtree, among the children of `parent` at
+// `index` (-1: last). A node cannot go under itself. Returns: R_TRUE when moved.
+tree_table_move_node :: proc(tree_table: Widget, node: i32, parent: i32, index: i32) -> bool {
+	return raw.Rtree_table_move_node(raw.Rid(tree_table), node, parent, index) != 0
+}
+
+// R_TRUE for a node of the tree table (0, the root, included). Virtual: a node expanded or shown.
+tree_table_is_node_valid :: proc(tree_table: Widget, node: i32) -> bool {
+	return raw.Rtree_table_is_node_valid(raw.Rid(tree_table), node) != 0
+}
+
+// Stored nodes, shown or not (the root not counted).
+tree_table_get_node_count :: proc(tree_table: Widget) -> i32 {
+	return raw.Rtree_table_get_node_count(raw.Rid(tree_table))
+}
+
+// The parent of a node (0 at the top level), -1 for none. Virtual: of a node expanded or shown.
+tree_table_get_parent :: proc(tree_table: Widget, node: i32) -> i32 {
+	return raw.Rtree_table_get_parent(raw.Rid(tree_table), node)
+}
+
+// Children of a node (0: the top-level nodes). Virtual: asks the application.
+tree_table_get_child_count :: proc(tree_table: Widget, node: i32) -> i32 {
+	return raw.Rtree_table_get_child_count(raw.Rid(tree_table), node)
+}
+
+// The child of a node at `index`, or 0. Virtual: asks the application.
+tree_table_get_child :: proc(tree_table: Widget, node: i32, index: i32) -> i32 {
+	return raw.Rtree_table_get_child(raw.Rid(tree_table), node, index)
+}
+
+// Level of a node: 0 at the top, -1 for none. Virtual: of a node expanded or shown.
+tree_table_get_depth :: proc(tree_table: Widget, node: i32) -> i32 {
+	return raw.Rtree_table_get_depth(raw.Rid(tree_table), node)
+}
+
+// The text of a cell of a stored node, shown or not.
+tree_table_set_node_cell :: proc(tree_table: Widget, node: i32, column: i32, text: string) {
+	buffer_text: [cstring_buffer_size]u8
+	raw.Rtree_table_set_node_cell(raw.Rid(tree_table), node, column, to_cstring(text, &buffer_text))
+}
+
+// The text of a cell of a node (virtual: asks the application). "" for none.
+tree_table_get_node_cell :: proc(tree_table: Widget, node: i32, column: i32) -> string {
+	return string(raw.Rtree_table_get_node_cell(raw.Rid(tree_table), node, column))
+}
+
+// An icon before the text of the first column (Ricon_get("folder"), any texture), R_INVALID_ID for none.
+tree_table_set_node_icon :: proc(tree_table: Widget, node: i32, texture: Texture) {
+	raw.Rtree_table_set_node_icon(raw.Rid(tree_table), node, raw.Rid(texture))
+}
+
+// A stored node shows a chevron before it has children
+// (HasChildren="true"): opening it calls the expanded callback, where the
+// application adds them (now, or later when they are loaded).
+tree_table_set_node_has_children :: proc(tree_table: Widget, node: i32, has_children: i32) {
+	raw.Rtree_table_set_node_has_children(raw.Rid(tree_table), node, has_children)
+}
+
+// Opens or closes a node (a node inside a closed one keeps the state it is given).
+tree_table_set_expanded :: proc(tree_table: Widget, node: i32, expanded: bool) {
+	raw.Rtree_table_set_expanded(raw.Rid(tree_table), node, (1 if expanded else 0))
+}
+
+tree_table_is_expanded :: proc(tree_table: Widget, node: i32) -> bool {
+	return raw.Rtree_table_is_expanded(raw.Rid(tree_table), node) != 0
+}
+
+// Opens a node and every node under it (0: the whole tree). Virtual: asks for every node under it.
+tree_table_expand_all :: proc(tree_table: Widget, node: i32) {
+	raw.Rtree_table_expand_all(raw.Rid(tree_table), node)
+}
+
+// Closes a node and every node under it (0: the whole tree).
+tree_table_collapse_all :: proc(tree_table: Widget, node: i32) {
+	raw.Rtree_table_collapse_all(raw.Rid(tree_table), node)
+}
+
+// The node shown at a row, 0 for none.
+tree_table_get_row_node :: proc(tree_table: Widget, row: i32) -> i32 {
+	return raw.Rtree_table_get_row_node(raw.Rid(tree_table), row)
+}
+
+// The row a node is shown at, -1 when it is inside a closed node (or does not exist).
+tree_table_get_node_row :: proc(tree_table: Widget, node: i32) -> i32 {
+	return raw.Rtree_table_get_node_row(raw.Rid(tree_table), node)
+}
+
+// Opens the parents of a stored node and scrolls to it.
+tree_table_reveal_node :: proc(tree_table: Widget, node: i32) {
+	raw.Rtree_table_reveal_node(raw.Rid(tree_table), node)
+}
+
+// Reveals a node and makes it the selection (0: none); the selection callback is not called.
+tree_table_select_node :: proc(tree_table: Widget, node: i32) {
+	raw.Rtree_table_select_node(raw.Rid(tree_table), node)
+}
+
+// The node of the selected row (the last one clicked in multiple selection), 0 for none.
+tree_table_get_selected_node :: proc(tree_table: Widget) -> i32 {
+	return raw.Rtree_table_get_selected_node(raw.Rid(tree_table))
+}
+
+// Virtual tree: the children of `node` changed (0: anything, after a
+// sort for instance). Their counts are asked again; the nodes that were
+// open stay open, found again by their numbers.
+tree_table_refresh :: proc(tree_table: Widget, node: i32) {
+	raw.Rtree_table_refresh(raw.Rid(tree_table), node)
+}
+
+// Vertical lines that join the children of a node (GuideLines="true").
+tree_table_set_guide_lines :: proc(tree_table: Widget, visible: bool) {
+	raw.Rtree_table_set_guide_lines(raw.Rid(tree_table), (1 if visible else 0))
+}
+
+tree_table_get_guide_lines :: proc(tree_table: Widget) -> bool {
+	return raw.Rtree_table_get_guide_lines(raw.Rid(tree_table)) != 0
+}
+
+// Typing the first letters of a name goes to it (TypeSearch, on by default).
+tree_table_set_type_search :: proc(tree_table: Widget, enabled: bool) {
+	raw.Rtree_table_set_type_search(raw.Rid(tree_table), (1 if enabled else 0))
+}
+
 // Sets the date (today when the picker is created). An invalid date is refused.
 date_picker_set_date :: proc(date_picker: Widget, year: i32, month: i32, day: i32) {
 	raw.Rdate_picker_set_date(raw.Rid(date_picker), year, month, day)
@@ -3739,6 +4039,83 @@ date_picker_set_instant :: proc(date_picker: Widget, utc: f64) {
 // The first instant of the date in the zone: its midnight (or, where the clocks skip midnight, the time they go to).
 date_picker_get_instant :: proc(date_picker: Widget) -> f64 {
 	return raw.Rdate_picker_get_instant(raw.Rid(date_picker))
+}
+
+// One date (default) or a range of two. In the range mode the field
+// shows "first – last" in the Format of the picker (the placeholder while
+// there is no range) and the calendar shows two months unless
+// Rdate_picker_set_month_count says another number.
+date_picker_set_selection_mode :: proc(date_picker: Widget, mode: Date_Selection_Mode) {
+	raw.Rdate_picker_set_selection_mode(raw.Rid(date_picker), raw.RDateSelectionMode(mode))
+}
+
+date_picker_get_selection_mode :: proc(date_picker: Widget) -> Date_Selection_Mode {
+	return Date_Selection_Mode(raw.Rdate_picker_get_selection_mode(raw.Rid(date_picker)))
+}
+
+// Sets the range (no callback is called): the ends are swapped if the
+// first is the later, and kept inside the bounds of Rdate_picker_set_range.
+// The date (Rdate_picker_get_date) becomes the first day. Selection="YYYY-MM-DD/YYYY-MM-DD" in XML.
+date_picker_set_selection :: proc(date_picker: Widget, start_year: i32, start_month: i32, start_day: i32, end_year: i32, end_month: i32, end_day: i32) {
+	raw.Rdate_picker_set_selection(raw.Rid(date_picker), start_year, start_month, start_day, end_year, end_month, end_day)
+}
+
+// The range, first and last day included; R_FALSE (and zeros) when there is none. Any pointer may be NULL.
+date_picker_get_selection :: proc(date_picker: Widget) -> (result: i32, start_year: i32, start_month: i32, start_day: i32, end_year: i32, end_month: i32, end_day: i32) {
+	result = raw.Rdate_picker_get_selection(raw.Rid(date_picker), &start_year, &start_month, &start_day, &end_year, &end_month, &end_day)
+	return
+}
+
+// No range any more: the field shows its placeholder.
+date_picker_clear_selection :: proc(date_picker: Widget) {
+	raw.Rdate_picker_clear_selection(raw.Rid(date_picker))
+}
+
+// The range as instants of the time zone of the picker: the first
+// instant of the first day, and the first instant of the day after the
+// last one (an end excluded, so that the range holds its last day whole).
+// R_FALSE (and zeros) when there is no range.
+date_picker_get_selection_instants :: proc(date_picker: Widget) -> (result: i32, start_utc: f64, end_utc: f64) {
+	result = raw.Rdate_picker_get_selection_instants(raw.Rid(date_picker), &start_utc, &end_utc)
+	return
+}
+
+// The months the calendar shows side by side, 1 to 3; 0 (default): 2 for a range, 1 for a date. Months="2" in XML.
+date_picker_set_month_count :: proc(date_picker: Widget, months: i32) {
+	raw.Rdate_picker_set_month_count(raw.Rid(date_picker), months)
+}
+
+// The months the calendar shows (the default resolved).
+date_picker_get_month_count :: proc(date_picker: Widget) -> i32 {
+	return raw.Rdate_picker_get_month_count(raw.Rid(date_picker))
+}
+
+// The fewest and the most days a range chosen by the user can have,
+// both ends counted (2 days = 1 night); 0: no limit. The days that would
+// break them cannot be clicked as the second end. MinDays, MaxDays in XML.
+date_picker_set_selection_limits :: proc(date_picker: Widget, min_days: i32, max_days: i32) {
+	raw.Rdate_picker_set_selection_limits(raw.Rid(date_picker), min_days, max_days)
+}
+
+// Shown, dimmed, while a range picker has no range; NULL: "Start date – End date" (Raven.DateRangePlaceholder).
+date_picker_set_placeholder :: proc(date_picker: Widget, text: cstring) {
+	raw.Rdate_picker_set_placeholder(raw.Rid(date_picker), text)
+}
+
+// Adds a preset to the column at the left of the calendar: a click
+// chooses its range at once. Presets="Today|Yesterday|Last7Days|Last30Days|ThisMonth|LastMonth"
+// in XML adds those computed from the day they are used (their names: Raven.DatePresetToday...).
+date_picker_add_preset :: proc(date_picker: Widget, label: string, start_year: i32, start_month: i32, start_day: i32, end_year: i32, end_month: i32, end_day: i32) {
+	buffer_label: [cstring_buffer_size]u8
+	raw.Rdate_picker_add_preset(raw.Rid(date_picker), to_cstring(label, &buffer_label), start_year, start_month, start_day, end_year, end_month, end_day)
+}
+
+date_picker_clear_presets :: proc(date_picker: Widget) {
+	raw.Rdate_picker_clear_presets(raw.Rid(date_picker))
+}
+
+date_picker_get_preset_count :: proc(date_picker: Widget) -> i32 {
+	return raw.Rdate_picker_get_preset_count(raw.Rid(date_picker))
 }
 
 time_picker_set_time :: proc(time_picker: Widget, hour: i32, minute: i32, second: i32) {
@@ -4213,6 +4590,21 @@ pdf_is_available :: proc() -> bool {
 // Returns: R_TRUE when web views show pages here (the system has an engine Raven can embed, and Raven runs with a window system).
 system_web_view_is_supported :: proc() -> bool {
 	return raw.Rsystem_web_view_is_supported() != 0
+}
+
+// Returns: R_TRUE when the system can play media here (the framework is there).
+media_is_supported :: proc() -> bool {
+	return raw.Rmedia_is_supported() != 0
+}
+
+// Returns: The framework that plays: "AVFoundation", "Media Foundation", "GStreamer"; "" where none.
+media_get_backend_name :: proc() -> string {
+	return string(raw.Rmedia_get_backend_name())
+}
+
+// Stops every sound of Rsound_play.
+sound_stop_all :: proc() {
+	raw.Rsound_stop_all()
 }
 
 pdf_document_delete :: proc(document: Xml_Document) {
@@ -4850,6 +5242,218 @@ text_editor_clear_token_colors :: proc(editor: Widget) {
 text_editor_get_token_color :: proc(editor: Widget, token: Token) -> (r: f32, g: f32, b: f32, a: f32) {
 	raw.Rtext_editor_get_token_color(raw.Rid(editor), raw.RToken(token), &r, &g, &b, &a)
 	return
+}
+
+// Replaces the document with Markdown (CommonMark: titles, lists, quotes, code, emphasis, links; <u> for underlined). Clears the history. XML: the text inside the element, or Markdown.
+rich_text_editor_set_markdown :: proc(editor: Widget, markdown: string) {
+	buffer_markdown: [cstring_buffer_size]u8
+	raw.Rrich_text_editor_set_markdown(raw.Rid(editor), to_cstring(markdown, &buffer_markdown))
+}
+
+// The document as Markdown; set_markdown gives the same document back. Valid until the next call.
+rich_text_editor_get_markdown :: proc(editor: Widget) -> string {
+	return string(raw.Rrich_text_editor_get_markdown(raw.Rid(editor)))
+}
+
+// Replaces the document with HTML, keeping what it can hold. Clears the history. XML: Html.
+rich_text_editor_set_html :: proc(editor: Widget, html: string) {
+	buffer_html: [cstring_buffer_size]u8
+	raw.Rrich_text_editor_set_html(raw.Rid(editor), to_cstring(html, &buffer_html))
+}
+
+// The document as HTML (a fragment: h1-h3, p, ul / ol / li, blockquote, pre, strong, em, u, s, code, a). Valid until the next call.
+rich_text_editor_get_html :: proc(editor: Widget) -> string {
+	return string(raw.Rrich_text_editor_get_html(raw.Rid(editor)))
+}
+
+// Replaces the document with plain text: a paragraph per line. Clears the history.
+rich_text_editor_set_text :: proc(editor: Widget, text: string) {
+	buffer_text: [cstring_buffer_size]u8
+	raw.Rrich_text_editor_set_text(raw.Rid(editor), to_cstring(text, &buffer_text))
+}
+
+// The text without its looks, a line per paragraph. Valid until the next call.
+rich_text_editor_get_text :: proc(editor: Widget) -> string {
+	return string(raw.Rrich_text_editor_get_text(raw.Rid(editor)))
+}
+
+// Types plain text in place of the selection, as one step of the history (the changed callback is called).
+rich_text_editor_insert_text :: proc(editor: Widget, text: string) {
+	buffer_text: [cstring_buffer_size]u8
+	raw.Rrich_text_editor_insert_text(raw.Rid(editor), to_cstring(text, &buffer_text))
+}
+
+// Puts HTML in place of the selection, as pasting it would (one step of the history).
+rich_text_editor_insert_html :: proc(editor: Widget, html: string) {
+	buffer_html: [cstring_buffer_size]u8
+	raw.Rrich_text_editor_insert_html(raw.Rid(editor), to_cstring(html, &buffer_html))
+}
+
+// Puts Markdown in place of the selection (one step of the history).
+rich_text_editor_insert_markdown :: proc(editor: Widget, markdown: string) {
+	buffer_markdown: [cstring_buffer_size]u8
+	raw.Rrich_text_editor_insert_markdown(raw.Rid(editor), to_cstring(markdown, &buffer_markdown))
+}
+
+rich_text_editor_get_paragraph_count :: proc(editor: Widget) -> i32 {
+	return raw.Rrich_text_editor_get_paragraph_count(raw.Rid(editor))
+}
+
+// The text of a paragraph, without its looks. Valid until the next call.
+rich_text_editor_get_paragraph_text :: proc(editor: Widget, paragraph: i32) -> string {
+	return string(raw.Rrich_text_editor_get_paragraph_text(raw.Rid(editor), paragraph))
+}
+
+rich_text_editor_get_paragraph_block :: proc(editor: Widget, paragraph: i32) -> Rich_Text_Block {
+	return Rich_Text_Block(raw.Rrich_text_editor_get_paragraph_block(raw.Rid(editor), paragraph))
+}
+
+// How deep an item of a list is (0: not in another list).
+rich_text_editor_get_paragraph_indent :: proc(editor: Widget, paragraph: i32) -> i32 {
+	return raw.Rrich_text_editor_get_paragraph_indent(raw.Rid(editor), paragraph)
+}
+
+// The looks (RRichTextStyle) of the character at `offset` of a paragraph.
+rich_text_editor_get_style_at :: proc(editor: Widget, paragraph: i32, offset: i32) -> u32 {
+	return raw.Rrich_text_editor_get_style_at(raw.Rid(editor), paragraph, offset)
+}
+
+// Selects from the anchor to the caret (equal: no selection, the caret there).
+rich_text_editor_set_selection :: proc(editor: Widget, anchor_paragraph: i32, anchor_offset: i32, caret_paragraph: i32, caret_offset: i32) {
+	raw.Rrich_text_editor_set_selection(raw.Rid(editor), anchor_paragraph, anchor_offset, caret_paragraph, caret_offset)
+}
+
+rich_text_editor_get_selection :: proc(editor: Widget) -> (anchor_paragraph: i32, anchor_offset: i32, caret_paragraph: i32, caret_offset: i32) {
+	raw.Rrich_text_editor_get_selection(raw.Rid(editor), &anchor_paragraph, &anchor_offset, &caret_paragraph, &caret_offset)
+	return
+}
+
+rich_text_editor_select_all :: proc(editor: Widget) {
+	raw.Rrich_text_editor_select_all(raw.Rid(editor))
+}
+
+// The selected text, without its looks. Valid until the next call.
+rich_text_editor_get_selected_text :: proc(editor: Widget) -> string {
+	return string(raw.Rrich_text_editor_get_selected_text(raw.Rid(editor)))
+}
+
+// Turns looks (RRichTextStyle, R_RICH_TEXT_LINK aside) on or off
+// over the selection; with no selection, for what is typed next at the
+// caret.
+rich_text_editor_set_style :: proc(editor: Widget, style: u32, enabled: bool) {
+	raw.Rrich_text_editor_set_style(raw.Rid(editor), style, (1 if enabled else 0))
+}
+
+// Turns a look off where all the selection has it, else on (Ctrl+B...).
+rich_text_editor_toggle_style :: proc(editor: Widget, style: u32) {
+	raw.Rrich_text_editor_toggle_style(raw.Rid(editor), style)
+}
+
+// The looks the whole selection has (with no selection: those
+// that what is typed will have), R_RICH_TEXT_LINK when some of it is a link.
+rich_text_editor_get_style :: proc(editor: Widget) -> u32 {
+	return raw.Rrich_text_editor_get_style(raw.Rid(editor))
+}
+
+// Makes the paragraphs of the selection of a kind. Lines of code lose their looks.
+rich_text_editor_set_block :: proc(editor: Widget, block: Rich_Text_Block) {
+	raw.Rrich_text_editor_set_block(raw.Rid(editor), raw.RRichTextBlock(block))
+}
+
+// The kind of the paragraph of the caret.
+rich_text_editor_get_block :: proc(editor: Widget) -> Rich_Text_Block {
+	return Rich_Text_Block(raw.Rrich_text_editor_get_block(raw.Rid(editor)))
+}
+
+// Indents (`levels` > 0) or outdents the items of lists of the selection (Tab, Shift+Tab).
+rich_text_editor_indent :: proc(editor: Widget, levels: i32) {
+	raw.Rrich_text_editor_indent(raw.Rid(editor), levels)
+}
+
+// Makes the selection a link to `url` (NULL or "": no link any
+// more). With no selection: the link the caret is in; outside of any, the
+// address is typed as a link.
+rich_text_editor_set_link :: proc(editor: Widget, url: cstring) {
+	raw.Rrich_text_editor_set_link(raw.Rid(editor), url)
+}
+
+// The address of the link at the caret (or at the start of the selection), NULL when there is none.
+rich_text_editor_get_link :: proc(editor: Widget) -> string {
+	return string(raw.Rrich_text_editor_get_link(raw.Rid(editor)))
+}
+
+// Opens the bar where the address of the link of the selection is typed (Ctrl+K).
+rich_text_editor_edit_link :: proc(editor: Widget) {
+	raw.Rrich_text_editor_edit_link(raw.Rid(editor))
+}
+
+rich_text_editor_undo :: proc(editor: Widget) -> i32 {
+	return raw.Rrich_text_editor_undo(raw.Rid(editor))
+}
+
+rich_text_editor_redo :: proc(editor: Widget) -> i32 {
+	return raw.Rrich_text_editor_redo(raw.Rid(editor))
+}
+
+rich_text_editor_can_undo :: proc(editor: Widget) -> bool {
+	return raw.Rrich_text_editor_can_undo(raw.Rid(editor)) != 0
+}
+
+rich_text_editor_can_redo :: proc(editor: Widget) -> bool {
+	return raw.Rrich_text_editor_can_redo(raw.Rid(editor)) != 0
+}
+
+rich_text_editor_clear_history :: proc(editor: Widget) {
+	raw.Rrich_text_editor_clear_history(raw.Rid(editor))
+}
+
+// The text can be selected and copied, not changed; links follow on a plain click. XML: ReadOnly.
+rich_text_editor_set_read_only :: proc(editor: Widget, read_only: bool) {
+	raw.Rrich_text_editor_set_read_only(raw.Rid(editor), (1 if read_only else 0))
+}
+
+rich_text_editor_is_read_only :: proc(editor: Widget) -> bool {
+	return raw.Rrich_text_editor_is_read_only(raw.Rid(editor)) != 0
+}
+
+// Text shown while the document is empty. XML: Placeholder.
+rich_text_editor_set_placeholder :: proc(editor: Widget, text: string) {
+	buffer_text: [cstring_buffer_size]u8
+	raw.Rrich_text_editor_set_placeholder(raw.Rid(editor), to_cstring(text, &buffer_text))
+}
+
+// Shows or hides the toolbar (shown by default). XML: Toolbar.
+rich_text_editor_set_toolbar :: proc(editor: Widget, visible: bool) {
+	raw.Rrich_text_editor_set_toolbar(raw.Rid(editor), (1 if visible else 0))
+}
+
+rich_text_editor_get_toolbar :: proc(editor: Widget) -> bool {
+	return raw.Rrich_text_editor_get_toolbar(raw.Rid(editor)) != 0
+}
+
+// Formats what is typed as Markdown ("# ", "- ", **bold**...), on by default. XML: MarkdownShortcuts.
+rich_text_editor_set_markdown_shortcuts :: proc(editor: Widget, enabled: bool) {
+	raw.Rrich_text_editor_set_markdown_shortcuts(raw.Rid(editor), (1 if enabled else 0))
+}
+
+// Underlines the misspelled words (off by default; widgets/spelling.c, as TextEditor). XML: SpellCheck, SpellLanguage.
+rich_text_editor_set_spell_check :: proc(editor: Widget, enabled: bool) {
+	raw.Rrich_text_editor_set_spell_check(raw.Rid(editor), (1 if enabled else 0))
+}
+
+rich_text_editor_set_spell_language :: proc(editor: Widget, language: string) {
+	buffer_language: [cstring_buffer_size]u8
+	raw.Rrich_text_editor_set_spell_language(raw.Rid(editor), to_cstring(language, &buffer_language))
+}
+
+// The font of the text (titles are made from it, code is in the monospace font) and its size (0: the theme's). XML: Font, TextSize.
+rich_text_editor_set_font :: proc(editor: Widget, font: Font, size: f32) {
+	raw.Rrich_text_editor_set_font(raw.Rid(editor), raw.Rid(font), size)
+}
+
+// Scrolls so that the caret is seen.
+rich_text_editor_scroll_to_caret :: proc(editor: Widget) {
+	raw.Rrich_text_editor_scroll_to_caret(raw.Rid(editor))
 }
 
 // title Text shown in the bar; NULL shows the title of the window.
@@ -6154,6 +6758,15 @@ diff_count_changes :: proc(left: string, right: string, flags: u32) -> i32 {
 	return raw.Rdiff_count_changes(to_cstring(left, &buffer_left), to_cstring(right, &buffer_right), flags)
 }
 
+// Reads a text without drawing it: what an editor checks as the
+// user types. Callable from any thread.
+// error_line Receives the line of the first error (from 1), 0 when none; may be NULL.
+// Returns: The kind of diagram; R_MERMAID_NONE when the text is empty or has an error.
+mermaid_check :: proc(source: cstring) -> (result: Mermaid_Kind, error_line: i32) {
+	result = Mermaid_Kind(raw.Rmermaid_check(source, &error_line))
+	return
+}
+
 // Closes the dialog that contains a widget (the content itself or
 // anything inside it: the button that was clicked).
 // result Passed to the closed callback and returned by Rdialog_run.
@@ -7391,6 +8004,20 @@ test_set_deterministic :: proc(enabled: bool) {
 
 test_is_deterministic :: proc() -> bool {
 	return raw.Rtest_is_deterministic() != 0
+}
+
+// Media players (raven_controls.h, VIDEO AND SOUND) made from now
+// on play a fake clip instead of their file: `duration` seconds of
+// `width` x `height` pictures, `fps` per second, computed from the time
+// (the red channel of the top-left pixel is the number of the picture,
+// modulo 256), with a sound track. It plays on the clock of the
+// animations, so with Rtest_set_deterministic each frame is 1/60 s of
+// it. It opens at the first frame after the load; a source whose name
+// contains "invalid" fails then, one that ends in .wav, .mp3, .m4a, .aac,
+// .ogg or .flac has no picture. Rmedia_is_supported is then R_TRUE.
+// A duration of 0 or less gives the media of the system back.
+test_set_fake_media :: proc(duration: f64, width: i32, height: i32, fps: f64) {
+	raw.Rtest_set_fake_media(duration, width, height, fps)
 }
 
 // Returns: What the goldens of this run are made with, "OS-backend":

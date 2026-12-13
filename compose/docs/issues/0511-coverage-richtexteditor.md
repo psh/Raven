@@ -8,7 +8,7 @@ Raven 0.3.1 adds RichTextEditor (`R_WIDGET_RICH_TEXT_EDITOR`): styled text edite
 titles, lists, quotes and code, with bold, italic, underline, links, a toolbar, Markdown shortcuts,
 spell checking and undo, read and written as Markdown, HTML or plain text. Bind it as a composable.
 
-**Depends on:** [Merge Raven 0.3.1 into compose-raven](0509-merge-raven-0-3-1-into-compose-raven.md).
+**Depends on:** [Merge Raven 0.3.1 into compose-raven](archive/0509-merge-raven-0-3-1-into-compose-raven.md).
 
 46 functions (`Rrich_text_editor_*`, in `raven_text_editor.h`).
 

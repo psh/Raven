@@ -145,6 +145,17 @@ Window_System :: enum i32 {
 	Uikit = 0x0097,
 }
 
+// Whether the state of a widget is remembered with the window it is in
+// (Rwidget_set_remember, Remember="..." in XML). See Rwindow_set_remember.
+Remember :: enum i32 {
+	// Named Splitters, TabViews, Switchers, Tables, TreeViews, Expanders and DockAreas are remembered; ScrollBoxes are not.
+	Default = 0x0D10,
+	// Remembered when it has a name, a ScrollBox (its scroll offset) too.
+	Always = 0x0D11,
+	// Neither the widget nor what it contains is remembered.
+	Never = 0x0D12,
+}
+
 // What a text input holds: on mobile it picks the on-screen keyboard (letters, @, digits...).
 Text_Input_Type :: enum i32 {
 	Text = 0x0B60,
@@ -777,8 +788,16 @@ Widget_Type :: enum i32 {
 	System_Web_View = 0x0237,
 	// The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h).
 	Diff_View = 0x0238,
+	// A diagram written in Mermaid: flowchart, sequence, state, pie (raven_tools.h).
+	Mermaid_View = 0x0239,
+	// A Table whose rows nest (files and folders): a hierarchy with columns, stored or virtual (raven_controls.h).
+	Tree_Table = 0x023A,
+	// Styled text edited: paragraphs, titles, lists, quotes, code; bold, italic, links; Markdown and HTML (raven_text_editor.h).
+	Rich_Text_Editor = 0x023B,
+	// The picture of a media player, with controls (raven_controls.h, VIDEO AND SOUND).
+	Video_View = 0x023C,
 	// A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP).
-	Vector_Map = 0x0239,
+	Vector_Map = 0x023D,
 }
 
 H_Align :: enum i32 {
@@ -1141,6 +1160,35 @@ System_Web_View_Event :: enum i32 {
 	Failed = 0x0B94,
 }
 
+// Where a media player is (Rmedia_player_get_state).
+Media_State :: enum i32 {
+	// Nothing is loaded.
+	Empty = 0x0CD0,
+	// A file or an address is being opened: its duration and its size are not known yet.
+	Loading = 0x0CD1,
+	// Loaded and still: paused, stopped, or loaded without being played.
+	Paused = 0x0CD2,
+	Playing = 0x0CD3,
+	// It played to its end (without Loop); Rmedia_player_play starts it again.
+	Ended = 0x0CD4,
+	// It cannot be played (Rmedia_player_get_error).
+	Error = 0x0CD5,
+}
+
+// What a media player tells (Rmedia_player_set_event_callback).
+Media_Event :: enum i32 {
+	// The state changed (Rmedia_player_get_state).
+	State = 0x0CD8,
+	// It is opened: its duration, the size of its picture and its tracks are known.
+	Loaded = 0x0CD9,
+	// The position moved: about four times a second while it plays, and after a seek.
+	Time = 0x0CDA,
+	// It played to its end. With Loop it starts again instead, and this is not sent.
+	Ended = 0x0CDB,
+	// It cannot be played: a missing file, a format the system does not read... (Rmedia_player_get_error).
+	Error = 0x0CDC,
+}
+
 // How the rows of a Table are selected (Rtable_set_selection_mode).
 Table_Selection_Mode :: enum i32 {
 	// One row at a time (the default).
@@ -1161,6 +1209,14 @@ Table_Column_Kind :: enum i32 {
 	Check = 0x0BD1,
 	// A progress bar, from a number 0..1 or a percentage ("45%"); an empty cell shows nothing.
 	Progress = 0x0BD2,
+}
+
+// What a DatePicker chooses (SelectionMode="Single|Range" in XML).
+Date_Selection_Mode :: enum i32 {
+	// One date (the default): Rdate_picker_get_date.
+	Single = 0x0D00,
+	// A first and a last day: Rdate_picker_get_selection.
+	Range = 0x0D01,
 }
 
 // How Rpdf_view_find compares (a bitmask).
@@ -1243,6 +1299,34 @@ Marker_Kind :: enum i32 {
 	Error = 0x0350,
 	Warning = 0x0351,
 	Info = 0x0352,
+}
+
+// Looks of text: a bitmask.
+Rich_Text_Style :: enum u32 {
+	Bold = 0,
+	Italic = 1,
+	Underline = 2,
+	Strikethrough = 3,
+	// Inline code: a monospace font on a tile.
+	Code = 4,
+	// Only in what Rrich_text_editor_get_style returns: the text is a link (Rrich_text_editor_set_link sets it).
+	Link = 5,
+}
+Rich_Text_Styles :: bit_set[Rich_Text_Style; u32]
+
+// Kinds of paragraphs.
+Rich_Text_Block :: enum i32 {
+	Paragraph = 0x0CC0,
+	Heading_1 = 0x0CC1,
+	Heading_2 = 0x0CC2,
+	Heading_3 = 0x0CC3,
+	// An item of a bulleted list.
+	Bullet_List = 0x0CC4,
+	// An item of a numbered list: numbered 1, 2, 3... in its list and its level.
+	Numbered_List = 0x0CC5,
+	Quote = 0x0CC6,
+	// A line of a block of code: monospace, kept as typed, no looks.
+	Code_Block = 0x0CC7,
 }
 
 // Buttons of a header bar.
@@ -1367,6 +1451,24 @@ Diff_Flag :: enum u32 {
 	Case = 2,
 }
 Diff_Flags :: bit_set[Diff_Flag; u32]
+
+Mermaid_Kind :: enum i32 {
+	// No diagram: the text is empty, or could not be read (Rmermaid_view_get_error).
+	None = 0x0CF0,
+	Flowchart = 0x0CF1,
+	Sequence = 0x0CF2,
+	State = 0x0CF3,
+	Pie = 0x0CF4,
+}
+
+Mermaid_Fit :: enum i32 {
+	// Scaled down to the width of the widget, never up (the default).
+	Width = 0x0CF8,
+	// Its own size (times the zoom); put it in a ScrollBox to scroll.
+	None = 0x0CF9,
+	// Scaled up or down to fill the widget, its proportions kept.
+	Contain = 0x0CFA,
+}
 
 // How much a notification of the system asks for attention (Rnotification_show).
 Notification_Urgency :: enum i32 {
@@ -1505,6 +1607,20 @@ Haptic :: enum i32 {
 	Success = 0x0C34,
 	Warning = 0x0C35,
 	Error = 0x0C36,
+}
+
+// Which request an answer given after a restart was for (Rdevice_set_restored_callback).
+Device_Request :: enum i32 {
+	// Rfile_open_async.
+	Open_Files = 0x0C50,
+	// Rfile_save_async, Rfile_export_async.
+	Save_File = 0x0C51,
+	// Rfile_select_folder_async.
+	Select_Folder = 0x0C52,
+	// Rcamera_take_photo.
+	Take_Photo = 0x0C53,
+	// Rphoto_pick.
+	Pick_Photos = 0x0C54,
 }
 
 // How a spring moves. Animations in Raven are springs, as on iOS: a value is

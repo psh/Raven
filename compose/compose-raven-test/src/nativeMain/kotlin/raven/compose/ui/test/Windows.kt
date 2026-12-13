@@ -1,7 +1,7 @@
 package raven.compose.ui.test
 
 import raven.cinterop.R_INVALID_ID
-import raven.cinterop.Rwindow_get
+import raven.cinterop.Rwindow_get_at
 import raven.cinterop.Rwindow_get_count
 import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
@@ -270,7 +270,7 @@ public class PopupInteraction internal constructor(
 }
 
 /** Every Raven window open, in Raven's order: the app's `Window`s and any other (a floating panel's). */
-internal fun ravenWindows(): List<Rid> = List(Rwindow_get_count()) { Rwindow_get(it) }.filter { it != R_INVALID_ID }
+internal fun ravenWindows(): List<Rid> = List(Rwindow_get_count()) { Rwindow_get_at(it) }.filter { it != R_INVALID_ID }
 
 /** A window's title, as Raven has it. */
 @InternalComposeRavenApi

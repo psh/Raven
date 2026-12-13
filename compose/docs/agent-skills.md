@@ -215,7 +215,7 @@ RAVEN_API const char* Raccessible_get_last_error(void);
 
 /* Every open window. */
 RAVEN_API int Rwindow_get_count(void);
-RAVEN_API Rid Rwindow_get(int index);
+RAVEN_API Rid Rwindow_get_at(int index);
 
 /* Idle: nothing pending (posted tasks, layout, paint, animations), and timers if asked. */
 RAVEN_API int Ris_idle(int count_timers);

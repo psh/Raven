@@ -8,7 +8,7 @@ Raven 0.3.1 adds TreeTable (`R_WIDGET_TREE_TABLE`): a Table whose rows nest, lik
 folders, with columns, guide lines, type-to-search, stored nodes or virtual ones given by callbacks,
 and tree grid rows for accessibility. Bind it as a composable.
 
-**Depends on:** [Merge Raven 0.3.1 into compose-raven](0509-merge-raven-0-3-1-into-compose-raven.md).
+**Depends on:** [Merge Raven 0.3.1 into compose-raven](archive/0509-merge-raven-0-3-1-into-compose-raven.md).
 
 31 functions (`Rtree_table_*`, in `raven_controls.h`), and the Table functions it shares for
 columns, sorting and selection.

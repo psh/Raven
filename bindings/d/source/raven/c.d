@@ -21,7 +21,7 @@ alias Ruint = uint;
 
 enum int RAVEN_VERSION_MAJOR = 0;
 enum int RAVEN_VERSION_MINOR = 3;
-enum int RAVEN_VERSION_PATCH = 0;
+enum int RAVEN_VERSION_PATCH = 1;
 enum string RAVEN_API_VERSION = "0.3";
 enum int R_FALSE = 0;
 enum int R_TRUE = 1;
@@ -184,6 +184,19 @@ enum : RWindowSystem
     R_WINDOW_SYSTEM_EMSCRIPTEN = 0x0095,
     R_WINDOW_SYSTEM_ANDROID = 0x0096,
     R_WINDOW_SYSTEM_UIKIT = 0x0097,
+}
+
+/// Whether the state of a widget is remembered with the window it is in
+/// (Rwidget_set_remember, Remember="..." in XML). See Rwindow_set_remember.
+alias RRemember = int;
+enum : RRemember
+{
+    /// Named Splitters, TabViews, Switchers, Tables, TreeViews, Expanders and DockAreas are remembered; ScrollBoxes are not.
+    R_REMEMBER_DEFAULT = 0x0D10,
+    /// Remembered when it has a name, a ScrollBox (its scroll offset) too.
+    R_REMEMBER_ALWAYS = 0x0D11,
+    /// Neither the widget nor what it contains is remembered.
+    R_REMEMBER_NEVER = 0x0D12,
 }
 
 /// What a text input holds: on mobile it picks the on-screen keyboard (letters, @, digits...).
@@ -872,8 +885,16 @@ enum : RWidgetType
     R_WIDGET_SYSTEM_WEB_VIEW = 0x0237,
     /// The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h).
     R_WIDGET_DIFF_VIEW = 0x0238,
+    /// A diagram written in Mermaid: flowchart, sequence, state, pie (raven_tools.h).
+    R_WIDGET_MERMAID_VIEW = 0x0239,
+    /// A Table whose rows nest (files and folders): a hierarchy with columns, stored or virtual (raven_controls.h).
+    R_WIDGET_TREE_TABLE = 0x023A,
+    /// Styled text edited: paragraphs, titles, lists, quotes, code; bold, italic, links; Markdown and HTML (raven_text_editor.h).
+    R_WIDGET_RICH_TEXT_EDITOR = 0x023B,
+    /// The picture of a media player, with controls (raven_controls.h, VIDEO AND SOUND).
+    R_WIDGET_VIDEO_VIEW = 0x023C,
     /// A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP).
-    R_WIDGET_VECTOR_MAP = 0x0239,
+    R_WIDGET_VECTOR_MAP = 0x023D,
 }
 
 alias RHAlign = int;
@@ -1300,6 +1321,39 @@ enum : RSystemWebViewEvent
     R_SYSTEM_WEB_VIEW_FAILED = 0x0B94,
 }
 
+/// Where a media player is (Rmedia_player_get_state).
+alias RMediaState = int;
+enum : RMediaState
+{
+    /// Nothing is loaded.
+    R_MEDIA_EMPTY = 0x0CD0,
+    /// A file or an address is being opened: its duration and its size are not known yet.
+    R_MEDIA_LOADING = 0x0CD1,
+    /// Loaded and still: paused, stopped, or loaded without being played.
+    R_MEDIA_PAUSED = 0x0CD2,
+    R_MEDIA_PLAYING = 0x0CD3,
+    /// It played to its end (without Loop); Rmedia_player_play starts it again.
+    R_MEDIA_ENDED = 0x0CD4,
+    /// It cannot be played (Rmedia_player_get_error).
+    R_MEDIA_ERROR = 0x0CD5,
+}
+
+/// What a media player tells (Rmedia_player_set_event_callback).
+alias RMediaEvent = int;
+enum : RMediaEvent
+{
+    /// The state changed (Rmedia_player_get_state).
+    R_MEDIA_EVENT_STATE = 0x0CD8,
+    /// It is opened: its duration, the size of its picture and its tracks are known.
+    R_MEDIA_EVENT_LOADED = 0x0CD9,
+    /// The position moved: about four times a second while it plays, and after a seek.
+    R_MEDIA_EVENT_TIME = 0x0CDA,
+    /// It played to its end. With Loop it starts again instead, and this is not sent.
+    R_MEDIA_EVENT_ENDED = 0x0CDB,
+    /// It cannot be played: a missing file, a format the system does not read... (Rmedia_player_get_error).
+    R_MEDIA_EVENT_ERROR = 0x0CDC,
+}
+
 /// How the rows of a Table are selected (Rtable_set_selection_mode).
 alias RTableSelectionMode = int;
 enum : RTableSelectionMode
@@ -1324,6 +1378,16 @@ enum : RTableColumnKind
     R_TABLE_COLUMN_CHECK = 0x0BD1,
     /// A progress bar, from a number 0..1 or a percentage ("45%"); an empty cell shows nothing.
     R_TABLE_COLUMN_PROGRESS = 0x0BD2,
+}
+
+/// What a DatePicker chooses (SelectionMode="Single|Range" in XML).
+alias RDateSelectionMode = int;
+enum : RDateSelectionMode
+{
+    /// One date (the default): Rdate_picker_get_date.
+    R_DATE_SELECTION_SINGLE = 0x0D00,
+    /// A first and a last day: Rdate_picker_get_selection.
+    R_DATE_SELECTION_RANGE = 0x0D01,
 }
 
 /// How Rpdf_view_find compares (a bitmask).
@@ -1415,6 +1479,37 @@ enum : RMarkerKind
     R_MARKER_ERROR = 0x0350,
     R_MARKER_WARNING = 0x0351,
     R_MARKER_INFO = 0x0352,
+}
+
+/// Looks of text: a bitmask.
+alias RRichTextStyle = int;
+enum : RRichTextStyle
+{
+    R_RICH_TEXT_BOLD = 1,
+    R_RICH_TEXT_ITALIC = 2,
+    R_RICH_TEXT_UNDERLINE = 4,
+    R_RICH_TEXT_STRIKETHROUGH = 8,
+    /// Inline code: a monospace font on a tile.
+    R_RICH_TEXT_CODE = 0x0010,
+    /// Only in what Rrich_text_editor_get_style returns: the text is a link (Rrich_text_editor_set_link sets it).
+    R_RICH_TEXT_LINK = 0x0020,
+}
+
+/// Kinds of paragraphs.
+alias RRichTextBlock = int;
+enum : RRichTextBlock
+{
+    R_RICH_TEXT_PARAGRAPH = 0x0CC0,
+    R_RICH_TEXT_HEADING_1 = 0x0CC1,
+    R_RICH_TEXT_HEADING_2 = 0x0CC2,
+    R_RICH_TEXT_HEADING_3 = 0x0CC3,
+    /// An item of a bulleted list.
+    R_RICH_TEXT_BULLET_LIST = 0x0CC4,
+    /// An item of a numbered list: numbered 1, 2, 3... in its list and its level.
+    R_RICH_TEXT_NUMBERED_LIST = 0x0CC5,
+    R_RICH_TEXT_QUOTE = 0x0CC6,
+    /// A line of a block of code: monospace, kept as typed, no looks.
+    R_RICH_TEXT_CODE_BLOCK = 0x0CC7,
 }
 
 /// Buttons of a header bar.
@@ -1560,6 +1655,28 @@ enum : RDiffFlags
     R_DIFF_IGNORE_SPACE = 2,
     /// Upper and lower case letters are the same (A to Z).
     R_DIFF_IGNORE_CASE = 4,
+}
+
+alias RMermaidKind = int;
+enum : RMermaidKind
+{
+    /// No diagram: the text is empty, or could not be read (Rmermaid_view_get_error).
+    R_MERMAID_NONE = 0x0CF0,
+    R_MERMAID_FLOWCHART = 0x0CF1,
+    R_MERMAID_SEQUENCE = 0x0CF2,
+    R_MERMAID_STATE = 0x0CF3,
+    R_MERMAID_PIE = 0x0CF4,
+}
+
+alias RMermaidFit = int;
+enum : RMermaidFit
+{
+    /// Scaled down to the width of the widget, never up (the default).
+    R_MERMAID_FIT_WIDTH = 0x0CF8,
+    /// Its own size (times the zoom); put it in a ScrollBox to scroll.
+    R_MERMAID_FIT_NONE = 0x0CF9,
+    /// Scaled up or down to fill the widget, its proportions kept.
+    R_MERMAID_FIT_CONTAIN = 0x0CFA,
 }
 
 /// How much a notification of the system asks for attention (Rnotification_show).
@@ -1722,6 +1839,22 @@ enum : RHaptic
     R_HAPTIC_SUCCESS = 0x0C34,
     R_HAPTIC_WARNING = 0x0C35,
     R_HAPTIC_ERROR = 0x0C36,
+}
+
+/// Which request an answer given after a restart was for (Rdevice_set_restored_callback).
+alias RDeviceRequest = int;
+enum : RDeviceRequest
+{
+    /// Rfile_open_async.
+    R_DEVICE_REQUEST_OPEN_FILES = 0x0C50,
+    /// Rfile_save_async, Rfile_export_async.
+    R_DEVICE_REQUEST_SAVE_FILE = 0x0C51,
+    /// Rfile_select_folder_async.
+    R_DEVICE_REQUEST_SELECT_FOLDER = 0x0C52,
+    /// Rcamera_take_photo.
+    R_DEVICE_REQUEST_TAKE_PHOTO = 0x0C53,
+    /// Rphoto_pick.
+    R_DEVICE_REQUEST_PICK_PHOTOS = 0x0C54,
 }
 
 /// How a spring moves. Animations in Raven are springs, as on iOS: a value is
@@ -2134,8 +2267,24 @@ alias RTableSortCallback = extern (C) void function(Rid table, int column, int d
 /// user can correct it; after a click elsewhere the edit is dropped.
 /// Without a callback, a stored table keeps every text.
 alias RTableCellEditedCallback = extern (C) int function(Rid table, int row, int column, const(char)* text, void* user_data);
+/// Called when a node opens (before its children are asked: they can be added or loaded then) or closes.
+alias RTreeTableExpandCallback = extern (C) void function(Rid tree_table, int node, int expanded, void* user_data);
+/// Virtual tree: how many children `node` has (0: the top-level nodes).
+alias RTreeTableChildCountCallback = extern (C) int function(Rid tree_table, int node, void* user_data);
+/// Virtual tree: the child of `parent` at `index` (0 .. count - 1), a positive number naming it.
+alias RTreeTableChildCallback = extern (C) int function(Rid tree_table, int parent, int index, void* user_data);
+/// Virtual tree: whether `node` has children (or may have: a folder not read yet), to draw its chevron.
+alias RTreeTableHasChildrenCallback = extern (C) int function(Rid tree_table, int node, void* user_data);
+/// Virtual tree: the text of a cell of `node`. NULL is "".
+alias RTreeTableNodeTextCallback = extern (C) const(char)* function(Rid tree_table, int node, int column, void* user_data);
+/// Virtual tree: the icon of `node` (a texture, Ricon_get("folder")), or R_INVALID_ID.
+alias RTreeTableNodeIconCallback = extern (C) Rid function(Rid tree_table, int node, void* user_data);
 /// Called when the user chooses a date. This also fires the action of the widget.
 alias RDateChangedCallback = extern (C) void function(Rid date_picker, int year, int month, int day, void* user_data);
+/// Called once per range the user chooses (in the calendar or with a
+/// preset), not on the first click. The changed callback is called then too,
+/// with the first day, and the action of the widget is fired.
+alias RDateSelectionCallback = extern (C) void function(Rid date_picker, int start_year, int start_month, int start_day, int end_year, int end_month, int end_day, void* user_data);
 /// Called when the user changes the time. This also fires the action of the widget.
 alias RTimeChangedCallback = extern (C) void function(Rid time_picker, int hour, int minute, int second, void* user_data);
 /// Called by the button of a message, which then hides. This also fires the action of the widget.
@@ -2214,6 +2363,8 @@ alias RSystemWebViewCallCallback = extern (C) void function(Rid view, ulong id, 
 /// which loads in this view when allowed, without being asked again.
 alias RSystemWebViewNavigationCallback = extern (C) int function(Rid view, const(char)* url, int new_window, void* user_data);
 alias RSystemWebViewEventCallback = extern (C) void function(Rid view, RSystemWebViewEvent event, void* user_data);
+alias RMediaEventCallback = extern (C) void function(Rid player, RMediaEvent event, void* user_data);
+alias RVideoViewFullscreenCallback = extern (C) void function(Rid view, int fullscreen, void* user_data);
 /// Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
 alias RTextEditorZoomCallback = extern (C) void function(Rid editor, float zoom, void* user_data);
 /// Called each time the editor gathers its proposals, with the
@@ -2231,6 +2382,13 @@ alias RTextEditorHoverCallback = extern (C) const(char)* function(Rid editor, in
 /// undoing...) or by Rtext_editor_insert_text. The action of the widget
 /// (OnChanged in XML) fires at the same time.
 alias RTextEditorChangedCallback = extern (C) void function(Rid editor, void* user_data);
+/// Called after each change of the document (typing, pasting, undoing, formatting, the set functions). The action of the widget (OnChanged) fires too.
+alias RRichTextChangedCallback = extern (C) void function(Rid editor, void* user_data);
+/// Called when a link is followed: Ctrl+click (Cmd+click), or a
+/// click when the editor is read-only. Without a callback, a link
+/// written action:name fires the action "name" and http, https and mailto
+/// links open in the browser (Ropen_url).
+alias RRichTextLinkCallback = extern (C) void function(Rid editor, const(char)* url, void* user_data);
 /// Called when the tray icon is clicked (Rtray_set_clicked_callback).
 alias RTrayClickedCallback = extern (C) void function(Rid tray, RMouseButton button, void* user_data);
 /// Called when the user closes a panel, before it is deleted.
@@ -2314,6 +2472,10 @@ alias RPermissionCallback = extern (C) void function(RPermission permission, RPe
 /// sheet. `files` (count of them) are what it gave: none unless `result` is
 /// R_DEVICE_DONE. Called on the UI thread, once.
 alias RDeviceCallback = extern (C) void function(RDeviceResult result, const(RPickedFile)* files, int count, void* user_data);
+/// The answer to a request made before the application was started
+/// again (Rdevice_set_restored_callback): `request` tells which kind it was,
+/// the rest is what its RDeviceCallback would have been given.
+alias RDeviceRestoredCallback = extern (C) void function(RDeviceRequest request, RDeviceResult result, const(RPickedFile)* files, int count, void* user_data);
 /// Called on the render thread each time the window is rendered.
 /// State you bind (pipeline, descriptor sets, viewport, scissor) does not
 /// need to be restored. NULL removes the callback.
@@ -3460,13 +3622,23 @@ Rid Rwindow_create(const(char)* title, int width, int height, uint flags);
 /// Closes a window and deletes its content widgets.
 void Rwindow_destroy(Rid window);
 int Rwindow_is_valid(Rid window);
-/// Returns: The number of open windows, hidden ones included.
+/// Number of windows of the application: every window made with
+/// Rwindow_create or from XML that is not destroyed yet, the hidden ones,
+/// the splash screen, owned windows (Rwindow_set_owner), the floating
+/// windows of dock areas and a window Raven opened to show a dialog
+/// included. The window of an inspector (Rwindow_get_inspector) and the
+/// one that shows an island in the camera housing are not counted: they
+/// belong to their window. A window is no longer counted from the moment
+/// it starts to be destroyed (Rwindow_destroy, closed, or with its
+/// owner). Menus, lists and popups are inside their window
+/// (Rwindow_get_popup_count).
 int Rwindow_get_count();
-/// An open window, from 0 to Rwindow_get_count() - 1. The order is the
-/// order of creation until a window closes; after that, a new window may
-/// take its place.
-/// Returns: R_INVALID_ID for an index out of range.
-Rid Rwindow_get(int index);
+/// Returns: The index-th window, from 0 to Rwindow_get_count() - 1, in the
+/// order they were created; R_INVALID_ID out of range. Destroying a window
+/// moves the ones after it down, and takes the windows it owns with it:
+/// to destroy several, read the handles first, then destroy the ones that
+/// are still valid (Rwindow_is_valid).
+Rid Rwindow_get_at(int index);
 /// Sets the root widget of the window. The window takes ownership of
 /// the widget; the previous content is deleted.
 void Rwindow_set_content(Rid window, Rid widget);
@@ -3820,6 +3992,63 @@ int Rdrag_external_supported();
 int Rdrag_external_is_active();
 void Rwindow_register_shortcut(Rid window, RKey key, uint modifiers, const(char)* action);
 void Rwindow_unregister_shortcut(Rid window, RKey key, uint modifiers);
+/// The name of the application, as a reverse domain name
+/// ("com.example.notes"): the folder of its remembered state. May be
+/// called before Rinit. Without it, RInitDesc::app_name is used, else
+/// "raven". Characters other than letters, digits, '.', '-' and '_'
+/// become '_'.
+void Rapp_set_id(const(char)* id);
+/// Returns: The id given to Rapp_set_id, else RInitDesc::app_name, else "raven".
+const(char)* Rapp_get_id();
+/// Remembers the window under `key` (several windows take
+/// different keys): what was saved under that key is put back now, the
+/// size and place at once and the state of the widgets at the next
+/// layout, then the window is saved as it changes. NULL stops remembering
+/// it (what was saved stays). To see no jump from the default size,
+/// create the window with R_WINDOW_HIDDEN, call this, then Rwindow_show
+/// (XML does that for Remember="key").
+void Rwindow_set_remember(Rid window, const(char)* key);
+/// Returns: The key given to Rwindow_set_remember, or NULL.
+const(char)* Rwindow_get_remember(Rid window);
+/// Saves the window and its widgets now and writes the file.
+/// Returns: R_FALSE when the window is not remembered or the file cannot be written.
+int Rwindow_save_state(Rid window);
+/// Puts back what was saved for the window now (its widgets
+/// included): after the application has built content that was not there
+/// at Rwindow_set_remember. Returns: R_FALSE when nothing was saved for it.
+int Rwindow_restore_state(Rid window);
+/// Whether a widget, and what it contains, is remembered with its window. Default: R_REMEMBER_DEFAULT.
+void Rwidget_set_remember(Rid widget, RRemember mode);
+RRemember Rwidget_get_remember(Rid widget);
+/// Keeps a value of the application in the same file (the last
+/// file opened, a choice of the user): it is there at the next launch.
+/// NULL removes it. Written with the rest (Rstate_save to write now).
+void Rstate_set_string(const(char)* key, const(char)* value);
+/// Returns: The value kept under `key`, or `fallback`. Valid until that value changes.
+const(char)* Rstate_get_string(const(char)* key, const(char)* fallback);
+/// Forgets everything remembered (windows, widgets and values); the
+/// file is emptied at the next save. A window still remembered is saved
+/// again when it changes or closes: Rwindow_set_remember(window, NULL)
+/// first for a next launch that starts from the defaults.
+void Rstate_clear();
+/// Writes what changed now. Returns: R_FALSE when the file cannot be written.
+int Rstate_save();
+/// The file of the remembered state. NULL (the default): state.ini
+/// in a folder named after Rapp_get_id in RAVEN_STATE_DIR when that
+/// variable is set, else in
+///   Windows   %APPDATA%
+///   macOS     ~/Library/Application Support (iOS: in the sandbox of the application)
+///   Linux     $XDG_STATE_HOME, else ~/.local/state
+///   Android   the internal storage of the application
+///   browsers  /persistent when the application mounted it (Rweb_mount_persistent): kept in IndexedDB
+/// A run driven by the environment (RAVEN_HEADLESS, RAVEN_SCRIPT...) has no
+/// file unless RAVEN_STATE_DIR is set or a path given here: it remembers in
+/// memory only, and Rstate_get_path gives "".
+void Rstate_set_path(const(char)* path);
+/// Returns: The file of the remembered state (it may not exist yet).
+const(char)* Rstate_get_path();
+/// Seconds a change has to settle before it is written. Default: 1.
+void Rstate_set_save_delay(double seconds);
 /// The settings every window follows, unless it has its own.
 void Rtouch_get_settings(RTouchSettings* settings);
 /// Changes them; NULL puts back the defaults.
@@ -4567,6 +4796,11 @@ void Rlabel_set_color(Rid label, float r, float g, float b, float a);
 /// R_COLOR_CODE, R_COLOR_SEPARATOR, R_COLOR_ACCENT.
 void Rlabel_set_markdown(Rid label, int enabled);
 int Rlabel_get_markdown(Rid label);
+/// Markdown: draws the blocks of code whose language is "mermaid"
+/// as diagrams (on by default; see MERMAID VIEW in raven_tools.h). Off,
+/// they are shown as code. A diagram wider than the label is scaled down.
+void Rlabel_set_mermaid(Rid label, int enabled);
+int Rlabel_get_mermaid(Rid label);
 void Rlabel_set_link_callback(Rid label, RLabelLinkCallback callback, void* user_data);
 /// The text of a Markdown label without its marks, as a reader sees it. Valid until the next call.
 const(char)* Rlabel_get_plain_text(Rid label);
@@ -5074,6 +5308,75 @@ RTableColumnKind Rtable_get_column_kind(Rid table, int column);
 int Rtable_is_cell_checked(Rid table, int row, int column);
 /// Stored rows: writes "1" or "0" in the cell (no callback is called).
 void Rtable_set_cell_checked(Rid table, int row, int column, int checked);
+/// Adds a node at the end of the children of `parent` (0: the top
+/// level), with its cells separated by '|' as in Rtable_add_row (NULL:
+/// empty). Returns: The number naming the node (> 0), or 0 on error.
+int Rtree_table_add_node(Rid tree_table, int parent, const(char)* cells);
+/// Adds a node among the children of `parent` at `index` (from 0; -1 or past the end: last).
+int Rtree_table_insert_node(Rid tree_table, int parent, int index, const(char)* cells);
+/// Removes a node and every node under it.
+void Rtree_table_remove_node(Rid tree_table, int node);
+/// Moves a node, with its subtree, among the children of `parent` at
+/// `index` (-1: last). A node cannot go under itself. Returns: R_TRUE when moved.
+int Rtree_table_move_node(Rid tree_table, int node, int parent, int index);
+/// R_TRUE for a node of the tree table (0, the root, included). Virtual: a node expanded or shown.
+int Rtree_table_is_node_valid(Rid tree_table, int node);
+/// Stored nodes, shown or not (the root not counted).
+int Rtree_table_get_node_count(Rid tree_table);
+/// The parent of a node (0 at the top level), -1 for none. Virtual: of a node expanded or shown.
+int Rtree_table_get_parent(Rid tree_table, int node);
+/// Children of a node (0: the top-level nodes). Virtual: asks the application.
+int Rtree_table_get_child_count(Rid tree_table, int node);
+/// The child of a node at `index`, or 0. Virtual: asks the application.
+int Rtree_table_get_child(Rid tree_table, int node, int index);
+/// Level of a node: 0 at the top, -1 for none. Virtual: of a node expanded or shown.
+int Rtree_table_get_depth(Rid tree_table, int node);
+/// The text of a cell of a stored node, shown or not.
+void Rtree_table_set_node_cell(Rid tree_table, int node, int column, const(char)* text);
+/// The text of a cell of a node (virtual: asks the application). "" for none.
+const(char)* Rtree_table_get_node_cell(Rid tree_table, int node, int column);
+/// An icon before the text of the first column (Ricon_get("folder"), any texture), R_INVALID_ID for none.
+void Rtree_table_set_node_icon(Rid tree_table, int node, Rid texture);
+Rid Rtree_table_get_node_icon(Rid tree_table, int node);
+/// A stored node shows a chevron before it has children
+/// (HasChildren="true"): opening it calls the expanded callback, where the
+/// application adds them (now, or later when they are loaded).
+void Rtree_table_set_node_has_children(Rid tree_table, int node, int has_children);
+/// Opens or closes a node (a node inside a closed one keeps the state it is given).
+void Rtree_table_set_expanded(Rid tree_table, int node, int expanded);
+int Rtree_table_is_expanded(Rid tree_table, int node);
+/// Opens a node and every node under it (0: the whole tree). Virtual: asks for every node under it.
+void Rtree_table_expand_all(Rid tree_table, int node);
+/// Closes a node and every node under it (0: the whole tree).
+void Rtree_table_collapse_all(Rid tree_table, int node);
+/// The node shown at a row, 0 for none.
+int Rtree_table_get_row_node(Rid tree_table, int row);
+/// The row a node is shown at, -1 when it is inside a closed node (or does not exist).
+int Rtree_table_get_node_row(Rid tree_table, int node);
+/// Opens the parents of a stored node and scrolls to it.
+void Rtree_table_reveal_node(Rid tree_table, int node);
+/// Reveals a node and makes it the selection (0: none); the selection callback is not called.
+void Rtree_table_select_node(Rid tree_table, int node);
+/// The node of the selected row (the last one clicked in multiple selection), 0 for none.
+int Rtree_table_get_selected_node(Rid tree_table);
+/// Called when the user or the application opens or closes a node (lazy loading).
+void Rtree_table_set_expanded_callback(Rid tree_table, RTreeTableExpandCallback callback, void* user_data);
+/// Makes the tree virtual: the stored nodes are removed and the
+/// application gives the tree with the callbacks, asked for the rows
+/// drawn only. `has_children` may be NULL (the count is asked then).
+/// `child_count` NULL makes the tree stored again, empty.
+void Rtree_table_set_virtual(Rid tree_table, RTreeTableChildCountCallback child_count, RTreeTableChildCallback child, RTreeTableHasChildrenCallback has_children, RTreeTableNodeTextCallback cell_text, void* user_data);
+/// Virtual tree: the icons of the nodes.
+void Rtree_table_set_icon_callback(Rid tree_table, RTreeTableNodeIconCallback callback, void* user_data);
+/// Virtual tree: the children of `node` changed (0: anything, after a
+/// sort for instance). Their counts are asked again; the nodes that were
+/// open stay open, found again by their numbers.
+void Rtree_table_refresh(Rid tree_table, int node);
+/// Vertical lines that join the children of a node (GuideLines="true").
+void Rtree_table_set_guide_lines(Rid tree_table, int visible);
+int Rtree_table_get_guide_lines(Rid tree_table);
+/// Typing the first letters of a name goes to it (TypeSearch, on by default).
+void Rtree_table_set_type_search(Rid tree_table, int enabled);
 /// Sets the date (today when the picker is created). An invalid date is refused.
 void Rdate_picker_set_date(Rid date_picker, int year, int month, int day);
 void Rdate_picker_get_date(Rid date_picker, int* year, int* month, int* day);
@@ -5098,6 +5401,42 @@ const(char)* Rdate_picker_get_time_zone(Rid date_picker);
 void Rdate_picker_set_instant(Rid date_picker, double utc);
 /// The first instant of the date in the zone: its midnight (or, where the clocks skip midnight, the time they go to).
 double Rdate_picker_get_instant(Rid date_picker);
+/// One date (default) or a range of two. In the range mode the field
+/// shows "first – last" in the Format of the picker (the placeholder while
+/// there is no range) and the calendar shows two months unless
+/// Rdate_picker_set_month_count says another number.
+void Rdate_picker_set_selection_mode(Rid date_picker, RDateSelectionMode mode);
+RDateSelectionMode Rdate_picker_get_selection_mode(Rid date_picker);
+/// Sets the range (no callback is called): the ends are swapped if the
+/// first is the later, and kept inside the bounds of Rdate_picker_set_range.
+/// The date (Rdate_picker_get_date) becomes the first day. Selection="YYYY-MM-DD/YYYY-MM-DD" in XML.
+void Rdate_picker_set_selection(Rid date_picker, int start_year, int start_month, int start_day, int end_year, int end_month, int end_day);
+/// The range, first and last day included; R_FALSE (and zeros) when there is none. Any pointer may be NULL.
+int Rdate_picker_get_selection(Rid date_picker, int* start_year, int* start_month, int* start_day, int* end_year, int* end_month, int* end_day);
+/// No range any more: the field shows its placeholder.
+void Rdate_picker_clear_selection(Rid date_picker);
+/// The range as instants of the time zone of the picker: the first
+/// instant of the first day, and the first instant of the day after the
+/// last one (an end excluded, so that the range holds its last day whole).
+/// R_FALSE (and zeros) when there is no range.
+int Rdate_picker_get_selection_instants(Rid date_picker, double* start_utc, double* end_utc);
+void Rdate_picker_set_selection_callback(Rid date_picker, RDateSelectionCallback callback, void* user_data);
+/// The months the calendar shows side by side, 1 to 3; 0 (default): 2 for a range, 1 for a date. Months="2" in XML.
+void Rdate_picker_set_month_count(Rid date_picker, int months);
+/// The months the calendar shows (the default resolved).
+int Rdate_picker_get_month_count(Rid date_picker);
+/// The fewest and the most days a range chosen by the user can have,
+/// both ends counted (2 days = 1 night); 0: no limit. The days that would
+/// break them cannot be clicked as the second end. MinDays, MaxDays in XML.
+void Rdate_picker_set_selection_limits(Rid date_picker, int min_days, int max_days);
+/// Shown, dimmed, while a range picker has no range; NULL: "Start date – End date" (Raven.DateRangePlaceholder).
+void Rdate_picker_set_placeholder(Rid date_picker, const(char)* text);
+/// Adds a preset to the column at the left of the calendar: a click
+/// chooses its range at once. Presets="Today|Yesterday|Last7Days|Last30Days|ThisMonth|LastMonth"
+/// in XML adds those computed from the day they are used (their names: Raven.DatePresetToday...).
+void Rdate_picker_add_preset(Rid date_picker, const(char)* label, int start_year, int start_month, int start_day, int end_year, int end_month, int end_day);
+void Rdate_picker_clear_presets(Rid date_picker);
+int Rdate_picker_get_preset_count(Rid date_picker);
 void Rtime_picker_set_time(Rid time_picker, int hour, int minute, int second);
 void Rtime_picker_get_time(Rid time_picker, int* hour, int* minute, int* second);
 void Rtime_picker_set_seconds_visible(Rid time_picker, int visible);
@@ -5636,6 +5975,111 @@ void Rsystem_web_view_set_event_callback(Rid view, RSystemWebViewEventCallback c
 /// until WebView2 has made the view, a moment after it is created). NULL
 /// where unsupported.
 void* Rsystem_web_view_get_native_handle(Rid view);
+/// Returns: R_TRUE when the system can play media here (the framework is there).
+int Rmedia_is_supported();
+/// Returns: The framework that plays: "AVFoundation", "Media Foundation", "GStreamer"; "" where none.
+const(char)* Rmedia_get_backend_name();
+/// A player with nothing loaded, for sound or for pictures drawn by the application.
+Rid Rmedia_player_create();
+/// Stops and deletes a player made by Rmedia_player_create (the one of a VideoView goes with it).
+void Rmedia_player_destroy(Rid player);
+/// Returns: R_TRUE while the player exists (a sound of Rsound_play is gone once it ended).
+int Rmedia_player_is_valid(Rid player);
+/// Opens a file; it is then paused at its start (R_MEDIA_LOADING,
+/// then R_MEDIA_PAUSED). What was loaded before is stopped.
+/// Returns: R_FALSE when it cannot even be opened (the state is then R_MEDIA_ERROR).
+int Rmedia_player_load_file(Rid player, const(char)* path);
+/// Opens an address ("https://...", "file:///..."), where the system streams it.
+int Rmedia_player_load_url(Rid player, const(char)* url);
+/// Stops and lets go of what is loaded (R_MEDIA_EMPTY).
+void Rmedia_player_close(Rid player);
+/// Returns: The file or address loaded, "" when none.
+const(char)* Rmedia_player_get_source(Rid player);
+/// Plays. While it loads, it plays as soon as it can; at its end, it starts again.
+void Rmedia_player_play(Rid player);
+void Rmedia_player_pause(Rid player);
+/// Pauses and goes back to the start.
+void Rmedia_player_stop(Rid player);
+/// Goes to a time, in seconds from the start (playing or paused, it stays so).
+void Rmedia_player_seek(Rid player, double seconds);
+RMediaState Rmedia_player_get_state(Rid player);
+/// Returns: Seconds from the start.
+double Rmedia_player_get_position(Rid player);
+/// Returns: Seconds; 0 while it loads, and for a live stream.
+double Rmedia_player_get_duration(Rid player);
+/// Returns: R_TRUE when it has a picture; `width` and `height` (may be NULL) receive its size in pixels.
+int Rmedia_player_get_video_size(Rid player, int* width, int* height);
+int Rmedia_player_has_audio(Rid player);
+/// Returns: Why it cannot be played, "" when all is well.
+const(char)* Rmedia_player_get_error(Rid player);
+/// The loudness, 0 (silent) to 1 (as recorded, the default).
+void Rmedia_player_set_volume(Rid player, float volume);
+float Rmedia_player_get_volume(Rid player);
+void Rmedia_player_set_muted(Rid player, int muted);
+int Rmedia_player_is_muted(Rid player);
+/// R_TRUE: at its end it starts again (R_MEDIA_EVENT_ENDED is not sent).
+void Rmedia_player_set_loop(Rid player, int loop);
+int Rmedia_player_get_loop(Rid player);
+/// The speed: 1 normal, 0.5 half, 2 twice (0.25 to 4; the sound follows where the system can).
+void Rmedia_player_set_rate(Rid player, float rate);
+float Rmedia_player_get_rate(Rid player);
+/// The picture of now, as a texture to draw (Rdraw_image, an
+/// Image): brought up to date by this call, so call it each time you
+/// draw, from the UI thread. The same texture all along, while the size of
+/// the picture stays the same. R_INVALID_ID before the first picture.
+Rid Rmedia_player_get_texture(Rid player);
+/// Returns: The pictures taken from the stream since it was loaded (a measure of the frame rate, a test).
+int Rmedia_player_get_frame_count(Rid player);
+/// Called when the player changes; `player` is the player itself, even for the player of a VideoView.
+void Rmedia_player_set_event_callback(Rid player, RMediaEventCallback callback, void* user_data);
+/// Plays a sound once, for the interface (a click, a chime), and
+/// forgets it: the player it makes deletes itself at the end, or on an
+/// error. Several play at once.
+/// volume 0 to 1.
+/// Returns: That player, valid until the sound ends (to stop it sooner);
+/// R_INVALID_ID when it cannot be played.
+Rid Rsound_play(const(char)* path, float volume);
+/// Stops every sound of Rsound_play.
+void Rsound_stop_all();
+/// VideoView: the picture of a media player, fitted in the widget as an
+/// Image (Rvideo_view_set_stretch), with controls over it when asked:
+/// play / pause, the time, a bar to go anywhere in it, the sound and its
+/// loudness, and full screen when the application handles it. The
+/// keyboard: Space or K plays and pauses, Left / Right go 5 seconds back
+/// and forth, Home / End to the start and the end, Up / Down change the
+/// loudness, M turns the sound off and on. A sound without picture shows
+/// its name. Where media cannot be played (Rmedia_is_supported) it shows
+/// why.
+///
+/// The action of the widget (Rwidget_set_action, OnChanged in XML) is
+/// fired each time its state changes.
+Rid Rvideo_view_create();
+/// Returns: Its player, for every Rmedia_player_* function (they also take the VideoView itself).
+Rid Rvideo_view_get_player(Rid view);
+/// Shortcuts for Rmedia_player_load_file / _load_url on its player; with AutoPlay, it plays.
+int Rvideo_view_load_file(Rid view, const(char)* path);
+int Rvideo_view_load_url(Rid view, const(char)* url);
+/// R_TRUE: what is loaded plays at once (XML AutoPlay). Default R_FALSE.
+void Rvideo_view_set_autoplay(Rid view, int autoplay);
+int Rvideo_view_get_autoplay(Rid view);
+/// How the picture fills the widget, as an Image: R_STRETCH_FIT (the default) keeps all of it.
+void Rvideo_view_set_stretch(Rid view, RStretch stretch);
+RStretch Rvideo_view_get_stretch(Rid view);
+/// R_TRUE shows the controls over the bottom of the picture (XML
+/// Controls): always while it does not play, while the pointer moves
+/// over it or the keyboard uses them; they hide 3 seconds after. Default R_FALSE.
+void Rvideo_view_set_controls(Rid view, int shown);
+int Rvideo_view_get_controls(Rid view);
+/// Returns: R_TRUE while the controls are shown (they hide while it plays).
+int Rvideo_view_are_controls_visible(Rid view);
+/// The controls get a full screen button, which calls this with
+/// the state asked for: the application gives the view the room (hides
+/// what is around it, makes its window fill the screen) and the button
+/// shows the way back. NULL removes the button.
+void Rvideo_view_set_fullscreen_callback(Rid view, RVideoViewFullscreenCallback callback, void* user_data);
+/// The state the button shows (also set by its clicks).
+void Rvideo_view_set_fullscreen(Rid view, int fullscreen);
+int Rvideo_view_is_fullscreen(Rid view);
 Rid Rpdf_document_create();
 void Rpdf_document_delete(Rid document);
 /// The information of the document, shown by readers (the title in their window).
@@ -5945,6 +6389,88 @@ void Rtext_editor_clear_token_colors(Rid editor);
 /// The color the editor paints a kind of token in: its own, else its theme's. 0 for an invalid kind.
 void Rtext_editor_get_token_color(Rid editor, RToken token, float* r, float* g, float* b, float* a);
 void Rtext_editor_set_changed_callback(Rid editor, RTextEditorChangedCallback callback, void* user_data);
+Rid Rrich_text_editor_create();
+/// Replaces the document with Markdown (CommonMark: titles, lists, quotes, code, emphasis, links; <u> for underlined). Clears the history. XML: the text inside the element, or Markdown.
+void Rrich_text_editor_set_markdown(Rid editor, const(char)* markdown);
+/// The document as Markdown; set_markdown gives the same document back. Valid until the next call.
+const(char)* Rrich_text_editor_get_markdown(Rid editor);
+/// Replaces the document with HTML, keeping what it can hold. Clears the history. XML: Html.
+void Rrich_text_editor_set_html(Rid editor, const(char)* html);
+/// The document as HTML (a fragment: h1-h3, p, ul / ol / li, blockquote, pre, strong, em, u, s, code, a). Valid until the next call.
+const(char)* Rrich_text_editor_get_html(Rid editor);
+/// Replaces the document with plain text: a paragraph per line. Clears the history.
+void Rrich_text_editor_set_text(Rid editor, const(char)* text);
+/// The text without its looks, a line per paragraph. Valid until the next call.
+const(char)* Rrich_text_editor_get_text(Rid editor);
+/// Types plain text in place of the selection, as one step of the history (the changed callback is called).
+void Rrich_text_editor_insert_text(Rid editor, const(char)* text);
+/// Puts HTML in place of the selection, as pasting it would (one step of the history).
+void Rrich_text_editor_insert_html(Rid editor, const(char)* html);
+/// Puts Markdown in place of the selection (one step of the history).
+void Rrich_text_editor_insert_markdown(Rid editor, const(char)* markdown);
+int Rrich_text_editor_get_paragraph_count(Rid editor);
+/// The text of a paragraph, without its looks. Valid until the next call.
+const(char)* Rrich_text_editor_get_paragraph_text(Rid editor, int paragraph);
+RRichTextBlock Rrich_text_editor_get_paragraph_block(Rid editor, int paragraph);
+/// How deep an item of a list is (0: not in another list).
+int Rrich_text_editor_get_paragraph_indent(Rid editor, int paragraph);
+/// The looks (RRichTextStyle) of the character at `offset` of a paragraph.
+uint Rrich_text_editor_get_style_at(Rid editor, int paragraph, int offset);
+/// Selects from the anchor to the caret (equal: no selection, the caret there).
+void Rrich_text_editor_set_selection(Rid editor, int anchor_paragraph, int anchor_offset, int caret_paragraph, int caret_offset);
+void Rrich_text_editor_get_selection(Rid editor, int* anchor_paragraph, int* anchor_offset, int* caret_paragraph, int* caret_offset);
+void Rrich_text_editor_select_all(Rid editor);
+/// The selected text, without its looks. Valid until the next call.
+const(char)* Rrich_text_editor_get_selected_text(Rid editor);
+/// Turns looks (RRichTextStyle, R_RICH_TEXT_LINK aside) on or off
+/// over the selection; with no selection, for what is typed next at the
+/// caret.
+void Rrich_text_editor_set_style(Rid editor, uint style, int enabled);
+/// Turns a look off where all the selection has it, else on (Ctrl+B...).
+void Rrich_text_editor_toggle_style(Rid editor, uint style);
+/// The looks the whole selection has (with no selection: those
+/// that what is typed will have), R_RICH_TEXT_LINK when some of it is a link.
+uint Rrich_text_editor_get_style(Rid editor);
+/// Makes the paragraphs of the selection of a kind. Lines of code lose their looks.
+void Rrich_text_editor_set_block(Rid editor, RRichTextBlock block);
+/// The kind of the paragraph of the caret.
+RRichTextBlock Rrich_text_editor_get_block(Rid editor);
+/// Indents (`levels` > 0) or outdents the items of lists of the selection (Tab, Shift+Tab).
+void Rrich_text_editor_indent(Rid editor, int levels);
+/// Makes the selection a link to `url` (NULL or "": no link any
+/// more). With no selection: the link the caret is in; outside of any, the
+/// address is typed as a link.
+void Rrich_text_editor_set_link(Rid editor, const(char)* url);
+/// The address of the link at the caret (or at the start of the selection), NULL when there is none.
+const(char)* Rrich_text_editor_get_link(Rid editor);
+/// Opens the bar where the address of the link of the selection is typed (Ctrl+K).
+void Rrich_text_editor_edit_link(Rid editor);
+int Rrich_text_editor_undo(Rid editor);
+int Rrich_text_editor_redo(Rid editor);
+int Rrich_text_editor_can_undo(Rid editor);
+int Rrich_text_editor_can_redo(Rid editor);
+void Rrich_text_editor_clear_history(Rid editor);
+/// The text can be selected and copied, not changed; links follow on a plain click. XML: ReadOnly.
+void Rrich_text_editor_set_read_only(Rid editor, int read_only);
+int Rrich_text_editor_is_read_only(Rid editor);
+/// Text shown while the document is empty. XML: Placeholder.
+void Rrich_text_editor_set_placeholder(Rid editor, const(char)* text);
+/// Shows or hides the toolbar (shown by default). XML: Toolbar.
+void Rrich_text_editor_set_toolbar(Rid editor, int visible);
+int Rrich_text_editor_get_toolbar(Rid editor);
+/// Formats what is typed as Markdown ("# ", "- ", **bold**...), on by default. XML: MarkdownShortcuts.
+void Rrich_text_editor_set_markdown_shortcuts(Rid editor, int enabled);
+/// Underlines the misspelled words (off by default; widgets/spelling.c, as TextEditor). XML: SpellCheck, SpellLanguage.
+void Rrich_text_editor_set_spell_check(Rid editor, int enabled);
+void Rrich_text_editor_set_spell_language(Rid editor, const(char)* language);
+/// The font of the text (titles are made from it, code is in the monospace font) and its size (0: the theme's). XML: Font, TextSize.
+void Rrich_text_editor_set_font(Rid editor, Rid font, float size);
+/// Scrolls so that the caret is seen.
+void Rrich_text_editor_scroll_to_caret(Rid editor);
+void Rrich_text_editor_set_changed_callback(Rid editor, RRichTextChangedCallback callback, void* user_data);
+/// Called when the selection or the caret moved (to update a toolbar of the application).
+void Rrich_text_editor_set_selection_callback(Rid editor, RRichTextChangedCallback callback, void* user_data);
+void Rrich_text_editor_set_link_callback(Rid editor, RRichTextLinkCallback callback, void* user_data);
 /// title Text shown in the bar; NULL shows the title of the window.
 Rid Rheader_bar_create(const(char)* title);
 /// title NULL shows the title of the window.
@@ -6612,6 +7138,60 @@ void Rdiff_view_clear_annotations(Rid diff_view);
 const(char)* Rdiff_view_get_selected_text(Rid diff_view);
 /// Called when a line or its number is clicked (the action of the widget is fired too).
 void Rdiff_view_set_line_clicked_callback(Rid diff_view, RDiffViewLineCallback callback, void* user_data);
+Rid Rmermaid_view_create(const(char)* source);
+/// The text of the diagram (NULL: none). It is read and laid out again.
+void Rmermaid_view_set_source(Rid view, const(char)* source);
+const(char)* Rmermaid_view_get_source(Rid view);
+/// Reads the text of a file (a .mmd) as the diagram. Returns: R_FALSE when it cannot be read.
+int Rmermaid_view_load_file(Rid view, const(char)* path);
+/// The kind of diagram read; R_MERMAID_NONE for an empty text or an error.
+RMermaidKind Rmermaid_view_get_kind(Rid view);
+/// The line (from 1) of the first error of the text; 0 when it was read.
+int Rmermaid_view_get_error_line(Rid view);
+/// What the error is ("unknown statement \"foo\""); "" when none.
+const(char)* Rmermaid_view_get_error(Rid view);
+/// "flowchart with 12 nodes and 11 links": the accessible name of the view.
+const(char)* Rmermaid_view_get_summary(Rid view);
+/// The nodes of a flowchart or a state diagram (states, the start
+/// and end points), the participants of a sequence diagram, the slices of
+/// a pie.
+int Rmermaid_view_get_node_count(Rid view);
+/// A node: its name in the text, its label, and its rectangle in the
+/// units of the diagram (Rmermaid_view_get_scale gives the size on screen).
+/// Any pointer may be NULL. The texts are valid until the source changes.
+/// Returns: R_FALSE when `index` is out of range.
+int Rmermaid_view_get_node(Rid view, int index, const(char)** id, const(char)** label, float* x, float* y, float* width, float* height);
+/// Links of a graph, transitions of a state diagram, messages of a sequence diagram.
+int Rmermaid_view_get_edge_count(Rid view);
+/// The nodes a link goes from and to (indices of Rmermaid_view_get_node), and its label.
+int Rmermaid_view_get_edge(Rid view, int index, int* from, int* to, const(char)** label);
+/// The size of the diagram in its own units (at the font size of the widget).
+void Rmermaid_view_get_diagram_size(Rid view, float* width, float* height);
+void Rmermaid_view_set_fit(Rid view, RMermaidFit fit);
+RMermaidFit Rmermaid_view_get_fit(Rid view);
+/// A factor applied to the size of the diagram (1 by default; 0.25 to 8).
+void Rmermaid_view_set_zoom(Rid view, float zoom);
+float Rmermaid_view_get_zoom(Rid view);
+/// The scale the diagram is drawn at: the zoom, and what the fit made of it.
+float Rmermaid_view_get_scale(Rid view);
+/// Writes the view as shown as a PNG file (the window is captured,
+/// Rwindow_capture). Returns: R_FALSE when the view is not in a shown
+/// window, the backend cannot capture, or the file cannot be written.
+int Rmermaid_view_save_png(Rid view, const(char)* path);
+/// Writes the diagram as an SVG file, in the colors of the theme.
+int Rmermaid_view_save_svg(Rid view, const(char)* path);
+/// The diagram as an SVG document, to release with Rmemory_free.
+/// `size` receives its length in bytes, and may be NULL.
+char* Rmermaid_view_to_svg(Rid view, size_t* size);
+/// Reads a text without drawing it: what an editor checks as the
+/// user types. Callable from any thread.
+/// error_line Receives the line of the first error (from 1), 0 when none; may be NULL.
+/// Returns: The kind of diagram; R_MERMAID_NONE when the text is empty or has an error.
+RMermaidKind Rmermaid_check(const(char)* source, int* error_line);
+/// What the first error of a text is ("unknown statement \"foo\""),
+/// to release with Rmemory_free; NULL when the text has none. `size`
+/// receives its length in bytes, and may be NULL. Callable from any thread.
+char* Rmermaid_check_message(const(char)* source, size_t* size);
 /// Shows a widget as a dialog of a window. The window takes
 /// ownership of `content`: it is deleted when the dialog closes, so read
 /// what you need from it before, or in `closed`.
@@ -6801,6 +7381,13 @@ int Rhaptic_play(RHaptic haptic);
 /// sheet was shown; it does not tell more), R_DEVICE_CANCELLED when it was
 /// closed. R_DEVICE_UNSUPPORTED on desktops.
 void Rshare_show(const(RShareDesc)* desc, RDeviceCallback callback, void* user_data);
+/// Sets the function that gets the answers to requests made before
+/// a restart. Set it at the start, after Rinit: the answers waiting are
+/// then given to it, and those that come later too, on the UI thread at a
+/// later frame (never inside this call), each once. Until a callback is
+/// set they are kept (Android: also across further restarts, for a day).
+/// `callback` NULL keeps them again. Forgotten by Rshutdown.
+void Rdevice_set_restored_callback(RDeviceRestoredCallback callback, void* user_data);
 /// Shows a texture. R_INVALID_ID shows nothing.
 void Rviewport_set_texture(Rid viewport, Rid texture);
 /// How the texture is fitted in the widget. Default: R_STRETCH_FILL.
@@ -7343,12 +7930,30 @@ void Rhost_permission_answer(RPermission permission, RPermissionStatus status);
 /// Raven can read; size 0 is read from the file), at the next frame. Once
 /// per request. Any thread.
 void Rhost_service_complete(uint request, RDeviceResult result, const(RPickedFile)* files, int count);
+/// The answer to a request made before the application was started
+/// again (an embedder whose process the system ended while its screen was
+/// in front), for the Rdevice_set_restored_callback of the application:
+/// `service` is the kind of request it was (not R_HOST_SERVICE_SHARE); the
+/// files are copied. Kept until the application sets the callback, then
+/// given to it at a later frame. Any thread.
+void Rhost_service_restored(RHostService service, RDeviceResult result, const(RPickedFile)* files, int count);
 /// R_TRUE makes what is drawn depend only on what the test does:
 /// every frame advances the animations by 1/60 s (Rset_animation_time_step),
 /// and the carets of the text fields stay lit instead of blinking. R_FALSE
 /// gives the clock back (time step 0).
 void Rtest_set_deterministic(int enabled);
 int Rtest_is_deterministic();
+/// Media players (raven_controls.h, VIDEO AND SOUND) made from now
+/// on play a fake clip instead of their file: `duration` seconds of
+/// `width` x `height` pictures, `fps` per second, computed from the time
+/// (the red channel of the top-left pixel is the number of the picture,
+/// modulo 256), with a sound track. It plays on the clock of the
+/// animations, so with Rtest_set_deterministic each frame is 1/60 s of
+/// it. It opens at the first frame after the load; a source whose name
+/// contains "invalid" fails then, one that ends in .wav, .mp3, .m4a, .aac,
+/// .ogg or .flac has no picture. Rmedia_is_supported is then R_TRUE.
+/// A duration of 0 or less gives the media of the system back.
+void Rtest_set_fake_media(double duration, int width, int height, double fps);
 /// Returns: What the goldens of this run are made with, "OS-backend":
 /// "macos-metal", "linux-vulkan", "windows-vulkan", "web-webgl"... and
 /// "null" with the null backend.

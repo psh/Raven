@@ -18,7 +18,7 @@ import raven.mcp.cinterop.Raction_is_builtin
 import raven.mcp.cinterop.Raction_set_list_callback
 import raven.mcp.cinterop.Ris_initialized
 import raven.mcp.cinterop.Ris_ui_thread
-import raven.mcp.cinterop.Rwindow_get
+import raven.mcp.cinterop.Rwindow_get_at
 import raven.mcp.cinterop.Rwindow_get_count
 import raven.mcp.cinterop.Rwindow_is_active
 
@@ -90,7 +90,7 @@ internal object ExposedActions {
 
     /** The focused window, else the first open one: what Raven's built-ins and window handlers act on. */
     private fun sender(): UInt {
-        val windows = (0 until Rwindow_get_count()).map { Rwindow_get(it) }
+        val windows = (0 until Rwindow_get_count()).map { Rwindow_get_at(it) }
         return windows.firstOrNull { Rwindow_is_active(it) == R_TRUE } ?: windows.firstOrNull() ?: R_INVALID_ID
     }
 

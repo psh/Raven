@@ -194,7 +194,7 @@ public final class R {
 
     public static final int RAVEN_VERSION_MAJOR = 0;
     public static final int RAVEN_VERSION_MINOR = 3;
-    public static final int RAVEN_VERSION_PATCH = 0;
+    public static final int RAVEN_VERSION_PATCH = 1;
     public static final String RAVEN_API_VERSION = "0.3";
     public static final int R_FALSE = 0;
     public static final int R_TRUE = 1;
@@ -349,6 +349,20 @@ public final class R {
     public static final int R_WINDOW_SYSTEM_EMSCRIPTEN = 0x0095;
     public static final int R_WINDOW_SYSTEM_ANDROID = 0x0096;
     public static final int R_WINDOW_SYSTEM_UIKIT = 0x0097;
+
+    // RRemember: Whether the state of a widget is remembered with the window it is in
+    /**
+     * Named Splitters, TabViews, Switchers, Tables, TreeViews, Expanders and DockAreas are remembered; ScrollBoxes are not.
+     */
+    public static final int R_REMEMBER_DEFAULT = 0x0D10;
+    /**
+     * Remembered when it has a name, a ScrollBox (its scroll offset) too.
+     */
+    public static final int R_REMEMBER_ALWAYS = 0x0D11;
+    /**
+     * Neither the widget nor what it contains is remembered.
+     */
+    public static final int R_REMEMBER_NEVER = 0x0D12;
 
     // RTextInputType: What a text input holds: on mobile it picks the on-screen keyboard (letters, @, digits...).
     public static final int R_TEXT_INPUT_TYPE_TEXT = 0x0B60;
@@ -1172,9 +1186,25 @@ public final class R {
      */
     public static final int R_WIDGET_DIFF_VIEW = 0x0238;
     /**
+     * A diagram written in Mermaid: flowchart, sequence, state, pie (raven_tools.h).
+     */
+    public static final int R_WIDGET_MERMAID_VIEW = 0x0239;
+    /**
+     * A Table whose rows nest (files and folders): a hierarchy with columns, stored or virtual (raven_controls.h).
+     */
+    public static final int R_WIDGET_TREE_TABLE = 0x023A;
+    /**
+     * Styled text edited: paragraphs, titles, lists, quotes, code; bold, italic, links; Markdown and HTML (raven_text_editor.h).
+     */
+    public static final int R_WIDGET_RICH_TEXT_EDITOR = 0x023B;
+    /**
+     * The picture of a media player, with controls (raven_controls.h, VIDEO AND SOUND).
+     */
+    public static final int R_WIDGET_VIDEO_VIEW = 0x023C;
+    /**
      * A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP).
      */
-    public static final int R_WIDGET_VECTOR_MAP = 0x0239;
+    public static final int R_WIDGET_VECTOR_MAP = 0x023D;
 
     // RHAlign
     public static final int R_HALIGN_FILL = 0x0240;
@@ -1633,6 +1663,51 @@ public final class R {
      */
     public static final int R_SYSTEM_WEB_VIEW_FAILED = 0x0B94;
 
+    // RMediaState: Where a media player is (Rmedia_player_get_state).
+    /**
+     * Nothing is loaded.
+     */
+    public static final int R_MEDIA_EMPTY = 0x0CD0;
+    /**
+     * A file or an address is being opened: its duration and its size are not known yet.
+     */
+    public static final int R_MEDIA_LOADING = 0x0CD1;
+    /**
+     * Loaded and still: paused, stopped, or loaded without being played.
+     */
+    public static final int R_MEDIA_PAUSED = 0x0CD2;
+    public static final int R_MEDIA_PLAYING = 0x0CD3;
+    /**
+     * It played to its end (without Loop); Rmedia_player_play starts it again.
+     */
+    public static final int R_MEDIA_ENDED = 0x0CD4;
+    /**
+     * It cannot be played (Rmedia_player_get_error).
+     */
+    public static final int R_MEDIA_ERROR = 0x0CD5;
+
+    // RMediaEvent: What a media player tells (Rmedia_player_set_event_callback).
+    /**
+     * The state changed (Rmedia_player_get_state).
+     */
+    public static final int R_MEDIA_EVENT_STATE = 0x0CD8;
+    /**
+     * It is opened: its duration, the size of its picture and its tracks are known.
+     */
+    public static final int R_MEDIA_EVENT_LOADED = 0x0CD9;
+    /**
+     * The position moved: about four times a second while it plays, and after a seek.
+     */
+    public static final int R_MEDIA_EVENT_TIME = 0x0CDA;
+    /**
+     * It played to its end. With Loop it starts again instead, and this is not sent.
+     */
+    public static final int R_MEDIA_EVENT_ENDED = 0x0CDB;
+    /**
+     * It cannot be played: a missing file, a format the system does not read... (Rmedia_player_get_error).
+     */
+    public static final int R_MEDIA_EVENT_ERROR = 0x0CDC;
+
     // RTableSelectionMode: How the rows of a Table are selected (Rtable_set_selection_mode).
     /**
      * One row at a time (the default).
@@ -1662,6 +1737,16 @@ public final class R {
      * A progress bar, from a number 0..1 or a percentage ("45%"); an empty cell shows nothing.
      */
     public static final int R_TABLE_COLUMN_PROGRESS = 0x0BD2;
+
+    // RDateSelectionMode: What a DatePicker chooses (SelectionMode="Single|Range" in XML).
+    /**
+     * One date (the default): Rdate_picker_get_date.
+     */
+    public static final int R_DATE_SELECTION_SINGLE = 0x0D00;
+    /**
+     * A first and a last day: Rdate_picker_get_selection.
+     */
+    public static final int R_DATE_SELECTION_RANGE = 0x0D01;
 
     // RPdfFindFlags: How Rpdf_view_find compares (a bitmask).
     /**
@@ -1766,6 +1851,39 @@ public final class R {
     public static final int R_MARKER_ERROR = 0x0350;
     public static final int R_MARKER_WARNING = 0x0351;
     public static final int R_MARKER_INFO = 0x0352;
+
+    // RRichTextStyle: Looks of text: a bitmask.
+    public static final int R_RICH_TEXT_BOLD = 1;
+    public static final int R_RICH_TEXT_ITALIC = 2;
+    public static final int R_RICH_TEXT_UNDERLINE = 4;
+    public static final int R_RICH_TEXT_STRIKETHROUGH = 8;
+    /**
+     * Inline code: a monospace font on a tile.
+     */
+    public static final int R_RICH_TEXT_CODE = 0x0010;
+    /**
+     * Only in what Rrich_text_editor_get_style returns: the text is a link (Rrich_text_editor_set_link sets it).
+     */
+    public static final int R_RICH_TEXT_LINK = 0x0020;
+
+    // RRichTextBlock: Kinds of paragraphs.
+    public static final int R_RICH_TEXT_PARAGRAPH = 0x0CC0;
+    public static final int R_RICH_TEXT_HEADING_1 = 0x0CC1;
+    public static final int R_RICH_TEXT_HEADING_2 = 0x0CC2;
+    public static final int R_RICH_TEXT_HEADING_3 = 0x0CC3;
+    /**
+     * An item of a bulleted list.
+     */
+    public static final int R_RICH_TEXT_BULLET_LIST = 0x0CC4;
+    /**
+     * An item of a numbered list: numbered 1, 2, 3... in its list and its level.
+     */
+    public static final int R_RICH_TEXT_NUMBERED_LIST = 0x0CC5;
+    public static final int R_RICH_TEXT_QUOTE = 0x0CC6;
+    /**
+     * A line of a block of code: monospace, kept as typed, no looks.
+     */
+    public static final int R_RICH_TEXT_CODE_BLOCK = 0x0CC7;
 
     // RHeaderButtons: Buttons of a header bar.
     public static final int R_HEADER_NO_BUTTONS = 0;
@@ -1930,6 +2048,30 @@ public final class R {
      * Upper and lower case letters are the same (A to Z).
      */
     public static final int R_DIFF_IGNORE_CASE = 4;
+
+    // RMermaidKind
+    /**
+     * No diagram: the text is empty, or could not be read (Rmermaid_view_get_error).
+     */
+    public static final int R_MERMAID_NONE = 0x0CF0;
+    public static final int R_MERMAID_FLOWCHART = 0x0CF1;
+    public static final int R_MERMAID_SEQUENCE = 0x0CF2;
+    public static final int R_MERMAID_STATE = 0x0CF3;
+    public static final int R_MERMAID_PIE = 0x0CF4;
+
+    // RMermaidFit
+    /**
+     * Scaled down to the width of the widget, never up (the default).
+     */
+    public static final int R_MERMAID_FIT_WIDTH = 0x0CF8;
+    /**
+     * Its own size (times the zoom); put it in a ScrollBox to scroll.
+     */
+    public static final int R_MERMAID_FIT_NONE = 0x0CF9;
+    /**
+     * Scaled up or down to fill the widget, its proportions kept.
+     */
+    public static final int R_MERMAID_FIT_CONTAIN = 0x0CFA;
 
     // RNotificationUrgency: How much a notification of the system asks for attention (Rnotification_show).
     /**
@@ -2122,6 +2264,28 @@ public final class R {
     public static final int R_HAPTIC_SUCCESS = 0x0C34;
     public static final int R_HAPTIC_WARNING = 0x0C35;
     public static final int R_HAPTIC_ERROR = 0x0C36;
+
+    // RDeviceRequest: Which request an answer given after a restart was for (Rdevice_set_restored_callback).
+    /**
+     * Rfile_open_async.
+     */
+    public static final int R_DEVICE_REQUEST_OPEN_FILES = 0x0C50;
+    /**
+     * Rfile_save_async, Rfile_export_async.
+     */
+    public static final int R_DEVICE_REQUEST_SAVE_FILE = 0x0C51;
+    /**
+     * Rfile_select_folder_async.
+     */
+    public static final int R_DEVICE_REQUEST_SELECT_FOLDER = 0x0C52;
+    /**
+     * Rcamera_take_photo.
+     */
+    public static final int R_DEVICE_REQUEST_TAKE_PHOTO = 0x0C53;
+    /**
+     * Rphoto_pick.
+     */
+    public static final int R_DEVICE_REQUEST_PICK_PHOTOS = 0x0C54;
 
     // RMotion: How a spring moves. Animations in Raven are springs, as on iOS: a value is
     /**
@@ -7043,6 +7207,141 @@ public final class R {
     }
 
     /**
+     * Called when a node opens (before its children are asked: they can be added or loaded then) or closes.
+     */
+    @FunctionalInterface
+    public interface RTreeTableExpandCallback {
+        void invoke(int tree_table, int node, int expanded, MemorySegment user_data);
+    }
+
+    private static void RTreeTableExpandCallback$raw(RTreeTableExpandCallback f, int tree_table, int node, int expanded, MemorySegment user_data) {
+        try {
+            f.invoke(tree_table, node, expanded, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RTreeTableExpandCallback f) {
+        return stub(f, RTreeTableExpandCallback.class, "RTreeTableExpandCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
+    /**
+     * Virtual tree: how many children `node` has (0: the top-level nodes).
+     */
+    @FunctionalInterface
+    public interface RTreeTableChildCountCallback {
+        int invoke(int tree_table, int node, MemorySegment user_data);
+    }
+
+    private static int RTreeTableChildCountCallback$raw(RTreeTableChildCountCallback f, int tree_table, int node, MemorySegment user_data) {
+        try {
+            return f.invoke(tree_table, node, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+            return 0;
+        }
+    }
+
+    private static MemorySegment upcall(RTreeTableChildCountCallback f) {
+        return stub(f, RTreeTableChildCountCallback.class, "RTreeTableChildCountCallback$raw", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
+    /**
+     * Virtual tree: the child of `parent` at `index` (0 .. count - 1), a positive number naming it.
+     */
+    @FunctionalInterface
+    public interface RTreeTableChildCallback {
+        int invoke(int tree_table, int parent, int index, MemorySegment user_data);
+    }
+
+    private static int RTreeTableChildCallback$raw(RTreeTableChildCallback f, int tree_table, int parent, int index, MemorySegment user_data) {
+        try {
+            return f.invoke(tree_table, parent, index, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+            return 0;
+        }
+    }
+
+    private static MemorySegment upcall(RTreeTableChildCallback f) {
+        return stub(f, RTreeTableChildCallback.class, "RTreeTableChildCallback$raw", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
+    /**
+     * Virtual tree: whether `node` has children (or may have: a folder not read yet), to draw its chevron.
+     */
+    @FunctionalInterface
+    public interface RTreeTableHasChildrenCallback {
+        int invoke(int tree_table, int node, MemorySegment user_data);
+    }
+
+    private static int RTreeTableHasChildrenCallback$raw(RTreeTableHasChildrenCallback f, int tree_table, int node, MemorySegment user_data) {
+        try {
+            return f.invoke(tree_table, node, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+            return 0;
+        }
+    }
+
+    private static MemorySegment upcall(RTreeTableHasChildrenCallback f) {
+        return stub(f, RTreeTableHasChildrenCallback.class, "RTreeTableHasChildrenCallback$raw", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
+    /**
+     * Virtual tree: the text of a cell of `node`. NULL is "".
+     */
+    @FunctionalInterface
+    public interface RTreeTableNodeTextCallback {
+        String invoke(int tree_table, int node, int column, MemorySegment user_data);
+    }
+
+    private static MemorySegment RTreeTableNodeTextCallback$raw(RTreeTableNodeTextCallback f, int tree_table, int node, int column, MemorySegment user_data) {
+        try {
+            String text = f.invoke(tree_table, node, column, user_data);
+            if (text == null) return MemorySegment.NULL;
+            MemorySegment segment = utf8(Arena.ofAuto(), text);
+            synchronized (RETURNED) { RETURNED.put(f, segment); }
+            return segment;
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+            return MemorySegment.NULL;
+        }
+    }
+
+    private static MemorySegment upcall(RTreeTableNodeTextCallback f) {
+        return stub(f, RTreeTableNodeTextCallback.class, "RTreeTableNodeTextCallback$raw", FunctionDescriptor.of(ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
+    /**
+     * Virtual tree: the icon of `node` (a texture, Ricon_get("folder")), or R_INVALID_ID.
+     */
+    @FunctionalInterface
+    public interface RTreeTableNodeIconCallback {
+        int invoke(int tree_table, int node, MemorySegment user_data);
+    }
+
+    private static int RTreeTableNodeIconCallback$raw(RTreeTableNodeIconCallback f, int tree_table, int node, MemorySegment user_data) {
+        try {
+            return f.invoke(tree_table, node, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+            return 0;
+        }
+    }
+
+    private static MemorySegment upcall(RTreeTableNodeIconCallback f) {
+        return stub(f, RTreeTableNodeIconCallback.class, "RTreeTableNodeIconCallback$raw", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
+    /**
      * Called when the user chooses a date. This also fires the action of the widget.
      */
     @FunctionalInterface
@@ -7061,6 +7360,29 @@ public final class R {
 
     private static MemorySegment upcall(RDateChangedCallback f) {
         return stub(f, RDateChangedCallback.class, "RDateChangedCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
+    /**
+     * Called once per range the user chooses (in the calendar or with a
+     * preset), not on the first click. The changed callback is called then too,
+     * with the first day, and the action of the widget is fired.
+     */
+    @FunctionalInterface
+    public interface RDateSelectionCallback {
+        void invoke(int date_picker, int start_year, int start_month, int start_day, int end_year, int end_month, int end_day, MemorySegment user_data);
+    }
+
+    private static void RDateSelectionCallback$raw(RDateSelectionCallback f, int date_picker, int start_year, int start_month, int start_day, int end_year, int end_month, int end_day, MemorySegment user_data) {
+        try {
+            f.invoke(date_picker, start_year, start_month, start_day, end_year, end_month, end_day, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RDateSelectionCallback f) {
+        return stub(f, RDateSelectionCallback.class, "RDateSelectionCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
     }
 
     /**
@@ -7651,6 +7973,42 @@ public final class R {
         return stub(f, RSystemWebViewEventCallback.class, "RSystemWebViewEventCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, ADDRESS));
     }
 
+    @FunctionalInterface
+    public interface RMediaEventCallback {
+        void invoke(int player, int event, MemorySegment user_data);
+    }
+
+    private static void RMediaEventCallback$raw(RMediaEventCallback f, int player, int event, MemorySegment user_data) {
+        try {
+            f.invoke(player, event, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RMediaEventCallback f) {
+        return stub(f, RMediaEventCallback.class, "RMediaEventCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
+    @FunctionalInterface
+    public interface RVideoViewFullscreenCallback {
+        void invoke(int view, int fullscreen, MemorySegment user_data);
+    }
+
+    private static void RVideoViewFullscreenCallback$raw(RVideoViewFullscreenCallback f, int view, int fullscreen, MemorySegment user_data) {
+        try {
+            f.invoke(view, fullscreen, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RVideoViewFullscreenCallback f) {
+        return stub(f, RVideoViewFullscreenCallback.class, "RVideoViewFullscreenCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, ADDRESS));
+    }
+
     /**
      * Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
      */
@@ -7747,6 +8105,51 @@ public final class R {
 
     private static MemorySegment upcall(RTextEditorChangedCallback f) {
         return stub(f, RTextEditorChangedCallback.class, "RTextEditorChangedCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+    }
+
+    /**
+     * Called after each change of the document (typing, pasting, undoing, formatting, the set functions). The action of the widget (OnChanged) fires too.
+     */
+    @FunctionalInterface
+    public interface RRichTextChangedCallback {
+        void invoke(int editor, MemorySegment user_data);
+    }
+
+    private static void RRichTextChangedCallback$raw(RRichTextChangedCallback f, int editor, MemorySegment user_data) {
+        try {
+            f.invoke(editor, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RRichTextChangedCallback f) {
+        return stub(f, RRichTextChangedCallback.class, "RRichTextChangedCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+    }
+
+    /**
+     * Called when a link is followed: Ctrl+click (Cmd+click), or a
+     * click when the editor is read-only. Without a callback, a link
+     * written action:name fires the action "name" and http, https and mailto
+     * links open in the browser (Ropen_url).
+     */
+    @FunctionalInterface
+    public interface RRichTextLinkCallback {
+        void invoke(int editor, String url, MemorySegment user_data);
+    }
+
+    private static void RRichTextLinkCallback$raw(RRichTextLinkCallback f, int editor, MemorySegment url, MemorySegment user_data) {
+        try {
+            f.invoke(editor, text(url), user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RRichTextLinkCallback f) {
+        return stub(f, RRichTextLinkCallback.class, "RRichTextLinkCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
     }
 
     /**
@@ -8306,6 +8709,29 @@ public final class R {
 
     private static MemorySegment upcall(RDeviceCallback f) {
         return stub(f, RDeviceCallback.class, "RDeviceCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS));
+    }
+
+    /**
+     * The answer to a request made before the application was started
+     * again (Rdevice_set_restored_callback): `request` tells which kind it was,
+     * the rest is what its RDeviceCallback would have been given.
+     */
+    @FunctionalInterface
+    public interface RDeviceRestoredCallback {
+        void invoke(int request, int result, RPickedFile files, int count, MemorySegment user_data);
+    }
+
+    private static void RDeviceRestoredCallback$raw(RDeviceRestoredCallback f, int request, int result, MemorySegment files, int count, MemorySegment user_data) {
+        try {
+            f.invoke(request, result, files.equals(MemorySegment.NULL) ? null : new RPickedFile(files), count, user_data);
+        } catch (Throwable t) {
+            // an exception must not cross C: it is reported here
+            t.printStackTrace();
+        }
+    }
+
+    private static MemorySegment upcall(RDeviceRestoredCallback f) {
+        return stub(f, RDeviceRestoredCallback.class, "RDeviceRestoredCallback$raw", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT, ADDRESS));
     }
 
     /**
@@ -10118,7 +10544,16 @@ public final class R {
     private static MethodHandle Rwindow_get_count$;
 
     /**
-     * Returns: The number of open windows, hidden ones included.
+     * Number of windows of the application: every window made with
+     * Rwindow_create or from XML that is not destroyed yet, the hidden ones,
+     * the splash screen, owned windows (Rwindow_set_owner), the floating
+     * windows of dock areas and a window Raven opened to show a dialog
+     * included. The window of an inspector (Rwindow_get_inspector) and the
+     * one that shows an island in the camera housing are not counted: they
+     * belong to their window. A window is no longer counted from the moment
+     * it starts to be destroyed (Rwindow_destroy, closed, or with its
+     * owner). Menus, lists and popups are inside their window
+     * (Rwindow_get_popup_count).
      */
     public static int Rwindow_get_count() {
         MethodHandle $h = Rwindow_get_count$;
@@ -10131,17 +10566,18 @@ public final class R {
         }
     }
 
-    private static MethodHandle Rwindow_get$;
+    private static MethodHandle Rwindow_get_at$;
 
     /**
-     * An open window, from 0 to Rwindow_get_count() - 1. The order is the
-     * order of creation until a window closes; after that, a new window may
-     * take its place.
-     * Returns: R_INVALID_ID for an index out of range.
+     * Returns: The index-th window, from 0 to Rwindow_get_count() - 1, in the
+     * order they were created; R_INVALID_ID out of range. Destroying a window
+     * moves the ones after it down, and takes the windows it owns with it:
+     * to destroy several, read the handles first, then destroy the ones that
+     * are still valid (Rwindow_is_valid).
      */
-    public static int Rwindow_get(int index) {
-        MethodHandle $h = Rwindow_get$;
-        if ($h == null) Rwindow_get$ = $h = find("Rwindow_get", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+    public static int Rwindow_get_at(int index) {
+        MethodHandle $h = Rwindow_get_at$;
+        if ($h == null) Rwindow_get_at$ = $h = find("Rwindow_get_at", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
         try {
             int $r = (int) $h.invokeExact(index);
             return $r;
@@ -11988,6 +12424,271 @@ public final class R {
         if ($h == null) Rwindow_unregister_shortcut$ = $h = find("Rwindow_unregister_shortcut", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT));
         try {
             $h.invokeExact(window, key, modifiers);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rapp_set_id$;
+
+    /**
+     * The name of the application, as a reverse domain name
+     * ("com.example.notes"): the folder of its remembered state. May be
+     * called before Rinit. Without it, RInitDesc::app_name is used, else
+     * "raven". Characters other than letters, digits, '.', '-' and '_'
+     * become '_'.
+     */
+    public static void Rapp_set_id(String id) {
+        MethodHandle $h = Rapp_set_id$;
+        if ($h == null) Rapp_set_id$ = $h = find("Rapp_set_id", FunctionDescriptor.ofVoid(ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment id$ = id == null ? MemorySegment.NULL : utf8($a, id);
+            $h.invokeExact(id$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rapp_get_id$;
+
+    /**
+     * Returns: The id given to Rapp_set_id, else RInitDesc::app_name, else "raven".
+     */
+    public static String Rapp_get_id() {
+        MethodHandle $h = Rapp_get_id$;
+        if ($h == null) Rapp_get_id$ = $h = find("Rapp_get_id", FunctionDescriptor.of(ADDRESS));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact();
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwindow_set_remember$;
+
+    /**
+     * Remembers the window under `key` (several windows take
+     * different keys): what was saved under that key is put back now, the
+     * size and place at once and the state of the widgets at the next
+     * layout, then the window is saved as it changes. NULL stops remembering
+     * it (what was saved stays). To see no jump from the default size,
+     * create the window with R_WINDOW_HIDDEN, call this, then Rwindow_show
+     * (XML does that for Remember="key").
+     */
+    public static void Rwindow_set_remember(int window, String key) {
+        MethodHandle $h = Rwindow_set_remember$;
+        if ($h == null) Rwindow_set_remember$ = $h = find("Rwindow_set_remember", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment key$ = key == null ? MemorySegment.NULL : utf8($a, key);
+            $h.invokeExact(window, key$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwindow_get_remember$;
+
+    /**
+     * Returns: The key given to Rwindow_set_remember, or NULL.
+     */
+    public static String Rwindow_get_remember(int window) {
+        MethodHandle $h = Rwindow_get_remember$;
+        if ($h == null) Rwindow_get_remember$ = $h = find("Rwindow_get_remember", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(window);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwindow_save_state$;
+
+    /**
+     * Saves the window and its widgets now and writes the file.
+     * Returns: R_FALSE when the window is not remembered or the file cannot be written.
+     */
+    public static int Rwindow_save_state(int window) {
+        MethodHandle $h = Rwindow_save_state$;
+        if ($h == null) Rwindow_save_state$ = $h = find("Rwindow_save_state", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(window);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwindow_restore_state$;
+
+    /**
+     * Puts back what was saved for the window now (its widgets
+     * included): after the application has built content that was not there
+     * at Rwindow_set_remember. Returns: R_FALSE when nothing was saved for it.
+     */
+    public static int Rwindow_restore_state(int window) {
+        MethodHandle $h = Rwindow_restore_state$;
+        if ($h == null) Rwindow_restore_state$ = $h = find("Rwindow_restore_state", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(window);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwidget_set_remember$;
+
+    /**
+     * Whether a widget, and what it contains, is remembered with its window. Default: R_REMEMBER_DEFAULT.
+     */
+    public static void Rwidget_set_remember(int widget, int mode) {
+        MethodHandle $h = Rwidget_set_remember$;
+        if ($h == null) Rwidget_set_remember$ = $h = find("Rwidget_set_remember", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(widget, mode);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rwidget_get_remember$;
+
+    public static int Rwidget_get_remember(int widget) {
+        MethodHandle $h = Rwidget_get_remember$;
+        if ($h == null) Rwidget_get_remember$ = $h = find("Rwidget_get_remember", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(widget);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rstate_set_string$;
+
+    /**
+     * Keeps a value of the application in the same file (the last
+     * file opened, a choice of the user): it is there at the next launch.
+     * NULL removes it. Written with the rest (Rstate_save to write now).
+     */
+    public static void Rstate_set_string(String key, String value) {
+        MethodHandle $h = Rstate_set_string$;
+        if ($h == null) Rstate_set_string$ = $h = find("Rstate_set_string", FunctionDescriptor.ofVoid(ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment key$ = key == null ? MemorySegment.NULL : utf8($a, key);
+            MemorySegment value$ = value == null ? MemorySegment.NULL : utf8($a, value);
+            $h.invokeExact(key$, value$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rstate_get_string$;
+
+    /**
+     * Returns: The value kept under `key`, or `fallback`. Valid until that value changes.
+     */
+    public static String Rstate_get_string(String key, String fallback) {
+        MethodHandle $h = Rstate_get_string$;
+        if ($h == null) Rstate_get_string$ = $h = find("Rstate_get_string", FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment key$ = key == null ? MemorySegment.NULL : utf8($a, key);
+            MemorySegment fallback$ = fallback == null ? MemorySegment.NULL : utf8($a, fallback);
+            MemorySegment $r = (MemorySegment) $h.invokeExact(key$, fallback$);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rstate_clear$;
+
+    /**
+     * Forgets everything remembered (windows, widgets and values); the
+     * file is emptied at the next save. A window still remembered is saved
+     * again when it changes or closes: Rwindow_set_remember(window, NULL)
+     * first for a next launch that starts from the defaults.
+     */
+    public static void Rstate_clear() {
+        MethodHandle $h = Rstate_clear$;
+        if ($h == null) Rstate_clear$ = $h = find("Rstate_clear", FunctionDescriptor.ofVoid());
+        try {
+            $h.invokeExact();
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rstate_save$;
+
+    /**
+     * Writes what changed now. Returns: R_FALSE when the file cannot be written.
+     */
+    public static int Rstate_save() {
+        MethodHandle $h = Rstate_save$;
+        if ($h == null) Rstate_save$ = $h = find("Rstate_save", FunctionDescriptor.of(JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact();
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rstate_set_path$;
+
+    /**
+     * The file of the remembered state. NULL (the default): state.ini
+     * in a folder named after Rapp_get_id in RAVEN_STATE_DIR when that
+     * variable is set, else in
+     *   Windows   %APPDATA%
+     *   macOS     ~/Library/Application Support (iOS: in the sandbox of the application)
+     *   Linux     $XDG_STATE_HOME, else ~/.local/state
+     *   Android   the internal storage of the application
+     *   browsers  /persistent when the application mounted it (Rweb_mount_persistent): kept in IndexedDB
+     * A run driven by the environment (RAVEN_HEADLESS, RAVEN_SCRIPT...) has no
+     * file unless RAVEN_STATE_DIR is set or a path given here: it remembers in
+     * memory only, and Rstate_get_path gives "".
+     */
+    public static void Rstate_set_path(String path) {
+        MethodHandle $h = Rstate_set_path$;
+        if ($h == null) Rstate_set_path$ = $h = find("Rstate_set_path", FunctionDescriptor.ofVoid(ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment path$ = path == null ? MemorySegment.NULL : utf8($a, path);
+            $h.invokeExact(path$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rstate_get_path$;
+
+    /**
+     * Returns: The file of the remembered state (it may not exist yet).
+     */
+    public static String Rstate_get_path() {
+        MethodHandle $h = Rstate_get_path$;
+        if ($h == null) Rstate_get_path$ = $h = find("Rstate_get_path", FunctionDescriptor.of(ADDRESS));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact();
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rstate_set_save_delay$;
+
+    /**
+     * Seconds a change has to settle before it is written. Default: 1.
+     */
+    public static void Rstate_set_save_delay(double seconds) {
+        MethodHandle $h = Rstate_set_save_delay$;
+        if ($h == null) Rstate_set_save_delay$ = $h = find("Rstate_set_save_delay", FunctionDescriptor.ofVoid(JAVA_DOUBLE));
+        try {
+            $h.invokeExact(seconds);
         } catch (Throwable $t) {
             throw fail($t);
         }
@@ -16268,6 +16969,36 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rlabel_set_mermaid$;
+
+    /**
+     * Markdown: draws the blocks of code whose language is "mermaid"
+     * as diagrams (on by default; see MERMAID VIEW in raven_tools.h). Off,
+     * they are shown as code. A diagram wider than the label is scaled down.
+     */
+    public static void Rlabel_set_mermaid(int label, int enabled) {
+        MethodHandle $h = Rlabel_set_mermaid$;
+        if ($h == null) Rlabel_set_mermaid$ = $h = find("Rlabel_set_mermaid", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(label, enabled);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rlabel_get_mermaid$;
+
+    public static int Rlabel_get_mermaid(int label) {
+        MethodHandle $h = Rlabel_get_mermaid$;
+        if ($h == null) Rlabel_get_mermaid$ = $h = find("Rlabel_get_mermaid", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(label);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rlabel_set_link_callback$;
 
     public static void Rlabel_set_link_callback(int label, RLabelLinkCallback callback, MemorySegment user_data) {
@@ -20349,6 +21080,515 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rtree_table_add_node$;
+
+    /**
+     * Adds a node at the end of the children of `parent` (0: the top
+     * level), with its cells separated by '|' as in Rtable_add_row (NULL:
+     * empty). Returns: The number naming the node (&gt; 0), or 0 on error.
+     */
+    public static int Rtree_table_add_node(int tree_table, int parent, String cells) {
+        MethodHandle $h = Rtree_table_add_node$;
+        if ($h == null) Rtree_table_add_node$ = $h = find("Rtree_table_add_node", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment cells$ = cells == null ? MemorySegment.NULL : utf8($a, cells);
+            int $r = (int) $h.invokeExact(tree_table, parent, cells$);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_insert_node$;
+
+    /**
+     * Adds a node among the children of `parent` at `index` (from 0; -1 or past the end: last).
+     */
+    public static int Rtree_table_insert_node(int tree_table, int parent, int index, String cells) {
+        MethodHandle $h = Rtree_table_insert_node$;
+        if ($h == null) Rtree_table_insert_node$ = $h = find("Rtree_table_insert_node", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment cells$ = cells == null ? MemorySegment.NULL : utf8($a, cells);
+            int $r = (int) $h.invokeExact(tree_table, parent, index, cells$);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_remove_node$;
+
+    /**
+     * Removes a node and every node under it.
+     */
+    public static void Rtree_table_remove_node(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_remove_node$;
+        if ($h == null) Rtree_table_remove_node$ = $h = find("Rtree_table_remove_node", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(tree_table, node);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_move_node$;
+
+    /**
+     * Moves a node, with its subtree, among the children of `parent` at
+     * `index` (-1: last). A node cannot go under itself. Returns: R_TRUE when moved.
+     */
+    public static int Rtree_table_move_node(int tree_table, int node, int parent, int index) {
+        MethodHandle $h = Rtree_table_move_node$;
+        if ($h == null) Rtree_table_move_node$ = $h = find("Rtree_table_move_node", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table, node, parent, index);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_is_node_valid$;
+
+    /**
+     * R_TRUE for a node of the tree table (0, the root, included). Virtual: a node expanded or shown.
+     */
+    public static int Rtree_table_is_node_valid(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_is_node_valid$;
+        if ($h == null) Rtree_table_is_node_valid$ = $h = find("Rtree_table_is_node_valid", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table, node);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_get_node_count$;
+
+    /**
+     * Stored nodes, shown or not (the root not counted).
+     */
+    public static int Rtree_table_get_node_count(int tree_table) {
+        MethodHandle $h = Rtree_table_get_node_count$;
+        if ($h == null) Rtree_table_get_node_count$ = $h = find("Rtree_table_get_node_count", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_get_parent$;
+
+    /**
+     * The parent of a node (0 at the top level), -1 for none. Virtual: of a node expanded or shown.
+     */
+    public static int Rtree_table_get_parent(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_get_parent$;
+        if ($h == null) Rtree_table_get_parent$ = $h = find("Rtree_table_get_parent", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table, node);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_get_child_count$;
+
+    /**
+     * Children of a node (0: the top-level nodes). Virtual: asks the application.
+     */
+    public static int Rtree_table_get_child_count(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_get_child_count$;
+        if ($h == null) Rtree_table_get_child_count$ = $h = find("Rtree_table_get_child_count", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table, node);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_get_child$;
+
+    /**
+     * The child of a node at `index`, or 0. Virtual: asks the application.
+     */
+    public static int Rtree_table_get_child(int tree_table, int node, int index) {
+        MethodHandle $h = Rtree_table_get_child$;
+        if ($h == null) Rtree_table_get_child$ = $h = find("Rtree_table_get_child", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table, node, index);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_get_depth$;
+
+    /**
+     * Level of a node: 0 at the top, -1 for none. Virtual: of a node expanded or shown.
+     */
+    public static int Rtree_table_get_depth(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_get_depth$;
+        if ($h == null) Rtree_table_get_depth$ = $h = find("Rtree_table_get_depth", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table, node);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_set_node_cell$;
+
+    /**
+     * The text of a cell of a stored node, shown or not.
+     */
+    public static void Rtree_table_set_node_cell(int tree_table, int node, int column, String text) {
+        MethodHandle $h = Rtree_table_set_node_cell$;
+        if ($h == null) Rtree_table_set_node_cell$ = $h = find("Rtree_table_set_node_cell", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment text$ = text == null ? MemorySegment.NULL : utf8($a, text);
+            $h.invokeExact(tree_table, node, column, text$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_get_node_cell$;
+
+    /**
+     * The text of a cell of a node (virtual: asks the application). "" for none.
+     */
+    public static String Rtree_table_get_node_cell(int tree_table, int node, int column) {
+        MethodHandle $h = Rtree_table_get_node_cell$;
+        if ($h == null) Rtree_table_get_node_cell$ = $h = find("Rtree_table_get_node_cell", FunctionDescriptor.of(ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(tree_table, node, column);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_set_node_icon$;
+
+    /**
+     * An icon before the text of the first column (Ricon_get("folder"), any texture), R_INVALID_ID for none.
+     */
+    public static void Rtree_table_set_node_icon(int tree_table, int node, int texture) {
+        MethodHandle $h = Rtree_table_set_node_icon$;
+        if ($h == null) Rtree_table_set_node_icon$ = $h = find("Rtree_table_set_node_icon", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(tree_table, node, texture);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_get_node_icon$;
+
+    public static int Rtree_table_get_node_icon(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_get_node_icon$;
+        if ($h == null) Rtree_table_get_node_icon$ = $h = find("Rtree_table_get_node_icon", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table, node);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_set_node_has_children$;
+
+    /**
+     * A stored node shows a chevron before it has children
+     * (HasChildren="true"): opening it calls the expanded callback, where the
+     * application adds them (now, or later when they are loaded).
+     */
+    public static void Rtree_table_set_node_has_children(int tree_table, int node, int has_children) {
+        MethodHandle $h = Rtree_table_set_node_has_children$;
+        if ($h == null) Rtree_table_set_node_has_children$ = $h = find("Rtree_table_set_node_has_children", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(tree_table, node, has_children);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_set_expanded$;
+
+    /**
+     * Opens or closes a node (a node inside a closed one keeps the state it is given).
+     */
+    public static void Rtree_table_set_expanded(int tree_table, int node, int expanded) {
+        MethodHandle $h = Rtree_table_set_expanded$;
+        if ($h == null) Rtree_table_set_expanded$ = $h = find("Rtree_table_set_expanded", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(tree_table, node, expanded);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_is_expanded$;
+
+    public static int Rtree_table_is_expanded(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_is_expanded$;
+        if ($h == null) Rtree_table_is_expanded$ = $h = find("Rtree_table_is_expanded", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table, node);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_expand_all$;
+
+    /**
+     * Opens a node and every node under it (0: the whole tree). Virtual: asks for every node under it.
+     */
+    public static void Rtree_table_expand_all(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_expand_all$;
+        if ($h == null) Rtree_table_expand_all$ = $h = find("Rtree_table_expand_all", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(tree_table, node);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_collapse_all$;
+
+    /**
+     * Closes a node and every node under it (0: the whole tree).
+     */
+    public static void Rtree_table_collapse_all(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_collapse_all$;
+        if ($h == null) Rtree_table_collapse_all$ = $h = find("Rtree_table_collapse_all", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(tree_table, node);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_get_row_node$;
+
+    /**
+     * The node shown at a row, 0 for none.
+     */
+    public static int Rtree_table_get_row_node(int tree_table, int row) {
+        MethodHandle $h = Rtree_table_get_row_node$;
+        if ($h == null) Rtree_table_get_row_node$ = $h = find("Rtree_table_get_row_node", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table, row);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_get_node_row$;
+
+    /**
+     * The row a node is shown at, -1 when it is inside a closed node (or does not exist).
+     */
+    public static int Rtree_table_get_node_row(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_get_node_row$;
+        if ($h == null) Rtree_table_get_node_row$ = $h = find("Rtree_table_get_node_row", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table, node);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_reveal_node$;
+
+    /**
+     * Opens the parents of a stored node and scrolls to it.
+     */
+    public static void Rtree_table_reveal_node(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_reveal_node$;
+        if ($h == null) Rtree_table_reveal_node$ = $h = find("Rtree_table_reveal_node", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(tree_table, node);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_select_node$;
+
+    /**
+     * Reveals a node and makes it the selection (0: none); the selection callback is not called.
+     */
+    public static void Rtree_table_select_node(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_select_node$;
+        if ($h == null) Rtree_table_select_node$ = $h = find("Rtree_table_select_node", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(tree_table, node);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_get_selected_node$;
+
+    /**
+     * The node of the selected row (the last one clicked in multiple selection), 0 for none.
+     */
+    public static int Rtree_table_get_selected_node(int tree_table) {
+        MethodHandle $h = Rtree_table_get_selected_node$;
+        if ($h == null) Rtree_table_get_selected_node$ = $h = find("Rtree_table_get_selected_node", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_set_expanded_callback$;
+
+    /**
+     * Called when the user or the application opens or closes a node (lazy loading).
+     */
+    public static void Rtree_table_set_expanded_callback(int tree_table, RTreeTableExpandCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rtree_table_set_expanded_callback$;
+        if ($h == null) Rtree_table_set_expanded_callback$ = $h = find("Rtree_table_set_expanded_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(tree_table, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * Called when the user or the application opens or closes a node (lazy loading).
+     */
+    public static void Rtree_table_set_expanded_callback(int tree_table, RTreeTableExpandCallback callback) {
+        Rtree_table_set_expanded_callback(tree_table, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rtree_table_set_virtual$;
+
+    /**
+     * Makes the tree virtual: the stored nodes are removed and the
+     * application gives the tree with the callbacks, asked for the rows
+     * drawn only. `has_children` may be NULL (the count is asked then).
+     * `child_count` NULL makes the tree stored again, empty.
+     */
+    public static void Rtree_table_set_virtual(int tree_table, RTreeTableChildCountCallback child_count, RTreeTableChildCallback child, RTreeTableHasChildrenCallback has_children, RTreeTableNodeTextCallback cell_text, MemorySegment user_data) {
+        MethodHandle $h = Rtree_table_set_virtual$;
+        if ($h == null) Rtree_table_set_virtual$ = $h = find("Rtree_table_set_virtual", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(tree_table, upcall(child_count), upcall(child), upcall(has_children), upcall(cell_text), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * Makes the tree virtual: the stored nodes are removed and the
+     * application gives the tree with the callbacks, asked for the rows
+     * drawn only. `has_children` may be NULL (the count is asked then).
+     * `child_count` NULL makes the tree stored again, empty.
+     */
+    public static void Rtree_table_set_virtual(int tree_table, RTreeTableChildCountCallback child_count, RTreeTableChildCallback child, RTreeTableHasChildrenCallback has_children, RTreeTableNodeTextCallback cell_text) {
+        Rtree_table_set_virtual(tree_table, child_count, child, has_children, cell_text, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rtree_table_set_icon_callback$;
+
+    /**
+     * Virtual tree: the icons of the nodes.
+     */
+    public static void Rtree_table_set_icon_callback(int tree_table, RTreeTableNodeIconCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rtree_table_set_icon_callback$;
+        if ($h == null) Rtree_table_set_icon_callback$ = $h = find("Rtree_table_set_icon_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(tree_table, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * Virtual tree: the icons of the nodes.
+     */
+    public static void Rtree_table_set_icon_callback(int tree_table, RTreeTableNodeIconCallback callback) {
+        Rtree_table_set_icon_callback(tree_table, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rtree_table_refresh$;
+
+    /**
+     * Virtual tree: the children of `node` changed (0: anything, after a
+     * sort for instance). Their counts are asked again; the nodes that were
+     * open stay open, found again by their numbers.
+     */
+    public static void Rtree_table_refresh(int tree_table, int node) {
+        MethodHandle $h = Rtree_table_refresh$;
+        if ($h == null) Rtree_table_refresh$ = $h = find("Rtree_table_refresh", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(tree_table, node);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_set_guide_lines$;
+
+    /**
+     * Vertical lines that join the children of a node (GuideLines="true").
+     */
+    public static void Rtree_table_set_guide_lines(int tree_table, int visible) {
+        MethodHandle $h = Rtree_table_set_guide_lines$;
+        if ($h == null) Rtree_table_set_guide_lines$ = $h = find("Rtree_table_set_guide_lines", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(tree_table, visible);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_get_guide_lines$;
+
+    public static int Rtree_table_get_guide_lines(int tree_table) {
+        MethodHandle $h = Rtree_table_get_guide_lines$;
+        if ($h == null) Rtree_table_get_guide_lines$ = $h = find("Rtree_table_get_guide_lines", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(tree_table);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtree_table_set_type_search$;
+
+    /**
+     * Typing the first letters of a name goes to it (TypeSearch, on by default).
+     */
+    public static void Rtree_table_set_type_search(int tree_table, int enabled) {
+        MethodHandle $h = Rtree_table_set_type_search$;
+        if ($h == null) Rtree_table_set_type_search$ = $h = find("Rtree_table_set_type_search", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(tree_table, enabled);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rdate_picker_set_date$;
 
     /**
@@ -20544,6 +21784,243 @@ public final class R {
         if ($h == null) Rdate_picker_get_instant$ = $h = find("Rdate_picker_get_instant", FunctionDescriptor.of(JAVA_DOUBLE, JAVA_INT));
         try {
             double $r = (double) $h.invokeExact(date_picker);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_set_selection_mode$;
+
+    /**
+     * One date (default) or a range of two. In the range mode the field
+     * shows "first – last" in the Format of the picker (the placeholder while
+     * there is no range) and the calendar shows two months unless
+     * Rdate_picker_set_month_count says another number.
+     */
+    public static void Rdate_picker_set_selection_mode(int date_picker, int mode) {
+        MethodHandle $h = Rdate_picker_set_selection_mode$;
+        if ($h == null) Rdate_picker_set_selection_mode$ = $h = find("Rdate_picker_set_selection_mode", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(date_picker, mode);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_get_selection_mode$;
+
+    public static int Rdate_picker_get_selection_mode(int date_picker) {
+        MethodHandle $h = Rdate_picker_get_selection_mode$;
+        if ($h == null) Rdate_picker_get_selection_mode$ = $h = find("Rdate_picker_get_selection_mode", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(date_picker);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_set_selection$;
+
+    /**
+     * Sets the range (no callback is called): the ends are swapped if the
+     * first is the later, and kept inside the bounds of Rdate_picker_set_range.
+     * The date (Rdate_picker_get_date) becomes the first day. Selection="YYYY-MM-DD/YYYY-MM-DD" in XML.
+     */
+    public static void Rdate_picker_set_selection(int date_picker, int start_year, int start_month, int start_day, int end_year, int end_month, int end_day) {
+        MethodHandle $h = Rdate_picker_set_selection$;
+        if ($h == null) Rdate_picker_set_selection$ = $h = find("Rdate_picker_set_selection", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(date_picker, start_year, start_month, start_day, end_year, end_month, end_day);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_get_selection$;
+
+    /**
+     * The range, first and last day included; R_FALSE (and zeros) when there is none. Any pointer may be NULL.
+     */
+    public static int Rdate_picker_get_selection(int date_picker, int[] start_year, int[] start_month, int[] start_day, int[] end_year, int[] end_month, int[] end_day) {
+        MethodHandle $h = Rdate_picker_get_selection$;
+        if ($h == null) Rdate_picker_get_selection$ = $h = find("Rdate_picker_get_selection", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment start_year$ = start_year == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment start_month$ = start_month == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment start_day$ = start_day == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment end_year$ = end_year == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment end_month$ = end_month == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment end_day$ = end_day == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            int $r = (int) $h.invokeExact(date_picker, start_year$, start_month$, start_day$, end_year$, end_month$, end_day$);
+            if (start_year != null && start_year.length > 0) start_year[0] = start_year$.get(JAVA_INT, 0);
+            if (start_month != null && start_month.length > 0) start_month[0] = start_month$.get(JAVA_INT, 0);
+            if (start_day != null && start_day.length > 0) start_day[0] = start_day$.get(JAVA_INT, 0);
+            if (end_year != null && end_year.length > 0) end_year[0] = end_year$.get(JAVA_INT, 0);
+            if (end_month != null && end_month.length > 0) end_month[0] = end_month$.get(JAVA_INT, 0);
+            if (end_day != null && end_day.length > 0) end_day[0] = end_day$.get(JAVA_INT, 0);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_clear_selection$;
+
+    /**
+     * No range any more: the field shows its placeholder.
+     */
+    public static void Rdate_picker_clear_selection(int date_picker) {
+        MethodHandle $h = Rdate_picker_clear_selection$;
+        if ($h == null) Rdate_picker_clear_selection$ = $h = find("Rdate_picker_clear_selection", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(date_picker);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_get_selection_instants$;
+
+    /**
+     * The range as instants of the time zone of the picker: the first
+     * instant of the first day, and the first instant of the day after the
+     * last one (an end excluded, so that the range holds its last day whole).
+     * R_FALSE (and zeros) when there is no range.
+     */
+    public static int Rdate_picker_get_selection_instants(int date_picker, double[] start_utc, double[] end_utc) {
+        MethodHandle $h = Rdate_picker_get_selection_instants$;
+        if ($h == null) Rdate_picker_get_selection_instants$ = $h = find("Rdate_picker_get_selection_instants", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment start_utc$ = start_utc == null ? MemorySegment.NULL : $a.allocate(JAVA_DOUBLE);
+            MemorySegment end_utc$ = end_utc == null ? MemorySegment.NULL : $a.allocate(JAVA_DOUBLE);
+            int $r = (int) $h.invokeExact(date_picker, start_utc$, end_utc$);
+            if (start_utc != null && start_utc.length > 0) start_utc[0] = start_utc$.get(JAVA_DOUBLE, 0);
+            if (end_utc != null && end_utc.length > 0) end_utc[0] = end_utc$.get(JAVA_DOUBLE, 0);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_set_selection_callback$;
+
+    public static void Rdate_picker_set_selection_callback(int date_picker, RDateSelectionCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rdate_picker_set_selection_callback$;
+        if ($h == null) Rdate_picker_set_selection_callback$ = $h = find("Rdate_picker_set_selection_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(date_picker, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    public static void Rdate_picker_set_selection_callback(int date_picker, RDateSelectionCallback callback) {
+        Rdate_picker_set_selection_callback(date_picker, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rdate_picker_set_month_count$;
+
+    /**
+     * The months the calendar shows side by side, 1 to 3; 0 (default): 2 for a range, 1 for a date. Months="2" in XML.
+     */
+    public static void Rdate_picker_set_month_count(int date_picker, int months) {
+        MethodHandle $h = Rdate_picker_set_month_count$;
+        if ($h == null) Rdate_picker_set_month_count$ = $h = find("Rdate_picker_set_month_count", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(date_picker, months);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_get_month_count$;
+
+    /**
+     * The months the calendar shows (the default resolved).
+     */
+    public static int Rdate_picker_get_month_count(int date_picker) {
+        MethodHandle $h = Rdate_picker_get_month_count$;
+        if ($h == null) Rdate_picker_get_month_count$ = $h = find("Rdate_picker_get_month_count", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(date_picker);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_set_selection_limits$;
+
+    /**
+     * The fewest and the most days a range chosen by the user can have,
+     * both ends counted (2 days = 1 night); 0: no limit. The days that would
+     * break them cannot be clicked as the second end. MinDays, MaxDays in XML.
+     */
+    public static void Rdate_picker_set_selection_limits(int date_picker, int min_days, int max_days) {
+        MethodHandle $h = Rdate_picker_set_selection_limits$;
+        if ($h == null) Rdate_picker_set_selection_limits$ = $h = find("Rdate_picker_set_selection_limits", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(date_picker, min_days, max_days);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_set_placeholder$;
+
+    /**
+     * Shown, dimmed, while a range picker has no range; NULL: "Start date – End date" (Raven.DateRangePlaceholder).
+     */
+    public static void Rdate_picker_set_placeholder(int date_picker, String text) {
+        MethodHandle $h = Rdate_picker_set_placeholder$;
+        if ($h == null) Rdate_picker_set_placeholder$ = $h = find("Rdate_picker_set_placeholder", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment text$ = text == null ? MemorySegment.NULL : utf8($a, text);
+            $h.invokeExact(date_picker, text$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_add_preset$;
+
+    /**
+     * Adds a preset to the column at the left of the calendar: a click
+     * chooses its range at once. Presets="Today|Yesterday|Last7Days|Last30Days|ThisMonth|LastMonth"
+     * in XML adds those computed from the day they are used (their names: Raven.DatePresetToday...).
+     */
+    public static void Rdate_picker_add_preset(int date_picker, String label, int start_year, int start_month, int start_day, int end_year, int end_month, int end_day) {
+        MethodHandle $h = Rdate_picker_add_preset$;
+        if ($h == null) Rdate_picker_add_preset$ = $h = find("Rdate_picker_add_preset", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment label$ = label == null ? MemorySegment.NULL : utf8($a, label);
+            $h.invokeExact(date_picker, label$, start_year, start_month, start_day, end_year, end_month, end_day);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_clear_presets$;
+
+    public static void Rdate_picker_clear_presets(int date_picker) {
+        MethodHandle $h = Rdate_picker_clear_presets$;
+        if ($h == null) Rdate_picker_clear_presets$ = $h = find("Rdate_picker_clear_presets", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(date_picker);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rdate_picker_get_preset_count$;
+
+    public static int Rdate_picker_get_preset_count(int date_picker) {
+        MethodHandle $h = Rdate_picker_get_preset_count$;
+        if ($h == null) Rdate_picker_get_preset_count$ = $h = find("Rdate_picker_get_preset_count", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(date_picker);
             return $r;
         } catch (Throwable $t) {
             throw fail($t);
@@ -24995,6 +26472,738 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rmedia_is_supported$;
+
+    /**
+     * Returns: R_TRUE when the system can play media here (the framework is there).
+     */
+    public static int Rmedia_is_supported() {
+        MethodHandle $h = Rmedia_is_supported$;
+        if ($h == null) Rmedia_is_supported$ = $h = find("Rmedia_is_supported", FunctionDescriptor.of(JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact();
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_get_backend_name$;
+
+    /**
+     * Returns: The framework that plays: "AVFoundation", "Media Foundation", "GStreamer"; "" where none.
+     */
+    public static String Rmedia_get_backend_name() {
+        MethodHandle $h = Rmedia_get_backend_name$;
+        if ($h == null) Rmedia_get_backend_name$ = $h = find("Rmedia_get_backend_name", FunctionDescriptor.of(ADDRESS));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact();
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_create$;
+
+    /**
+     * A player with nothing loaded, for sound or for pictures drawn by the application.
+     */
+    public static int Rmedia_player_create() {
+        MethodHandle $h = Rmedia_player_create$;
+        if ($h == null) Rmedia_player_create$ = $h = find("Rmedia_player_create", FunctionDescriptor.of(JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact();
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_destroy$;
+
+    /**
+     * Stops and deletes a player made by Rmedia_player_create (the one of a VideoView goes with it).
+     */
+    public static void Rmedia_player_destroy(int player) {
+        MethodHandle $h = Rmedia_player_destroy$;
+        if ($h == null) Rmedia_player_destroy$ = $h = find("Rmedia_player_destroy", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(player);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_is_valid$;
+
+    /**
+     * Returns: R_TRUE while the player exists (a sound of Rsound_play is gone once it ended).
+     */
+    public static int Rmedia_player_is_valid(int player) {
+        MethodHandle $h = Rmedia_player_is_valid$;
+        if ($h == null) Rmedia_player_is_valid$ = $h = find("Rmedia_player_is_valid", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(player);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_load_file$;
+
+    /**
+     * Opens a file; it is then paused at its start (R_MEDIA_LOADING,
+     * then R_MEDIA_PAUSED). What was loaded before is stopped.
+     * Returns: R_FALSE when it cannot even be opened (the state is then R_MEDIA_ERROR).
+     */
+    public static int Rmedia_player_load_file(int player, String path) {
+        MethodHandle $h = Rmedia_player_load_file$;
+        if ($h == null) Rmedia_player_load_file$ = $h = find("Rmedia_player_load_file", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment path$ = path == null ? MemorySegment.NULL : utf8($a, path);
+            int $r = (int) $h.invokeExact(player, path$);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_load_url$;
+
+    /**
+     * Opens an address ("https://...", "file:///..."), where the system streams it.
+     */
+    public static int Rmedia_player_load_url(int player, String url) {
+        MethodHandle $h = Rmedia_player_load_url$;
+        if ($h == null) Rmedia_player_load_url$ = $h = find("Rmedia_player_load_url", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment url$ = url == null ? MemorySegment.NULL : utf8($a, url);
+            int $r = (int) $h.invokeExact(player, url$);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_close$;
+
+    /**
+     * Stops and lets go of what is loaded (R_MEDIA_EMPTY).
+     */
+    public static void Rmedia_player_close(int player) {
+        MethodHandle $h = Rmedia_player_close$;
+        if ($h == null) Rmedia_player_close$ = $h = find("Rmedia_player_close", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(player);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_get_source$;
+
+    /**
+     * Returns: The file or address loaded, "" when none.
+     */
+    public static String Rmedia_player_get_source(int player) {
+        MethodHandle $h = Rmedia_player_get_source$;
+        if ($h == null) Rmedia_player_get_source$ = $h = find("Rmedia_player_get_source", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(player);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_play$;
+
+    /**
+     * Plays. While it loads, it plays as soon as it can; at its end, it starts again.
+     */
+    public static void Rmedia_player_play(int player) {
+        MethodHandle $h = Rmedia_player_play$;
+        if ($h == null) Rmedia_player_play$ = $h = find("Rmedia_player_play", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(player);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_pause$;
+
+    public static void Rmedia_player_pause(int player) {
+        MethodHandle $h = Rmedia_player_pause$;
+        if ($h == null) Rmedia_player_pause$ = $h = find("Rmedia_player_pause", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(player);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_stop$;
+
+    /**
+     * Pauses and goes back to the start.
+     */
+    public static void Rmedia_player_stop(int player) {
+        MethodHandle $h = Rmedia_player_stop$;
+        if ($h == null) Rmedia_player_stop$ = $h = find("Rmedia_player_stop", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(player);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_seek$;
+
+    /**
+     * Goes to a time, in seconds from the start (playing or paused, it stays so).
+     */
+    public static void Rmedia_player_seek(int player, double seconds) {
+        MethodHandle $h = Rmedia_player_seek$;
+        if ($h == null) Rmedia_player_seek$ = $h = find("Rmedia_player_seek", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_DOUBLE));
+        try {
+            $h.invokeExact(player, seconds);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_get_state$;
+
+    public static int Rmedia_player_get_state(int player) {
+        MethodHandle $h = Rmedia_player_get_state$;
+        if ($h == null) Rmedia_player_get_state$ = $h = find("Rmedia_player_get_state", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(player);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_get_position$;
+
+    /**
+     * Returns: Seconds from the start.
+     */
+    public static double Rmedia_player_get_position(int player) {
+        MethodHandle $h = Rmedia_player_get_position$;
+        if ($h == null) Rmedia_player_get_position$ = $h = find("Rmedia_player_get_position", FunctionDescriptor.of(JAVA_DOUBLE, JAVA_INT));
+        try {
+            double $r = (double) $h.invokeExact(player);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_get_duration$;
+
+    /**
+     * Returns: Seconds; 0 while it loads, and for a live stream.
+     */
+    public static double Rmedia_player_get_duration(int player) {
+        MethodHandle $h = Rmedia_player_get_duration$;
+        if ($h == null) Rmedia_player_get_duration$ = $h = find("Rmedia_player_get_duration", FunctionDescriptor.of(JAVA_DOUBLE, JAVA_INT));
+        try {
+            double $r = (double) $h.invokeExact(player);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_get_video_size$;
+
+    /**
+     * Returns: R_TRUE when it has a picture; `width` and `height` (may be NULL) receive its size in pixels.
+     */
+    public static int Rmedia_player_get_video_size(int player, int[] width, int[] height) {
+        MethodHandle $h = Rmedia_player_get_video_size$;
+        if ($h == null) Rmedia_player_get_video_size$ = $h = find("Rmedia_player_get_video_size", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment width$ = width == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment height$ = height == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            int $r = (int) $h.invokeExact(player, width$, height$);
+            if (width != null && width.length > 0) width[0] = width$.get(JAVA_INT, 0);
+            if (height != null && height.length > 0) height[0] = height$.get(JAVA_INT, 0);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_has_audio$;
+
+    public static int Rmedia_player_has_audio(int player) {
+        MethodHandle $h = Rmedia_player_has_audio$;
+        if ($h == null) Rmedia_player_has_audio$ = $h = find("Rmedia_player_has_audio", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(player);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_get_error$;
+
+    /**
+     * Returns: Why it cannot be played, "" when all is well.
+     */
+    public static String Rmedia_player_get_error(int player) {
+        MethodHandle $h = Rmedia_player_get_error$;
+        if ($h == null) Rmedia_player_get_error$ = $h = find("Rmedia_player_get_error", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(player);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_set_volume$;
+
+    /**
+     * The loudness, 0 (silent) to 1 (as recorded, the default).
+     */
+    public static void Rmedia_player_set_volume(int player, float volume) {
+        MethodHandle $h = Rmedia_player_set_volume$;
+        if ($h == null) Rmedia_player_set_volume$ = $h = find("Rmedia_player_set_volume", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(player, volume);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_get_volume$;
+
+    public static float Rmedia_player_get_volume(int player) {
+        MethodHandle $h = Rmedia_player_get_volume$;
+        if ($h == null) Rmedia_player_get_volume$ = $h = find("Rmedia_player_get_volume", FunctionDescriptor.of(JAVA_FLOAT, JAVA_INT));
+        try {
+            float $r = (float) $h.invokeExact(player);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_set_muted$;
+
+    public static void Rmedia_player_set_muted(int player, int muted) {
+        MethodHandle $h = Rmedia_player_set_muted$;
+        if ($h == null) Rmedia_player_set_muted$ = $h = find("Rmedia_player_set_muted", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(player, muted);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_is_muted$;
+
+    public static int Rmedia_player_is_muted(int player) {
+        MethodHandle $h = Rmedia_player_is_muted$;
+        if ($h == null) Rmedia_player_is_muted$ = $h = find("Rmedia_player_is_muted", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(player);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_set_loop$;
+
+    /**
+     * R_TRUE: at its end it starts again (R_MEDIA_EVENT_ENDED is not sent).
+     */
+    public static void Rmedia_player_set_loop(int player, int loop) {
+        MethodHandle $h = Rmedia_player_set_loop$;
+        if ($h == null) Rmedia_player_set_loop$ = $h = find("Rmedia_player_set_loop", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(player, loop);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_get_loop$;
+
+    public static int Rmedia_player_get_loop(int player) {
+        MethodHandle $h = Rmedia_player_get_loop$;
+        if ($h == null) Rmedia_player_get_loop$ = $h = find("Rmedia_player_get_loop", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(player);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_set_rate$;
+
+    /**
+     * The speed: 1 normal, 0.5 half, 2 twice (0.25 to 4; the sound follows where the system can).
+     */
+    public static void Rmedia_player_set_rate(int player, float rate) {
+        MethodHandle $h = Rmedia_player_set_rate$;
+        if ($h == null) Rmedia_player_set_rate$ = $h = find("Rmedia_player_set_rate", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(player, rate);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_get_rate$;
+
+    public static float Rmedia_player_get_rate(int player) {
+        MethodHandle $h = Rmedia_player_get_rate$;
+        if ($h == null) Rmedia_player_get_rate$ = $h = find("Rmedia_player_get_rate", FunctionDescriptor.of(JAVA_FLOAT, JAVA_INT));
+        try {
+            float $r = (float) $h.invokeExact(player);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_get_texture$;
+
+    /**
+     * The picture of now, as a texture to draw (Rdraw_image, an
+     * Image): brought up to date by this call, so call it each time you
+     * draw, from the UI thread. The same texture all along, while the size of
+     * the picture stays the same. R_INVALID_ID before the first picture.
+     */
+    public static int Rmedia_player_get_texture(int player) {
+        MethodHandle $h = Rmedia_player_get_texture$;
+        if ($h == null) Rmedia_player_get_texture$ = $h = find("Rmedia_player_get_texture", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(player);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_get_frame_count$;
+
+    /**
+     * Returns: The pictures taken from the stream since it was loaded (a measure of the frame rate, a test).
+     */
+    public static int Rmedia_player_get_frame_count(int player) {
+        MethodHandle $h = Rmedia_player_get_frame_count$;
+        if ($h == null) Rmedia_player_get_frame_count$ = $h = find("Rmedia_player_get_frame_count", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(player);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmedia_player_set_event_callback$;
+
+    /**
+     * Called when the player changes; `player` is the player itself, even for the player of a VideoView.
+     */
+    public static void Rmedia_player_set_event_callback(int player, RMediaEventCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rmedia_player_set_event_callback$;
+        if ($h == null) Rmedia_player_set_event_callback$ = $h = find("Rmedia_player_set_event_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(player, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * Called when the player changes; `player` is the player itself, even for the player of a VideoView.
+     */
+    public static void Rmedia_player_set_event_callback(int player, RMediaEventCallback callback) {
+        Rmedia_player_set_event_callback(player, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rsound_play$;
+
+    /**
+     * Plays a sound once, for the interface (a click, a chime), and
+     * forgets it: the player it makes deletes itself at the end, or on an
+     * error. Several play at once.
+     * volume 0 to 1.
+     * Returns: That player, valid until the sound ends (to stop it sooner);
+     * R_INVALID_ID when it cannot be played.
+     */
+    public static int Rsound_play(String path, float volume) {
+        MethodHandle $h = Rsound_play$;
+        if ($h == null) Rsound_play$ = $h = find("Rsound_play", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_FLOAT));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment path$ = path == null ? MemorySegment.NULL : utf8($a, path);
+            int $r = (int) $h.invokeExact(path$, volume);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rsound_stop_all$;
+
+    /**
+     * Stops every sound of Rsound_play.
+     */
+    public static void Rsound_stop_all() {
+        MethodHandle $h = Rsound_stop_all$;
+        if ($h == null) Rsound_stop_all$ = $h = find("Rsound_stop_all", FunctionDescriptor.ofVoid());
+        try {
+            $h.invokeExact();
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_create$;
+
+    /**
+     * VideoView: the picture of a media player, fitted in the widget as an
+     * Image (Rvideo_view_set_stretch), with controls over it when asked:
+     * play / pause, the time, a bar to go anywhere in it, the sound and its
+     * loudness, and full screen when the application handles it. The
+     * keyboard: Space or K plays and pauses, Left / Right go 5 seconds back
+     * and forth, Home / End to the start and the end, Up / Down change the
+     * loudness, M turns the sound off and on. A sound without picture shows
+     * its name. Where media cannot be played (Rmedia_is_supported) it shows
+     * why.
+     *
+     * The action of the widget (Rwidget_set_action, OnChanged in XML) is
+     * fired each time its state changes.
+     */
+    public static int Rvideo_view_create() {
+        MethodHandle $h = Rvideo_view_create$;
+        if ($h == null) Rvideo_view_create$ = $h = find("Rvideo_view_create", FunctionDescriptor.of(JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact();
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_get_player$;
+
+    /**
+     * Returns: Its player, for every Rmedia_player_* function (they also take the VideoView itself).
+     */
+    public static int Rvideo_view_get_player(int view) {
+        MethodHandle $h = Rvideo_view_get_player$;
+        if ($h == null) Rvideo_view_get_player$ = $h = find("Rvideo_view_get_player", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_load_file$;
+
+    /**
+     * Shortcuts for Rmedia_player_load_file / _load_url on its player; with AutoPlay, it plays.
+     */
+    public static int Rvideo_view_load_file(int view, String path) {
+        MethodHandle $h = Rvideo_view_load_file$;
+        if ($h == null) Rvideo_view_load_file$ = $h = find("Rvideo_view_load_file", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment path$ = path == null ? MemorySegment.NULL : utf8($a, path);
+            int $r = (int) $h.invokeExact(view, path$);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_load_url$;
+
+    public static int Rvideo_view_load_url(int view, String url) {
+        MethodHandle $h = Rvideo_view_load_url$;
+        if ($h == null) Rvideo_view_load_url$ = $h = find("Rvideo_view_load_url", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment url$ = url == null ? MemorySegment.NULL : utf8($a, url);
+            int $r = (int) $h.invokeExact(view, url$);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_set_autoplay$;
+
+    /**
+     * R_TRUE: what is loaded plays at once (XML AutoPlay). Default R_FALSE.
+     */
+    public static void Rvideo_view_set_autoplay(int view, int autoplay) {
+        MethodHandle $h = Rvideo_view_set_autoplay$;
+        if ($h == null) Rvideo_view_set_autoplay$ = $h = find("Rvideo_view_set_autoplay", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(view, autoplay);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_get_autoplay$;
+
+    public static int Rvideo_view_get_autoplay(int view) {
+        MethodHandle $h = Rvideo_view_get_autoplay$;
+        if ($h == null) Rvideo_view_get_autoplay$ = $h = find("Rvideo_view_get_autoplay", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_set_stretch$;
+
+    /**
+     * How the picture fills the widget, as an Image: R_STRETCH_FIT (the default) keeps all of it.
+     */
+    public static void Rvideo_view_set_stretch(int view, int stretch) {
+        MethodHandle $h = Rvideo_view_set_stretch$;
+        if ($h == null) Rvideo_view_set_stretch$ = $h = find("Rvideo_view_set_stretch", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(view, stretch);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_get_stretch$;
+
+    public static int Rvideo_view_get_stretch(int view) {
+        MethodHandle $h = Rvideo_view_get_stretch$;
+        if ($h == null) Rvideo_view_get_stretch$ = $h = find("Rvideo_view_get_stretch", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_set_controls$;
+
+    /**
+     * R_TRUE shows the controls over the bottom of the picture (XML
+     * Controls): always while it does not play, while the pointer moves
+     * over it or the keyboard uses them; they hide 3 seconds after. Default R_FALSE.
+     */
+    public static void Rvideo_view_set_controls(int view, int shown) {
+        MethodHandle $h = Rvideo_view_set_controls$;
+        if ($h == null) Rvideo_view_set_controls$ = $h = find("Rvideo_view_set_controls", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(view, shown);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_get_controls$;
+
+    public static int Rvideo_view_get_controls(int view) {
+        MethodHandle $h = Rvideo_view_get_controls$;
+        if ($h == null) Rvideo_view_get_controls$ = $h = find("Rvideo_view_get_controls", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_are_controls_visible$;
+
+    /**
+     * Returns: R_TRUE while the controls are shown (they hide while it plays).
+     */
+    public static int Rvideo_view_are_controls_visible(int view) {
+        MethodHandle $h = Rvideo_view_are_controls_visible$;
+        if ($h == null) Rvideo_view_are_controls_visible$ = $h = find("Rvideo_view_are_controls_visible", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_set_fullscreen_callback$;
+
+    /**
+     * The controls get a full screen button, which calls this with
+     * the state asked for: the application gives the view the room (hides
+     * what is around it, makes its window fill the screen) and the button
+     * shows the way back. NULL removes the button.
+     */
+    public static void Rvideo_view_set_fullscreen_callback(int view, RVideoViewFullscreenCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rvideo_view_set_fullscreen_callback$;
+        if ($h == null) Rvideo_view_set_fullscreen_callback$ = $h = find("Rvideo_view_set_fullscreen_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(view, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * The controls get a full screen button, which calls this with
+     * the state asked for: the application gives the view the room (hides
+     * what is around it, makes its window fill the screen) and the button
+     * shows the way back. NULL removes the button.
+     */
+    public static void Rvideo_view_set_fullscreen_callback(int view, RVideoViewFullscreenCallback callback) {
+        Rvideo_view_set_fullscreen_callback(view, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rvideo_view_set_fullscreen$;
+
+    /**
+     * The state the button shows (also set by its clicks).
+     */
+    public static void Rvideo_view_set_fullscreen(int view, int fullscreen) {
+        MethodHandle $h = Rvideo_view_set_fullscreen$;
+        if ($h == null) Rvideo_view_set_fullscreen$ = $h = find("Rvideo_view_set_fullscreen", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(view, fullscreen);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rvideo_view_is_fullscreen$;
+
+    public static int Rvideo_view_is_fullscreen(int view) {
+        MethodHandle $h = Rvideo_view_is_fullscreen$;
+        if ($h == null) Rvideo_view_is_fullscreen$ = $h = find("Rvideo_view_is_fullscreen", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rpdf_document_create$;
 
     public static int Rpdf_document_create() {
@@ -26972,6 +29181,707 @@ public final class R {
 
     public static void Rtext_editor_set_changed_callback(int editor, RTextEditorChangedCallback callback) {
         Rtext_editor_set_changed_callback(editor, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rrich_text_editor_create$;
+
+    public static int Rrich_text_editor_create() {
+        MethodHandle $h = Rrich_text_editor_create$;
+        if ($h == null) Rrich_text_editor_create$ = $h = find("Rrich_text_editor_create", FunctionDescriptor.of(JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact();
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_markdown$;
+
+    /**
+     * Replaces the document with Markdown (CommonMark: titles, lists, quotes, code, emphasis, links; &lt;u&gt; for underlined). Clears the history. XML: the text inside the element, or Markdown.
+     */
+    public static void Rrich_text_editor_set_markdown(int editor, String markdown) {
+        MethodHandle $h = Rrich_text_editor_set_markdown$;
+        if ($h == null) Rrich_text_editor_set_markdown$ = $h = find("Rrich_text_editor_set_markdown", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment markdown$ = markdown == null ? MemorySegment.NULL : utf8($a, markdown);
+            $h.invokeExact(editor, markdown$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_markdown$;
+
+    /**
+     * The document as Markdown; set_markdown gives the same document back. Valid until the next call.
+     */
+    public static String Rrich_text_editor_get_markdown(int editor) {
+        MethodHandle $h = Rrich_text_editor_get_markdown$;
+        if ($h == null) Rrich_text_editor_get_markdown$ = $h = find("Rrich_text_editor_get_markdown", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(editor);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_html$;
+
+    /**
+     * Replaces the document with HTML, keeping what it can hold. Clears the history. XML: Html.
+     */
+    public static void Rrich_text_editor_set_html(int editor, String html) {
+        MethodHandle $h = Rrich_text_editor_set_html$;
+        if ($h == null) Rrich_text_editor_set_html$ = $h = find("Rrich_text_editor_set_html", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment html$ = html == null ? MemorySegment.NULL : utf8($a, html);
+            $h.invokeExact(editor, html$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_html$;
+
+    /**
+     * The document as HTML (a fragment: h1-h3, p, ul / ol / li, blockquote, pre, strong, em, u, s, code, a). Valid until the next call.
+     */
+    public static String Rrich_text_editor_get_html(int editor) {
+        MethodHandle $h = Rrich_text_editor_get_html$;
+        if ($h == null) Rrich_text_editor_get_html$ = $h = find("Rrich_text_editor_get_html", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(editor);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_text$;
+
+    /**
+     * Replaces the document with plain text: a paragraph per line. Clears the history.
+     */
+    public static void Rrich_text_editor_set_text(int editor, String text) {
+        MethodHandle $h = Rrich_text_editor_set_text$;
+        if ($h == null) Rrich_text_editor_set_text$ = $h = find("Rrich_text_editor_set_text", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment text$ = text == null ? MemorySegment.NULL : utf8($a, text);
+            $h.invokeExact(editor, text$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_text$;
+
+    /**
+     * The text without its looks, a line per paragraph. Valid until the next call.
+     */
+    public static String Rrich_text_editor_get_text(int editor) {
+        MethodHandle $h = Rrich_text_editor_get_text$;
+        if ($h == null) Rrich_text_editor_get_text$ = $h = find("Rrich_text_editor_get_text", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(editor);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_insert_text$;
+
+    /**
+     * Types plain text in place of the selection, as one step of the history (the changed callback is called).
+     */
+    public static void Rrich_text_editor_insert_text(int editor, String text) {
+        MethodHandle $h = Rrich_text_editor_insert_text$;
+        if ($h == null) Rrich_text_editor_insert_text$ = $h = find("Rrich_text_editor_insert_text", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment text$ = text == null ? MemorySegment.NULL : utf8($a, text);
+            $h.invokeExact(editor, text$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_insert_html$;
+
+    /**
+     * Puts HTML in place of the selection, as pasting it would (one step of the history).
+     */
+    public static void Rrich_text_editor_insert_html(int editor, String html) {
+        MethodHandle $h = Rrich_text_editor_insert_html$;
+        if ($h == null) Rrich_text_editor_insert_html$ = $h = find("Rrich_text_editor_insert_html", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment html$ = html == null ? MemorySegment.NULL : utf8($a, html);
+            $h.invokeExact(editor, html$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_insert_markdown$;
+
+    /**
+     * Puts Markdown in place of the selection (one step of the history).
+     */
+    public static void Rrich_text_editor_insert_markdown(int editor, String markdown) {
+        MethodHandle $h = Rrich_text_editor_insert_markdown$;
+        if ($h == null) Rrich_text_editor_insert_markdown$ = $h = find("Rrich_text_editor_insert_markdown", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment markdown$ = markdown == null ? MemorySegment.NULL : utf8($a, markdown);
+            $h.invokeExact(editor, markdown$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_paragraph_count$;
+
+    public static int Rrich_text_editor_get_paragraph_count(int editor) {
+        MethodHandle $h = Rrich_text_editor_get_paragraph_count$;
+        if ($h == null) Rrich_text_editor_get_paragraph_count$ = $h = find("Rrich_text_editor_get_paragraph_count", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_paragraph_text$;
+
+    /**
+     * The text of a paragraph, without its looks. Valid until the next call.
+     */
+    public static String Rrich_text_editor_get_paragraph_text(int editor, int paragraph) {
+        MethodHandle $h = Rrich_text_editor_get_paragraph_text$;
+        if ($h == null) Rrich_text_editor_get_paragraph_text$ = $h = find("Rrich_text_editor_get_paragraph_text", FunctionDescriptor.of(ADDRESS, JAVA_INT, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(editor, paragraph);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_paragraph_block$;
+
+    public static int Rrich_text_editor_get_paragraph_block(int editor, int paragraph) {
+        MethodHandle $h = Rrich_text_editor_get_paragraph_block$;
+        if ($h == null) Rrich_text_editor_get_paragraph_block$ = $h = find("Rrich_text_editor_get_paragraph_block", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor, paragraph);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_paragraph_indent$;
+
+    /**
+     * How deep an item of a list is (0: not in another list).
+     */
+    public static int Rrich_text_editor_get_paragraph_indent(int editor, int paragraph) {
+        MethodHandle $h = Rrich_text_editor_get_paragraph_indent$;
+        if ($h == null) Rrich_text_editor_get_paragraph_indent$ = $h = find("Rrich_text_editor_get_paragraph_indent", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor, paragraph);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_style_at$;
+
+    /**
+     * The looks (RRichTextStyle) of the character at `offset` of a paragraph.
+     */
+    public static int Rrich_text_editor_get_style_at(int editor, int paragraph, int offset) {
+        MethodHandle $h = Rrich_text_editor_get_style_at$;
+        if ($h == null) Rrich_text_editor_get_style_at$ = $h = find("Rrich_text_editor_get_style_at", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor, paragraph, offset);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_selection$;
+
+    /**
+     * Selects from the anchor to the caret (equal: no selection, the caret there).
+     */
+    public static void Rrich_text_editor_set_selection(int editor, int anchor_paragraph, int anchor_offset, int caret_paragraph, int caret_offset) {
+        MethodHandle $h = Rrich_text_editor_set_selection$;
+        if ($h == null) Rrich_text_editor_set_selection$ = $h = find("Rrich_text_editor_set_selection", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(editor, anchor_paragraph, anchor_offset, caret_paragraph, caret_offset);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_selection$;
+
+    public static void Rrich_text_editor_get_selection(int editor, int[] anchor_paragraph, int[] anchor_offset, int[] caret_paragraph, int[] caret_offset) {
+        MethodHandle $h = Rrich_text_editor_get_selection$;
+        if ($h == null) Rrich_text_editor_get_selection$ = $h = find("Rrich_text_editor_get_selection", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment anchor_paragraph$ = anchor_paragraph == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment anchor_offset$ = anchor_offset == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment caret_paragraph$ = caret_paragraph == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment caret_offset$ = caret_offset == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            $h.invokeExact(editor, anchor_paragraph$, anchor_offset$, caret_paragraph$, caret_offset$);
+            if (anchor_paragraph != null && anchor_paragraph.length > 0) anchor_paragraph[0] = anchor_paragraph$.get(JAVA_INT, 0);
+            if (anchor_offset != null && anchor_offset.length > 0) anchor_offset[0] = anchor_offset$.get(JAVA_INT, 0);
+            if (caret_paragraph != null && caret_paragraph.length > 0) caret_paragraph[0] = caret_paragraph$.get(JAVA_INT, 0);
+            if (caret_offset != null && caret_offset.length > 0) caret_offset[0] = caret_offset$.get(JAVA_INT, 0);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_select_all$;
+
+    public static void Rrich_text_editor_select_all(int editor) {
+        MethodHandle $h = Rrich_text_editor_select_all$;
+        if ($h == null) Rrich_text_editor_select_all$ = $h = find("Rrich_text_editor_select_all", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(editor);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_selected_text$;
+
+    /**
+     * The selected text, without its looks. Valid until the next call.
+     */
+    public static String Rrich_text_editor_get_selected_text(int editor) {
+        MethodHandle $h = Rrich_text_editor_get_selected_text$;
+        if ($h == null) Rrich_text_editor_get_selected_text$ = $h = find("Rrich_text_editor_get_selected_text", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(editor);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_style$;
+
+    /**
+     * Turns looks (RRichTextStyle, R_RICH_TEXT_LINK aside) on or off
+     * over the selection; with no selection, for what is typed next at the
+     * caret.
+     */
+    public static void Rrich_text_editor_set_style(int editor, int style, int enabled) {
+        MethodHandle $h = Rrich_text_editor_set_style$;
+        if ($h == null) Rrich_text_editor_set_style$ = $h = find("Rrich_text_editor_set_style", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(editor, style, enabled);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_toggle_style$;
+
+    /**
+     * Turns a look off where all the selection has it, else on (Ctrl+B...).
+     */
+    public static void Rrich_text_editor_toggle_style(int editor, int style) {
+        MethodHandle $h = Rrich_text_editor_toggle_style$;
+        if ($h == null) Rrich_text_editor_toggle_style$ = $h = find("Rrich_text_editor_toggle_style", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(editor, style);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_style$;
+
+    /**
+     * The looks the whole selection has (with no selection: those
+     * that what is typed will have), R_RICH_TEXT_LINK when some of it is a link.
+     */
+    public static int Rrich_text_editor_get_style(int editor) {
+        MethodHandle $h = Rrich_text_editor_get_style$;
+        if ($h == null) Rrich_text_editor_get_style$ = $h = find("Rrich_text_editor_get_style", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_block$;
+
+    /**
+     * Makes the paragraphs of the selection of a kind. Lines of code lose their looks.
+     */
+    public static void Rrich_text_editor_set_block(int editor, int block) {
+        MethodHandle $h = Rrich_text_editor_set_block$;
+        if ($h == null) Rrich_text_editor_set_block$ = $h = find("Rrich_text_editor_set_block", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(editor, block);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_block$;
+
+    /**
+     * The kind of the paragraph of the caret.
+     */
+    public static int Rrich_text_editor_get_block(int editor) {
+        MethodHandle $h = Rrich_text_editor_get_block$;
+        if ($h == null) Rrich_text_editor_get_block$ = $h = find("Rrich_text_editor_get_block", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_indent$;
+
+    /**
+     * Indents (`levels` &gt; 0) or outdents the items of lists of the selection (Tab, Shift+Tab).
+     */
+    public static void Rrich_text_editor_indent(int editor, int levels) {
+        MethodHandle $h = Rrich_text_editor_indent$;
+        if ($h == null) Rrich_text_editor_indent$ = $h = find("Rrich_text_editor_indent", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(editor, levels);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_link$;
+
+    /**
+     * Makes the selection a link to `url` (NULL or "": no link any
+     * more). With no selection: the link the caret is in; outside of any, the
+     * address is typed as a link.
+     */
+    public static void Rrich_text_editor_set_link(int editor, String url) {
+        MethodHandle $h = Rrich_text_editor_set_link$;
+        if ($h == null) Rrich_text_editor_set_link$ = $h = find("Rrich_text_editor_set_link", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment url$ = url == null ? MemorySegment.NULL : utf8($a, url);
+            $h.invokeExact(editor, url$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_link$;
+
+    /**
+     * The address of the link at the caret (or at the start of the selection), NULL when there is none.
+     */
+    public static String Rrich_text_editor_get_link(int editor) {
+        MethodHandle $h = Rrich_text_editor_get_link$;
+        if ($h == null) Rrich_text_editor_get_link$ = $h = find("Rrich_text_editor_get_link", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(editor);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_edit_link$;
+
+    /**
+     * Opens the bar where the address of the link of the selection is typed (Ctrl+K).
+     */
+    public static void Rrich_text_editor_edit_link(int editor) {
+        MethodHandle $h = Rrich_text_editor_edit_link$;
+        if ($h == null) Rrich_text_editor_edit_link$ = $h = find("Rrich_text_editor_edit_link", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(editor);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_undo$;
+
+    public static int Rrich_text_editor_undo(int editor) {
+        MethodHandle $h = Rrich_text_editor_undo$;
+        if ($h == null) Rrich_text_editor_undo$ = $h = find("Rrich_text_editor_undo", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_redo$;
+
+    public static int Rrich_text_editor_redo(int editor) {
+        MethodHandle $h = Rrich_text_editor_redo$;
+        if ($h == null) Rrich_text_editor_redo$ = $h = find("Rrich_text_editor_redo", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_can_undo$;
+
+    public static int Rrich_text_editor_can_undo(int editor) {
+        MethodHandle $h = Rrich_text_editor_can_undo$;
+        if ($h == null) Rrich_text_editor_can_undo$ = $h = find("Rrich_text_editor_can_undo", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_can_redo$;
+
+    public static int Rrich_text_editor_can_redo(int editor) {
+        MethodHandle $h = Rrich_text_editor_can_redo$;
+        if ($h == null) Rrich_text_editor_can_redo$ = $h = find("Rrich_text_editor_can_redo", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_clear_history$;
+
+    public static void Rrich_text_editor_clear_history(int editor) {
+        MethodHandle $h = Rrich_text_editor_clear_history$;
+        if ($h == null) Rrich_text_editor_clear_history$ = $h = find("Rrich_text_editor_clear_history", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(editor);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_read_only$;
+
+    /**
+     * The text can be selected and copied, not changed; links follow on a plain click. XML: ReadOnly.
+     */
+    public static void Rrich_text_editor_set_read_only(int editor, int read_only) {
+        MethodHandle $h = Rrich_text_editor_set_read_only$;
+        if ($h == null) Rrich_text_editor_set_read_only$ = $h = find("Rrich_text_editor_set_read_only", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(editor, read_only);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_is_read_only$;
+
+    public static int Rrich_text_editor_is_read_only(int editor) {
+        MethodHandle $h = Rrich_text_editor_is_read_only$;
+        if ($h == null) Rrich_text_editor_is_read_only$ = $h = find("Rrich_text_editor_is_read_only", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_placeholder$;
+
+    /**
+     * Text shown while the document is empty. XML: Placeholder.
+     */
+    public static void Rrich_text_editor_set_placeholder(int editor, String text) {
+        MethodHandle $h = Rrich_text_editor_set_placeholder$;
+        if ($h == null) Rrich_text_editor_set_placeholder$ = $h = find("Rrich_text_editor_set_placeholder", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment text$ = text == null ? MemorySegment.NULL : utf8($a, text);
+            $h.invokeExact(editor, text$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_toolbar$;
+
+    /**
+     * Shows or hides the toolbar (shown by default). XML: Toolbar.
+     */
+    public static void Rrich_text_editor_set_toolbar(int editor, int visible) {
+        MethodHandle $h = Rrich_text_editor_set_toolbar$;
+        if ($h == null) Rrich_text_editor_set_toolbar$ = $h = find("Rrich_text_editor_set_toolbar", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(editor, visible);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_get_toolbar$;
+
+    public static int Rrich_text_editor_get_toolbar(int editor) {
+        MethodHandle $h = Rrich_text_editor_get_toolbar$;
+        if ($h == null) Rrich_text_editor_get_toolbar$ = $h = find("Rrich_text_editor_get_toolbar", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(editor);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_markdown_shortcuts$;
+
+    /**
+     * Formats what is typed as Markdown ("# ", "- ", **bold**...), on by default. XML: MarkdownShortcuts.
+     */
+    public static void Rrich_text_editor_set_markdown_shortcuts(int editor, int enabled) {
+        MethodHandle $h = Rrich_text_editor_set_markdown_shortcuts$;
+        if ($h == null) Rrich_text_editor_set_markdown_shortcuts$ = $h = find("Rrich_text_editor_set_markdown_shortcuts", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(editor, enabled);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_spell_check$;
+
+    /**
+     * Underlines the misspelled words (off by default; widgets/spelling.c, as TextEditor). XML: SpellCheck, SpellLanguage.
+     */
+    public static void Rrich_text_editor_set_spell_check(int editor, int enabled) {
+        MethodHandle $h = Rrich_text_editor_set_spell_check$;
+        if ($h == null) Rrich_text_editor_set_spell_check$ = $h = find("Rrich_text_editor_set_spell_check", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(editor, enabled);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_spell_language$;
+
+    public static void Rrich_text_editor_set_spell_language(int editor, String language) {
+        MethodHandle $h = Rrich_text_editor_set_spell_language$;
+        if ($h == null) Rrich_text_editor_set_spell_language$ = $h = find("Rrich_text_editor_set_spell_language", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment language$ = language == null ? MemorySegment.NULL : utf8($a, language);
+            $h.invokeExact(editor, language$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_font$;
+
+    /**
+     * The font of the text (titles are made from it, code is in the monospace font) and its size (0: the theme's). XML: Font, TextSize.
+     */
+    public static void Rrich_text_editor_set_font(int editor, int font, float size) {
+        MethodHandle $h = Rrich_text_editor_set_font$;
+        if ($h == null) Rrich_text_editor_set_font$ = $h = find("Rrich_text_editor_set_font", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(editor, font, size);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_scroll_to_caret$;
+
+    /**
+     * Scrolls so that the caret is seen.
+     */
+    public static void Rrich_text_editor_scroll_to_caret(int editor) {
+        MethodHandle $h = Rrich_text_editor_scroll_to_caret$;
+        if ($h == null) Rrich_text_editor_scroll_to_caret$ = $h = find("Rrich_text_editor_scroll_to_caret", FunctionDescriptor.ofVoid(JAVA_INT));
+        try {
+            $h.invokeExact(editor);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rrich_text_editor_set_changed_callback$;
+
+    public static void Rrich_text_editor_set_changed_callback(int editor, RRichTextChangedCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rrich_text_editor_set_changed_callback$;
+        if ($h == null) Rrich_text_editor_set_changed_callback$ = $h = find("Rrich_text_editor_set_changed_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(editor, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    public static void Rrich_text_editor_set_changed_callback(int editor, RRichTextChangedCallback callback) {
+        Rrich_text_editor_set_changed_callback(editor, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rrich_text_editor_set_selection_callback$;
+
+    /**
+     * Called when the selection or the caret moved (to update a toolbar of the application).
+     */
+    public static void Rrich_text_editor_set_selection_callback(int editor, RRichTextChangedCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rrich_text_editor_set_selection_callback$;
+        if ($h == null) Rrich_text_editor_set_selection_callback$ = $h = find("Rrich_text_editor_set_selection_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(editor, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * Called when the selection or the caret moved (to update a toolbar of the application).
+     */
+    public static void Rrich_text_editor_set_selection_callback(int editor, RRichTextChangedCallback callback) {
+        Rrich_text_editor_set_selection_callback(editor, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rrich_text_editor_set_link_callback$;
+
+    public static void Rrich_text_editor_set_link_callback(int editor, RRichTextLinkCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rrich_text_editor_set_link_callback$;
+        if ($h == null) Rrich_text_editor_set_link_callback$ = $h = find("Rrich_text_editor_set_link_callback", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(editor, upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    public static void Rrich_text_editor_set_link_callback(int editor, RRichTextLinkCallback callback) {
+        Rrich_text_editor_set_link_callback(editor, callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rheader_bar_create$;
@@ -31731,6 +34641,407 @@ public final class R {
         Rdiff_view_set_line_clicked_callback(diff_view, callback, (MemorySegment) null);
     }
 
+    private static MethodHandle Rmermaid_view_create$;
+
+    public static int Rmermaid_view_create(String source) {
+        MethodHandle $h = Rmermaid_view_create$;
+        if ($h == null) Rmermaid_view_create$ = $h = find("Rmermaid_view_create", FunctionDescriptor.of(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment source$ = source == null ? MemorySegment.NULL : utf8($a, source);
+            int $r = (int) $h.invokeExact(source$);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_set_source$;
+
+    /**
+     * The text of the diagram (NULL: none). It is read and laid out again.
+     */
+    public static void Rmermaid_view_set_source(int view, String source) {
+        MethodHandle $h = Rmermaid_view_set_source$;
+        if ($h == null) Rmermaid_view_set_source$ = $h = find("Rmermaid_view_set_source", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment source$ = source == null ? MemorySegment.NULL : utf8($a, source);
+            $h.invokeExact(view, source$);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_source$;
+
+    public static String Rmermaid_view_get_source(int view) {
+        MethodHandle $h = Rmermaid_view_get_source$;
+        if ($h == null) Rmermaid_view_get_source$ = $h = find("Rmermaid_view_get_source", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(view);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_load_file$;
+
+    /**
+     * Reads the text of a file (a .mmd) as the diagram. Returns: R_FALSE when it cannot be read.
+     */
+    public static int Rmermaid_view_load_file(int view, String path) {
+        MethodHandle $h = Rmermaid_view_load_file$;
+        if ($h == null) Rmermaid_view_load_file$ = $h = find("Rmermaid_view_load_file", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment path$ = path == null ? MemorySegment.NULL : utf8($a, path);
+            int $r = (int) $h.invokeExact(view, path$);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_kind$;
+
+    /**
+     * The kind of diagram read; R_MERMAID_NONE for an empty text or an error.
+     */
+    public static int Rmermaid_view_get_kind(int view) {
+        MethodHandle $h = Rmermaid_view_get_kind$;
+        if ($h == null) Rmermaid_view_get_kind$ = $h = find("Rmermaid_view_get_kind", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_error_line$;
+
+    /**
+     * The line (from 1) of the first error of the text; 0 when it was read.
+     */
+    public static int Rmermaid_view_get_error_line(int view) {
+        MethodHandle $h = Rmermaid_view_get_error_line$;
+        if ($h == null) Rmermaid_view_get_error_line$ = $h = find("Rmermaid_view_get_error_line", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_error$;
+
+    /**
+     * What the error is ("unknown statement \"foo\""); "" when none.
+     */
+    public static String Rmermaid_view_get_error(int view) {
+        MethodHandle $h = Rmermaid_view_get_error$;
+        if ($h == null) Rmermaid_view_get_error$ = $h = find("Rmermaid_view_get_error", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(view);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_summary$;
+
+    /**
+     * "flowchart with 12 nodes and 11 links": the accessible name of the view.
+     */
+    public static String Rmermaid_view_get_summary(int view) {
+        MethodHandle $h = Rmermaid_view_get_summary$;
+        if ($h == null) Rmermaid_view_get_summary$ = $h = find("Rmermaid_view_get_summary", FunctionDescriptor.of(ADDRESS, JAVA_INT));
+        try {
+            MemorySegment $r = (MemorySegment) $h.invokeExact(view);
+            return text($r);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_node_count$;
+
+    /**
+     * The nodes of a flowchart or a state diagram (states, the start
+     * and end points), the participants of a sequence diagram, the slices of
+     * a pie.
+     */
+    public static int Rmermaid_view_get_node_count(int view) {
+        MethodHandle $h = Rmermaid_view_get_node_count$;
+        if ($h == null) Rmermaid_view_get_node_count$ = $h = find("Rmermaid_view_get_node_count", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_node$;
+
+    /**
+     * A node: its name in the text, its label, and its rectangle in the
+     * units of the diagram (Rmermaid_view_get_scale gives the size on screen).
+     * Any pointer may be NULL. The texts are valid until the source changes.
+     * Returns: R_FALSE when `index` is out of range.
+     */
+    public static int Rmermaid_view_get_node(int view, int index, String[] id, String[] label, float[] x, float[] y, float[] width, float[] height) {
+        MethodHandle $h = Rmermaid_view_get_node$;
+        if ($h == null) Rmermaid_view_get_node$ = $h = find("Rmermaid_view_get_node", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment id$ = id == null ? MemorySegment.NULL : $a.allocate(ADDRESS);
+            MemorySegment label$ = label == null ? MemorySegment.NULL : $a.allocate(ADDRESS);
+            MemorySegment x$ = x == null ? MemorySegment.NULL : $a.allocate(JAVA_FLOAT);
+            MemorySegment y$ = y == null ? MemorySegment.NULL : $a.allocate(JAVA_FLOAT);
+            MemorySegment width$ = width == null ? MemorySegment.NULL : $a.allocate(JAVA_FLOAT);
+            MemorySegment height$ = height == null ? MemorySegment.NULL : $a.allocate(JAVA_FLOAT);
+            int $r = (int) $h.invokeExact(view, index, id$, label$, x$, y$, width$, height$);
+            if (id != null && id.length > 0) id[0] = text(id$.get(ADDRESS, 0));
+            if (label != null && label.length > 0) label[0] = text(label$.get(ADDRESS, 0));
+            if (x != null && x.length > 0) x[0] = x$.get(JAVA_FLOAT, 0);
+            if (y != null && y.length > 0) y[0] = y$.get(JAVA_FLOAT, 0);
+            if (width != null && width.length > 0) width[0] = width$.get(JAVA_FLOAT, 0);
+            if (height != null && height.length > 0) height[0] = height$.get(JAVA_FLOAT, 0);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_edge_count$;
+
+    /**
+     * Links of a graph, transitions of a state diagram, messages of a sequence diagram.
+     */
+    public static int Rmermaid_view_get_edge_count(int view) {
+        MethodHandle $h = Rmermaid_view_get_edge_count$;
+        if ($h == null) Rmermaid_view_get_edge_count$ = $h = find("Rmermaid_view_get_edge_count", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_edge$;
+
+    /**
+     * The nodes a link goes from and to (indices of Rmermaid_view_get_node), and its label.
+     */
+    public static int Rmermaid_view_get_edge(int view, int index, int[] from, int[] to_, String[] label) {
+        MethodHandle $h = Rmermaid_view_get_edge$;
+        if ($h == null) Rmermaid_view_get_edge$ = $h = find("Rmermaid_view_get_edge", FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment from$ = from == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment to_$ = to_ == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            MemorySegment label$ = label == null ? MemorySegment.NULL : $a.allocate(ADDRESS);
+            int $r = (int) $h.invokeExact(view, index, from$, to_$, label$);
+            if (from != null && from.length > 0) from[0] = from$.get(JAVA_INT, 0);
+            if (to_ != null && to_.length > 0) to_[0] = to_$.get(JAVA_INT, 0);
+            if (label != null && label.length > 0) label[0] = text(label$.get(ADDRESS, 0));
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_diagram_size$;
+
+    /**
+     * The size of the diagram in its own units (at the font size of the widget).
+     */
+    public static void Rmermaid_view_get_diagram_size(int view, float[] width, float[] height) {
+        MethodHandle $h = Rmermaid_view_get_diagram_size$;
+        if ($h == null) Rmermaid_view_get_diagram_size$ = $h = find("Rmermaid_view_get_diagram_size", FunctionDescriptor.ofVoid(JAVA_INT, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment width$ = width == null ? MemorySegment.NULL : $a.allocate(JAVA_FLOAT);
+            MemorySegment height$ = height == null ? MemorySegment.NULL : $a.allocate(JAVA_FLOAT);
+            $h.invokeExact(view, width$, height$);
+            if (width != null && width.length > 0) width[0] = width$.get(JAVA_FLOAT, 0);
+            if (height != null && height.length > 0) height[0] = height$.get(JAVA_FLOAT, 0);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_set_fit$;
+
+    public static void Rmermaid_view_set_fit(int view, int fit) {
+        MethodHandle $h = Rmermaid_view_set_fit$;
+        if ($h == null) Rmermaid_view_set_fit$ = $h = find("Rmermaid_view_set_fit", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT));
+        try {
+            $h.invokeExact(view, fit);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_fit$;
+
+    public static int Rmermaid_view_get_fit(int view) {
+        MethodHandle $h = Rmermaid_view_get_fit$;
+        if ($h == null) Rmermaid_view_get_fit$ = $h = find("Rmermaid_view_get_fit", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        try {
+            int $r = (int) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_set_zoom$;
+
+    /**
+     * A factor applied to the size of the diagram (1 by default; 0.25 to 8).
+     */
+    public static void Rmermaid_view_set_zoom(int view, float zoom) {
+        MethodHandle $h = Rmermaid_view_set_zoom$;
+        if ($h == null) Rmermaid_view_set_zoom$ = $h = find("Rmermaid_view_set_zoom", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT));
+        try {
+            $h.invokeExact(view, zoom);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_zoom$;
+
+    public static float Rmermaid_view_get_zoom(int view) {
+        MethodHandle $h = Rmermaid_view_get_zoom$;
+        if ($h == null) Rmermaid_view_get_zoom$ = $h = find("Rmermaid_view_get_zoom", FunctionDescriptor.of(JAVA_FLOAT, JAVA_INT));
+        try {
+            float $r = (float) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_get_scale$;
+
+    /**
+     * The scale the diagram is drawn at: the zoom, and what the fit made of it.
+     */
+    public static float Rmermaid_view_get_scale(int view) {
+        MethodHandle $h = Rmermaid_view_get_scale$;
+        if ($h == null) Rmermaid_view_get_scale$ = $h = find("Rmermaid_view_get_scale", FunctionDescriptor.of(JAVA_FLOAT, JAVA_INT));
+        try {
+            float $r = (float) $h.invokeExact(view);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_save_png$;
+
+    /**
+     * Writes the view as shown as a PNG file (the window is captured,
+     * Rwindow_capture). Returns: R_FALSE when the view is not in a shown
+     * window, the backend cannot capture, or the file cannot be written.
+     */
+    public static int Rmermaid_view_save_png(int view, String path) {
+        MethodHandle $h = Rmermaid_view_save_png$;
+        if ($h == null) Rmermaid_view_save_png$ = $h = find("Rmermaid_view_save_png", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment path$ = path == null ? MemorySegment.NULL : utf8($a, path);
+            int $r = (int) $h.invokeExact(view, path$);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_save_svg$;
+
+    /**
+     * Writes the diagram as an SVG file, in the colors of the theme.
+     */
+    public static int Rmermaid_view_save_svg(int view, String path) {
+        MethodHandle $h = Rmermaid_view_save_svg$;
+        if ($h == null) Rmermaid_view_save_svg$ = $h = find("Rmermaid_view_save_svg", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment path$ = path == null ? MemorySegment.NULL : utf8($a, path);
+            int $r = (int) $h.invokeExact(view, path$);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_view_to_svg$;
+
+    /**
+     * The diagram as an SVG document, to release with Rmemory_free.
+     * `size` receives its length in bytes, and may be NULL.
+     */
+    public static byte[] Rmermaid_view_to_svg(int view) {
+        MethodHandle $h = Rmermaid_view_to_svg$;
+        if ($h == null) Rmermaid_view_to_svg$ = $h = find("Rmermaid_view_to_svg", FunctionDescriptor.of(ADDRESS, JAVA_INT, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment size$ = $a.allocate(JAVA_LONG);
+            MemorySegment $r = (MemorySegment) $h.invokeExact(view, size$);
+            if ($r.equals(MemorySegment.NULL)) return null;
+            byte[] $data = $r.reinterpret(size$.get(JAVA_LONG, 0)).toArray(JAVA_BYTE);
+            Rmemory_free($r);
+            return $data;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_check$;
+
+    /**
+     * Reads a text without drawing it: what an editor checks as the
+     * user types. Callable from any thread.
+     * error_line Receives the line of the first error (from 1), 0 when none; may be NULL.
+     * Returns: The kind of diagram; R_MERMAID_NONE when the text is empty or has an error.
+     */
+    public static int Rmermaid_check(String source, int[] error_line) {
+        MethodHandle $h = Rmermaid_check$;
+        if ($h == null) Rmermaid_check$ = $h = find("Rmermaid_check", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment source$ = source == null ? MemorySegment.NULL : utf8($a, source);
+            MemorySegment error_line$ = error_line == null ? MemorySegment.NULL : $a.allocate(JAVA_INT);
+            int $r = (int) $h.invokeExact(source$, error_line$);
+            if (error_line != null && error_line.length > 0) error_line[0] = error_line$.get(JAVA_INT, 0);
+            return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rmermaid_check_message$;
+
+    /**
+     * What the first error of a text is ("unknown statement \"foo\""),
+     * to release with Rmemory_free; NULL when the text has none. `size`
+     * receives its length in bytes, and may be NULL. Callable from any thread.
+     */
+    public static byte[] Rmermaid_check_message(String source) {
+        MethodHandle $h = Rmermaid_check_message$;
+        if ($h == null) Rmermaid_check_message$ = $h = find("Rmermaid_check_message", FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS));
+        try (Arena $a = Arena.ofConfined()) {
+            MemorySegment source$ = source == null ? MemorySegment.NULL : utf8($a, source);
+            MemorySegment size$ = $a.allocate(JAVA_LONG);
+            MemorySegment $r = (MemorySegment) $h.invokeExact(source$, size$);
+            if ($r.equals(MemorySegment.NULL)) return null;
+            byte[] $data = $r.reinterpret(size$.get(JAVA_LONG, 0)).toArray(JAVA_BYTE);
+            Rmemory_free($r);
+            return $data;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rdialog_open$;
 
     /**
@@ -32937,6 +36248,38 @@ public final class R {
      */
     public static void Rshare_show(RShareDesc desc, RDeviceCallback callback) {
         Rshare_show(desc, callback, (MemorySegment) null);
+    }
+
+    private static MethodHandle Rdevice_set_restored_callback$;
+
+    /**
+     * Sets the function that gets the answers to requests made before
+     * a restart. Set it at the start, after Rinit: the answers waiting are
+     * then given to it, and those that come later too, on the UI thread at a
+     * later frame (never inside this call), each once. Until a callback is
+     * set they are kept (Android: also across further restarts, for a day).
+     * `callback` NULL keeps them again. Forgotten by Rshutdown.
+     */
+    public static void Rdevice_set_restored_callback(RDeviceRestoredCallback callback, MemorySegment user_data) {
+        MethodHandle $h = Rdevice_set_restored_callback$;
+        if ($h == null) Rdevice_set_restored_callback$ = $h = find("Rdevice_set_restored_callback", FunctionDescriptor.ofVoid(ADDRESS, ADDRESS));
+        try {
+            $h.invokeExact(upcall(callback), (MemorySegment) (user_data == null ? MemorySegment.NULL : user_data));
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    /**
+     * Sets the function that gets the answers to requests made before
+     * a restart. Set it at the start, after Rinit: the answers waiting are
+     * then given to it, and those that come later too, on the UI thread at a
+     * later frame (never inside this call), each once. Until a callback is
+     * set they are kept (Android: also across further restarts, for a day).
+     * `callback` NULL keeps them again. Forgotten by Rshutdown.
+     */
+    public static void Rdevice_set_restored_callback(RDeviceRestoredCallback callback) {
+        Rdevice_set_restored_callback(callback, (MemorySegment) null);
     }
 
     private static MethodHandle Rviewport_set_texture$;
@@ -36397,6 +39740,26 @@ public final class R {
         }
     }
 
+    private static MethodHandle Rhost_service_restored$;
+
+    /**
+     * The answer to a request made before the application was started
+     * again (an embedder whose process the system ended while its screen was
+     * in front), for the Rdevice_set_restored_callback of the application:
+     * `service` is the kind of request it was (not R_HOST_SERVICE_SHARE); the
+     * files are copied. Kept until the application sets the callback, then
+     * given to it at a later frame. Any thread.
+     */
+    public static void Rhost_service_restored(int service, int result, RPickedFile files, int count) {
+        MethodHandle $h = Rhost_service_restored$;
+        if ($h == null) Rhost_service_restored$ = $h = find("Rhost_service_restored", FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT));
+        try {
+            $h.invokeExact(service, result, (MemorySegment) (files == null ? MemorySegment.NULL : files.segment()), count);
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
     private static MethodHandle Rtest_set_deterministic$;
 
     /**
@@ -36423,6 +39786,30 @@ public final class R {
         try {
             int $r = (int) $h.invokeExact();
             return $r;
+        } catch (Throwable $t) {
+            throw fail($t);
+        }
+    }
+
+    private static MethodHandle Rtest_set_fake_media$;
+
+    /**
+     * Media players (raven_controls.h, VIDEO AND SOUND) made from now
+     * on play a fake clip instead of their file: `duration` seconds of
+     * `width` x `height` pictures, `fps` per second, computed from the time
+     * (the red channel of the top-left pixel is the number of the picture,
+     * modulo 256), with a sound track. It plays on the clock of the
+     * animations, so with Rtest_set_deterministic each frame is 1/60 s of
+     * it. It opens at the first frame after the load; a source whose name
+     * contains "invalid" fails then, one that ends in .wav, .mp3, .m4a, .aac,
+     * .ogg or .flac has no picture. Rmedia_is_supported is then R_TRUE.
+     * A duration of 0 or less gives the media of the system back.
+     */
+    public static void Rtest_set_fake_media(double duration, int width, int height, double fps) {
+        MethodHandle $h = Rtest_set_fake_media$;
+        if ($h == null) Rtest_set_fake_media$ = $h = find("Rtest_set_fake_media", FunctionDescriptor.ofVoid(JAVA_DOUBLE, JAVA_INT, JAVA_INT, JAVA_DOUBLE));
+        try {
+            $h.invokeExact(duration, width, height, fps);
         } catch (Throwable $t) {
             throw fail($t);
         }

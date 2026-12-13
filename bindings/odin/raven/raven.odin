@@ -40,7 +40,7 @@ Ruint :: u32
 
 RAVEN_VERSION_MAJOR :: 0
 RAVEN_VERSION_MINOR :: 3
-RAVEN_VERSION_PATCH :: 0
+RAVEN_VERSION_PATCH :: 1
 RAVEN_API_VERSION :: "0.3"
 R_FALSE :: 0
 R_TRUE :: 1
@@ -177,6 +177,16 @@ R_WINDOW_SYSTEM_COCOA :: 0x0094
 R_WINDOW_SYSTEM_EMSCRIPTEN :: 0x0095
 R_WINDOW_SYSTEM_ANDROID :: 0x0096
 R_WINDOW_SYSTEM_UIKIT :: 0x0097
+
+// Whether the state of a widget is remembered with the window it is in
+// (Rwidget_set_remember, Remember="..." in XML). See Rwindow_set_remember.
+RRemember :: i32
+// Named Splitters, TabViews, Switchers, Tables, TreeViews, Expanders and DockAreas are remembered; ScrollBoxes are not.
+R_REMEMBER_DEFAULT :: 0x0D10
+// Remembered when it has a name, a ScrollBox (its scroll offset) too.
+R_REMEMBER_ALWAYS :: 0x0D11
+// Neither the widget nor what it contains is remembered.
+R_REMEMBER_NEVER :: 0x0D12
 
 // What a text input holds: on mobile it picks the on-screen keyboard (letters, @, digits...).
 RTextInputType :: i32
@@ -781,8 +791,16 @@ R_WIDGET_CAROUSEL :: 0x0236
 R_WIDGET_SYSTEM_WEB_VIEW :: 0x0237
 // The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h).
 R_WIDGET_DIFF_VIEW :: 0x0238
+// A diagram written in Mermaid: flowchart, sequence, state, pie (raven_tools.h).
+R_WIDGET_MERMAID_VIEW :: 0x0239
+// A Table whose rows nest (files and folders): a hierarchy with columns, stored or virtual (raven_controls.h).
+R_WIDGET_TREE_TABLE :: 0x023A
+// Styled text edited: paragraphs, titles, lists, quotes, code; bold, italic, links; Markdown and HTML (raven_text_editor.h).
+R_WIDGET_RICH_TEXT_EDITOR :: 0x023B
+// The picture of a media player, with controls (raven_controls.h, VIDEO AND SOUND).
+R_WIDGET_VIDEO_VIEW :: 0x023C
 // A vector map: Mapbox Vector Tiles drawn as a MapLibre style says, panned and zoomed (RAVEN_WITH_VECTOR_MAP).
-R_WIDGET_VECTOR_MAP :: 0x0239
+R_WIDGET_VECTOR_MAP :: 0x023D
 
 RHAlign :: i32
 R_HALIGN_FILL :: 0x0240
@@ -1106,6 +1124,33 @@ R_SYSTEM_WEB_VIEW_LOADED :: 0x0B93
 // The page could not be loaded, or the engine showing it stopped (Rsystem_web_view_get_error).
 R_SYSTEM_WEB_VIEW_FAILED :: 0x0B94
 
+// Where a media player is (Rmedia_player_get_state).
+RMediaState :: i32
+// Nothing is loaded.
+R_MEDIA_EMPTY :: 0x0CD0
+// A file or an address is being opened: its duration and its size are not known yet.
+R_MEDIA_LOADING :: 0x0CD1
+// Loaded and still: paused, stopped, or loaded without being played.
+R_MEDIA_PAUSED :: 0x0CD2
+R_MEDIA_PLAYING :: 0x0CD3
+// It played to its end (without Loop); Rmedia_player_play starts it again.
+R_MEDIA_ENDED :: 0x0CD4
+// It cannot be played (Rmedia_player_get_error).
+R_MEDIA_ERROR :: 0x0CD5
+
+// What a media player tells (Rmedia_player_set_event_callback).
+RMediaEvent :: i32
+// The state changed (Rmedia_player_get_state).
+R_MEDIA_EVENT_STATE :: 0x0CD8
+// It is opened: its duration, the size of its picture and its tracks are known.
+R_MEDIA_EVENT_LOADED :: 0x0CD9
+// The position moved: about four times a second while it plays, and after a seek.
+R_MEDIA_EVENT_TIME :: 0x0CDA
+// It played to its end. With Loop it starts again instead, and this is not sent.
+R_MEDIA_EVENT_ENDED :: 0x0CDB
+// It cannot be played: a missing file, a format the system does not read... (Rmedia_player_get_error).
+R_MEDIA_EVENT_ERROR :: 0x0CDC
+
 // How the rows of a Table are selected (Rtable_set_selection_mode).
 RTableSelectionMode :: i32
 // One row at a time (the default).
@@ -1125,6 +1170,13 @@ R_TABLE_COLUMN_TEXT :: 0x0BD0
 R_TABLE_COLUMN_CHECK :: 0x0BD1
 // A progress bar, from a number 0..1 or a percentage ("45%"); an empty cell shows nothing.
 R_TABLE_COLUMN_PROGRESS :: 0x0BD2
+
+// What a DatePicker chooses (SelectionMode="Single|Range" in XML).
+RDateSelectionMode :: i32
+// One date (the default): Rdate_picker_get_date.
+R_DATE_SELECTION_SINGLE :: 0x0D00
+// A first and a last day: Rdate_picker_get_selection.
+R_DATE_SELECTION_RANGE :: 0x0D01
 
 // How Rpdf_view_find compares (a bitmask).
 RPdfFindFlags :: i32
@@ -1198,6 +1250,31 @@ RMarkerKind :: i32
 R_MARKER_ERROR :: 0x0350
 R_MARKER_WARNING :: 0x0351
 R_MARKER_INFO :: 0x0352
+
+// Looks of text: a bitmask.
+RRichTextStyle :: i32
+R_RICH_TEXT_BOLD :: 1
+R_RICH_TEXT_ITALIC :: 2
+R_RICH_TEXT_UNDERLINE :: 4
+R_RICH_TEXT_STRIKETHROUGH :: 8
+// Inline code: a monospace font on a tile.
+R_RICH_TEXT_CODE :: 0x0010
+// Only in what Rrich_text_editor_get_style returns: the text is a link (Rrich_text_editor_set_link sets it).
+R_RICH_TEXT_LINK :: 0x0020
+
+// Kinds of paragraphs.
+RRichTextBlock :: i32
+R_RICH_TEXT_PARAGRAPH :: 0x0CC0
+R_RICH_TEXT_HEADING_1 :: 0x0CC1
+R_RICH_TEXT_HEADING_2 :: 0x0CC2
+R_RICH_TEXT_HEADING_3 :: 0x0CC3
+// An item of a bulleted list.
+R_RICH_TEXT_BULLET_LIST :: 0x0CC4
+// An item of a numbered list: numbered 1, 2, 3... in its list and its level.
+R_RICH_TEXT_NUMBERED_LIST :: 0x0CC5
+R_RICH_TEXT_QUOTE :: 0x0CC6
+// A line of a block of code: monospace, kept as typed, no looks.
+R_RICH_TEXT_CODE_BLOCK :: 0x0CC7
 
 // Buttons of a header bar.
 RHeaderButtons :: i32
@@ -1307,6 +1384,22 @@ R_DIFF_IGNORE_TRAILING_SPACE :: 1
 R_DIFF_IGNORE_SPACE :: 2
 // Upper and lower case letters are the same (A to Z).
 R_DIFF_IGNORE_CASE :: 4
+
+RMermaidKind :: i32
+// No diagram: the text is empty, or could not be read (Rmermaid_view_get_error).
+R_MERMAID_NONE :: 0x0CF0
+R_MERMAID_FLOWCHART :: 0x0CF1
+R_MERMAID_SEQUENCE :: 0x0CF2
+R_MERMAID_STATE :: 0x0CF3
+R_MERMAID_PIE :: 0x0CF4
+
+RMermaidFit :: i32
+// Scaled down to the width of the widget, never up (the default).
+R_MERMAID_FIT_WIDTH :: 0x0CF8
+// Its own size (times the zoom); put it in a ScrollBox to scroll.
+R_MERMAID_FIT_NONE :: 0x0CF9
+// Scaled up or down to fill the widget, its proportions kept.
+R_MERMAID_FIT_CONTAIN :: 0x0CFA
 
 // How much a notification of the system asks for attention (Rnotification_show).
 RNotificationUrgency :: i32
@@ -1433,6 +1526,19 @@ R_HAPTIC_SELECTION :: 0x0C33
 R_HAPTIC_SUCCESS :: 0x0C34
 R_HAPTIC_WARNING :: 0x0C35
 R_HAPTIC_ERROR :: 0x0C36
+
+// Which request an answer given after a restart was for (Rdevice_set_restored_callback).
+RDeviceRequest :: i32
+// Rfile_open_async.
+R_DEVICE_REQUEST_OPEN_FILES :: 0x0C50
+// Rfile_save_async, Rfile_export_async.
+R_DEVICE_REQUEST_SAVE_FILE :: 0x0C51
+// Rfile_select_folder_async.
+R_DEVICE_REQUEST_SELECT_FOLDER :: 0x0C52
+// Rcamera_take_photo.
+R_DEVICE_REQUEST_TAKE_PHOTO :: 0x0C53
+// Rphoto_pick.
+R_DEVICE_REQUEST_PICK_PHOTOS :: 0x0C54
 
 // How a spring moves. Animations in Raven are springs, as on iOS: a value is
 // pulled toward its target and may run past it before settling, which is what
@@ -1808,8 +1914,24 @@ RTableSortCallback :: #type proc "c" (table: Rid, column: i32, descending: i32, 
 // user can correct it; after a click elsewhere the edit is dropped.
 // Without a callback, a stored table keeps every text.
 RTableCellEditedCallback :: #type proc "c" (table: Rid, row: i32, column: i32, text: cstring, user_data: rawptr) -> i32
+// Called when a node opens (before its children are asked: they can be added or loaded then) or closes.
+RTreeTableExpandCallback :: #type proc "c" (tree_table: Rid, node: i32, expanded: i32, user_data: rawptr)
+// Virtual tree: how many children `node` has (0: the top-level nodes).
+RTreeTableChildCountCallback :: #type proc "c" (tree_table: Rid, node: i32, user_data: rawptr) -> i32
+// Virtual tree: the child of `parent` at `index` (0 .. count - 1), a positive number naming it.
+RTreeTableChildCallback :: #type proc "c" (tree_table: Rid, parent: i32, index: i32, user_data: rawptr) -> i32
+// Virtual tree: whether `node` has children (or may have: a folder not read yet), to draw its chevron.
+RTreeTableHasChildrenCallback :: #type proc "c" (tree_table: Rid, node: i32, user_data: rawptr) -> i32
+// Virtual tree: the text of a cell of `node`. NULL is "".
+RTreeTableNodeTextCallback :: #type proc "c" (tree_table: Rid, node: i32, column: i32, user_data: rawptr) -> cstring
+// Virtual tree: the icon of `node` (a texture, Ricon_get("folder")), or R_INVALID_ID.
+RTreeTableNodeIconCallback :: #type proc "c" (tree_table: Rid, node: i32, user_data: rawptr) -> Rid
 // Called when the user chooses a date. This also fires the action of the widget.
 RDateChangedCallback :: #type proc "c" (date_picker: Rid, year: i32, month: i32, day: i32, user_data: rawptr)
+// Called once per range the user chooses (in the calendar or with a
+// preset), not on the first click. The changed callback is called then too,
+// with the first day, and the action of the widget is fired.
+RDateSelectionCallback :: #type proc "c" (date_picker: Rid, start_year: i32, start_month: i32, start_day: i32, end_year: i32, end_month: i32, end_day: i32, user_data: rawptr)
 // Called when the user changes the time. This also fires the action of the widget.
 RTimeChangedCallback :: #type proc "c" (time_picker: Rid, hour: i32, minute: i32, second: i32, user_data: rawptr)
 // Called by the button of a message, which then hides. This also fires the action of the widget.
@@ -1888,6 +2010,8 @@ RSystemWebViewCallCallback :: #type proc "c" (view: Rid, id: u64, name: cstring,
 // which loads in this view when allowed, without being asked again.
 RSystemWebViewNavigationCallback :: #type proc "c" (view: Rid, url: cstring, new_window: i32, user_data: rawptr) -> i32
 RSystemWebViewEventCallback :: #type proc "c" (view: Rid, event: RSystemWebViewEvent, user_data: rawptr)
+RMediaEventCallback :: #type proc "c" (player: Rid, event: RMediaEvent, user_data: rawptr)
+RVideoViewFullscreenCallback :: #type proc "c" (view: Rid, fullscreen: i32, user_data: rawptr)
 // Called when the user zoomed (to zoom other editors the same, or to keep it for the next time).
 RTextEditorZoomCallback :: #type proc "c" (editor: Rid, zoom: f32, user_data: rawptr)
 // Called each time the editor gathers its proposals, with the
@@ -1905,6 +2029,13 @@ RTextEditorHoverCallback :: #type proc "c" (editor: Rid, line: i32, column: i32,
 // undoing...) or by Rtext_editor_insert_text. The action of the widget
 // (OnChanged in XML) fires at the same time.
 RTextEditorChangedCallback :: #type proc "c" (editor: Rid, user_data: rawptr)
+// Called after each change of the document (typing, pasting, undoing, formatting, the set functions). The action of the widget (OnChanged) fires too.
+RRichTextChangedCallback :: #type proc "c" (editor: Rid, user_data: rawptr)
+// Called when a link is followed: Ctrl+click (Cmd+click), or a
+// click when the editor is read-only. Without a callback, a link
+// written action:name fires the action "name" and http, https and mailto
+// links open in the browser (Ropen_url).
+RRichTextLinkCallback :: #type proc "c" (editor: Rid, url: cstring, user_data: rawptr)
 // Called when the tray icon is clicked (Rtray_set_clicked_callback).
 RTrayClickedCallback :: #type proc "c" (tray: Rid, button: RMouseButton, user_data: rawptr)
 // Called when the user closes a panel, before it is deleted.
@@ -1988,6 +2119,10 @@ RPermissionCallback :: #type proc "c" (permission: RPermission, status: RPermiss
 // sheet. `files` (count of them) are what it gave: none unless `result` is
 // R_DEVICE_DONE. Called on the UI thread, once.
 RDeviceCallback :: #type proc "c" (result: RDeviceResult, files: ^RPickedFile, count: i32, user_data: rawptr)
+// The answer to a request made before the application was started
+// again (Rdevice_set_restored_callback): `request` tells which kind it was,
+// the rest is what its RDeviceCallback would have been given.
+RDeviceRestoredCallback :: #type proc "c" (request: RDeviceRequest, result: RDeviceResult, files: ^RPickedFile, count: i32, user_data: rawptr)
 // Called on the render thread each time the window is rendered.
 // State you bind (pipeline, descriptor sets, viewport, scissor) does not
 // need to be restored. NULL removes the callback.
@@ -3098,13 +3233,23 @@ foreign lib {
 	// Closes a window and deletes its content widgets.
 	Rwindow_destroy :: proc(window: Rid) ---
 	Rwindow_is_valid :: proc(window: Rid) -> i32 ---
-	// Returns: The number of open windows, hidden ones included.
+	// Number of windows of the application: every window made with
+	// Rwindow_create or from XML that is not destroyed yet, the hidden ones,
+	// the splash screen, owned windows (Rwindow_set_owner), the floating
+	// windows of dock areas and a window Raven opened to show a dialog
+	// included. The window of an inspector (Rwindow_get_inspector) and the
+	// one that shows an island in the camera housing are not counted: they
+	// belong to their window. A window is no longer counted from the moment
+	// it starts to be destroyed (Rwindow_destroy, closed, or with its
+	// owner). Menus, lists and popups are inside their window
+	// (Rwindow_get_popup_count).
 	Rwindow_get_count :: proc() -> i32 ---
-	// An open window, from 0 to Rwindow_get_count() - 1. The order is the
-	// order of creation until a window closes; after that, a new window may
-	// take its place.
-	// Returns: R_INVALID_ID for an index out of range.
-	Rwindow_get :: proc(index: i32) -> Rid ---
+	// Returns: The index-th window, from 0 to Rwindow_get_count() - 1, in the
+	// order they were created; R_INVALID_ID out of range. Destroying a window
+	// moves the ones after it down, and takes the windows it owns with it:
+	// to destroy several, read the handles first, then destroy the ones that
+	// are still valid (Rwindow_is_valid).
+	Rwindow_get_at :: proc(index: i32) -> Rid ---
 	// Sets the root widget of the window. The window takes ownership of
 	// the widget; the previous content is deleted.
 	Rwindow_set_content :: proc(window: Rid, widget: Rid) ---
@@ -3458,6 +3603,63 @@ foreign lib {
 	Rdrag_external_is_active :: proc() -> i32 ---
 	Rwindow_register_shortcut :: proc(window: Rid, key: RKey, modifiers: u32, action: cstring) ---
 	Rwindow_unregister_shortcut :: proc(window: Rid, key: RKey, modifiers: u32) ---
+	// The name of the application, as a reverse domain name
+	// ("com.example.notes"): the folder of its remembered state. May be
+	// called before Rinit. Without it, RInitDesc::app_name is used, else
+	// "raven". Characters other than letters, digits, '.', '-' and '_'
+	// become '_'.
+	Rapp_set_id :: proc(id: cstring) ---
+	// Returns: The id given to Rapp_set_id, else RInitDesc::app_name, else "raven".
+	Rapp_get_id :: proc() -> cstring ---
+	// Remembers the window under `key` (several windows take
+	// different keys): what was saved under that key is put back now, the
+	// size and place at once and the state of the widgets at the next
+	// layout, then the window is saved as it changes. NULL stops remembering
+	// it (what was saved stays). To see no jump from the default size,
+	// create the window with R_WINDOW_HIDDEN, call this, then Rwindow_show
+	// (XML does that for Remember="key").
+	Rwindow_set_remember :: proc(window: Rid, key: cstring) ---
+	// Returns: The key given to Rwindow_set_remember, or NULL.
+	Rwindow_get_remember :: proc(window: Rid) -> cstring ---
+	// Saves the window and its widgets now and writes the file.
+	// Returns: R_FALSE when the window is not remembered or the file cannot be written.
+	Rwindow_save_state :: proc(window: Rid) -> i32 ---
+	// Puts back what was saved for the window now (its widgets
+	// included): after the application has built content that was not there
+	// at Rwindow_set_remember. Returns: R_FALSE when nothing was saved for it.
+	Rwindow_restore_state :: proc(window: Rid) -> i32 ---
+	// Whether a widget, and what it contains, is remembered with its window. Default: R_REMEMBER_DEFAULT.
+	Rwidget_set_remember :: proc(widget: Rid, mode: RRemember) ---
+	Rwidget_get_remember :: proc(widget: Rid) -> RRemember ---
+	// Keeps a value of the application in the same file (the last
+	// file opened, a choice of the user): it is there at the next launch.
+	// NULL removes it. Written with the rest (Rstate_save to write now).
+	Rstate_set_string :: proc(key: cstring, value: cstring) ---
+	// Returns: The value kept under `key`, or `fallback`. Valid until that value changes.
+	Rstate_get_string :: proc(key: cstring, fallback: cstring) -> cstring ---
+	// Forgets everything remembered (windows, widgets and values); the
+	// file is emptied at the next save. A window still remembered is saved
+	// again when it changes or closes: Rwindow_set_remember(window, NULL)
+	// first for a next launch that starts from the defaults.
+	Rstate_clear :: proc() ---
+	// Writes what changed now. Returns: R_FALSE when the file cannot be written.
+	Rstate_save :: proc() -> i32 ---
+	// The file of the remembered state. NULL (the default): state.ini
+	// in a folder named after Rapp_get_id in RAVEN_STATE_DIR when that
+	// variable is set, else in
+	//   Windows   %APPDATA%
+	//   macOS     ~/Library/Application Support (iOS: in the sandbox of the application)
+	//   Linux     $XDG_STATE_HOME, else ~/.local/state
+	//   Android   the internal storage of the application
+	//   browsers  /persistent when the application mounted it (Rweb_mount_persistent): kept in IndexedDB
+	// A run driven by the environment (RAVEN_HEADLESS, RAVEN_SCRIPT...) has no
+	// file unless RAVEN_STATE_DIR is set or a path given here: it remembers in
+	// memory only, and Rstate_get_path gives "".
+	Rstate_set_path :: proc(path: cstring) ---
+	// Returns: The file of the remembered state (it may not exist yet).
+	Rstate_get_path :: proc() -> cstring ---
+	// Seconds a change has to settle before it is written. Default: 1.
+	Rstate_set_save_delay :: proc(seconds: f64) ---
 	// The settings every window follows, unless it has its own.
 	Rtouch_get_settings :: proc(settings: ^RTouchSettings) ---
 	// Changes them; NULL puts back the defaults.
@@ -4205,6 +4407,11 @@ foreign lib {
 	// R_COLOR_CODE, R_COLOR_SEPARATOR, R_COLOR_ACCENT.
 	Rlabel_set_markdown :: proc(label: Rid, enabled: i32) ---
 	Rlabel_get_markdown :: proc(label: Rid) -> i32 ---
+	// Markdown: draws the blocks of code whose language is "mermaid"
+	// as diagrams (on by default; see MERMAID VIEW in raven_tools.h). Off,
+	// they are shown as code. A diagram wider than the label is scaled down.
+	Rlabel_set_mermaid :: proc(label: Rid, enabled: i32) ---
+	Rlabel_get_mermaid :: proc(label: Rid) -> i32 ---
 	Rlabel_set_link_callback :: proc(label: Rid, callback: RLabelLinkCallback, user_data: rawptr) ---
 	// The text of a Markdown label without its marks, as a reader sees it. Valid until the next call.
 	Rlabel_get_plain_text :: proc(label: Rid) -> cstring ---
@@ -4712,6 +4919,75 @@ foreign lib {
 	Rtable_is_cell_checked :: proc(table: Rid, row: i32, column: i32) -> i32 ---
 	// Stored rows: writes "1" or "0" in the cell (no callback is called).
 	Rtable_set_cell_checked :: proc(table: Rid, row: i32, column: i32, checked: i32) ---
+	// Adds a node at the end of the children of `parent` (0: the top
+	// level), with its cells separated by '|' as in Rtable_add_row (NULL:
+	// empty). Returns: The number naming the node (> 0), or 0 on error.
+	Rtree_table_add_node :: proc(tree_table: Rid, parent: i32, cells: cstring) -> i32 ---
+	// Adds a node among the children of `parent` at `index` (from 0; -1 or past the end: last).
+	Rtree_table_insert_node :: proc(tree_table: Rid, parent: i32, index: i32, cells: cstring) -> i32 ---
+	// Removes a node and every node under it.
+	Rtree_table_remove_node :: proc(tree_table: Rid, node: i32) ---
+	// Moves a node, with its subtree, among the children of `parent` at
+	// `index` (-1: last). A node cannot go under itself. Returns: R_TRUE when moved.
+	Rtree_table_move_node :: proc(tree_table: Rid, node: i32, parent: i32, index: i32) -> i32 ---
+	// R_TRUE for a node of the tree table (0, the root, included). Virtual: a node expanded or shown.
+	Rtree_table_is_node_valid :: proc(tree_table: Rid, node: i32) -> i32 ---
+	// Stored nodes, shown or not (the root not counted).
+	Rtree_table_get_node_count :: proc(tree_table: Rid) -> i32 ---
+	// The parent of a node (0 at the top level), -1 for none. Virtual: of a node expanded or shown.
+	Rtree_table_get_parent :: proc(tree_table: Rid, node: i32) -> i32 ---
+	// Children of a node (0: the top-level nodes). Virtual: asks the application.
+	Rtree_table_get_child_count :: proc(tree_table: Rid, node: i32) -> i32 ---
+	// The child of a node at `index`, or 0. Virtual: asks the application.
+	Rtree_table_get_child :: proc(tree_table: Rid, node: i32, index: i32) -> i32 ---
+	// Level of a node: 0 at the top, -1 for none. Virtual: of a node expanded or shown.
+	Rtree_table_get_depth :: proc(tree_table: Rid, node: i32) -> i32 ---
+	// The text of a cell of a stored node, shown or not.
+	Rtree_table_set_node_cell :: proc(tree_table: Rid, node: i32, column: i32, text: cstring) ---
+	// The text of a cell of a node (virtual: asks the application). "" for none.
+	Rtree_table_get_node_cell :: proc(tree_table: Rid, node: i32, column: i32) -> cstring ---
+	// An icon before the text of the first column (Ricon_get("folder"), any texture), R_INVALID_ID for none.
+	Rtree_table_set_node_icon :: proc(tree_table: Rid, node: i32, texture: Rid) ---
+	Rtree_table_get_node_icon :: proc(tree_table: Rid, node: i32) -> Rid ---
+	// A stored node shows a chevron before it has children
+	// (HasChildren="true"): opening it calls the expanded callback, where the
+	// application adds them (now, or later when they are loaded).
+	Rtree_table_set_node_has_children :: proc(tree_table: Rid, node: i32, has_children: i32) ---
+	// Opens or closes a node (a node inside a closed one keeps the state it is given).
+	Rtree_table_set_expanded :: proc(tree_table: Rid, node: i32, expanded: i32) ---
+	Rtree_table_is_expanded :: proc(tree_table: Rid, node: i32) -> i32 ---
+	// Opens a node and every node under it (0: the whole tree). Virtual: asks for every node under it.
+	Rtree_table_expand_all :: proc(tree_table: Rid, node: i32) ---
+	// Closes a node and every node under it (0: the whole tree).
+	Rtree_table_collapse_all :: proc(tree_table: Rid, node: i32) ---
+	// The node shown at a row, 0 for none.
+	Rtree_table_get_row_node :: proc(tree_table: Rid, row: i32) -> i32 ---
+	// The row a node is shown at, -1 when it is inside a closed node (or does not exist).
+	Rtree_table_get_node_row :: proc(tree_table: Rid, node: i32) -> i32 ---
+	// Opens the parents of a stored node and scrolls to it.
+	Rtree_table_reveal_node :: proc(tree_table: Rid, node: i32) ---
+	// Reveals a node and makes it the selection (0: none); the selection callback is not called.
+	Rtree_table_select_node :: proc(tree_table: Rid, node: i32) ---
+	// The node of the selected row (the last one clicked in multiple selection), 0 for none.
+	Rtree_table_get_selected_node :: proc(tree_table: Rid) -> i32 ---
+	// Called when the user or the application opens or closes a node (lazy loading).
+	Rtree_table_set_expanded_callback :: proc(tree_table: Rid, callback: RTreeTableExpandCallback, user_data: rawptr) ---
+	// Makes the tree virtual: the stored nodes are removed and the
+	// application gives the tree with the callbacks, asked for the rows
+	// drawn only. `has_children` may be NULL (the count is asked then).
+	// `child_count` NULL makes the tree stored again, empty.
+	Rtree_table_set_virtual :: proc(tree_table: Rid, child_count: RTreeTableChildCountCallback, child: RTreeTableChildCallback, has_children: RTreeTableHasChildrenCallback, cell_text: RTreeTableNodeTextCallback, user_data: rawptr) ---
+	// Virtual tree: the icons of the nodes.
+	Rtree_table_set_icon_callback :: proc(tree_table: Rid, callback: RTreeTableNodeIconCallback, user_data: rawptr) ---
+	// Virtual tree: the children of `node` changed (0: anything, after a
+	// sort for instance). Their counts are asked again; the nodes that were
+	// open stay open, found again by their numbers.
+	Rtree_table_refresh :: proc(tree_table: Rid, node: i32) ---
+	// Vertical lines that join the children of a node (GuideLines="true").
+	Rtree_table_set_guide_lines :: proc(tree_table: Rid, visible: i32) ---
+	Rtree_table_get_guide_lines :: proc(tree_table: Rid) -> i32 ---
+	// Typing the first letters of a name goes to it (TypeSearch, on by default).
+	Rtree_table_set_type_search :: proc(tree_table: Rid, enabled: i32) ---
 	// Sets the date (today when the picker is created). An invalid date is refused.
 	Rdate_picker_set_date :: proc(date_picker: Rid, year: i32, month: i32, day: i32) ---
 	Rdate_picker_get_date :: proc(date_picker: Rid, year: ^i32, month: ^i32, day: ^i32) ---
@@ -4736,6 +5012,42 @@ foreign lib {
 	Rdate_picker_set_instant :: proc(date_picker: Rid, utc: f64) ---
 	// The first instant of the date in the zone: its midnight (or, where the clocks skip midnight, the time they go to).
 	Rdate_picker_get_instant :: proc(date_picker: Rid) -> f64 ---
+	// One date (default) or a range of two. In the range mode the field
+	// shows "first – last" in the Format of the picker (the placeholder while
+	// there is no range) and the calendar shows two months unless
+	// Rdate_picker_set_month_count says another number.
+	Rdate_picker_set_selection_mode :: proc(date_picker: Rid, mode: RDateSelectionMode) ---
+	Rdate_picker_get_selection_mode :: proc(date_picker: Rid) -> RDateSelectionMode ---
+	// Sets the range (no callback is called): the ends are swapped if the
+	// first is the later, and kept inside the bounds of Rdate_picker_set_range.
+	// The date (Rdate_picker_get_date) becomes the first day. Selection="YYYY-MM-DD/YYYY-MM-DD" in XML.
+	Rdate_picker_set_selection :: proc(date_picker: Rid, start_year: i32, start_month: i32, start_day: i32, end_year: i32, end_month: i32, end_day: i32) ---
+	// The range, first and last day included; R_FALSE (and zeros) when there is none. Any pointer may be NULL.
+	Rdate_picker_get_selection :: proc(date_picker: Rid, start_year: ^i32, start_month: ^i32, start_day: ^i32, end_year: ^i32, end_month: ^i32, end_day: ^i32) -> i32 ---
+	// No range any more: the field shows its placeholder.
+	Rdate_picker_clear_selection :: proc(date_picker: Rid) ---
+	// The range as instants of the time zone of the picker: the first
+	// instant of the first day, and the first instant of the day after the
+	// last one (an end excluded, so that the range holds its last day whole).
+	// R_FALSE (and zeros) when there is no range.
+	Rdate_picker_get_selection_instants :: proc(date_picker: Rid, start_utc: ^f64, end_utc: ^f64) -> i32 ---
+	Rdate_picker_set_selection_callback :: proc(date_picker: Rid, callback: RDateSelectionCallback, user_data: rawptr) ---
+	// The months the calendar shows side by side, 1 to 3; 0 (default): 2 for a range, 1 for a date. Months="2" in XML.
+	Rdate_picker_set_month_count :: proc(date_picker: Rid, months: i32) ---
+	// The months the calendar shows (the default resolved).
+	Rdate_picker_get_month_count :: proc(date_picker: Rid) -> i32 ---
+	// The fewest and the most days a range chosen by the user can have,
+	// both ends counted (2 days = 1 night); 0: no limit. The days that would
+	// break them cannot be clicked as the second end. MinDays, MaxDays in XML.
+	Rdate_picker_set_selection_limits :: proc(date_picker: Rid, min_days: i32, max_days: i32) ---
+	// Shown, dimmed, while a range picker has no range; NULL: "Start date – End date" (Raven.DateRangePlaceholder).
+	Rdate_picker_set_placeholder :: proc(date_picker: Rid, text: cstring) ---
+	// Adds a preset to the column at the left of the calendar: a click
+	// chooses its range at once. Presets="Today|Yesterday|Last7Days|Last30Days|ThisMonth|LastMonth"
+	// in XML adds those computed from the day they are used (their names: Raven.DatePresetToday...).
+	Rdate_picker_add_preset :: proc(date_picker: Rid, label: cstring, start_year: i32, start_month: i32, start_day: i32, end_year: i32, end_month: i32, end_day: i32) ---
+	Rdate_picker_clear_presets :: proc(date_picker: Rid) ---
+	Rdate_picker_get_preset_count :: proc(date_picker: Rid) -> i32 ---
 	Rtime_picker_set_time :: proc(time_picker: Rid, hour: i32, minute: i32, second: i32) ---
 	Rtime_picker_get_time :: proc(time_picker: Rid, hour: ^i32, minute: ^i32, second: ^i32) ---
 	Rtime_picker_set_seconds_visible :: proc(time_picker: Rid, visible: i32) ---
@@ -5274,6 +5586,111 @@ foreign lib {
 	// until WebView2 has made the view, a moment after it is created). NULL
 	// where unsupported.
 	Rsystem_web_view_get_native_handle :: proc(view: Rid) -> rawptr ---
+	// Returns: R_TRUE when the system can play media here (the framework is there).
+	Rmedia_is_supported :: proc() -> i32 ---
+	// Returns: The framework that plays: "AVFoundation", "Media Foundation", "GStreamer"; "" where none.
+	Rmedia_get_backend_name :: proc() -> cstring ---
+	// A player with nothing loaded, for sound or for pictures drawn by the application.
+	Rmedia_player_create :: proc() -> Rid ---
+	// Stops and deletes a player made by Rmedia_player_create (the one of a VideoView goes with it).
+	Rmedia_player_destroy :: proc(player: Rid) ---
+	// Returns: R_TRUE while the player exists (a sound of Rsound_play is gone once it ended).
+	Rmedia_player_is_valid :: proc(player: Rid) -> i32 ---
+	// Opens a file; it is then paused at its start (R_MEDIA_LOADING,
+	// then R_MEDIA_PAUSED). What was loaded before is stopped.
+	// Returns: R_FALSE when it cannot even be opened (the state is then R_MEDIA_ERROR).
+	Rmedia_player_load_file :: proc(player: Rid, path: cstring) -> i32 ---
+	// Opens an address ("https://...", "file:///..."), where the system streams it.
+	Rmedia_player_load_url :: proc(player: Rid, url: cstring) -> i32 ---
+	// Stops and lets go of what is loaded (R_MEDIA_EMPTY).
+	Rmedia_player_close :: proc(player: Rid) ---
+	// Returns: The file or address loaded, "" when none.
+	Rmedia_player_get_source :: proc(player: Rid) -> cstring ---
+	// Plays. While it loads, it plays as soon as it can; at its end, it starts again.
+	Rmedia_player_play :: proc(player: Rid) ---
+	Rmedia_player_pause :: proc(player: Rid) ---
+	// Pauses and goes back to the start.
+	Rmedia_player_stop :: proc(player: Rid) ---
+	// Goes to a time, in seconds from the start (playing or paused, it stays so).
+	Rmedia_player_seek :: proc(player: Rid, seconds: f64) ---
+	Rmedia_player_get_state :: proc(player: Rid) -> RMediaState ---
+	// Returns: Seconds from the start.
+	Rmedia_player_get_position :: proc(player: Rid) -> f64 ---
+	// Returns: Seconds; 0 while it loads, and for a live stream.
+	Rmedia_player_get_duration :: proc(player: Rid) -> f64 ---
+	// Returns: R_TRUE when it has a picture; `width` and `height` (may be NULL) receive its size in pixels.
+	Rmedia_player_get_video_size :: proc(player: Rid, width: ^i32, height: ^i32) -> i32 ---
+	Rmedia_player_has_audio :: proc(player: Rid) -> i32 ---
+	// Returns: Why it cannot be played, "" when all is well.
+	Rmedia_player_get_error :: proc(player: Rid) -> cstring ---
+	// The loudness, 0 (silent) to 1 (as recorded, the default).
+	Rmedia_player_set_volume :: proc(player: Rid, volume: f32) ---
+	Rmedia_player_get_volume :: proc(player: Rid) -> f32 ---
+	Rmedia_player_set_muted :: proc(player: Rid, muted: i32) ---
+	Rmedia_player_is_muted :: proc(player: Rid) -> i32 ---
+	// R_TRUE: at its end it starts again (R_MEDIA_EVENT_ENDED is not sent).
+	Rmedia_player_set_loop :: proc(player: Rid, loop: i32) ---
+	Rmedia_player_get_loop :: proc(player: Rid) -> i32 ---
+	// The speed: 1 normal, 0.5 half, 2 twice (0.25 to 4; the sound follows where the system can).
+	Rmedia_player_set_rate :: proc(player: Rid, rate: f32) ---
+	Rmedia_player_get_rate :: proc(player: Rid) -> f32 ---
+	// The picture of now, as a texture to draw (Rdraw_image, an
+	// Image): brought up to date by this call, so call it each time you
+	// draw, from the UI thread. The same texture all along, while the size of
+	// the picture stays the same. R_INVALID_ID before the first picture.
+	Rmedia_player_get_texture :: proc(player: Rid) -> Rid ---
+	// Returns: The pictures taken from the stream since it was loaded (a measure of the frame rate, a test).
+	Rmedia_player_get_frame_count :: proc(player: Rid) -> i32 ---
+	// Called when the player changes; `player` is the player itself, even for the player of a VideoView.
+	Rmedia_player_set_event_callback :: proc(player: Rid, callback: RMediaEventCallback, user_data: rawptr) ---
+	// Plays a sound once, for the interface (a click, a chime), and
+	// forgets it: the player it makes deletes itself at the end, or on an
+	// error. Several play at once.
+	// volume 0 to 1.
+	// Returns: That player, valid until the sound ends (to stop it sooner);
+	// R_INVALID_ID when it cannot be played.
+	Rsound_play :: proc(path: cstring, volume: f32) -> Rid ---
+	// Stops every sound of Rsound_play.
+	Rsound_stop_all :: proc() ---
+	// VideoView: the picture of a media player, fitted in the widget as an
+	// Image (Rvideo_view_set_stretch), with controls over it when asked:
+	// play / pause, the time, a bar to go anywhere in it, the sound and its
+	// loudness, and full screen when the application handles it. The
+	// keyboard: Space or K plays and pauses, Left / Right go 5 seconds back
+	// and forth, Home / End to the start and the end, Up / Down change the
+	// loudness, M turns the sound off and on. A sound without picture shows
+	// its name. Where media cannot be played (Rmedia_is_supported) it shows
+	// why.
+	//
+	// The action of the widget (Rwidget_set_action, OnChanged in XML) is
+	// fired each time its state changes.
+	Rvideo_view_create :: proc() -> Rid ---
+	// Returns: Its player, for every Rmedia_player_* function (they also take the VideoView itself).
+	Rvideo_view_get_player :: proc(view: Rid) -> Rid ---
+	// Shortcuts for Rmedia_player_load_file / _load_url on its player; with AutoPlay, it plays.
+	Rvideo_view_load_file :: proc(view: Rid, path: cstring) -> i32 ---
+	Rvideo_view_load_url :: proc(view: Rid, url: cstring) -> i32 ---
+	// R_TRUE: what is loaded plays at once (XML AutoPlay). Default R_FALSE.
+	Rvideo_view_set_autoplay :: proc(view: Rid, autoplay: i32) ---
+	Rvideo_view_get_autoplay :: proc(view: Rid) -> i32 ---
+	// How the picture fills the widget, as an Image: R_STRETCH_FIT (the default) keeps all of it.
+	Rvideo_view_set_stretch :: proc(view: Rid, stretch: RStretch) ---
+	Rvideo_view_get_stretch :: proc(view: Rid) -> RStretch ---
+	// R_TRUE shows the controls over the bottom of the picture (XML
+	// Controls): always while it does not play, while the pointer moves
+	// over it or the keyboard uses them; they hide 3 seconds after. Default R_FALSE.
+	Rvideo_view_set_controls :: proc(view: Rid, shown: i32) ---
+	Rvideo_view_get_controls :: proc(view: Rid) -> i32 ---
+	// Returns: R_TRUE while the controls are shown (they hide while it plays).
+	Rvideo_view_are_controls_visible :: proc(view: Rid) -> i32 ---
+	// The controls get a full screen button, which calls this with
+	// the state asked for: the application gives the view the room (hides
+	// what is around it, makes its window fill the screen) and the button
+	// shows the way back. NULL removes the button.
+	Rvideo_view_set_fullscreen_callback :: proc(view: Rid, callback: RVideoViewFullscreenCallback, user_data: rawptr) ---
+	// The state the button shows (also set by its clicks).
+	Rvideo_view_set_fullscreen :: proc(view: Rid, fullscreen: i32) ---
+	Rvideo_view_is_fullscreen :: proc(view: Rid) -> i32 ---
 	Rpdf_document_create :: proc() -> Rid ---
 	Rpdf_document_delete :: proc(document: Rid) ---
 	// The information of the document, shown by readers (the title in their window).
@@ -5583,6 +6000,88 @@ foreign lib {
 	// The color the editor paints a kind of token in: its own, else its theme's. 0 for an invalid kind.
 	Rtext_editor_get_token_color :: proc(editor: Rid, token: RToken, r: ^f32, g: ^f32, b: ^f32, a: ^f32) ---
 	Rtext_editor_set_changed_callback :: proc(editor: Rid, callback: RTextEditorChangedCallback, user_data: rawptr) ---
+	Rrich_text_editor_create :: proc() -> Rid ---
+	// Replaces the document with Markdown (CommonMark: titles, lists, quotes, code, emphasis, links; <u> for underlined). Clears the history. XML: the text inside the element, or Markdown.
+	Rrich_text_editor_set_markdown :: proc(editor: Rid, markdown: cstring) ---
+	// The document as Markdown; set_markdown gives the same document back. Valid until the next call.
+	Rrich_text_editor_get_markdown :: proc(editor: Rid) -> cstring ---
+	// Replaces the document with HTML, keeping what it can hold. Clears the history. XML: Html.
+	Rrich_text_editor_set_html :: proc(editor: Rid, html: cstring) ---
+	// The document as HTML (a fragment: h1-h3, p, ul / ol / li, blockquote, pre, strong, em, u, s, code, a). Valid until the next call.
+	Rrich_text_editor_get_html :: proc(editor: Rid) -> cstring ---
+	// Replaces the document with plain text: a paragraph per line. Clears the history.
+	Rrich_text_editor_set_text :: proc(editor: Rid, text: cstring) ---
+	// The text without its looks, a line per paragraph. Valid until the next call.
+	Rrich_text_editor_get_text :: proc(editor: Rid) -> cstring ---
+	// Types plain text in place of the selection, as one step of the history (the changed callback is called).
+	Rrich_text_editor_insert_text :: proc(editor: Rid, text: cstring) ---
+	// Puts HTML in place of the selection, as pasting it would (one step of the history).
+	Rrich_text_editor_insert_html :: proc(editor: Rid, html: cstring) ---
+	// Puts Markdown in place of the selection (one step of the history).
+	Rrich_text_editor_insert_markdown :: proc(editor: Rid, markdown: cstring) ---
+	Rrich_text_editor_get_paragraph_count :: proc(editor: Rid) -> i32 ---
+	// The text of a paragraph, without its looks. Valid until the next call.
+	Rrich_text_editor_get_paragraph_text :: proc(editor: Rid, paragraph: i32) -> cstring ---
+	Rrich_text_editor_get_paragraph_block :: proc(editor: Rid, paragraph: i32) -> RRichTextBlock ---
+	// How deep an item of a list is (0: not in another list).
+	Rrich_text_editor_get_paragraph_indent :: proc(editor: Rid, paragraph: i32) -> i32 ---
+	// The looks (RRichTextStyle) of the character at `offset` of a paragraph.
+	Rrich_text_editor_get_style_at :: proc(editor: Rid, paragraph: i32, offset: i32) -> u32 ---
+	// Selects from the anchor to the caret (equal: no selection, the caret there).
+	Rrich_text_editor_set_selection :: proc(editor: Rid, anchor_paragraph: i32, anchor_offset: i32, caret_paragraph: i32, caret_offset: i32) ---
+	Rrich_text_editor_get_selection :: proc(editor: Rid, anchor_paragraph: ^i32, anchor_offset: ^i32, caret_paragraph: ^i32, caret_offset: ^i32) ---
+	Rrich_text_editor_select_all :: proc(editor: Rid) ---
+	// The selected text, without its looks. Valid until the next call.
+	Rrich_text_editor_get_selected_text :: proc(editor: Rid) -> cstring ---
+	// Turns looks (RRichTextStyle, R_RICH_TEXT_LINK aside) on or off
+	// over the selection; with no selection, for what is typed next at the
+	// caret.
+	Rrich_text_editor_set_style :: proc(editor: Rid, style: u32, enabled: i32) ---
+	// Turns a look off where all the selection has it, else on (Ctrl+B...).
+	Rrich_text_editor_toggle_style :: proc(editor: Rid, style: u32) ---
+	// The looks the whole selection has (with no selection: those
+	// that what is typed will have), R_RICH_TEXT_LINK when some of it is a link.
+	Rrich_text_editor_get_style :: proc(editor: Rid) -> u32 ---
+	// Makes the paragraphs of the selection of a kind. Lines of code lose their looks.
+	Rrich_text_editor_set_block :: proc(editor: Rid, block: RRichTextBlock) ---
+	// The kind of the paragraph of the caret.
+	Rrich_text_editor_get_block :: proc(editor: Rid) -> RRichTextBlock ---
+	// Indents (`levels` > 0) or outdents the items of lists of the selection (Tab, Shift+Tab).
+	Rrich_text_editor_indent :: proc(editor: Rid, levels: i32) ---
+	// Makes the selection a link to `url` (NULL or "": no link any
+	// more). With no selection: the link the caret is in; outside of any, the
+	// address is typed as a link.
+	Rrich_text_editor_set_link :: proc(editor: Rid, url: cstring) ---
+	// The address of the link at the caret (or at the start of the selection), NULL when there is none.
+	Rrich_text_editor_get_link :: proc(editor: Rid) -> cstring ---
+	// Opens the bar where the address of the link of the selection is typed (Ctrl+K).
+	Rrich_text_editor_edit_link :: proc(editor: Rid) ---
+	Rrich_text_editor_undo :: proc(editor: Rid) -> i32 ---
+	Rrich_text_editor_redo :: proc(editor: Rid) -> i32 ---
+	Rrich_text_editor_can_undo :: proc(editor: Rid) -> i32 ---
+	Rrich_text_editor_can_redo :: proc(editor: Rid) -> i32 ---
+	Rrich_text_editor_clear_history :: proc(editor: Rid) ---
+	// The text can be selected and copied, not changed; links follow on a plain click. XML: ReadOnly.
+	Rrich_text_editor_set_read_only :: proc(editor: Rid, read_only: i32) ---
+	Rrich_text_editor_is_read_only :: proc(editor: Rid) -> i32 ---
+	// Text shown while the document is empty. XML: Placeholder.
+	Rrich_text_editor_set_placeholder :: proc(editor: Rid, text: cstring) ---
+	// Shows or hides the toolbar (shown by default). XML: Toolbar.
+	Rrich_text_editor_set_toolbar :: proc(editor: Rid, visible: i32) ---
+	Rrich_text_editor_get_toolbar :: proc(editor: Rid) -> i32 ---
+	// Formats what is typed as Markdown ("# ", "- ", **bold**...), on by default. XML: MarkdownShortcuts.
+	Rrich_text_editor_set_markdown_shortcuts :: proc(editor: Rid, enabled: i32) ---
+	// Underlines the misspelled words (off by default; widgets/spelling.c, as TextEditor). XML: SpellCheck, SpellLanguage.
+	Rrich_text_editor_set_spell_check :: proc(editor: Rid, enabled: i32) ---
+	Rrich_text_editor_set_spell_language :: proc(editor: Rid, language: cstring) ---
+	// The font of the text (titles are made from it, code is in the monospace font) and its size (0: the theme's). XML: Font, TextSize.
+	Rrich_text_editor_set_font :: proc(editor: Rid, font: Rid, size: f32) ---
+	// Scrolls so that the caret is seen.
+	Rrich_text_editor_scroll_to_caret :: proc(editor: Rid) ---
+	Rrich_text_editor_set_changed_callback :: proc(editor: Rid, callback: RRichTextChangedCallback, user_data: rawptr) ---
+	// Called when the selection or the caret moved (to update a toolbar of the application).
+	Rrich_text_editor_set_selection_callback :: proc(editor: Rid, callback: RRichTextChangedCallback, user_data: rawptr) ---
+	Rrich_text_editor_set_link_callback :: proc(editor: Rid, callback: RRichTextLinkCallback, user_data: rawptr) ---
 	// title Text shown in the bar; NULL shows the title of the window.
 	Rheader_bar_create :: proc(title: cstring) -> Rid ---
 	// title NULL shows the title of the window.
@@ -6250,6 +6749,60 @@ foreign lib {
 	Rdiff_view_get_selected_text :: proc(diff_view: Rid) -> cstring ---
 	// Called when a line or its number is clicked (the action of the widget is fired too).
 	Rdiff_view_set_line_clicked_callback :: proc(diff_view: Rid, callback: RDiffViewLineCallback, user_data: rawptr) ---
+	Rmermaid_view_create :: proc(source: cstring) -> Rid ---
+	// The text of the diagram (NULL: none). It is read and laid out again.
+	Rmermaid_view_set_source :: proc(view: Rid, source: cstring) ---
+	Rmermaid_view_get_source :: proc(view: Rid) -> cstring ---
+	// Reads the text of a file (a .mmd) as the diagram. Returns: R_FALSE when it cannot be read.
+	Rmermaid_view_load_file :: proc(view: Rid, path: cstring) -> i32 ---
+	// The kind of diagram read; R_MERMAID_NONE for an empty text or an error.
+	Rmermaid_view_get_kind :: proc(view: Rid) -> RMermaidKind ---
+	// The line (from 1) of the first error of the text; 0 when it was read.
+	Rmermaid_view_get_error_line :: proc(view: Rid) -> i32 ---
+	// What the error is ("unknown statement \"foo\""); "" when none.
+	Rmermaid_view_get_error :: proc(view: Rid) -> cstring ---
+	// "flowchart with 12 nodes and 11 links": the accessible name of the view.
+	Rmermaid_view_get_summary :: proc(view: Rid) -> cstring ---
+	// The nodes of a flowchart or a state diagram (states, the start
+	// and end points), the participants of a sequence diagram, the slices of
+	// a pie.
+	Rmermaid_view_get_node_count :: proc(view: Rid) -> i32 ---
+	// A node: its name in the text, its label, and its rectangle in the
+	// units of the diagram (Rmermaid_view_get_scale gives the size on screen).
+	// Any pointer may be NULL. The texts are valid until the source changes.
+	// Returns: R_FALSE when `index` is out of range.
+	Rmermaid_view_get_node :: proc(view: Rid, index: i32, id: ^cstring, label: ^cstring, x: ^f32, y: ^f32, width: ^f32, height: ^f32) -> i32 ---
+	// Links of a graph, transitions of a state diagram, messages of a sequence diagram.
+	Rmermaid_view_get_edge_count :: proc(view: Rid) -> i32 ---
+	// The nodes a link goes from and to (indices of Rmermaid_view_get_node), and its label.
+	Rmermaid_view_get_edge :: proc(view: Rid, index: i32, from: ^i32, to: ^i32, label: ^cstring) -> i32 ---
+	// The size of the diagram in its own units (at the font size of the widget).
+	Rmermaid_view_get_diagram_size :: proc(view: Rid, width: ^f32, height: ^f32) ---
+	Rmermaid_view_set_fit :: proc(view: Rid, fit: RMermaidFit) ---
+	Rmermaid_view_get_fit :: proc(view: Rid) -> RMermaidFit ---
+	// A factor applied to the size of the diagram (1 by default; 0.25 to 8).
+	Rmermaid_view_set_zoom :: proc(view: Rid, zoom: f32) ---
+	Rmermaid_view_get_zoom :: proc(view: Rid) -> f32 ---
+	// The scale the diagram is drawn at: the zoom, and what the fit made of it.
+	Rmermaid_view_get_scale :: proc(view: Rid) -> f32 ---
+	// Writes the view as shown as a PNG file (the window is captured,
+	// Rwindow_capture). Returns: R_FALSE when the view is not in a shown
+	// window, the backend cannot capture, or the file cannot be written.
+	Rmermaid_view_save_png :: proc(view: Rid, path: cstring) -> i32 ---
+	// Writes the diagram as an SVG file, in the colors of the theme.
+	Rmermaid_view_save_svg :: proc(view: Rid, path: cstring) -> i32 ---
+	// The diagram as an SVG document, to release with Rmemory_free.
+	// `size` receives its length in bytes, and may be NULL.
+	Rmermaid_view_to_svg :: proc(view: Rid, size: ^uint) -> cstring ---
+	// Reads a text without drawing it: what an editor checks as the
+	// user types. Callable from any thread.
+	// error_line Receives the line of the first error (from 1), 0 when none; may be NULL.
+	// Returns: The kind of diagram; R_MERMAID_NONE when the text is empty or has an error.
+	Rmermaid_check :: proc(source: cstring, error_line: ^i32) -> RMermaidKind ---
+	// What the first error of a text is ("unknown statement \"foo\""),
+	// to release with Rmemory_free; NULL when the text has none. `size`
+	// receives its length in bytes, and may be NULL. Callable from any thread.
+	Rmermaid_check_message :: proc(source: cstring, size: ^uint) -> cstring ---
 	// Shows a widget as a dialog of a window. The window takes
 	// ownership of `content`: it is deleted when the dialog closes, so read
 	// what you need from it before, or in `closed`.
@@ -6439,6 +6992,13 @@ foreign lib {
 	// sheet was shown; it does not tell more), R_DEVICE_CANCELLED when it was
 	// closed. R_DEVICE_UNSUPPORTED on desktops.
 	Rshare_show :: proc(desc: ^RShareDesc, callback: RDeviceCallback, user_data: rawptr) ---
+	// Sets the function that gets the answers to requests made before
+	// a restart. Set it at the start, after Rinit: the answers waiting are
+	// then given to it, and those that come later too, on the UI thread at a
+	// later frame (never inside this call), each once. Until a callback is
+	// set they are kept (Android: also across further restarts, for a day).
+	// `callback` NULL keeps them again. Forgotten by Rshutdown.
+	Rdevice_set_restored_callback :: proc(callback: RDeviceRestoredCallback, user_data: rawptr) ---
 	// Shows a texture. R_INVALID_ID shows nothing.
 	Rviewport_set_texture :: proc(viewport: Rid, texture: Rid) ---
 	// How the texture is fitted in the widget. Default: R_STRETCH_FILL.
@@ -6981,12 +7541,30 @@ foreign lib {
 	// Raven can read; size 0 is read from the file), at the next frame. Once
 	// per request. Any thread.
 	Rhost_service_complete :: proc(request: u32, result: RDeviceResult, files: ^RPickedFile, count: i32) ---
+	// The answer to a request made before the application was started
+	// again (an embedder whose process the system ended while its screen was
+	// in front), for the Rdevice_set_restored_callback of the application:
+	// `service` is the kind of request it was (not R_HOST_SERVICE_SHARE); the
+	// files are copied. Kept until the application sets the callback, then
+	// given to it at a later frame. Any thread.
+	Rhost_service_restored :: proc(service: RHostService, result: RDeviceResult, files: ^RPickedFile, count: i32) ---
 	// R_TRUE makes what is drawn depend only on what the test does:
 	// every frame advances the animations by 1/60 s (Rset_animation_time_step),
 	// and the carets of the text fields stay lit instead of blinking. R_FALSE
 	// gives the clock back (time step 0).
 	Rtest_set_deterministic :: proc(enabled: i32) ---
 	Rtest_is_deterministic :: proc() -> i32 ---
+	// Media players (raven_controls.h, VIDEO AND SOUND) made from now
+	// on play a fake clip instead of their file: `duration` seconds of
+	// `width` x `height` pictures, `fps` per second, computed from the time
+	// (the red channel of the top-left pixel is the number of the picture,
+	// modulo 256), with a sound track. It plays on the clock of the
+	// animations, so with Rtest_set_deterministic each frame is 1/60 s of
+	// it. It opens at the first frame after the load; a source whose name
+	// contains "invalid" fails then, one that ends in .wav, .mp3, .m4a, .aac,
+	// .ogg or .flac has no picture. Rmedia_is_supported is then R_TRUE.
+	// A duration of 0 or less gives the media of the system back.
+	Rtest_set_fake_media :: proc(duration: f64, width: i32, height: i32, fps: f64) ---
 	// Returns: What the goldens of this run are made with, "OS-backend":
 	// "macos-metal", "linux-vulkan", "windows-vulkan", "web-webgl"... and
 	// "null" with the null backend.

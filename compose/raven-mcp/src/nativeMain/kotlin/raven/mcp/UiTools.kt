@@ -15,7 +15,7 @@ import raven.mcp.cinterop.Raccessible_get_last_error
 import raven.mcp.cinterop.Raccessible_get_parent
 import raven.mcp.cinterop.Raccessible_press_key
 import raven.mcp.cinterop.Raccessible_type
-import raven.mcp.cinterop.Rwindow_get
+import raven.mcp.cinterop.Rwindow_get_at
 import raven.mcp.cinterop.Rwindow_get_count
 import raven.mcp.cinterop.Rwindow_get_title
 import raven.mcp.cinterop.Rwindow_is_active
@@ -275,7 +275,7 @@ internal object UiTools {
 
     /** The focused window, else the first one shown. */
     private fun activeWindow(): UInt? {
-        val windows = (0 until Rwindow_get_count()).map { Rwindow_get(it) }.filter { it in allWindows() }
+        val windows = (0 until Rwindow_get_count()).map { Rwindow_get_at(it) }.filter { it in allWindows() }
         return windows.firstOrNull { Rwindow_is_active(it) == R_TRUE } ?: windows.firstOrNull()
     }
 

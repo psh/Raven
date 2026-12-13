@@ -21,11 +21,15 @@ typedef struct rvn_label_t {
 	float wrap_width;
 
 	int markdown;
+	/** The ```mermaid blocks of the Markdown are shown as code, not as diagrams (Rlabel_set_mermaid). */
+	int no_mermaid;
 	/** The text, parsed and laid out; made when first measured, forgotten when the text changes. */
 	rvn_md_t* md;
 	/** Link under the pointer, link the button went down on; -1 = none. */
 	int hot_link;
 	int pressed_link;
+	/** The tooltip shows the address of the link under the pointer (the label had none of its own). */
+	int link_tip;
 	RLabelLinkCallback link_callback;
 	void* link_user;
 	/** Result of Rlabel_get_plain_text. */
@@ -85,7 +89,23 @@ static void rvn_label_update_hit(rvn_label_t* label) {
 }
 
 void rvn_label_tooltip_changed(rvn_widget_t* widget) {
+	/* (set by the application: the tooltip is its own now, not the address of a link) */
+	((rvn_label_t*)widget)->link_tip = R_FALSE;
 	rvn_label_update_hit((rvn_label_t*)widget);
+}
+
+/* The tooltip tells where the link under the pointer goes, as a browser's status bar does (a file
+ * path or an address the text of the link hides); a tooltip of the application has precedence.
+ * Not for action: links, which run the application's own commands. */
+static void rvn_label_update_link_tip(rvn_label_t* label) {
+	rvn_widget_t* widget = &label->base;
+	const char* address = (label->hot_link >= 0 && label->md) ? rvn_md_link(label->md, label->hot_link) : NULL;
+	if (address && (!address[0] || rvn_strnicmp(address, "action:", 7) == 0)) address = NULL;
+	if (widget->tooltip && !label->link_tip) return;
+	if (address ? (widget->tooltip && strcmp(widget->tooltip, address) == 0) : !label->link_tip) return;
+	rvn_str_set(&widget->tooltip, address);
+	label->link_tip = address != NULL;
+	if (widget->window) rvn_window_rearm_tooltip(widget->window);
 }
 
 static void rvn_label_forget(rvn_label_t* label) {
@@ -93,6 +113,7 @@ static void rvn_label_forget(rvn_label_t* label) {
 	label->md = NULL;
 	label->hot_link = -1;
 	label->pressed_link = -1;
+	rvn_label_update_link_tip(label);
 	/* (the offsets were in the old text) */
 	label->anchor = label->caret = 0;
 	label->selecting = 0;
@@ -118,6 +139,7 @@ static rvn_md_t* rvn_label_md(rvn_label_t* label) {
 		/* (styled spans: a paragraph of the plain text, aligned as the label's lines are) */
 		label->md = label->markdown || label->span_count == 0 ? rvn_md_parse(label->text)
 			: rvn_md_from_spans(label->text, label->spans, label->span_count, label->align == R_TEXT_ALIGN_CENTER ? 1 : (label->align == R_TEXT_ALIGN_RIGHT ? 2 : 0));
+		rvn_md_set_mermaid(label->md, !label->no_mermaid);
 		/* a label does not take the mouse, unless it has links to click (or its text can be selected) */
 		rvn_label_update_hit(label);
 	}
@@ -463,6 +485,7 @@ static void rvn_label_set_hot(rvn_widget_t* widget, int link) {
 	rvn_label_t* label = (rvn_label_t*)widget;
 	if (label->hot_link == link) return;
 	label->hot_link = link;
+	rvn_label_update_link_tip(label);
 	widget->cursor = link >= 0 ? R_CURSOR_HAND : (label->selectable ? R_CURSOR_IBEAM : (RCursor)0);
 	rvn_widget_invalidate_paint(widget);
 }
@@ -674,6 +697,10 @@ static int rvn_label_set_attribute(rvn_widget_t* widget, const char* name, const
 	} else if (RVN_ATTR("Markdown")) {
 		if (!rvn_parse_bool(value, &flag)) return R_FALSE;
 		rvn_label_set_markdown(widget, flag);
+	} else if (RVN_ATTR("Mermaid")) {
+		if (!rvn_parse_bool(value, &flag)) return R_FALSE;
+		Rlabel_set_mermaid(widget->id, flag);
+		return R_TRUE;
 	} else if (RVN_ATTR("Selectable")) {
 		if (!rvn_parse_bool(value, &flag)) return R_FALSE;
 		rvn_label_set_selectable(widget, flag);
@@ -824,6 +851,31 @@ void Rlabel_set_markdown(Rid id, int enabled) {
 int Rlabel_get_markdown(Rid id) {
 	RVN_WIDGET(widget, id, R_WIDGET_LABEL, R_FALSE);
 	return ((rvn_label_t*)widget)->markdown;
+}
+
+void Rlabel_set_mermaid(Rid id, int enabled) {
+	RVN_WIDGET_VOID(widget, id, R_WIDGET_LABEL);
+	{
+		rvn_label_t* label = (rvn_label_t*)widget;
+		if (label->no_mermaid == !enabled) return;
+		label->no_mermaid = !enabled;
+		/* (the selection counts in the text shown, which changes) */
+		label->anchor = label->caret = 0;
+		if (label->md) rvn_md_set_mermaid(label->md, enabled);
+		rvn_free(label->plain);
+		label->plain = NULL;
+		rvn_widget_invalidate_layout(widget);
+	}
+}
+
+int Rlabel_get_mermaid(Rid id) {
+	RVN_WIDGET(widget, id, R_WIDGET_LABEL, R_FALSE);
+	return !((rvn_label_t*)widget)->no_mermaid;
+}
+
+int rvn_label_diagram_count(rvn_widget_t* widget) {
+	rvn_label_t* label = (rvn_label_t*)widget;
+	return label->markdown && label->md ? rvn_md_diagram_count(label->md) : 0;
 }
 
 void Rlabel_set_link_callback(Rid id, RLabelLinkCallback callback, void* user_data) {
