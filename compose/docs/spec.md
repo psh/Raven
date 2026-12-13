@@ -1493,11 +1493,19 @@ Decided in: [Compose parity: interaction and semantics](issues/archive/0441-comp
 
 ### Keys and tooltips (Compose parity)
 
-- **`Modifier.onPreviewKeyEvent { }`**: Raven offers each key event to a window's key filter, with
-  the focused widget, before it dispatches it ([change 48](#11-required-raven-changes)); compose-raven
+- **`Modifier.onPreviewKeyEvent { }`**: Raven offers each key event to a window's event hook, which
+  finds the focused widget, before it dispatches it (planned as [change 48](#11-required-raven-changes),
+  which Raven's existing `Rwindow_set_event_hook` turned out to be); compose-raven
   runs the `onPreviewKeyEvent` handlers from the root down to the focused node, as Compose tunnels
   them, and a handler returning true consumes the key before Raven's own handling (a `TextField`'s
   Enter, a list's arrows). Then `onKeyEvent` bubbles as now.
+  - *As built* ([Keys: onPreviewKeyEvent](issues/archive/0495-keys-onpreviewkeyevent.md)):
+    - **The path**: the window's hook (`WindowKeys.kt`) finds the focused widget's node (its own
+      widget, a decoration's, or the nearest above with one). It calls
+      `Window(onPreviewKeyEvent)` first, then each node's handlers from the root down (folded as
+      node-wide elements, the outer first).
+    - **When nothing has the focus**, only the window's preview runs.
+    - **Floating windows** forward through the same hook.
 - **`TooltipArea(tooltip, modifier, delayMillis = 500, tooltipPlacement) { }`** and
   **`BasicTooltipBox(positionProvider, tooltip, state, modifier, focusable, enableUserInput) { }`**
   with `rememberBasicTooltipState`, with no Raven change: the tooltip composable shows in a `Popup`
@@ -4614,9 +4622,13 @@ for change 6, which only a real macOS window reaches.
 48. **`Rwindow_set_key_filter(Rid window, RKeyFilter filter, void* user_data)`**, `typedef int
     (*RKeyFilter)(Rid window, Rid focused, const REvent* event, void* user_data)` (required for
     `onPreviewKeyEvent`): called with each key event and the focused widget before Raven dispatches
-    it; returning `R_TRUE` consumes it. NULL (the default) for none, so nothing changes. With a C
-    test. Planned in [Compose parity: the rare gaps](issues/archive/0488-compose-parity-the-rare-gaps.md),
-    built in [Raven: a window's key filter](issues/0493-raven-a-windows-key-filter.md).
+    it; returning `R_TRUE` consumes it. NULL (the default) for none, so nothing changes. **Not
+    built**: Raven's existing `Rwindow_set_event_hook` is called first in `rvn_window_key` and
+    `rvn_window_text` (before popups, the focused widget, Tab's focus moves and the shortcuts) and
+    consumes with `R_TRUE`, and `Rwindow_get_focused_widget` gives the focused widget; compose-raven
+    already installs that hook on every window it composes, so `onPreviewKeyEvent` is built on it.
+    Planned in [Compose parity: the rare gaps](issues/archive/0488-compose-parity-the-rare-gaps.md),
+    closed in [Raven: a window's key filter](issues/archive/0493-raven-a-windows-key-filter.md).
 49. **`Rsize_box_set_aspect_sizing(Rid size_box, RAspectSizing sizing)`** (required for
     `Modifier.aspectRatio`): `R_ASPECT_SIZING_WIDTH_FIRST` makes a SizeBox with an aspect ratio size
     itself by it, its height following its width (its fixed width, else its fixed height times the
@@ -4748,7 +4760,6 @@ each difference that map decides to keep.
 | `DragAndDropTarget` has no `onStarted`, `onEnded` or `onChanged`; `dragAndDropSource` has only its newer form | every target told when a transfer starts | [7](#drag-and-drop-phase-5) |
 | No `onPreFling`, `onPostFling` or `NestedScrollDispatcher`; a glide's steps reach connections as `SideEffect`, and a wheel notch whole | flings offered to connections, custom scrollables in the chain | [8](#nested-scroll-phase-5) |
 | `ListView` and `TreeView` have no nested scroll | n/a (no such widgets in Compose) | [8](#nested-scroll-phase-5) |
-| No `onPreviewKeyEvent`, because Raven doesn't tunnel events | preview handlers run root to leaf | [7](#7-events-and-state) |
 | `mergeDescendants` names the node by its descendants' texts and `contentDescription`s joined with commas, read again each frame, and hides them; their actions and states are not merged | a merged node with its descendants' properties | [6](#interaction-and-semantics-compose-parity) |
 | An input in a `Row` is labelled automatically by the `Text` after it | the app merges semantics itself | [7](#7-events-and-state) |
 | `accessibleRole` and `accessibleDescription` reach Raven roles that Compose's `Role` lacks | `Role` has a fixed set | [7](#7-events-and-state) |

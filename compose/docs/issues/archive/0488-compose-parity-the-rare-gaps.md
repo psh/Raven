@@ -17,9 +17,9 @@ Which of section 12's rarest gaps compose-raven closes and which it keeps as dif
 Resolved on 2026-12-10 by grilling, designed into
 [spec section 7, Keys and tooltips](../../spec.md#keys-and-tooltips-compose-parity) with
 [section 11, change 48](../../spec.md#11-required-raven-changes), and filed as
-[Raven: a window's key filter](../0493-raven-a-windows-key-filter.md) (its upstream proposal
-[on hold](../on-hold/0494-propose-a-windows-key-filter-upstream.md)),
-[Keys: onPreviewKeyEvent](../0495-keys-onpreviewkeyevent.md) and
+[Raven: a window's key filter](0493-raven-a-windows-key-filter.md) (its upstream proposal
+[on hold](0494-propose-a-windows-key-filter-upstream.md)),
+[Keys: onPreviewKeyEvent](0495-keys-onpreviewkeyevent.md) and
 [Tooltips: TooltipArea and BasicTooltipBox](../0496-tooltips-tooltiparea-and-basictooltipbox.md).
 
 - **`onPreviewKeyEvent`**: a small Raven key filter, none by default, through which compose-raven

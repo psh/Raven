@@ -34,10 +34,21 @@ internal data class OnKeyEventElement(val onKeyEvent: (KeyEvent) -> Boolean) : I
  * Calls [onKeyEvent] with each key that reaches the widget: the keys of the focused widget, which
  * bubble up to its ancestors until one consumes them. Returning true consumes the key, so nothing
  * above sees it and Raven does nothing more with it. The widget's own handling comes after, so
- * consuming a key a text field would type keeps it out of the field. Raven doesn't tunnel, so there
- * is no `onPreviewKeyEvent`.
+ * consuming a key a text field would type keeps it out of the field. [onPreviewKeyEvent] sees a key
+ * before any of these.
  */
 public fun Modifier.onKeyEvent(onKeyEvent: (KeyEvent) -> Boolean): Modifier = this then OnKeyEventElement(onKeyEvent)
+
+/** An [onPreviewKeyEvent] handler in a chain: called by the window's event hook, not as the widget's input. */
+internal data class OnPreviewKeyEventElement(val onPreviewKeyEvent: (KeyEvent) -> Boolean) : Modifier.Element
+
+/**
+ * Calls [onPreviewKeyEvent] with each key going to the focused widget, before it and before Raven
+ * does anything with it (a text field typing, Tab moving the focus, a shortcut), as Compose's:
+ * the handlers from the window's root down to the focused widget, the outer first; returning true
+ * consumes the key, so nothing else sees it. Nothing is called while no widget has the focus.
+ */
+public fun Modifier.onPreviewKeyEvent(onPreviewKeyEvent: (KeyEvent) -> Boolean): Modifier = this then OnPreviewKeyEventElement(onPreviewKeyEvent)
 
 /** The [KeyEvent] of a key down or up; null for any other event. */
 internal fun InputEvent.toKeyEvent(): KeyEvent? {

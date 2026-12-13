@@ -186,6 +186,8 @@ import kotlin.math.roundToInt
  * lifecycle is RESUMED while the window is shown and active, STARTED while it is shown but another
  * window is active, CREATED while it is minimised, and DESTROYED once it has left the composition.
  *
+ * [onPreviewKeyEvent] sees every key of the window first, before any widget, the `onPreviewKeyEvent`
+ * modifiers next; returning true consumes it.
  * [onKeyEvent] sees the keys nothing in the window consumed: those the focused widget and its
  * ancestors left, and every key while nothing has the focus. Returning true consumes the key.
  *
@@ -228,6 +230,7 @@ public fun Window(
     onExternalDrop: ((DragData) -> Unit)? = null,
     island: (@Composable () -> Unit)? = null,
     onKeyEvent: ((KeyEvent) -> Boolean)? = null,
+    onPreviewKeyEvent: ((KeyEvent) -> Boolean)? = null,
     icon: Painter? = null,
     backKeys: Boolean = true,
     taskbarProgress: TaskbarProgress? = null,
@@ -247,6 +250,7 @@ public fun Window(
     val currentContent by rememberUpdatedState(content)
     val currentIsland by rememberUpdatedState(island)
     val currentOnKeyEvent by rememberUpdatedState(onKeyEvent)
+    val currentOnPreviewKeyEvent by rememberUpdatedState(onPreviewKeyEvent)
     // Read here, the state recomposes the Window when the app or the user changes it.
     val settings = WindowSettings(
         title, WindowFlags(customHeader, transparent, undecorated, resizable), minimumSize, background, opacity,
@@ -257,6 +261,7 @@ public fun Window(
     DisposableEffect(Unit) {
         val window = RavenWindow(host, parent, state, settings, island = { currentIsland?.invoke() }) { currentOnCloseRequest() }
         window.onKeyEvent = { event -> currentOnKeyEvent?.invoke(event) ?: false }
+        window.onPreviewKeyEvent = { event -> currentOnPreviewKeyEvent?.invoke(event) ?: false }
         window.setContent { currentContent() }
         opened.window = window
         onDispose {
@@ -427,6 +432,9 @@ internal class RavenWindow(
 
     /** What `Window(onKeyEvent)` is given: the keys nothing in the window consumed (WindowKeys.kt). */
     var onKeyEvent: (KeyEvent) -> Boolean = { false }
+
+    /** What `Window(onPreviewKeyEvent)` is given: every key of the window first, before any widget. */
+    var onPreviewKeyEvent: (KeyEvent) -> Boolean = { false }
     private val info = object : WindowInfo {
         override val isTransparent: Boolean = memScoped {
             val native = alloc<RNativeWindow>()

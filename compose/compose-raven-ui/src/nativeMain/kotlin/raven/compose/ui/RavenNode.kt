@@ -493,6 +493,9 @@ public class RavenNode internal constructor(
 
     private val type by lazy { Rwidget_get_type(widget) }
 
+    /** The node's `onPreviewKeyEvent` handlers, the outer first. */
+    internal val previewKeyHandlers: List<(raven.compose.ui.input.key.KeyEvent) -> Boolean> get() = modifier.previewKeys
+
     // Whether the node has left the composition, for LayoutCoordinates.isAttached.
     private var released = false
     // The rectangle last reported to onSizeChanged and onGloballyPositioned (x, y in the window, w, h).

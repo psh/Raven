@@ -82,11 +82,43 @@ private val onRootInput = staticCFunction { _: Rid, event: CPointer<REvent>?, us
     if (userData!!.asStableRef<RavenWindow>().get().leftOverKey(event!!.pointed)) R_TRUE else R_FALSE
 }
 
+/** The node a widget is of: its own, a decoration's, or the nearest above it that has one. */
+private fun nodeOfWidget(widget: Rid): RavenNode? {
+    var walk = widget
+    while (Rwidget_is_valid(walk) == R_TRUE) {
+        val handle = raven.cinterop.Rwidget_get_user_handle(walk)
+        (handle?.asStableRef<Any>()?.get() as? RavenNode)?.let { return it }
+        walk = raven.cinterop.Rwidget_get_parent(walk)
+    }
+    return null
+}
+
+/**
+ * `onPreviewKeyEvent`: a key down or up going to [focused], offered to the handlers from the
+ * window's root down to its node, the outer first; true when one consumed it.
+ */
+private fun RavenWindow.previewKey(raw: REvent, focused: Rid): Boolean {
+    val kind = raw.inputKind()
+    if (kind != InputKind.KeyDown && kind != InputKind.KeyUp) return false
+    val node = if (Rwidget_is_valid(focused) == R_TRUE) nodeOfWidget(focused) else null
+    val path = node?.let { generateSequence(it) { n -> n.parentNode }.toList().asReversed() }.orEmpty()
+    return try {
+        val event = inputEvent(raw, kind).toKeyEvent()!!
+        // the window's own first, as Compose's Window(onPreviewKeyEvent)
+        onPreviewKeyEvent(event) || path.any { n -> n.previewKeyHandlers.any { it(event) } }
+    } catch (t: Throwable) {
+        reportError(t)
+        false
+    }
+}
+
 private val onWindowEvent = staticCFunction { window: Rid, event: CPointer<REvent>?, userData: COpaquePointer? ->
     val ravenWindow = userData!!.asStableRef<RavenWindow>().get()
     // A focused widget, or an open menu or dialog, sees the key first: the root sees what they leave.
     val focused = Rwindow_get_focused_widget(window)
-    if (ravenWindow.backButton(event!!.pointed)) {
+    if (ravenWindow.previewKey(event!!.pointed, focused)) {
+        R_TRUE
+    } else if (ravenWindow.backButton(event!!.pointed)) {
         R_TRUE
     } else if (Rwidget_is_valid(focused) == R_TRUE || Rwindow_has_popup(window) == R_TRUE) {
         R_FALSE

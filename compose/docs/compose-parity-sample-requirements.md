@@ -769,3 +769,22 @@ What an original sample should show:
 - a list whose bottom fades under a gradient scrim drawn over it with `drawWithContent`;
 - an avatar with an unread badge drawn over its corner;
 - a donut chart whose arcs and gradient are built once in `drawWithCache` and rebuilt on resize.
+
+## Previewing keys
+
+[Keys: onPreviewKeyEvent](issues/archive/0495-keys-onpreviewkeyevent.md):
+`Modifier.onPreviewKeyEvent` and `Window(onPreviewKeyEvent)`.
+
+How the corpora use them (one editor app and its tests for most of them):
+- **Escape routed by focus** (`EscapeRouter`, `EscapeToPane`, an escape ladder): Escape closes the
+  innermost thing open before a field or a list takes it.
+- **Window chords and a double-Shift palette**: shortcuts that must beat a text field.
+- **Keys a field or list would otherwise take**: Enter, Backspace and the arrows in a chip input,
+  a dropdown and a searchable list dialog.
+- **`Window(onPreviewKeyEvent = …)`** on two windows.
+
+What an original sample should show:
+- a search dialog whose list moves with the arrow keys while the field keeps the focus, previewing
+  Up and Down before the field;
+- a chip input whose Backspace on an empty field removes the last chip;
+- an app-wide shortcut on the `Window` that works even while a text field has the focus.
