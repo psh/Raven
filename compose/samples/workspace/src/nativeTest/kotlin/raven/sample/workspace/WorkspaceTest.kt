@@ -14,6 +14,7 @@ import raven.cinterop.Rtable_get_cell
 import raven.cinterop.Rtable_is_editing
 import raven.cinterop.Rtable_edit_cell
 import raven.cinterop.Rwidget_get_window
+import raven.cinterop.Rwindow_get_remember
 import raven.cinterop.Rtheme_get_metric
 import raven.cinterop.R_METRIC_ROW_HEIGHT
 import kotlinx.cinterop.cstr
@@ -70,6 +71,13 @@ class WorkspaceTest {
         assertEquals("New panel", workspace.islandTitle)
         assertTrue(workspace.islandExpanded, "the island tells it")
         assertTrue("panel1" in dock.layout, dock.layout)
+    }
+
+    @Test
+    fun theWindowIsRemembered() = runRavenTest {
+        show()
+        val window = Rwidget_get_window(onNodeWithTag("dock").fetchWidget())
+        assertEquals("main", Rwindow_get_remember(window)?.toKString())
     }
 
     @Test

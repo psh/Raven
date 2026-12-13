@@ -187,7 +187,7 @@ public fun application(
 ) {
     vulkan.apply()
     try {
-        application(followSystemAccessibility, liveReload, resourceRoot, content)
+        application(followSystemAccessibility, liveReload, resourceRoot, content = content)
     } finally {
         QueueLocks.release()
     }

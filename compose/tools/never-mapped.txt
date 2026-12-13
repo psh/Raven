@@ -121,7 +121,9 @@ Rimage_is_animated
 Risland_get_notch
 Risland_is_in_notch
 Rlabel_get_markdown
+Rlabel_get_max_lines
 Rlabel_get_mermaid
+Rlabel_get_overflow
 Rlabel_get_plain_text
 Rlabel_get_selectable
 Rlabel_get_selected_text
@@ -165,6 +167,7 @@ Rnode_graph_get_tag_at
 Rnode_graph_is_node_selected
 Rnode_graph_is_pin_output
 Rpagination_get_page_count
+Rpanel_get_justify
 Rpanel_get_spacing
 Rpdf_document_get_page_count
 Rpdf_is_available
@@ -225,7 +228,6 @@ Rtexture_get_density
 Rtexture_is_ready
 Rtexture_is_valid
 Rtheme_get_name
-Rtheme_get_system_dark
 Rtheme_get_token_color
 Rtheme_get_wallpaper
 Rtile_view_get_count
@@ -299,6 +301,7 @@ Rwidget_get_font
 Rwidget_get_material
 Rwidget_get_name
 Rwidget_get_pen_mouse
+Rwidget_get_remember
 Rwidget_get_theme
 Rwidget_get_tooltip
 Rwidget_get_touch_gestures
@@ -317,6 +320,7 @@ Rwindow_get_modifiers
 Rwindow_get_mouse_position
 Rwindow_get_opacity
 Rwindow_get_owner
+Rwindow_get_remember
 Rwindow_get_safe_area
 Rwindow_get_text_composition
 Rwindow_get_text_input_info
@@ -329,7 +333,6 @@ Rwindow_get_touch_settings
 Rwindow_get_user_handle
 Rwindow_has_dialog
 Rwindow_has_own_theme
-Rwindow_is_key_down
 Rwindow_is_mouse_inside
 Rwindow_is_pen_in_range
 Rwindow_is_splash_screen
@@ -409,7 +412,6 @@ Rlocale_uses_12_hour_clock
 Rmap_view_set_tile
 Rpdf_document_add_font_from_file
 Rpdf_document_save
-Rsize_box_set_aspect_ratio
 Rslot_set_alignment
 Rslot_set_anchors
 Rslot_set_max_size
@@ -495,8 +497,6 @@ Rwidget_set_text_key
 Rinject_app_event
 Ris_app_paused
 Rset_app_event_callback
-Rtext_input_set_input_type
-Rtext_input_set_return_key
 Rwindow_inject_back
 Rwindow_inject_composition
 Rwindow_replace_text_input
@@ -572,3 +572,8 @@ Rmedia_player_get_texture
 
 # Written off in 0514, Coverage: date ranges (its Resolution gives each reason)
 Rdate_picker_get_selection_instants
+
+# Written off in 0515, Coverage: remembered windows and state (its Resolution gives each reason)
+Rwidget_set_remember
+Rwindow_restore_state
+Rwindow_save_state

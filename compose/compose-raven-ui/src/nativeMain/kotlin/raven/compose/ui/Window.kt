@@ -121,6 +121,7 @@ import raven.cinterop.Rwindow_set_position
 import raven.cinterop.Rwindow_set_resize_callback
 import raven.cinterop.Rwindow_set_size
 import raven.cinterop.Rwindow_set_title
+import raven.cinterop.Rwindow_set_remember
 import raven.cinterop.Rwindow_show
 import raven.cinterop.Rwindow_hide
 import raven.cinterop.Rwindow_focus
@@ -213,6 +214,12 @@ import kotlin.math.roundToInt
  * [WindowPlacement.PictureInPicture]. [touchSettings] are the window's own for fingers, pens and
  * the trackpad; null follows the app's (`setTouchSettings`). Refusals of the window system are
  * warnings.
+ *
+ * With a [remember] key, the window comes back at the next launch as the user left it: its size,
+ * place and monitor, maximised or not (Raven's remembered state, one file per app; see
+ * [RememberedState]). What was saved under the key goes into [state] as the window opens, in place
+ * of the size, position and placement it was given, which are a first launch's. Several windows
+ * take different keys; null (the default) remembers nothing.
  */
 @Composable
 public fun Window(
@@ -241,6 +248,7 @@ public fun Window(
     ownedByParent: Boolean = false,
     pictureInPictureLayout: PictureInPictureLayout = PictureInPictureLayout.Default,
     touchSettings: TouchSettings? = null,
+    remember: String? = null,
     content: @Composable () -> Unit,
 ) {
     val host = LocalRavenHost.current
@@ -255,7 +263,7 @@ public fun Window(
     val settings = WindowSettings(
         title, WindowFlags(customHeader, transparent, undecorated, resizable), minimumSize, background, opacity,
         onExternalDrop, state.size, state.position, state.placement, state.isMinimized,
-        hasIsland = island != null, visible = visible,
+        hasIsland = island != null, visible = visible, rememberKey = remember,
     )
     val opened = remember { OpenedWindow() }
     DisposableEffect(Unit) {
@@ -355,6 +363,8 @@ internal data class WindowSettings(
     val isMinimized: Boolean,
     val hasIsland: Boolean = false,
     val visible: Boolean = true,
+    /** `Window(remember)`: the key Raven remembers the window under, null for none. */
+    val rememberKey: String? = null,
 )
 
 /** The parameters Raven takes only when it creates a window. */
@@ -497,6 +507,13 @@ internal class RavenWindow(
     private var ravenPosition = readPosition()
     private var ravenPlacement = readPlacement()
 
+    // `Window(remember)`'s key, as Raven has it (before init, which sets it).
+    private var rememberKey: String? = null
+
+    // The geometry Raven put back for the remember key, until a composition has it: the one that
+    // opened the window composed what the app gave first, and doesn't move the window back.
+    private var restoredUncomposed = false
+
     init {
         // The window owns the root from now on, and deletes it with itself.
         Rwindow_set_content(window, root.widget)
@@ -504,7 +521,10 @@ internal class RavenWindow(
         Rwindow_set_resize_callback(window, onResize, selfRef.asCPointer())
         listenForKeys(selfRef.asCPointer())
         host.windows += this
-        update(state, settings)
+        val restored = restore(settings)
+        update(state, restored)
+        // Until a composition has the restored geometry, the one that opened the window is stale.
+        restoredUncomposed = restored !== settings
         opened = true
         setVisible(settings.visible)
         // The state takes what the window opened with in place of a default position or size.
@@ -571,9 +591,34 @@ internal class RavenWindow(
         islandComposition = null
     }
 
+    /**
+     * Remembers the window under the key of [settings], before it is shown: what Raven saved under
+     * it goes into the state, and the settings it returns are of that state.
+     */
+    private fun restore(settings: WindowSettings): WindowSettings {
+        val key = settings.rememberKey ?: return settings
+        rememberKey = key
+        Rwindow_set_remember(window, key)
+        val size = readSize()
+        val position = readPosition()
+        val placement = readPlacement()
+        if (size == ravenSize && position == ravenPosition && placement == ravenPlacement) return settings
+        ravenSize = size
+        ravenPosition = position
+        ravenPlacement = placement
+        state.size = size.toDpSize()
+        state.position = position.toPosition()
+        state.placement = if (placement == RavenPlacement.Maximized) WindowPlacement.Maximized else WindowPlacement.Floating
+        return settings.copy(size = state.size, position = state.position, placement = state.placement, isMinimized = false)
+    }
+
     /** Gives Raven what changed in [settings], and follows [state] from now on. */
     fun update(state: WindowState, settings: WindowSettings) {
         this.state = state
+        if (settings.rememberKey != rememberKey) {
+            rememberKey = settings.rememberKey
+            Rwindow_set_remember(window, rememberKey)
+        }
         if (settings.title != title) {
             title = settings.title
             Rwindow_set_title(window, title)
@@ -614,7 +659,10 @@ internal class RavenWindow(
         if (settings.hasIsland != (islandComposition != null)) {
             if (settings.hasIsland) openIsland() else closeIsland()
         }
-        updateState(settings)
+        if (restoredUncomposed && settings.size == state.size && settings.position == state.position && settings.placement == state.placement) {
+            restoredUncomposed = false
+        }
+        if (!restoredUncomposed) updateState(settings)
         if (opened) setVisible(settings.visible)
         followLifecycle()
     }

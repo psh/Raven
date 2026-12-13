@@ -35,13 +35,19 @@ private object RavenApplicationScope : ApplicationScope {
  *
  * Relative resource paths (`painterResource`, fonts) resolve against [resourceRoot], by default
  * `resources/` beside the executable, after the files given to `registerResource`.
+ *
+ * [appId], a reverse domain name ("com.example.notes"), names the folder where Raven keeps what it
+ * remembers between launches ([RememberedState], `Window(remember)`); null keeps Raven's.
  */
 public fun application(
     followSystemAccessibility: Boolean = true,
     liveReload: Boolean = Platform.isDebugBinary,
     resourceRoot: String? = null,
+    appId: String? = null,
     content: @Composable ApplicationScope.() -> Unit,
 ) {
+    // Before Raven starts: the folder of its remembered state.
+    if (appId != null) RememberedState.appId = appId
     val host = RavenHost(followSystemAccessibility = followSystemAccessibility, liveReload = liveReload, resourceRoot = resourceRoot)
     runApplication(host) { RavenApplicationScope.content() }
 }

@@ -58,8 +58,9 @@ import raven.compose.ui.unit.sp
 //   Table          the Tasks panel (Tasks.kt): tasks edited in place, several selected and assigned
 //   Island         tells what just happened, then folds back
 //   HeaderBar      without background: the bar is the top of the window
+//   Window(remember)  the window comes back where and as large as it was left, at the next launch
 
-fun main() = application {
+fun main() = application(appId = "dev.raven.samples.workspace") {
     WorkspaceApp(onCloseRequest = ::exitApplication)
 }
 
@@ -160,6 +161,7 @@ internal fun WorkspaceApp(
             customHeader = true,
             minimumSize = DpSize(760.dp, 460.dp),
             island = { WorkspaceIsland(workspace) },
+            remember = "main",
         ) {
             Column(Modifier.fillMaxSize()) {
                 HeaderBar(Modifier.fillMaxWidth(), title = "", background = false) {
