@@ -20,6 +20,9 @@ shows unused icons are stripped. The trade-offs are:
 - **Build cost.** About 11 s to compile and a 37 MB klib per 10,000 icons.
 - **Debug binaries.** About 117 bytes per linked icon, about 1.1 MB in all.
 - **Repository size.** The vendored files.
+- **Fit.** The extended drawings fit every decision in
+  [Icons: the baked ImageVector](archive/0500-icons-the-baked-imagevector.md). Upstream's `material-icons-extended` 1.7.8 sources (generated from the same drawables) hold 11,100 icons and 28,759 paths, checked 2026-12-13. All are black `materialPath` fills, with no groups, clips, strokes or explicit colours. 421 are AutoMirrored. Alphas are 0.3 on 1,758 paths, plus 0.2, 0.87 and 0.9 in four TwoTone icons. **72 paths use the even-odd fill rule**, which core never does. The
+  generator handles that rule (see [Icons: the generator](0501-icons-the-generator.md)).
 
 If it ships, is it a module of its own, as upstream's `material-icons-extended` is? Is it in scope
 now, or past the destination?

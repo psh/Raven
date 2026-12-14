@@ -39,6 +39,10 @@ Raven allows.
   - The generator is reusable (a `ravenIcons { }`-style task beside
     [`RavenXml.kt`](../../build-logic/src/main/kotlin/RavenXml.kt)), but only Material icons are in
     scope here.
+- **Built for the extended set too.** The core module ships alone, but everything it uses (the
+  generator, the baked text, `PathParser`, the tests) must also handle what the extended set has
+  beyond core: the even-odd fill rule (72 paths), alphas other than 0.3, and 421 AutoMirrored
+  icons. Details are in [Icons: the extended set](0504-icons-the-extended-set.md).
 - Nothing is released beyond the local machine. Vendoring and NOTICE are for the repository's own
   correctness, not a release.
 - Each session calls the `grilling` and `domain-modeling` skills for grilling tickets. New terms
