@@ -61,16 +61,11 @@ Raven allows.
 
 ## Not yet specified
 
-- **An app's own SVGs** through the same generator. It needs an SVG reader beside the drawable one,
-  and nothing asks for it yet. `vectorResource` is now its own ticket,
-  [Icons: vectorResource through the generator](0516-icons-vectorresource-through-the-generator.md).
-- **Proof**: how the yardstick rerun and a sample show the icons in place, and what the scanner
-  must stop counting (`materialIcon`/`materialPath` show as missing today because every
-  `material.icons` name counts as a bundled icon). It should also count core and extended names apart, so the gap left for the extended module shows.
-- **The spec section and build tickets**: written last, once the frontier is clear.
+<!-- clear: the last patches are now Icons: proof and Icons: the spec section and build tickets -->
 
 ## Out of scope
 
+- **XML drawables and an app's own SVGs** ([Icons: vectorResource through the generator](archive/0516-icons-vectorresource-through-the-generator.md)): the corpora's 281 drawables need much more than the Material writer allows (several colours, groups, strokes, clips, gradients), and `painterResource` on XML fails too. That is resources parity, now [Compose resources: XML drawables](0518-compose-resources-xml-drawables.md).
 - **The extended set** ([Icons: the extended set](archive/0504-icons-the-extended-set.md)): nothing about it is left to decide, so it is execution past the core destination. It is now a build ticket outside the map, [Material Icons: the extended module](0517-material-icons-the-extended-module.md). The yardstick finds 23 of about 95 icon-using files reaching past core.
 - **Baking past SVG text** (a raster, or a parsed path form Raven reads directly). A raster loses
   sharpness at each density, and a parsed form needs a Raven change. This was ruled out at charting.

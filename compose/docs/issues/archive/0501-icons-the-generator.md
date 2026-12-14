@@ -89,5 +89,5 @@ Resolved 2026-12-13 by grilling with the user.
      lazily parsed `root` rasterise to the same pixels, and the getter names match upstream's 280
      from a checked-in `api/current.txt` list.
 - **`vectorResource`** is now a ticket of its own,
-  [Icons: vectorResource through the generator](../0516-icons-vectorresource-through-the-generator.md).
+  [Icons: vectorResource through the generator](0516-icons-vectorresource-through-the-generator.md).
   An app's own SVG folder stays in the map's fog.
