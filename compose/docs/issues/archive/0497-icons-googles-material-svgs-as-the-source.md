@@ -53,7 +53,7 @@ was vendored.
     `fill="none"` paths and 15 rects, `<circle>`s, a `<polygon>`, mixed `opacity` and
     `fill-opacity`, and no mirroring flag.
   - This departs from the map's "Google's SVGs", so the choice is now part of
-    [Icons: the generator](../0501-icons-the-generator.md).
+    [Icons: the generator](0501-icons-the-generator.md).
   - Material Symbols doesn't fit: it has no TwoTone style, a different viewBox, and redrawn shapes.
 - **What a generator must handle in the drawables:**
   - Ignore the white `fillColor` and the `tint` attribute.

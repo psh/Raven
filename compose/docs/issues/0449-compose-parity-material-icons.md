@@ -57,13 +57,13 @@ Raven allows.
 - [Icons: what a baked icon costs in a native binary](archive/0499-icons-what-a-baked-icon-costs-in-a-native-binary.md): release builds strip unused icons entirely, even across klibs. A used icon costs about 1.9 KB as a `const` string and 2.6 KB as builder code, so the string form wins. The extended set's cost is build time and debug size, not release size.
 - [Icons: what Raven's SVG reader takes and costs](archive/0498-icons-what-ravens-svg-reader-takes-and-costs.md): baking the text saves only `toSvg`. The cost is rasterising, so the wins are a lazy colour texture, one texture per single-colour icon, and textures shared between call sites; never write `<clipPath>`.
 - [Icons: the baked ImageVector](archive/0500-icons-the-baked-imagevector.md): a baked vector is a plain `ImageVector` that carries one `const` `currentColor` SVG text and its single colour, through an opt-in `ImageVector.baked(...)`. Mirroring is spliced in at runtime, `root` is parsed lazily (adding `PathParser`), and equality stays structural without hashing `root`. The texture wins (lazy colour, single-colour mask, shared refcounted cache) apply to every `ImageVector`.
+- [Icons: the generator](archive/0501-icons-the-generator.md): a cacheable JVM task in `build-logic` (`raven.compose-icons`), split into reader, drawing and writer. It reads the vendored drawables, every file in a flattened `<style>/<name>.xml`, and writes one upstream-shaped getter file each in `raven.compose.material.icons.<style>`, deprecated AutoMirrored twins included. Path data is copied verbatim, even-odd is kept, anything outside the subset fails the build, and it is tested in four layers.
 
 ## Not yet specified
 
-- **An app's own SVGs** through the same generator, and how it meets `vectorResource` (2.4% of
-  files, which reads Android's vector XML). If the generator reads vector drawables, as the
-  source research suggests, it may cover `vectorResource` at build time as well. This is in scope only as far as the generator's shape
-  allows it later.
+- **An app's own SVGs** through the same generator. It needs an SVG reader beside the drawable one,
+  and nothing asks for it yet. `vectorResource` is now its own ticket,
+  [Icons: vectorResource through the generator](0516-icons-vectorresource-through-the-generator.md).
 - **Proof**: how the yardstick rerun and a sample show the icons in place, and what the scanner
   must stop counting (`materialIcon`/`materialPath` show as missing today because every
   `material.icons` name counts as a bundled icon).
