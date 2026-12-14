@@ -24,7 +24,7 @@ The Gradle side:
 - **Output.** What does it emit: one file per icon or per style, in the package
   `androidx.compose.material.icons…` or Raven's, with the `Icons.Filled.X` extension properties?
 - **Normalising.** How does it turn SVG into the baked form that
-  [Icons: the baked ImageVector](0500-icons-the-baked-imagevector.md) fixes?
+  [Icons: the baked ImageVector](archive/0500-icons-the-baked-imagevector.md) fixes?
 - **Build and tests.** How is it kept incremental and cacheable, and how is it tested (golden files,
   or an SVG-in, baked-text-out round trip against `toSvg`)?
 

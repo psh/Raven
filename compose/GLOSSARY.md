@@ -148,3 +148,7 @@ _Avoid_: request, invocation
 **Reply**:
 The app's answer to a call: a result the agent reads, or a failure it can react to.
 _Avoid_: response (the protocol's word for its own messages), return value
+
+**Baked vector**:
+A vector picture whose drawing was written out as SVG text when the app was built, rather than described path by path while it runs. A baked icon, such as `Icons.Filled.Search`, is a baked vector that is an icon.
+_Avoid_: precompiled icon, prebuilt icon
