@@ -44,7 +44,7 @@ Resolved 2026-12-13 by grilling with the user. The design is written into
   1. [Drawing: baked ImageVector and shared vector textures](0521-drawing-baked-imagevector-and-shared-vector-textures.md)
   2. [Icons: the raven.compose-icons generator](0522-icons-the-raven-compose-icons-generator.md)
   3. [Icons: the core module](0523-icons-the-core-module.md), after both
-  4. [Icons: gallery sample and proof](../0524-icons-gallery-sample-and-proof.md), after the core module
+  4. [Icons: gallery sample and proof](0524-icons-gallery-sample-and-proof.md), after the core module
 
   [Material Icons: the extended module](../0517-material-icons-the-extended-module.md) is now
   `blocked_by` the core module.

@@ -198,6 +198,41 @@ What an original sample should show: a handful of icons written in code with `ma
 that change colour on hover and when disabled, the same vector shown in its own colours with
 `Image` at two sizes, sharp at both.
 
+## Bundled Material icons
+
+[Icons: gallery sample and proof](issues/archive/0524-icons-gallery-sample-and-proof.md), over
+[Compose parity: Material Icons](issues/maps/0449-compose-parity-material-icons.md): `Icons.Default`,
+`Icons.Filled` and the rest from `compose-raven-material-icons-core`, the core set in five styles.
+
+How the corpora use them:
+
+- **A handful of core names, over and over**: `MoreVert` (11 files), `Search` (10), `Close`, `Add`
+  (6 each), `AutoMirrored.Filled.ArrowBack` (5), then `Settings`, `Refresh`, `KeyboardArrowDown`
+  and `Check`. Almost always Filled, through `Icons.Default` or `Icons.Filled`.
+- **Top bars and menus**: a back arrow leading a bar and `MoreVert` opening its menu, in
+  hammer-editor (`.../storyeditor/scenelist/SceneListUi.kt` and most of its screens), tivi
+  (`ui/show/details/.../ShowDetails.kt`) and the cmp-examples (`codeviewer/.../CodeViewerView.kt`,
+  `nav_cupcake/.../CupcakeScreen.kt`, `issues/.../JetIssuesView.kt`).
+- **A search field's leading icon**: tivi's shared search field leads with `Search`
+  (`common/ui/compose/.../SearchTextField.kt`). No corpus
+  puts a clear icon at a field's end; the gallery's is its own choice.
+- **The extended set, still a gap**: 61 more names, reached in 37 files, mostly in hammer-editor,
+  such as `Visibility`, `VisibilityOff`, `VideoLibrary`, `Weekend`, `Code`, `Sort`, `Launch`,
+  `TextSnippet` and `CalendarToday`. That is
+  [Material Icons: the extended module](issues/0517-material-icons-the-extended-module.md).
+- **An app's own icons in the same namespace**: tivi's `Icons.AutoMirrored.Filled.ArrowBackForPlatform`
+  is an extension property of its own, which the yardstick doesn't count as missing.
+
+What a sample shows (`samples/icons` does):
+
+- every core icon in a lazy grid, the AutoMirrored ones first
+- a search field with a leading search icon and a clear icon, matching the Kotlin name or the file
+  stem
+- a choice of the five styles and of five sizes (18 to 96 dp)
+- right to left, which flips only the AutoMirrored icons
+- icons tinted, following a surface's content colour, and in an enabled and a disabled button
+- `Image(Icons.Filled.Star)` drawing black, its own colour
+
 ## LocalContentColor
 
 [Drawing and colour: LocalContentColor](issues/archive/0451-drawing-and-colour-localcontentcolor.md):

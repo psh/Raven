@@ -79,7 +79,7 @@ samples/notepad/launch-notepad README.md
 
 The scripts are `launch-hello`, `launch-components`, `launch-notepad`, `launch-notes`, `launch-overlay`,
 `launch-themes`, `launch-animations`, `launch-glass`, `launch-editor`, `launch-workspace`,
-`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-diff-view`, `launch-web-view`, `launch-map`, `launch-pdf`, `launch-git-history`, `launch-studio`, `launch-blocks`, `launch-board`, `launch-sketch`, `launch-lottie`, `launch-navigation`, `launch-sqlite-browser`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
+`launch-music`, `launch-resources`, `launch-effects`, `launch-carousel`, `launch-plot`, `launch-charts`, `launch-icons`, `launch-diff-view`, `launch-web-view`, `launch-map`, `launch-pdf`, `launch-git-history`, `launch-studio`, `launch-blocks`, `launch-board`, `launch-sketch`, `launch-lottie`, `launch-navigation`, `launch-sqlite-browser`, `launch-viewport-opengl`, `launch-viewport-vulkan` and `launch-xml-translator`; they share `samples/launch-sample`, which picks the target (`macosArm64` on
 an Apple silicon Mac, `linuxX64` on Linux), links the release executable with Gradle and starts it.
 
 `samples/notes` is the list of notes every language's samples have. Started with `RAVEN_MCP=1`, it
@@ -132,6 +132,11 @@ or `plot.kexe`.
 `samples/charts`, the port of Raven's `examples/charts` (a store dashboard: KPI tiles with
 sparklines, a pie, a donut, two gauges with bands and a heatmap, the data moving every second),
 runs the same way: `./gradlew :samples:charts:runReleaseExecutableMacosArm64`, or `charts.kexe`.
+
+`samples/icons` is a gallery of the bundled Material icons (`compose-raven-material-icons-core`):
+every core icon in a lazy grid, found by name, in any of the five styles, at 18 to 96 dp, and right
+to left. `./gradlew :samples:icons:runReleaseExecutableMacosArm64`, or `icons.kexe`. Its tests also
+write eight previews to `samples/icons/build/previews/`.
 
 `samples/diff-view`, the port of Raven's `examples/diff_view` (two versions of `server.c`, read from
 that example where it is, side by side or in one column, with the spaces, the case and the context

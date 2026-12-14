@@ -4225,6 +4225,21 @@ grid, played with `restartOnPlay = false` so Play goes on where Pause left it; t
 0.25x to 3x. The sample reads the progress only in `LottieAnimation`'s lambda: read in composition,
 a looping animation would recompose it every frame and the host would never be idle.
 
+### `samples/icons`
+
+A gallery of the bundled Material icons, proving `compose-raven-material-icons-core`
+([Icons: gallery sample and proof](issues/archive/0524-icons-gallery-sample-and-proof.md)), in two
+parts. At the top, an "Icons in use" panel, bordered and captioned, shows icons as an app shows
+them: tinted, following a surface's content colour, in an enabled and a disabled button, and
+`Image(Icons.Filled.Star)` in its own black. Below a divider, "All icons" counts the names shown,
+and its controls sit over its grid: a
+search field (focused on start, Escape clears it, a clear icon while it holds text) matches an
+icon's Kotlin name or its file stem; a choice of style and of size (18, 24, 36, 48 or 96 dp) and a
+right-to-left switch sit beside it, over a lazy grid of the 49 core icons, the AutoMirrored ones
+first. The headless tests check
+the search, the size, right to left and the catalog against the getters, and render eight
+previews: one per style, right to left, the query `arrow`, and 96 dp.
+
 ### `compose-raven-xml` and `raven-xml2compose` (phase 5; published in phase 4)
 
 The translator moves out of the sample into the library module `compose-raven-xml` (package

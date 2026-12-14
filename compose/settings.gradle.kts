@@ -38,6 +38,7 @@ include(
     ":samples:carousel",
     ":samples:plot",
     ":samples:charts",
+    ":samples:icons",
     ":samples:diff-view",
     ":samples:web-view",
     ":samples:map",
