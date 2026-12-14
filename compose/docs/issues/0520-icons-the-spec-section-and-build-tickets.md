@@ -21,7 +21,7 @@ The map's last step: write the locked section for bundled Material icons in
   - the baked `ImageVector` and texture changes in compose-raven-ui, with `PathParser`
   - the generator in `build-logic`
   - vendoring and the module, with `Icons.kt` and the moved helpers
-  - the proof from [Icons: proof](0519-icons-proof.md)
+  - the proof from [Icons: proof](archive/0519-icons-proof.md)
 
   Which can run in parallel? Which close an API-coverage row
   ([`api-coverage.md`](../api-coverage.md))?
