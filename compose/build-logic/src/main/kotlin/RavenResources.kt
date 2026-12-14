@@ -299,7 +299,7 @@ private fun csvField(text: String): String =
     if (text.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + text.replace("\"", "\"\"") + "\"" else text
 
 /** A Kotlin string literal of [text]: quotes, backslashes, dollars and controls escaped, the rest as it is. */
-private fun kotlinTextLiteral(text: String): String = buildString {
+internal fun kotlinTextLiteral(text: String): String = buildString {
     append('"')
     for (c in text) {
         when {

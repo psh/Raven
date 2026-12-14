@@ -309,7 +309,7 @@ tickets in ten stages, after [samples/sqlite-browser: lay the diagram out in lay
   this machine. [Compose parity: Material Icons](issues/maps/0449-compose-parity-material-icons.md) came
   off hold on 2026-12-10 as a map of its own: the core icons, generated at build time. It closed on
   2026-12-13 with four build tickets: [Drawing: baked ImageVector and shared vector textures](issues/archive/0521-drawing-baked-imagevector-and-shared-vector-textures.md)
-  and [Icons: the raven.compose-icons generator](issues/0522-icons-the-raven-compose-icons-generator.md)
+  and [Icons: the raven.compose-icons generator](issues/archive/0522-icons-the-raven-compose-icons-generator.md)
   in parallel, then [Icons: the core module](issues/0523-icons-the-core-module.md), then
   [Icons: gallery sample and proof](issues/0524-icons-gallery-sample-and-proof.md).
 

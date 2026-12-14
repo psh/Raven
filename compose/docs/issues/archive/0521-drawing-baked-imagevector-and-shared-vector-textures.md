@@ -5,7 +5,7 @@ status: closed
 # Drawing: baked ImageVector and shared vector textures
 
 Build the baked vector and the texture changes in compose-raven-ui, as [Bundled Material icons](../../spec.md#bundled-material-icons-compose-parity) designs them. This comes
-first, in parallel with [Icons: the raven.compose-icons generator](../0522-icons-the-raven-compose-icons-generator.md).
+first, in parallel with [Icons: the raven.compose-icons generator](0522-icons-the-raven-compose-icons-generator.md).
 No Raven change. Decided in [Icons: the baked ImageVector](0500-icons-the-baked-imagevector.md),
 on [Compose parity: Material Icons](../maps/0449-compose-parity-material-icons.md).
 

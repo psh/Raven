@@ -1025,6 +1025,12 @@ core names (`Search`, `ArrowBack`, `MoreVert`, `Add`, `Close`).
   `intrinsicTint` (`InternalComposeRavenApi`). The shared textures live in the host's caches. A
   one-colour vector painter handed to a widget other than `Image` or `Icon` shows its mask, so it
   takes that widget's text colour rather than its own.
+- *As built* ([Icons: the raven.compose-icons generator](issues/archive/0522-icons-the-raven-compose-icons-generator.md)):
+  `ravenIcons { source; packageName; namespace }`, by default `icons/`, `raven.compose.material.icons`
+  and its `Icons`. The output is `build/generated/ravenIcons/kotlin`, a source folder of
+  `nativeMain`. Each getter's SVG is a file-private `const`. White fills, in any spelling, are
+  dropped, and a `fillAlpha` of 1 is written as none. Every drawable that can't be baked is listed
+  before the build fails.
 - **Licence**: the drawables are Apache-2.0, with upstream's `LICENSE` and a README of the pin
   beside them and a row in the repository's `THIRD_PARTY.md`; `NOTICE` already points there.
 - **Proof**: the yardstick counts icons by name (vendored names present, upstream's extended names
