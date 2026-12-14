@@ -69,8 +69,26 @@ class ImageVectorTest {
         val drawn = painter!!
         assertNotEquals(R_INVALID_ID, drawn.texture)
         assertEquals(R_TRUE, Rtexture_is_valid(drawn.texture), "Raven's SVG reader drew it")
-        assertEquals(R_FALSE, Rtexture_uses_current_color(drawn.texture), "an Image keeps its colours")
         assertEquals(R_TRUE, Rtexture_uses_current_color(drawn.mask!!.texture), "an Icon's takes the tint or the text colour")
+        assertEquals(drawn.mask!!.texture, drawn.texture, "a vector of one colour is its mask alone")
+        assertEquals(Color.Black, drawn.intrinsicTint, "which an Image tints with its colour")
+    }
+
+    @Test
+    fun aVectorOfSeveralColoursKeepsThemInAnImage() = runRavenTest {
+        val flag = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 2f, viewportHeight = 1f)
+            .path(fill = SolidColor(Color.Red)) { moveTo(0f, 0f); lineTo(1f, 0f); lineTo(1f, 1f); lineTo(0f, 1f); close() }
+            .path(fill = SolidColor(Color.Blue)) { moveTo(1f, 0f); lineTo(2f, 0f); lineTo(2f, 1f); lineTo(1f, 1f); close() }
+            .build()
+        var painter: Painter? = null
+        setContent {
+            Image(flag, "Flag")
+            painter = rememberVectorPainter(flag)
+        }
+        val drawn = painter!!
+        assertEquals(R_FALSE, Rtexture_uses_current_color(drawn.texture), "an Image keeps its colours")
+        assertEquals(R_TRUE, Rtexture_uses_current_color(drawn.mask!!.texture))
+        assertEquals(Color.Unspecified, drawn.intrinsicTint)
     }
 
     @Test

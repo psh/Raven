@@ -18,6 +18,7 @@ import raven.compose.ui.graphics.painter.BitmapPainter
 import raven.compose.ui.graphics.painter.Painter
 import raven.compose.ui.graphics.painter.TextureRegion
 import raven.compose.ui.graphics.painter.decodeToSvgPainter
+import raven.compose.ui.LocalRavenHost
 import raven.compose.ui.platform.LocalLayoutDirection
 import raven.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
@@ -26,47 +27,128 @@ import kotlin.math.roundToLong
 /**
  * An [ImageVector] as a painter, as Compose's `rememberVectorPainter`: written out as SVG and drawn
  * by Raven's SVG reader, again at each size and density it is shown at, so it stays sharp. Its
- * [mask] is the same vector in `currentColor`, which `Icon` draws in its tint or the text colour
- * around it. Mirrored right to left when the vector says [ImageVector.autoMirror]. Its textures are
- * freed when it leaves the composition.
+ * [mask][Painter.mask] is the same vector in `currentColor`, which `Icon` draws in its tint or the
+ * text colour around it. A vector of one colour is drawn as that mask alone, tinted with its colour.
+ * Mirrored right to left when the vector says [ImageVector.autoMirror]. Its textures are shared
+ * with every other painter of an equal vector, and freed when the last leaves the composition.
  */
 @Composable
 public fun rememberVectorPainter(image: ImageVector): Painter {
     val mirrored = image.autoMirror && LocalLayoutDirection.current == LayoutDirection.Rtl
-    val painter = remember(image, mirrored) { VectorPainter(image, mirrored) }
+    val host = LocalRavenHost.current
+    val painter = remember(host, image, mirrored) {
+        VectorPainter(image, mirrored, host.caches.getOrPut(VectorTextures.CacheKey) { VectorTextures() })
+    }
     DisposableEffect(painter) { onDispose { painter.close() } }
     return painter
 }
 
-/** A vector's two textures: in its own colours, and in `currentColor` for an `Icon`. */
-public class VectorPainter internal constructor(public val image: ImageVector, mirrored: Boolean) : Painter() {
-    private val colours = svgPainter(image.toSvg(currentColor = false, mirrored = mirrored))
-    private val currentColour by lazy { svgPainter(image.toSvg(currentColor = true, mirrored = mirrored)) }
-    private var maskMade = false
+/**
+ * A vector's textures: its mask in `currentColor`, and, for a vector of several colours, its own
+ * colours too, made the first time an `Image` shows it. Both come from the host's [VectorTextures].
+ */
+public class VectorPainter internal constructor(
+    public val image: ImageVector,
+    private val mirrored: Boolean,
+    private val textures: VectorTextures,
+) : Painter() {
+    private val colour = image.singleColour
+    private var maskTexture: VectorTextures.Entry? = null
+    private var colourTexture: VectorTextures.Entry? = null
+    private var closed = false
+
+    private fun maskEntry(): VectorTextures.Entry = maskTexture ?: acquire(mask = true) { image.maskSvg(mirrored) }.also { maskTexture = it }
+
+    private fun shownEntry(): VectorTextures.Entry =
+        if (colour.isSpecified) maskEntry() else colourTexture ?: acquire(mask = false) { image.toSvg(currentColor = false, mirrored = mirrored) }.also { colourTexture = it }
+
+    private fun acquire(mask: Boolean, svg: () -> String): VectorTextures.Entry {
+        check(!closed) { "the painter of ${image.name} left the composition" }
+        return textures.acquire(VectorTextures.Key(image, mirrored, mask), svg)
+    }
 
     @InternalComposeRavenApi
-    override val texture: Rid get() = colours.texture
+    override val texture: Rid get() = shownEntry().painter.texture
 
     @InternalComposeRavenApi
     override val region: TextureRegion get() = TextureRegion.Whole
 
     @InternalComposeRavenApi
-    override fun addViewer(widget: Rid): Unit = colours.addViewer(widget)
+    override fun addViewer(widget: Rid): Unit = shownEntry().painter.addViewer(widget)
 
     @InternalComposeRavenApi
-    override val mask: Painter get() = currentColour.also { maskMade = true }
+    override val intrinsicTint: Color get() = colour
 
-    /** Frees both textures. */
+    @InternalComposeRavenApi
+    override val mask: Painter = Mask()
+
+    /** Lets go of its textures; the last painter of a vector frees them. */
     internal fun close() {
-        colours.image.close()
-        if (maskMade) currentColour.image.close()
+        if (closed) return
+        closed = true
+        maskTexture?.let { textures.release(it) }
+        colourTexture?.let { textures.release(it) }
+        maskTexture = null
+        colourTexture = null
     }
 
     override fun toString(): String = "VectorPainter(${image.name})"
 
-    private companion object {
+    /** The vector in `currentColor`, for `Icon`. */
+    private inner class Mask : Painter() {
+        override val texture: Rid get() = maskEntry().painter.texture
+        override val region: TextureRegion get() = TextureRegion.Whole
+        override fun addViewer(widget: Rid): Unit = maskEntry().painter.addViewer(widget)
+        override val mask: Painter get() = this
+        override fun toString(): String = "VectorPainter(${image.name}).mask"
+    }
+}
+
+/**
+ * The vector textures of a host, shared between painters: one per vector, mirroring and kind
+ * (mask or colours), counted, and freed when the last painter lets go. Raven draws a shared SVG
+ * texture at the largest size it is shown at in a frame, so one texture serves every size.
+ */
+internal class VectorTextures {
+    data class Key(val image: ImageVector, val mirrored: Boolean, val mask: Boolean)
+
+    class Entry(val key: Key, val painter: BitmapPainter) {
+        var references = 0
+    }
+
+    private val entries = HashMap<Key, Entry>()
+
+    /** How many textures are held: for tests. */
+    val size: Int get() = entries.size
+
+    fun acquire(key: Key, svg: () -> String): Entry =
+        entries.getOrPut(key) { Entry(key, svgPainter(svg())) }.also { it.references++ }
+
+    fun release(entry: Entry) {
+        if (--entry.references > 0) return
+        if (entries[entry.key] === entry) entries.remove(entry.key)
+        entry.painter.image.close()
+    }
+
+    companion object {
+        /** The host cache's key. */
+        val CacheKey: Any = Any()
+
         fun svgPainter(svg: String): BitmapPainter = svg.encodeToByteArray().decodeToSvgPainter(0f) as BitmapPainter
     }
+}
+
+/**
+ * This vector in `currentColor`, for its mask: a baked vector's own text, flipped across for
+ * [mirrored]; otherwise written from its nodes.
+ */
+internal fun ImageVector.maskSvg(mirrored: Boolean): String {
+    val baked = svg ?: return toSvg(currentColor = true, mirrored = mirrored)
+    if (!mirrored) return baked
+    val open = baked.indexOf('>') + 1
+    val close = baked.lastIndexOf("</svg>")
+    return baked.substring(0, open) + "<g transform=\"matrix(-1 0 0 1 " + number(viewportWidth) + " 0)\">" +
+        baked.substring(open, close) + "</g>" + baked.substring(close)
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -91,9 +173,10 @@ internal fun ImageVector.toSvg(currentColor: Boolean, mirrored: Boolean): String
         // A brush SVG can't give from here (none yet): black, as a missing paint is.
         else -> "#000000"
     }
+    // In currentColor a solid paint keeps its own alpha, so the mask has each path's.
     fun opacity(brush: Brush?, alpha: Float): Float = when {
-        currentColor || brush !is SolidColor -> alpha
-        tintColor.isSpecified -> alpha * tintColor.alpha
+        brush !is SolidColor -> alpha
+        tintColor.isSpecified && !currentColor -> alpha * tintColor.alpha
         else -> alpha * brush.value.alpha
     }
     fun node(node: VectorNode) {

@@ -1014,6 +1014,17 @@ core names (`Search`, `ArrowBack`, `MoreVert`, `Add`, `Close`).
   colour; a `ColorFilter.tint` on `Image` replaces the colour, as Compose's `SrcIn` does. Textures
   are shared between call sites, counted, by vector and mirroring, and freed when the last goes.
   Shown at several sizes, a shared texture is drawn at the largest, so each stays sharp.
+- *As built* ([Drawing: baked ImageVector and shared vector textures](issues/archive/0521-drawing-baked-imagevector-and-shared-vector-textures.md)):
+  `ImageVector.baked(...)` is a member of `ImageVector`'s companion. `PathParser` has
+  `parsePathString`, `addPathNodes(nodes)`, `toNodes` and `clear` (no `toPath`), and
+  `addPathNodes(String?)` is top-level, as Compose's; a letter that is no command, or a command
+  short of its numbers, throws. A baked vector's `root` is read back as `materialPath` writes paths
+  (black fill, its `fill-opacity` and `fill-rule`, Material's stroke defaults), so a baked icon
+  equals the same icon written with `materialIcon`. Every vector's mask now keeps each solid paint's
+  own alpha, as `SrcIn` would. `Image` tints a one-colour vector through the painter's
+  `intrinsicTint` (`InternalComposeRavenApi`). The shared textures live in the host's caches. A
+  one-colour vector painter handed to a widget other than `Image` or `Icon` shows its mask, so it
+  takes that widget's text colour rather than its own.
 - **Licence**: the drawables are Apache-2.0, with upstream's `LICENSE` and a README of the pin
   beside them and a row in the repository's `THIRD_PARTY.md`; `NOTICE` already points there.
 - **Proof**: the yardstick counts icons by name (vendored names present, upstream's extended names

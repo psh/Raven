@@ -5,7 +5,7 @@ status: open
 # Icons: the raven.compose-icons generator
 
 Build the generator in `build-logic`, as [Bundled Material icons](../spec.md#bundled-material-icons-compose-parity) designs it. This comes first, in parallel with
-[Drawing: baked ImageVector and shared vector textures](0521-drawing-baked-imagevector-and-shared-vector-textures.md),
+[Drawing: baked ImageVector and shared vector textures](archive/0521-drawing-baked-imagevector-and-shared-vector-textures.md),
 since its tests check generated text, not compiled icons. Decided in
 [Icons: the generator](archive/0501-icons-the-generator.md), on [Compose parity: Material Icons](maps/0449-compose-parity-material-icons.md).
 

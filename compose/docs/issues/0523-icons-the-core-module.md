@@ -6,7 +6,7 @@ blocked_by: [0521, 0522]
 # Icons: the core module
 
 Vendor the core drawables and build `compose-raven-material-icons-core`, as [Bundled Material icons](../spec.md#bundled-material-icons-compose-parity) designs it. This
-comes after [Drawing: baked ImageVector and shared vector textures](0521-drawing-baked-imagevector-and-shared-vector-textures.md)
+comes after [Drawing: baked ImageVector and shared vector textures](archive/0521-drawing-baked-imagevector-and-shared-vector-textures.md)
 and [Icons: the raven.compose-icons generator](0522-icons-the-raven-compose-icons-generator.md).
 Decided in [Icons: the module, styles and NOTICE](archive/0502-icons-the-module-styles-and-notice.md)
 and [Icons: Google's Material SVGs as the source](archive/0497-icons-googles-material-svgs-as-the-source.md),

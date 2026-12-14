@@ -22,6 +22,7 @@ import raven.cinterop.Rtexture_create_mask_from_file_async
 import raven.cinterop.Rtexture_destroy
 import raven.compose.ui.HostEpoch
 import raven.compose.ui.InternalComposeRavenApi
+import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.ImageBitmap
 import raven.compose.ui.graphics.imageBitmapOf
 import raven.compose.ui.theme.runningHost
@@ -58,6 +59,14 @@ public abstract class Painter internal constructor() {
      */
     @InternalComposeRavenApi
     public open val mask: Painter? get() = null
+
+    /**
+     * The colour this painter is drawn in when no colour filter is given: a vector of one colour is
+     * its mask, which `Image` tints with it. [Color.Unspecified] for every other painter, which is
+     * drawn as it is.
+     */
+    @InternalComposeRavenApi
+    public open val intrinsicTint: Color get() = Color.Unspecified
 }
 
 /** A part of a texture in Raven's UV coordinates, 0 to 1 from the top left. */

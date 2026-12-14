@@ -4,8 +4,11 @@ import androidx.compose.runtime.Immutable
 import raven.compose.ui.graphics.Brush
 import raven.compose.ui.graphics.Color
 import raven.compose.ui.graphics.PathFillType
+import raven.compose.ui.graphics.SolidColor
 import raven.compose.ui.graphics.StrokeCap
 import raven.compose.ui.graphics.StrokeJoin
+import raven.compose.ui.graphics.isSpecified
+import raven.compose.ui.InternalComposeRavenApi
 import raven.compose.ui.unit.Dp
 
 /** A path or a group in a vector. */
@@ -55,26 +58,105 @@ public data class VectorGroup(
  * own size, its paths in a [viewportWidth] by [viewportHeight] space. compose-raven draws it through
  * Raven's SVG reader, so it is sharp at any size (spec section 6, Drawing and colour). [autoMirror]
  * flips it right to left.
+ *
+ * A **baked vector** ([ImageVector.Companion.baked], what bundled icons are) carries its drawing as
+ * SVG text written when the app was built; its [root] is read from that text the first time it is
+ * asked for. Equality is structural, as Compose's: two baked vectors compare by their text, and
+ * [hashCode] never reads [root].
  */
 @Immutable
-public class ImageVector internal constructor(
+public class ImageVector private constructor(
     public val name: String,
     public val defaultWidth: Dp,
     public val defaultHeight: Dp,
     public val viewportWidth: Float,
     public val viewportHeight: Float,
-    public val root: VectorGroup,
+    private val rootValue: Lazy<VectorGroup>,
     public val tintColor: Color,
     public val autoMirror: Boolean,
+    /** A baked vector's SVG text, in `currentColor`; null for one built node by node. */
+    internal val svg: String?,
+    /** The colour a baked vector's `currentColor` stands for. */
+    internal val bakedColour: Color,
 ) {
-    override fun equals(other: Any?): Boolean =
-        other is ImageVector && name == other.name && defaultWidth == other.defaultWidth && defaultHeight == other.defaultHeight &&
-            viewportWidth == other.viewportWidth && viewportHeight == other.viewportHeight && root == other.root &&
-            tintColor == other.tintColor && autoMirror == other.autoMirror
+    internal constructor(
+        name: String,
+        defaultWidth: Dp,
+        defaultHeight: Dp,
+        viewportWidth: Float,
+        viewportHeight: Float,
+        root: VectorGroup,
+        tintColor: Color,
+        autoMirror: Boolean,
+    ) : this(name, defaultWidth, defaultHeight, viewportWidth, viewportHeight, lazyOf(root), tintColor, autoMirror, null, Color.Unspecified)
 
-    override fun hashCode(): Int = ((name.hashCode() * 31 + root.hashCode()) * 31 + viewportWidth.hashCode()) * 31 + autoMirror.hashCode()
+    /** The vector's paths and groups; a baked vector's are read from its text the first time. */
+    public val root: VectorGroup get() = rootValue.value
+
+    /**
+     * The one colour every paint has, when there is one: the [tintColor], a baked vector's colour, or
+     * the RGB all its solid paints share (each path keeping its own alpha). [Color.Unspecified] for a
+     * vector of several colours, a gradient, or no paint at all. A vector of one colour is drawn as
+     * its `currentColor` mask, tinted.
+     */
+    internal val singleColour: Color by lazy {
+        when {
+            tintColor.isSpecified -> tintColor
+            svg != null -> bakedColour
+            else -> root.sharedColour() ?: Color.Unspecified
+        }
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is ImageVector) return false
+        if (name != other.name || defaultWidth != other.defaultWidth || defaultHeight != other.defaultHeight ||
+            viewportWidth != other.viewportWidth || viewportHeight != other.viewportHeight ||
+            tintColor != other.tintColor || autoMirror != other.autoMirror
+        ) {
+            return false
+        }
+        val mine = svg
+        val theirs = other.svg
+        if (mine != null && theirs != null) return mine == theirs && bakedColour == other.bakedColour
+        return root == other.root
+    }
+
+    // Never the root: a baked vector's would have to be read for it.
+    override fun hashCode(): Int {
+        var hash = name.hashCode()
+        hash = hash * 31 + defaultWidth.hashCode()
+        hash = hash * 31 + defaultHeight.hashCode()
+        hash = hash * 31 + viewportWidth.hashCode()
+        hash = hash * 31 + viewportHeight.hashCode()
+        hash = hash * 31 + tintColor.hashCode()
+        return hash * 31 + autoMirror.hashCode()
+    }
 
     override fun toString(): String = "ImageVector($name, $defaultWidth x $defaultHeight)"
+
+    public companion object {
+        /**
+         * A baked vector, for generated code (the bundled icons): [svg] is its drawing written in
+         * `currentColor` (`<svg width height viewBox>` and `<path d fill="currentColor">`, with
+         * `fill-opacity` and `fill-rule` where needed), and [colour] is the colour it stands for. The
+         * text is trusted, not checked; [root] is read from its paths the first time it is asked for.
+         */
+        @InternalComposeRavenApi
+        public fun baked(
+            name: String,
+            defaultWidth: Dp,
+            defaultHeight: Dp,
+            viewportWidth: Float,
+            viewportHeight: Float,
+            svg: String,
+            colour: Color,
+            autoMirror: Boolean,
+        ): ImageVector = ImageVector(
+            name, defaultWidth, defaultHeight, viewportWidth, viewportHeight, lazy { readBakedSvg(svg, colour) },
+            Color.Unspecified, autoMirror, svg, colour,
+        )
+    }
 
     /** Builds an [ImageVector] node by node, as Compose's: groups nest from [addGroup] to [clearGroup]. */
     public class Builder(
@@ -150,8 +232,6 @@ public class ImageVector internal constructor(
 
         private fun checkOpen() = check(!built) { "the ImageVector was built already" }
     }
-
-    public companion object
 }
 
 /** Adds a path that [pathBuilder] draws, as Compose's `path { }`. */
@@ -188,4 +268,49 @@ public inline fun ImageVector.Builder.group(
     addGroup(name, rotate, pivotX, pivotY, scaleX, scaleY, translationX, translationY, clipPathData)
     block()
     clearGroup()
+}
+
+/** The RGB every solid paint under this group shares, at full alpha; null for several, a gradient or none. */
+private fun VectorGroup.sharedColour(): Color? {
+    var shared: Color? = null
+    var mixed = false
+    fun paint(brush: Brush?) {
+        if (brush == null || mixed) return
+        if (brush !is SolidColor) { mixed = true; return }
+        val rgb = brush.value.copy(alpha = 1f)
+        if (shared == null) shared = rgb else if (shared != rgb) mixed = true
+    }
+    fun visit(node: VectorNode) {
+        when (node) {
+            is VectorGroup -> node.children.forEach { visit(it) }
+            is VectorPath -> {
+                paint(node.fill)
+                if (node.strokeLineWidth > 0f) paint(node.stroke)
+            }
+        }
+    }
+    visit(this)
+    return if (mixed) null else shared
+}
+
+/**
+ * A baked vector's paths read back from its text, as `materialPath` writes them: filled in [colour]
+ * at each path's `fill-opacity`, with its `fill-rule`, and Material's stroke defaults.
+ */
+private fun readBakedSvg(svg: String, colour: Color): VectorGroup {
+    val attribute = Regex("""([\w-]+)="([^"]*)"""")
+    val paths = Regex("""<path\b([^>]*?)/?>""").findAll(svg).map { element ->
+        val attrs = attribute.findAll(element.groupValues[1]).associate { it.groupValues[1] to it.groupValues[2] }
+        VectorPath(
+            pathData = addPathNodes(attrs["d"]),
+            pathFillType = if (attrs["fill-rule"] == "evenodd") PathFillType.EvenOdd else PathFillType.NonZero,
+            fill = SolidColor(colour),
+            fillAlpha = attrs["fill-opacity"]?.toFloat() ?: 1f,
+            strokeLineWidth = 1f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineMiter = 1f,
+        )
+    }.toList()
+    return VectorGroup(children = paths)
 }

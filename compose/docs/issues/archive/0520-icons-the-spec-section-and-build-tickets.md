@@ -41,7 +41,7 @@ Resolved 2026-12-13 by grilling with the user. The design is written into
   - The "No bundled icons" row becomes "only the core Material icons are bundled".
   - The `vectorResource` row stays.
 - **Build tickets:** four, the first two in parallel.
-  1. [Drawing: baked ImageVector and shared vector textures](../0521-drawing-baked-imagevector-and-shared-vector-textures.md)
+  1. [Drawing: baked ImageVector and shared vector textures](0521-drawing-baked-imagevector-and-shared-vector-textures.md)
   2. [Icons: the raven.compose-icons generator](../0522-icons-the-raven-compose-icons-generator.md)
   3. [Icons: the core module](../0523-icons-the-core-module.md), after both
   4. [Icons: gallery sample and proof](../0524-icons-gallery-sample-and-proof.md), after the core module

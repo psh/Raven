@@ -97,7 +97,7 @@ private val ImageCorners = Property<Shape?> { widget, shape ->
 
 /**
  * Shows [painter], fitted in the widget by [contentScale], drawn in [colorFilter]'s colour when
- * there is one. Without a size of its own, the widget is as large as the image, a pixel a logical
+ * there is one. A vector of one colour is drawn in that colour, or wholly in the filter's. Without a size of its own, the widget is as large as the image, a pixel a logical
  * unit. [contentDescription] names the image for assistive technology; null makes it decoration.
  * `Modifier.clip(RoundedCornerShape(r))` rounds its corners.
  *
@@ -124,7 +124,8 @@ public fun Image(
         bindRegistered(onAnimationFinished, ImageFinished)
         bind(painter, ImagePainter)
         bind(contentScale, ImageContentScale)
-        bind(colorFilter, ImageColorFilter)
+        // A vector of one colour is its mask: drawn in its colour, unless a filter replaces it.
+        bind(colorFilter ?: painter.intrinsicTint.takeIf { it.isSpecified }?.let { ColorFilter.tint(it) }, ImageColorFilter)
         bind(contentDescription, ImageDescription)
         bind(corners, ImageCorners)
     })
