@@ -34,15 +34,14 @@ Raven allows.
     `toSvg` is skipped. `Icons.Filled.Search` stays a real `ImageVector`, for API parity.
   - The source is Google's Apache-2.0 SVGs, vendored into the repository as a checked-in input.
     Gradle generates from them offline, with no network at build time.
-  - The scope is the core set in every style. The extended set is now its own ticket,
-    [Icons: the extended set](0504-icons-the-extended-set.md).
+  - The scope is the core set in every style. The extended set is out of scope (see below).
   - The generator is reusable (a `ravenIcons { }`-style task beside
     [`RavenXml.kt`](../../build-logic/src/main/kotlin/RavenXml.kt)), but only Material icons are in
     scope here.
 - **Built for the extended set too.** The core module ships alone, but everything it uses (the
   generator, the baked text, `PathParser`, the tests) must also handle what the extended set has
   beyond core: the even-odd fill rule (72 paths), alphas other than 0.3, and 421 AutoMirrored
-  icons. Details are in [Icons: the extended set](0504-icons-the-extended-set.md).
+  icons. Details are in [Icons: the extended set](archive/0504-icons-the-extended-set.md).
 - Nothing is released beyond the local machine. Vendoring and NOTICE are for the repository's own
   correctness, not a release.
 - Each session calls the `grilling` and `domain-modeling` skills for grilling tickets. New terms
@@ -67,11 +66,12 @@ Raven allows.
   [Icons: vectorResource through the generator](0516-icons-vectorresource-through-the-generator.md).
 - **Proof**: how the yardstick rerun and a sample show the icons in place, and what the scanner
   must stop counting (`materialIcon`/`materialPath` show as missing today because every
-  `material.icons` name counts as a bundled icon).
+  `material.icons` name counts as a bundled icon). It should also count core and extended names apart, so the gap left for the extended module shows.
 - **The spec section and build tickets**: written last, once the frontier is clear.
 
 ## Out of scope
 
+- **The extended set** ([Icons: the extended set](archive/0504-icons-the-extended-set.md)): nothing about it is left to decide, so it is execution past the core destination. It is now a build ticket outside the map, [Material Icons: the extended module](0517-material-icons-the-extended-module.md). The yardstick finds 23 of about 95 icon-using files reaching past core.
 - **Baking past SVG text** (a raster, or a parsed path form Raven reads directly). A raster loses
   sharpness at each density, and a parsed form needs a Raven change. This was ruled out at charting.
 - **Material 3's theme and components**: [Compose parity: Material 3](on-hold/0439-compose-parity-material-3.md),
