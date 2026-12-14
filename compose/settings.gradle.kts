@@ -20,6 +20,7 @@ include(
     ":compose-raven-native",
     ":compose-raven-ui",
     ":compose-raven-foundation",
+    ":compose-raven-material-icons-core",
     ":compose-raven-vulkan",
     ":compose-raven-opengl",
     ":compose-raven-map",

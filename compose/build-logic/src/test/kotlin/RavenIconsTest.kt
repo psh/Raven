@@ -58,6 +58,12 @@ class RavenIconsTest {
     }
 
     @Test
+    fun aStrokeAlphaWithNoStrokeIsIgnoredAsTwoToneLayersCarryIt() {
+        val path = read("""<path android:fillAlpha="0.3" android:strokeAlpha="0.3" android:pathData="M0,0h1v1z"/>""").paths.single()
+        assertEquals(IconPath("M0,0h1v1z", "0.3", false), path)
+    }
+
+    @Test
     fun autoMirroredIsRead() {
         assertEquals(true, readDrawable("filled/arrow_back.xml", File(fixtures, "filled/arrow_back.xml").readText()).autoMirrored)
     }

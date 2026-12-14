@@ -58,6 +58,7 @@ compose-raven is a standalone Gradle build rooted at `compose/`, with these modu
 | `compose-raven-vulkan` (phase 3, opt-in) | Cinterop over `raven_vulkan.h` (`raven.vulkan.cinterop`, public by design), `VulkanViewport`, Vulkan-backed textures, device access and sharing ([section 8](#8-component-vocabulary)) | `compose-raven-foundation` |
 | `compose-raven-opengl` (phase 3, opt-in) | `OpenGLViewport` with a managed context (EGL on Linux, `NSOpenGLContext` on macOS), `OpenGLTexture` | `compose-raven-foundation` |
 | `compose-raven-lottie` (phase 5, opt-in) | Lottie animations over ThorVG, package `raven.compose.lottie`: `rememberLottieComposition`, `animateLottieCompositionAsState` and `LottieAnimation` ([section 8](#lottie-animations-phase-5-compose-raven-lottie)). ThorVG is built from source and linked statically, so apps without the module don't link it | `compose-raven-foundation` |
+| `compose-raven-material-icons-core` (opt-in) | Compose's core Material icons, package `raven.compose.material.icons`: `Icons` and its styles, the 280 getters baked at build time by `raven.compose-icons` from the drawables vendored in its `icons/`, and `materialIcon` and `materialPath` ([section 6](#bundled-material-icons-compose-parity)) | `compose-raven-ui` (`api`) |
 | `samples/hello`, `samples/xml-translator` | Executable samples ([section 10](#10-samples)) | `compose-raven-foundation`, plus `compose-raven-xml` for `xml-translator` from phase 5 |
 
 The core and the composables are separate modules from the start: almost all of the complexity is
@@ -1031,6 +1032,11 @@ core names (`Search`, `ArrowBack`, `MoreVert`, `Add`, `Close`).
   `nativeMain`. Each getter's SVG is a file-private `const`. White fills, in any spelling, are
   dropped, and a `fillAlpha` of 1 is written as none. Every drawable that can't be baked is listed
   before the build fails.
+- *As built* ([Icons: the core module](issues/archive/0523-icons-the-core-module.md)): the 245
+  drawables and upstream's `LICENSE` and a README of each file's source are in the module's `icons/`.
+  `ImageVector.bakedSvg` (`InternalComposeRavenApi`) shows a baked vector's text to tests. The
+  generator ignores a `strokeAlpha` with no stroke, which 31 TwoTone paths carry. Identical drawings
+  in different styles (40 groups, 119 files) keep one copy of their text in a binary.
 - **Licence**: the drawables are Apache-2.0, with upstream's `LICENSE` and a README of the pin
   beside them and a row in the repository's `THIRD_PARTY.md`; `NOTICE` already points there.
 - **Proof**: the yardstick counts icons by name (vendored names present, upstream's extended names

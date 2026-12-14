@@ -69,7 +69,7 @@ since its tests check generated text, not compiled icons. Decided in
     build.
   - The fixtures are **stand-ins drawn for the tests**, not Google's files: search, arrow_back
     (`autoMirrored`), a TwoTone star at 0.3, an even-odd frame, and `3d_box` at 0.87. The real
-    drawables arrive with [Icons: the core module](../0523-icons-the-core-module.md), whose pixel
+    drawables arrive with [Icons: the core module](0523-icons-the-core-module.md), whose pixel
     test covers them.
   - Golden files are in `src/test/resources/icons/golden`; `RAVEN_UPDATE_GOLDEN=1` rewrites them for
     review.

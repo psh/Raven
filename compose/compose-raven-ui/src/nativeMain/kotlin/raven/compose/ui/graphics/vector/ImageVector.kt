@@ -90,6 +90,10 @@ public class ImageVector private constructor(
         autoMirror: Boolean,
     ) : this(name, defaultWidth, defaultHeight, viewportWidth, viewportHeight, lazyOf(root), tintColor, autoMirror, null, Color.Unspecified)
 
+    /** A baked vector's SVG text, for other modules' tests; null for one built node by node. */
+    @InternalComposeRavenApi
+    public val bakedSvg: String? get() = svg
+
     /** The vector's paths and groups; a baked vector's are read from its text the first time. */
     public val root: VectorGroup get() = rootValue.value
 

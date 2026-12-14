@@ -85,8 +85,9 @@ internal class IconException(val file: String, reason: String) : Exception("$fil
 private const val ANDROID = "http://schemas.android.com/apk/res/android"
 
 private val vectorAttributes = setOf("width", "height", "viewportWidth", "viewportHeight", "tint", "autoMirrored")
-private val pathAttributes = setOf("pathData", "fillColor", "fillAlpha", "fillType")
-private val strokeAttributes = setOf("strokeColor", "strokeWidth", "strokeAlpha", "strokeLineCap", "strokeLineJoin", "strokeMiterLimit")
+// strokeAlpha with no stroke draws nothing: Material's TwoTone layers carry it, and it is ignored.
+private val pathAttributes = setOf("pathData", "fillColor", "fillAlpha", "fillType", "strokeAlpha")
+private val strokeAttributes = setOf("strokeColor", "strokeWidth", "strokeLineCap", "strokeLineJoin", "strokeMiterLimit")
 
 // The fill Material's drawables carry, which the tint replaces: white, in any spelling.
 private val whiteFills = setOf("@android:color/white", "#fff", "#ffffff", "#ffffffff")

@@ -7,7 +7,7 @@ blocked_by: [0523]
 
 Show the core icons in place and prove them with the yardstick, as [Bundled Material icons](../spec.md#bundled-material-icons-compose-parity) and
 [Icons: proof](archive/0519-icons-proof.md) design it. This comes after
-[Icons: the core module](0523-icons-the-core-module.md), on [Compose parity: Material Icons](maps/0449-compose-parity-material-icons.md).
+[Icons: the core module](archive/0523-icons-the-core-module.md), on [Compose parity: Material Icons](maps/0449-compose-parity-material-icons.md).
 
 ## Deliverables
 
