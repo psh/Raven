@@ -65,7 +65,7 @@ Resolved 2026-12-13 by grilling with the user.
     also a deprecated plain `Icons.<Style>.X` with mirroring off and a `ReplaceWith`, as upstream
     does: 280 getters for core.
   - Where the `Icons` objects live and which styles ship stay with
-    [Icons: the module, styles and NOTICE](../0502-icons-the-module-styles-and-notice.md). The
+    [Icons: the module, styles and NOTICE](0502-icons-the-module-styles-and-notice.md). The
     generator takes a package.
 - **Normalising.** Each drawable becomes
   `<svg width="24" height="24" viewBox="0 0 24 24"><path d="…" fill="currentColor"[ fill-opacity][ fill-rule="evenodd"]/>…</svg>`,
