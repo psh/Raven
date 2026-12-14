@@ -7,7 +7,7 @@ status: open
 Android vector XML in `composeResources/drawable/` doesn't work in compose-raven today.
 `vectorResource` is missing, and `painterResource(Res.drawable.x)` on an `.xml` file hands it to
 Raven's image decoder, which can't read it. Compose Multiplatform returns a vector painter there.
-Ruled out of [Compose parity: Material Icons](0449-compose-parity-material-icons.md) by
+Ruled out of [Compose parity: Material Icons](maps/0449-compose-parity-material-icons.md) by
 [Icons: vectorResource through the generator](archive/0516-icons-vectorresource-through-the-generator.md).
 This may need a map of its own.
 

@@ -899,11 +899,13 @@ Decided in: [Compose parity: drawWithContent](issues/archive/0487-compose-parity
   anti-aliased and sharp at any size. For `Icon` every fill and stroke is `currentColor`, so the
   icon takes the content colour (below) through Raven, following hover, pressing and the disabled
   fade as a `painterResource` icon does; `Image` keeps the vector's own colours. No Raven change.
-- **No bundled icons**: `Icons.Default`, `Icons.Filled` and the rest stay out for now, with Material
-  ([Compose parity: Material Icons](issues/0449-compose-parity-material-icons.md), a map
-  of its own being charted); an app ships the SVG files it downloads, or writes its own `ImageVector`s. No
-  `vectorResource`, which reads Android's vector XML. *Corrected*: the yardstick finds it in 2.4%
-  of files (kotlinconf-app and hammer-editor), so this waits on a decision of its own.
+  *Revised* by [Bundled Material icons](#bundled-material-icons-compose-parity): the colour texture
+  is made only when `Image` needs it, a single-colour vector uses its `currentColor` texture alone,
+  and textures are shared between call sites.
+- **Bundled icons**: `Icons.Default`, `Icons.Filled` and the rest, from an opt-in module, as
+  [Bundled Material icons](#bundled-material-icons-compose-parity) says. No `vectorResource`, which
+  reads Android's vector XML (2.4% of files): that is
+  [Compose resources: XML drawables](issues/0518-compose-resources-xml-drawables.md).
 - **`LocalContentColor`** is Compose's composition local, holding the **content colour**. Reading it
   always gives a real colour: the one an ancestor provided, else the theme's text colour
   (`RavenTheme.colors.text`), so `LocalContentColor.current.copy(alpha = 0.6f)` works. Providing it
@@ -971,6 +973,54 @@ Decided in: [Compose parity: drawWithContent](issues/archive/0487-compose-parity
   extension, as Compose's, so it imports by name.
 
 Decided in: [Compose parity: drawing and colour](issues/archive/0438-compose-parity-drawing-and-colour.md).
+
+### Bundled Material icons (Compose parity)
+
+Compose's Material icons, as `ImageVector`s. The yardstick finds `Icons.*` in 10.9% of files, mostly
+core names (`Search`, `ArrowBack`, `MoreVert`, `Add`, `Close`).
+
+- **The module**: `compose-raven-material-icons-core`, opt-in, named after upstream's artifact. An
+  app adds it as a dependency; it `api`-depends on compose-raven-ui. Its package is
+  `raven.compose.material.icons` (Raven's, as for every compose-raven API), and so are
+  `materialIcon` and `materialPath`, which move there from foundation.
+- **What it holds**: the core set, 49 names in five styles, `Icons.Filled`, `Outlined`, `Rounded`,
+  `Sharp` and `TwoTone`, with `Icons.Default` as `Filled`. The 7 names upstream mirrors right to
+  left (`ArrowBack`, `ArrowForward`, `ExitToApp`, `KeyboardArrowLeft`, `KeyboardArrowRight`,
+  `List`, `Send`) are under `Icons.AutoMirrored.<Style>` with `autoMirror` on, which has its own
+  `Default`, and, as upstream, also as deprecated plain getters with mirroring off: 280 getters for
+  245 drawings. Each getter is an extension property with a cached instance, as upstream's. The
+  extended set isn't bundled
+  ([Material Icons: the extended module](issues/0517-material-icons-the-extended-module.md)).
+- **Baked vectors**: each icon is a **baked vector** (see the glossary), a plain `ImageVector` that
+  carries its drawing as SVG text written at build time, in `currentColor`, with the one colour it
+  stands for (black). The SVG text is a `const` string, so release builds strip unused icons, even
+  across modules. `toSvg` is skipped; the mirrored drawing is the text wrapped in a flip, made once
+  when needed. Its `root` is built only when read, by parsing the text's path data with
+  `PathParser` (Compose's, with `addPathNodes`, now offered too). Equality is Compose's:
+  structural, two baked vectors compared by their text, and `hashCode` never reads `root`. A baked
+  vector has no `tintColor`. The factory, `ImageVector.baked(...)`, is opt-in
+  (`InternalComposeRavenApi`) for generated code.
+- **The generator**: a cacheable task of the `raven.compose-icons` plugin in `build-logic`, run on
+  the JVM, reading Google's Android vector drawables vendored unmodified in the module
+  (`icons/<style>/<name>.xml`, `google/material-design-icons@10ecc147`). It generates every file in
+  that folder, one Kotlin file per getter. Path data is copied as it is; each path's alpha
+  becomes `fill-opacity` and the even-odd rule `fill-rule="evenodd"`, which the core set never uses
+  but the extended set does. Anything else (strokes, groups, clips, gradients, a second colour, an
+  unknown attribute) fails the build, naming the file. It reads, then writes, through a plain list
+  of paths, so another reader can be added later.
+- **Textures, for every `ImageVector`**: a vector painter makes its colour texture only when an
+  `Image` shows it; `Icon` never does. A **single-colour vector** (every paint one colour, each
+  path's alpha its own, or a `tintColor`) uses its `currentColor` texture alone, tinted with that
+  colour; a `ColorFilter.tint` on `Image` replaces the colour, as Compose's `SrcIn` does. Textures
+  are shared between call sites, counted, by vector and mirroring, and freed when the last goes.
+  Shown at several sizes, a shared texture is drawn at the largest, so each stays sharp.
+- **Licence**: the drawables are Apache-2.0, with upstream's `LICENSE` and a README of the pin
+  beside them and a row in the repository's `THIRD_PARTY.md`; `NOTICE` already points there.
+- **Proof**: the yardstick counts icons by name (vendored names present, upstream's extended names
+  as the extended module's gap, an app's own names not at all), and the `samples/icons` gallery
+  shows every core icon by search, style, size and right to left.
+
+Decided in: [Compose parity: Material Icons](issues/maps/0449-compose-parity-material-icons.md).
 
 ### Custom layout (phase 5)
 
@@ -4754,7 +4804,7 @@ each difference that map decides to keep.
 | Buttons, `Checkbox`, `RadioButton` and `Slider` colours take explicit hovered and pressed colours, an extra beside their `interactionSource`, which emits Raven's hover, press and focus | hover and press come from `interactionSource` and indication | [8](#phase-2-theming) |
 | `LocalContentColor` reads as the theme's text colour where nothing provides one, and `Text` and `Icon` follow Raven's text colour there (and a `Surface`'s or a button's content colour), with its hover, pressed and disabled states; only a colour an app provides is given them explicitly | the content colour is what is provided, and every `Text` and `Icon` takes it | [6](#drawing-and-colour-compose-parity) |
 | `Icon`'s `tint = Color.Unspecified` is the text colour where it sits; an untinted icon is an `Image` | `Unspecified` draws the icon untinted, and the default is `LocalContentColor.current` | [8](#images-and-resources-phase-3) |
-| No bundled icons (`Icons.Default`, `Icons.Filled` and the rest): an app ships the SVG files it downloads or writes its own `ImageVector`s, with `materialIcon` and `materialPath` | `Icons.*` from the material-icons libraries | [6](#drawing-and-colour-compose-parity) |
+| Only the core Material icons are bundled, from the opt-in `compose-raven-material-icons-core`; the extended set's names aren't there yet | `Icons.*` from material-icons-core and material-icons-extended | [6](#bundled-material-icons-compose-parity) |
 | No `PointerEventPass`: Raven only bubbles events, Compose's Main pass; a pass given is taken and ignored | Initial, Main and Final passes | [7](#gestures-phase-5) |
 | `clickable`'s and `combinedClickable`'s `onClickLabel` and `onLongClickLabel` are taken and ignored: Raven's press action has no label | labels read out for the actions | [6](#interaction-and-semantics-compose-parity) |
 | No `Indication` of the app's own, nor `IndicationNodeFactory` (the `Modifier.Node` API): compose-raven draws its default (Raven's hover and press shades) or none | any indication, ripples among them | [6](#interaction-and-semantics-compose-parity) |
@@ -4800,7 +4850,7 @@ each difference that map decides to keep.
 | `Grid` with tracks and `Modifier.cell` | no explicit grid in Foundation | [8](#8-component-vocabulary) |
 | `ImageBitmap` lives on the GPU and can't be read back | a CPU bitmap with `readPixels` | [8](#8-component-vocabulary) |
 | No `vectorResource` (Android's vector XML), though 2.4% of the yardstick's files use it; a vector's clip paths and trim paths are ignored, as Raven's SVG reader neither clips nor trims | `vectorResource`, clipping and trimming vectors | [6](#drawing-and-colour-compose-parity) |
-| `ColorFilter.tint` multiplies; `ColorFilter.textColor()` follows the text colour | `tint` blends `SrcIn` | [8](#images-and-resources-phase-3) |
+| `ColorFilter.tint` multiplies, except on a single-colour vector, where the tint replaces its colour, as `SrcIn` does; `ColorFilter.textColor()` follows the text colour | `tint` blends `SrcIn` | [8](#images-and-resources-phase-3) |
 | `Window(icon)` is a `painterResource` only | any `Painter` | [8](#images-and-resources-phase-3) |
 | `ContentScale` has `Fit`, `Crop`, `FillBounds` and `None` only | also `Inside`, `FillWidth`, `FillHeight` | [8](#8-component-vocabulary) |
 | `Res` has drawables, fonts, files and strings (`stringResource`, `pluralStringResource`, compiled into Raven's string tables), qualified by language only, from an in-repo convention plugin; embedding is opt-in; no `stringArrayResource` | every qualifier (density, theme…), string arrays, and the published `org.jetbrains.compose` plugin | [8](#generated-resources-phase-5) |

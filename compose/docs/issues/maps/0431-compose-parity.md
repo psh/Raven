@@ -7,7 +7,7 @@ wayfinder: map
 
 > **Closed (2026-12-10).** Every decision ticket is resolved and the fog is empty: the way is charted
 > for everything but Material, whose two tickets, [Compose parity: Material 3](../on-hold/0439-compose-parity-material-3.md)
-> and [Compose parity: Material Icons](../0449-compose-parity-material-icons.md), are on hold and
+> and [Compose parity: Material Icons](0449-compose-parity-material-icons.md), are on hold and
 > restart as an effort of their own. What is left is the implementation tickets linked below, built
 > in sequence.
 
@@ -49,7 +49,7 @@ Alongside, at any point:
 | A zero-insets `WindowInsets` | 3.7% | [Compose parity: a zero-insets WindowInsets](../archive/0442-compose-parity-a-zero-insets-windowinsets.md) |
 | Rotation: `rotate` and `graphicsLayer`'s `rotationZ`, a renderer change in Raven | part of 25.6% | [Compose parity: rotation](../archive/0446-compose-parity-rotation.md) |
 | Rounded clipping: `clip(shape)` to a rounded rectangle, a renderer change in Raven | part of 25.6% | [Compose parity: rounded clipping](../archive/0447-compose-parity-rounded-clipping.md) |
-| Material Icons: `Icons.Default`, `Icons.Filled` and the rest as `ImageVector`s (off hold 2026-12-10 as a map of its own) | 10.9% | [Compose parity: Material Icons](../0449-compose-parity-material-icons.md) |
+| Material Icons: `Icons.Default`, `Icons.Filled` and the rest as `ImageVector`s (off hold 2026-12-10 as a map of its own) | 10.9% | [Compose parity: Material Icons](0449-compose-parity-material-icons.md) |
 | Dividers and Surface: `HorizontalDivider(thickness)`, `Surface(onClick, tonalElevation)` | 5.1% | [Compose parity: dividers and Surface](../archive/0486-compose-parity-dividers-and-surface.md) |
 | `drawWithContent`: drawing over a composable's content | 1.0% | [Compose parity: drawWithContent](../archive/0487-compose-parity-drawwithcontent.md) |
 | The rare gaps: `onPreviewKeyEvent`, `TooltipArea`, `FlowColumn`, `ContentScale` modes, `stringArrayResource` | under 0.5% | [Compose parity: the rare gaps](../archive/0488-compose-parity-the-rare-gaps.md) |
@@ -88,9 +88,9 @@ Alongside, at any point:
 - **Material 3 is on hold** (2026-12-10): the aim for now is a familiar Compose experience in
   compose-raven's own vocabulary, not a bridge to Material. Areas skip `MaterialTheme` and Material's
   components and move on to the next in order; [Compose parity: Material 3](../on-hold/0439-compose-parity-material-3.md)
-  comes off hold when that is in place. [Compose parity: Material Icons](../0449-compose-parity-material-icons.md)
+  comes off hold when that is in place. [Compose parity: Material Icons](0449-compose-parity-material-icons.md)
   is on hold beside it, and can come off hold on its own. *Since*: it came off hold on 2026-12-10
-  as a map of its own.
+  as a map of its own, and was charted by 2026-12-13, closing with four build tickets.
 
 ## Decisions so far
 

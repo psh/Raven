@@ -29,7 +29,7 @@ in that order.
   pressed and disabled states. Chosen over splitting shapes into triangles, which gives no
   anti-aliasing and no tint that follows the states. No Raven change. No `vectorResource`.
 - **No bundled icons**: the user ruled `Icons.*` out for now with Material 3, though it reaches
-  10.9%; [Compose parity: Material Icons](../0449-compose-parity-material-icons.md) is
+  10.9%; [Compose parity: Material Icons](../maps/0449-compose-parity-material-icons.md) is
   on hold beside [Compose parity: Material 3](../on-hold/0439-compose-parity-material-3.md),
   and can be built apart from it. Icons and resources' "no bundled icons" stands.
 - **`LocalContentColor`** always reads as a real colour (provided, else the theme's text colour),

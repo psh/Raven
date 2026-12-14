@@ -8,7 +8,7 @@ assignee: paul
 
 # Icons: proof
 
-From [Compose parity: Material Icons](../0449-compose-parity-material-icons.md).
+From [Compose parity: Material Icons](../maps/0449-compose-parity-material-icons.md).
 
 ## Question
 

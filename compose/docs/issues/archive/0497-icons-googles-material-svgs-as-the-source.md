@@ -8,7 +8,7 @@ assignee: null
 
 # Icons: Google's Material SVGs as the source
 
-From [Compose parity: Material Icons](../0449-compose-parity-material-icons.md).
+From [Compose parity: Material Icons](../maps/0449-compose-parity-material-icons.md).
 
 ## Question
 

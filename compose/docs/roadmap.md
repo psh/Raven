@@ -306,8 +306,12 @@ tickets in ten stages, after [samples/sqlite-browser: lay the diagram out in lay
   from them. No corpus code comes into this repository.
 - **Not in the plan**: [Compose parity: Material 3](issues/on-hold/0439-compose-parity-material-3.md),
   on hold to restart as its own effort, and the upstream proposals, on hold until releases go beyond
-  this machine. [Compose parity: Material Icons](issues/0449-compose-parity-material-icons.md) came
-  off hold on 2026-12-10 as a map of its own: the core icons, generated at build time.
+  this machine. [Compose parity: Material Icons](issues/maps/0449-compose-parity-material-icons.md) came
+  off hold on 2026-12-10 as a map of its own: the core icons, generated at build time. It closed on
+  2026-12-13 with four build tickets: [Drawing: baked ImageVector and shared vector textures](issues/0521-drawing-baked-imagevector-and-shared-vector-textures.md)
+  and [Icons: the raven.compose-icons generator](issues/0522-icons-the-raven-compose-icons-generator.md)
+  in parallel, then [Icons: the core module](issues/0523-icons-the-core-module.md), then
+  [Icons: gallery sample and proof](issues/0524-icons-gallery-sample-and-proof.md).
 
 ### Stage 1: decorations
 
