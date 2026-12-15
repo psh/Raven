@@ -2,7 +2,7 @@
 // Kotlin getters (`Icons.Filled.Search`), each a baked vector carrying its SVG text, the output a
 // source folder of nativeMain. The drawables are the module's own icons/<style>/ or, when
 // `ravenIcons { drawables }` names a manifest, Google's, downloaded once into
-// build/ravenIcons/drawables and checked against the manifest's SHA-256s.
+// build/ravenIcons/drawables by the git blob ids the manifest lists (git on the PATH).
 
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
@@ -10,10 +10,10 @@ val ravenIcons = extensions.create<RavenIconsExtension>("ravenIcons")
 ravenIcons.source.convention(layout.projectDirectory.dir("icons"))
 ravenIcons.packageName.convention("raven.compose.material.icons")
 ravenIcons.namespace.convention(ravenIcons.packageName.map { "$it.Icons" })
-ravenIcons.upstream.convention("https://raw.githubusercontent.com/google/material-design-icons")
+ravenIcons.upstream.convention("https://github.com/google/material-design-icons")
 
 val downloadRavenIcons = tasks.register<DownloadRavenIcons>("downloadRavenIcons") {
-    description = "Downloads the drawables the icons manifest lists and checks their SHA-256s."
+    description = "Fetches the drawables the icons manifest lists, by their git blob ids."
     group = "raven"
     manifest.set(ravenIcons.drawables)
     upstream.set(ravenIcons.upstream)

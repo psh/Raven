@@ -21,6 +21,7 @@ include(
     ":compose-raven-ui",
     ":compose-raven-foundation",
     ":compose-raven-material-icons-core",
+    ":compose-raven-material-icons-extended",
     ":compose-raven-vulkan",
     ":compose-raven-opengl",
     ":compose-raven-map",

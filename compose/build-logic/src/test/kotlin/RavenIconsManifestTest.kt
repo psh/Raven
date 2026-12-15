@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 /** The manifest of Google's drawables that downloadRavenIcons fetches: read, mapped to upstream, refused. */
 class RavenIconsManifestTest {
     private val commit = "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7"
-    private val hash = "c9c41b2a6a0b8169ded6f122ccfec7359a6385ae1e5cd0edae93a9c82db39fea"
+    private val hash = "a6b1e2bb10e74a1d1cd0b5b40ec1d6b2a8d73a1e"
 
     private fun refused(text: String): String = assertFailsWith<GradleException> { readManifest("drawables.txt", text) }.message!!
 
@@ -25,7 +25,7 @@ class RavenIconsManifestTest {
         )
         assertEquals(commit, manifest.commit)
         assertEquals(listOf("filled/account_box.xml", "twotone/arrow_back.xml"), manifest.drawables.map { it.path })
-        assertEquals(hash, manifest.drawables.first().sha256)
+        assertEquals(hash, manifest.drawables.first().blob)
     }
 
     @Test
@@ -51,8 +51,8 @@ class RavenIconsManifestTest {
             """.trimIndent(),
         )
         assertTrue("drawables.txt:2: \"bold\" is no style" in message, message)
-        assertTrue("drawables.txt:3: \"ABC\" is no SHA-256" in message, message)
-        assertTrue("drawables.txt:4: \"<style>/<stem> <category> <sha256>\" expected" in message, message)
+        assertTrue("drawables.txt:3: \"ABC\" is no git blob id" in message, message)
+        assertTrue("drawables.txt:4: \"<style>/<stem> <category> <blob id>\" expected" in message, message)
         assertTrue("drawables.txt:6: filled/home is listed twice" in message, message)
     }
 
@@ -62,6 +62,13 @@ class RavenIconsManifestTest {
         assertTrue("40 hex digits" in refused("commit 10ecc14\nfilled/add content $hash"))
         assertTrue("a second commit line" in refused("commit $commit\ncommit $commit\nfilled/add content $hash"))
         assertTrue("no drawables" in refused("commit $commit"))
+    }
+
+    @Test
+    fun aBlobIdIsGitsHashOfTheFile() {
+        // git hash-object of an empty file, and of "hello\n".
+        assertEquals("e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", gitBlobId(ByteArray(0)))
+        assertEquals("ce013625030ba8dba906f756967f9e9ca394464a", gitBlobId("hello\n".toByteArray()))
     }
 
     @Test

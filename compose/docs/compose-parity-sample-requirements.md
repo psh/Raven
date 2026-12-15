@@ -216,10 +216,10 @@ How the corpora use them:
 - **A search field's leading icon**: tivi's shared search field leads with `Search`
   (`common/ui/compose/.../SearchTextField.kt`). No corpus
   puts a clear icon at a field's end; the gallery's is its own choice.
-- **The extended set, still a gap**: 61 more names, reached in 37 files, mostly in hammer-editor,
-  such as `Visibility`, `VisibilityOff`, `VideoLibrary`, `Weekend`, `Code`, `Sort`, `Launch`,
-  `TextSnippet` and `CalendarToday`. That is
-  [Material Icons: the extended module](issues/0517-material-icons-the-extended-module.md).
+- **The extended set**: 61 more names, reached in 37 files, mostly in hammer-editor, such as
+  `Visibility`, `VisibilityOff`, `VideoLibrary`, `Weekend`, `Code`, `Sort`, `Launch`,
+  `TextSnippet` and `CalendarToday`, are in the opt-in `compose-raven-material-icons-extended`
+  ([Material Icons: the extended module](issues/archive/0517-material-icons-the-extended-module.md)).
 - **An app's own icons in the same namespace**: tivi's `Icons.AutoMirrored.Filled.ArrowBackForPlatform`
   is an extension property of its own, which the yardstick doesn't count as missing.
 

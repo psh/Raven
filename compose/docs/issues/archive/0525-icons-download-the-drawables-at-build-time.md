@@ -4,11 +4,14 @@ status: closed
 
 # Icons: download the drawables at build time
 
+> **Revised (2026-12-15)** by [Material Icons: the extended module](0517-material-icons-the-extended-module.md):
+> the files are now fetched as git blobs by id, and the manifest lists blob ids, not SHA-256s.
+
 Stop vendoring the 245 core Material drawables in `compose-raven-material-icons-core/icons/`:
 download them during the build into the build folder and bake them from there. This revisits the
 vendoring decision of [Icons: the module, styles and NOTICE](0502-icons-the-module-styles-and-notice.md)
 on [Compose parity: Material Icons](../maps/0449-compose-parity-material-icons.md), and is the way
-[Material Icons: the extended module](../0517-material-icons-the-extended-module.md), with about
+[Material Icons: the extended module](0517-material-icons-the-extended-module.md), with about
 ten thousand files, will take its drawables too.
 
 ## Deliverables

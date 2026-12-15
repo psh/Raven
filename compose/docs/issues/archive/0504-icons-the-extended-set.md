@@ -34,7 +34,7 @@ same generator, a sibling `compose-raven-material-icons-extended` module
 ([Icons: the module, styles and NOTICE](0502-icons-the-module-styles-and-notice.md)), and the
 even-odd rule the map already requires. What remains is execution past this map's destination
 (core), so it is now an ordinary build ticket,
-[Material Icons: the extended module](../0517-material-icons-the-extended-module.md).
+[Material Icons: the extended module](0517-material-icons-the-extended-module.md).
 
 The numbers behind it (yardstick corpora, 2026-12-13):
 

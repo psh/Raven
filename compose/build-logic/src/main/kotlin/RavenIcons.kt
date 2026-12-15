@@ -25,12 +25,12 @@ abstract class RavenIconsExtension {
     abstract val source: DirectoryProperty
 
     /**
-     * A manifest of Google's drawables (see [readManifest]), downloaded and checked by
+     * A manifest of Google's drawables (see [readManifest]), fetched by their git blob ids by
      * `downloadRavenIcons` into `build/ravenIcons/drawables`, which is then what is baked. Unset by default.
      */
     abstract val drawables: RegularFileProperty
 
-    /** Where [drawables] come from: `google/material-design-icons`' raw files, by default. */
+    /** The git repository [drawables] come from: `google/material-design-icons` on GitHub, by default. */
     abstract val upstream: Property<String>
 
     /** The package of the getters; each style is a subpackage (`<package>.filled`). */

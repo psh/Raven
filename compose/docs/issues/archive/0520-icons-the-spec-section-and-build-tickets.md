@@ -46,7 +46,7 @@ Resolved 2026-12-13 by grilling with the user. The design is written into
   3. [Icons: the core module](0523-icons-the-core-module.md), after both
   4. [Icons: gallery sample and proof](0524-icons-gallery-sample-and-proof.md), after the core module
 
-  [Material Icons: the extended module](../0517-material-icons-the-extended-module.md) is now
+  [Material Icons: the extended module](0517-material-icons-the-extended-module.md) is now
   `blocked_by` the core module.
 - **Not touched:** `api-coverage.md` (no Raven C API is bound) and the glossary ("Baked vector"
   is already there).

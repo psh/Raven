@@ -69,7 +69,7 @@ Raven allows.
 ## Out of scope
 
 - **XML drawables and an app's own SVGs** ([Icons: vectorResource through the generator](../archive/0516-icons-vectorresource-through-the-generator.md)): the corpora's 281 drawables need much more than the Material writer allows (several colours, groups, strokes, clips, gradients), and `painterResource` on XML fails too. That is resources parity, now [Compose resources: XML drawables](../0518-compose-resources-xml-drawables.md).
-- **The extended set** ([Icons: the extended set](../archive/0504-icons-the-extended-set.md)): nothing about it is left to decide, so it is execution past the core destination. It is now a build ticket outside the map, [Material Icons: the extended module](../0517-material-icons-the-extended-module.md). The yardstick finds 23 of about 95 icon-using files reaching past core.
+- **The extended set** ([Icons: the extended set](../archive/0504-icons-the-extended-set.md)): nothing about it is left to decide, so it is execution past the core destination. It is now a build ticket outside the map, [Material Icons: the extended module](../archive/0517-material-icons-the-extended-module.md). The yardstick finds 23 of about 95 icon-using files reaching past core.
 - **Baking past SVG text** (a raster, or a parsed path form Raven reads directly). A raster loses
   sharpness at each density, and a parsed form needs a Raven change. This was ruled out at charting.
 - **Material 3's theme and components**: [Compose parity: Material 3](../on-hold/0439-compose-parity-material-3.md),
