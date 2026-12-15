@@ -58,7 +58,7 @@ compose-raven is a standalone Gradle build rooted at `compose/`, with these modu
 | `compose-raven-vulkan` (phase 3, opt-in) | Cinterop over `raven_vulkan.h` (`raven.vulkan.cinterop`, public by design), `VulkanViewport`, Vulkan-backed textures, device access and sharing ([section 8](#8-component-vocabulary)) | `compose-raven-foundation` |
 | `compose-raven-opengl` (phase 3, opt-in) | `OpenGLViewport` with a managed context (EGL on Linux, `NSOpenGLContext` on macOS), `OpenGLTexture` | `compose-raven-foundation` |
 | `compose-raven-lottie` (phase 5, opt-in) | Lottie animations over ThorVG, package `raven.compose.lottie`: `rememberLottieComposition`, `animateLottieCompositionAsState` and `LottieAnimation` ([section 8](#lottie-animations-phase-5-compose-raven-lottie)). ThorVG is built from source and linked statically, so apps without the module don't link it | `compose-raven-foundation` |
-| `compose-raven-material-icons-core` (opt-in) | Compose's core Material icons, package `raven.compose.material.icons`: `Icons` and its styles, the 280 getters baked at build time by `raven.compose-icons` from the drawables vendored in its `icons/`, and `materialIcon` and `materialPath` ([section 6](#bundled-material-icons-compose-parity)) | `compose-raven-ui` (`api`) |
+| `compose-raven-material-icons-core` (opt-in) | Compose's core Material icons, package `raven.compose.material.icons`: `Icons` and its styles, the 280 getters baked at build time by `raven.compose-icons` from Google's drawables, downloaded into its build folder as `icons/drawables.txt` lists them, and `materialIcon` and `materialPath` ([section 6](#bundled-material-icons-compose-parity)) | `compose-raven-ui` (`api`) |
 | `samples/hello`, `samples/xml-translator` | Executable samples ([section 10](#10-samples)) | `compose-raven-foundation`, plus `compose-raven-xml` for `xml-translator` from phase 5 |
 
 The core and the composables are separate modules from the start: almost all of the complexity is
@@ -1002,8 +1002,9 @@ core names (`Search`, `ArrowBack`, `MoreVert`, `Add`, `Close`).
   vector has no `tintColor`. The factory, `ImageVector.baked(...)`, is opt-in
   (`InternalComposeRavenApi`) for generated code.
 - **The generator**: a cacheable task of the `raven.compose-icons` plugin in `build-logic`, run on
-  the JVM, reading Google's Android vector drawables vendored unmodified in the module
-  (`icons/<style>/<name>.xml`, `google/material-design-icons@10ecc147`). It generates every file in
+  the JVM, reading Google's Android vector drawables unmodified (`<style>/<name>.xml`,
+  `google/material-design-icons@10ecc147`), downloaded at build time into the module's build folder
+  as a checked-in manifest lists them, each checked against its SHA-256. It generates every file in
   that folder, one Kotlin file per getter. Path data is copied as it is; each path's alpha
   becomes `fill-opacity` and the even-odd rule `fill-rule="evenodd"`, which the core set never uses
   but the extended set does. Anything else (strokes, groups, clips, gradients, a second colour, an
@@ -1037,9 +1038,19 @@ core names (`Search`, `ArrowBack`, `MoreVert`, `Add`, `Close`).
   `ImageVector.bakedSvg` (`InternalComposeRavenApi`) shows a baked vector's text to tests. The
   generator ignores a `strokeAlpha` with no stroke, which 31 TwoTone paths carry. Identical drawings
   in different styles (40 groups, 119 files) keep one copy of their text in a binary.
+- *As built* ([Icons: download the drawables at build time](issues/archive/0525-icons-download-the-drawables-at-build-time.md)):
+  the drawables are no longer in the repository. `ravenIcons { drawables }` names a manifest
+  (`icons/drawables.txt`: a `commit` line, then `<style>/<stem> <category> <sha256>` per file), and
+  the plugin's cacheable `downloadRavenIcons` fetches each file from `raw.githubusercontent.com` at
+  that commit into `build/ravenIcons/drawables`, which `generateRavenIcons` then reads. A file
+  already there with the right hash is kept, one the manifest dropped is removed, and every file
+  that can't be fetched or doesn't match fails the build, listed. The output is fixed by the
+  hashes, so a clean build takes it from the build cache without the network. Without `drawables`,
+  the plugin bakes `ravenIcons.source` as before.
 - **Licence**: the drawables are Apache-2.0, with upstream's `LICENSE` and a README of the pin
-  beside them and a row in the repository's `THIRD_PARTY.md`; `NOTICE` already points there.
-- **Proof**: the yardstick counts icons by name (vendored names present, upstream's extended names
+  beside the manifest and a row in the repository's `THIRD_PARTY.md`, among what the build
+  fetches; `NOTICE` already points there.
+- **Proof**: the yardstick counts icons by name (the manifest's names present, upstream's extended names
   as the extended module's gap, an app's own names not at all), and the `samples/icons` gallery
   shows every core icon by search, style, size and right to left.
 

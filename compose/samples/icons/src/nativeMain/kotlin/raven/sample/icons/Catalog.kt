@@ -1,5 +1,5 @@
 // The 49 core icons, by name and file stem, one getter per style: what the gallery shows. Written
-// from compose-raven-material-icons-core/icons/ when the module was added; the core set is fixed.
+// from compose-raven-material-icons-core/icons/drawables.txt when the module was added; the core set is fixed.
 
 package raven.sample.icons
 

@@ -5,8 +5,11 @@ plugins {
 }
 
 // The opt-in bundled Material icons: the core set, 49 names in five styles, baked at build time
-// from Google's Android vector drawables vendored in icons/ (see icons/README.md) by the
-// raven.compose-icons plugin, and the helpers Material's icons are written with.
+// by the raven.compose-icons plugin from Google's Android vector drawables, which it downloads into
+// build/ravenIcons/drawables as icons/drawables.txt lists them (see icons/README.md), and the
+// helpers Material's icons are written with.
+
+ravenIcons { drawables = layout.projectDirectory.file("icons/drawables.txt") }
 
 kotlin {
     sourceSets.nativeMain.dependencies {

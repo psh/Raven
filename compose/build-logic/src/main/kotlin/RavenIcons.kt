@@ -1,6 +1,7 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
@@ -14,10 +15,23 @@ import org.xml.sax.SAXException
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** `ravenIcons { }`: a folder of icon drawables, baked into Kotlin getters during the build. */
+/**
+ * `ravenIcons { }`: icon drawables, baked into Kotlin getters during the build. They are either a
+ * folder of the module's own ([source]) or Google's, downloaded into the build folder as a
+ * manifest lists them ([drawables]).
+ */
 abstract class RavenIconsExtension {
-    /** The folder of drawables, one subfolder per style (`filled/search.xml`); by default `icons`. */
+    /** The folder of drawables, one subfolder per style (`filled/search.xml`); by default `icons`. Unused with [drawables]. */
     abstract val source: DirectoryProperty
+
+    /**
+     * A manifest of Google's drawables (see [readManifest]), downloaded and checked by
+     * `downloadRavenIcons` into `build/ravenIcons/drawables`, which is then what is baked. Unset by default.
+     */
+    abstract val drawables: RegularFileProperty
+
+    /** Where [drawables] come from: `google/material-design-icons`' raw files, by default. */
+    abstract val upstream: Property<String>
 
     /** The package of the getters; each style is a subpackage (`<package>.filled`). */
     abstract val packageName: Property<String>
