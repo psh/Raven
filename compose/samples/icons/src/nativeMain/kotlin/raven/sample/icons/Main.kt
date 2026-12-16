@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import raven.compose.foundation.Button
+import raven.compose.foundation.Checkbox
 import raven.compose.foundation.ComboBox
 import raven.compose.foundation.Icon
 import raven.compose.foundation.Image
@@ -76,8 +77,14 @@ enum class IconStyle { Filled, Outlined, Rounded, Sharp, TwoTone }
 /** The sizes the gallery shows icons at: Material's common ones, and a large one where blurring would show. */
 val iconSizes: List<Dp> = listOf(18.dp, 24.dp, 36.dp, 48.dp, 96.dp)
 
-/** One core icon: its Kotlin name, its file stem, whether it mirrors right to left, and its getter in each style. */
-class IconEntry(val name: String, val stem: String, val autoMirrored: Boolean, private val getter: (IconStyle) -> ImageVector) {
+/** The two bundled sets: compose-raven-material-icons-core's, and -extended's. */
+enum class IconSet { Core, Extended }
+
+/** Every icon of both sets, by name: what the gallery shows, from the generated catalog. */
+internal val catalog: List<IconEntry> = (coreCatalog + extendedCatalog).sortedWith(compareBy({ it.name.lowercase() }, { it.name }))
+
+/** One icon: its Kotlin name, its file stem, its set, whether it mirrors right to left, and its getter in each style. */
+class IconEntry(val name: String, val stem: String, val set: IconSet, val autoMirrored: Boolean, private val getter: (IconStyle) -> ImageVector) {
     fun icon(style: IconStyle): ImageVector = getter(style)
 
     /** Whether [query] is part of the name or the stem, in any case: `arrow` and `arrow_back` both find ArrowBack. */
@@ -85,28 +92,32 @@ class IconEntry(val name: String, val stem: String, val autoMirrored: Boolean, p
 }
 
 /**
- * The gallery: a search field, the style, the size and right to left over a grid of every core
- * icon, the AutoMirrored ones first. The arguments are where it starts, for previews and tests.
+ * The gallery: a search field, the sets shown, the style, the size and right to left over a grid
+ * of every icon of the sets, the AutoMirrored ones first. The arguments are where it starts, for
+ * previews and tests.
  */
 @Composable
 fun IconGallery(
     initialQuery: String = "",
+    initialSets: Set<IconSet> = IconSet.entries.toSet(),
     initialStyle: IconStyle = IconStyle.Filled,
     initialSize: Dp = 24.dp,
     initialRtl: Boolean = false,
 ) {
     var query by remember { mutableStateOf(initialQuery) }
+    var sets by remember { mutableStateOf(initialSets) }
     var style by remember { mutableStateOf(initialStyle) }
     var size by remember { mutableStateOf(initialSize) }
     var rtl by remember { mutableStateOf(initialRtl) }
     val search = remember { FocusRequester() }
     LaunchedEffect(Unit) { search.requestFocus() }
 
-    val shown = catalog.filter { it.matches(query) }
+    val inSets = catalog.filter { it.set in sets }
+    val shown = inSets.filter { it.matches(query) }
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         InUse()
         HorizontalDivider()
-        Heading("All icons", "${shown.size} of ${catalog.size} names, in the style and size chosen", Modifier.testTag("all-heading"))
+        Heading("All icons", "${shown.size} of ${inSets.size} names, in the style and size chosen", Modifier.testTag("all-heading"))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TextField(
                 query,
@@ -127,6 +138,12 @@ fun IconGallery(
                     { Icon(Icons.Filled.Clear, "Clear the search", Modifier.testTag("clear").clickable { query = "" }) }
                 },
             )
+            for (set in IconSet.entries) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Checkbox(set in sets, { sets = if (it) sets + set else sets - set }, Modifier.testTag("set-${set.name.lowercase()}"))
+                    Text("${set.name} (${catalog.count { it.set == set }})")
+                }
+            }
             ComboBox(IconStyle.entries.map { it.name }, style.ordinal, { style = IconStyle.entries[it] }, Modifier.testTag("style"))
             ComboBox(iconSizes.map { "${it.value.toInt()} dp" }, iconSizes.indexOf(size), { size = iconSizes[it] }, Modifier.testTag("size"))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -135,7 +152,7 @@ fun IconGallery(
             }
         }
         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            IconGrid(shown, style, size, query)
+            IconGrid(shown, style, size, query, sets)
         }
     }
 }
@@ -205,7 +222,11 @@ private fun Example(caption: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun IconGrid(shown: List<IconEntry>, style: IconStyle, size: Dp, query: String) {
+private fun IconGrid(shown: List<IconEntry>, style: IconStyle, size: Dp, query: String, sets: Set<IconSet>) {
+    if (sets.isEmpty()) {
+        Text("Choose Core or Extended to show their icons", Modifier.testTag("no-sets"))
+        return
+    }
     if (shown.isEmpty()) {
         Text("No icons match '${query.trim()}'", Modifier.testTag("no-match"))
         return

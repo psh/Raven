@@ -4265,18 +4265,23 @@ a looping animation would recompose it every frame and the host would never be i
 
 ### `samples/icons`
 
-A gallery of the bundled Material icons, proving `compose-raven-material-icons-core`
-([Icons: gallery sample and proof](issues/archive/0524-icons-gallery-sample-and-proof.md)), in two
+A gallery of the bundled Material icons, proving `compose-raven-material-icons-core` and
+`-extended` ([Icons: gallery sample and proof](issues/archive/0524-icons-gallery-sample-and-proof.md),
+[Icons: the gallery shows the extended set](issues/archive/0527-icons-the-gallery-shows-the-extended-set.md)), in two
 parts. At the top, an "Icons in use" panel, bordered and captioned, shows icons as an app shows
 them: tinted, following a surface's content colour, in an enabled and a disabled button, and
 `Image(Icons.Filled.Star)` in its own black. Below a divider, "All icons" counts the names shown,
 and its controls sit over its grid: a
 search field (focused on start, Escape clears it, a clear icon while it holds text) matches an
-icon's Kotlin name or its file stem; a choice of style and of size (18, 24, 36, 48 or 96 dp) and a
-right-to-left switch sit beside it, over a lazy grid of the 49 core icons, the AutoMirrored ones
-first. The headless tests check
-the search, the size, right to left and the catalog against the getters, and render eight
-previews: one per style, right to left, the query `arrow`, and 96 dp.
+icon's Kotlin name or its file stem; a checkbox for each set, Core (49) and Extended (2,083),
+both on at first, a choice of style and of size (18, 24, 36, 48 or 96 dp) and a right-to-left
+switch sit beside it, over a lazy grid of the icons of the sets checked, the AutoMirrored ones
+first, by name. With neither set checked the grid says to choose one. The catalog, one entry per
+name with its getter in each style, is generated at build time from the two modules' manifests and
+downloaded drawables (`generateIconCatalog`), so it follows a regenerated manifest. The headless
+tests check the search, the sets, the size, right to left and the catalog against the getters, and
+render nine previews: one per style, right to left, the query `arrow`, extended only, and 96 dp.
+The release executable keeps every icon, as the catalog refers to them all: 29.8 MB.
 
 ### `compose-raven-xml` and `raven-xml2compose` (phase 5; published in phase 4)
 

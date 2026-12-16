@@ -133,10 +133,10 @@ or `plot.kexe`.
 sparklines, a pie, a donut, two gauges with bands and a heatmap, the data moving every second),
 runs the same way: `./gradlew :samples:charts:runReleaseExecutableMacosArm64`, or `charts.kexe`.
 
-`samples/icons` is a gallery of the bundled Material icons (`compose-raven-material-icons-core`):
-every core icon in a lazy grid, found by name, in any of the five styles, at 18 to 96 dp, and right
-to left. `./gradlew :samples:icons:runReleaseExecutableMacosArm64`, or `icons.kexe`. Its tests also
-write eight previews to `samples/icons/build/previews/`.
+`samples/icons` is a gallery of the bundled Material icons (`compose-raven-material-icons-core` and
+`-extended`): every icon in a lazy grid, core and extended each shown or not, found by name, in any
+of the five styles, at 18 to 96 dp, and right to left. `./gradlew :samples:icons:runReleaseExecutableMacosArm64`, or `icons.kexe`. Its tests also
+write nine previews to `samples/icons/build/previews/`.
 
 `samples/diff-view`, the port of Raven's `examples/diff_view` (two versions of `server.c`, read from
 that example where it is, side by side or in one column, with the spaces, the case and the context

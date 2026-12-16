@@ -113,6 +113,9 @@ its pin.
      `material-icons-core/api/current.txt`. A new version that adds or removes core icons needs
      that list updated.
    - Extended's tests draw a sample (`ExtendedGetters.kt`), so a removed icon there fails to compile.
+   - The `samples/icons` gallery builds its catalog from both manifests at build time, so it shows
+     a regenerated set without changes. Its tests count the names (49 core, 2,083 extended), so a
+     version that adds or removes icons needs those numbers updated.
 4. **Check the names against the jar** if the version changed. The manifests are written from the
    jar, so a difference is a generator bug. Compare the generated `public val Icons.…` names with
    the jar's getter files.
