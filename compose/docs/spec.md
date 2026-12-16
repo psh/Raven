@@ -59,7 +59,7 @@ compose-raven is a standalone Gradle build rooted at `compose/`, with these modu
 | `compose-raven-opengl` (phase 3, opt-in) | `OpenGLViewport` with a managed context (EGL on Linux, `NSOpenGLContext` on macOS), `OpenGLTexture` | `compose-raven-foundation` |
 | `compose-raven-lottie` (phase 5, opt-in) | Lottie animations over ThorVG, package `raven.compose.lottie`: `rememberLottieComposition`, `animateLottieCompositionAsState` and `LottieAnimation` ([section 8](#lottie-animations-phase-5-compose-raven-lottie)). ThorVG is built from source and linked statically, so apps without the module don't link it | `compose-raven-foundation` |
 | `compose-raven-material-icons-core` (opt-in) | Compose's core Material icons, package `raven.compose.material.icons`: `Icons` and its styles, the 280 getters baked at build time by `raven.compose-icons` from Google's drawables, downloaded into its build folder as `icons/drawables.txt` lists them, and `materialIcon` and `materialPath` ([section 6](#bundled-material-icons-compose-parity)) | `compose-raven-ui` (`api`) |
-| `compose-raven-material-icons-extended` (opt-in) | Compose's extended Material icons, in the same packages: 11,090 getters on core's `Icons`, baked the same way from its own `icons/drawables.txt` ([section 6](#bundled-material-icons-compose-parity)) | `compose-raven-material-icons-core` (`api`) |
+| `compose-raven-material-icons-extended` (opt-in) | Compose's extended Material icons, in the same packages: 11,105 getters on core's `Icons`, baked the same way from its own `icons/drawables.txt` ([section 6](#bundled-material-icons-compose-parity)) | `compose-raven-material-icons-core` (`api`) |
 | `samples/hello`, `samples/xml-translator` | Executable samples ([section 10](#10-samples)) | `compose-raven-foundation`, plus `compose-raven-xml` for `xml-translator` from phase 5 |
 
 The core and the composables are separate modules from the start: almost all of the complexity is
@@ -1003,9 +1003,9 @@ core names (`Search`, `ArrowBack`, `MoreVert`, `Add`, `Close`).
   vector has no `tintColor`. The factory, `ImageVector.baked(...)`, is opt-in
   (`InternalComposeRavenApi`) for generated code.
 - **The generator**: a cacheable task of the `raven.compose-icons` plugin in `build-logic`, run on
-  the JVM, reading Google's Android vector drawables unmodified (`<style>/<name>.xml`,
-  `google/material-design-icons@10ecc147`), downloaded at build time into the module's build folder
-  as a checked-in manifest lists them, each checked against its git blob id. It generates every file in
+  the JVM, reading the Android vector drawables androidx generated its icons from, unmodified
+  (`<style>/<name>.xml`, androidx's `raw-icons` at `b58645e4`), downloaded at build time into the
+  module's build folder as a checked-in manifest lists them, each checked against its git blob id. It generates every file in
   that folder, one Kotlin file per getter. Path data is copied as it is; each path's alpha
   becomes `fill-opacity` and the even-odd rule `fill-rule="evenodd"`, which the core set never uses
   but the extended set does. Anything else (strokes, groups, clips, gradients, a second colour, an
@@ -1060,8 +1060,22 @@ core names (`Search`, `ArrowBack`, `MoreVert`, `Add`, `Close`).
   extended drawable bakes; 64 paths in 45 drawables are even-odd. It compiles in about 50 s (once;
   the build cache keeps it). Its tests draw a sample, every even-odd and unusual-alpha icon among
   it, rather than all 11,090.
-- **Licence**: the drawables are Apache-2.0, with upstream's `LICENSE` and a README of the pin
-  beside the manifest and a row in the repository's `THIRD_PARTY.md`, among what the build
+- *As built* ([Icons: manifests from an androidx version](issues/archive/0526-icons-manifests-from-an-androidx-version.md)):
+  the drawables come from androidx, not Google's repository: `compose/material/material/icons/generator/raw-icons`
+  in `androidx/androidx` at `b58645e4`, the folder androidx generated 1.7.x from (unchanged from
+  2023-02 until its removal in 2024-05). Google's repository had redrawn 45 extended icons since and
+  dropped two, so now both modules match `material-icons-core` and `material-icons-extended`
+  1.7.8 exactly: 280 and 11,105 getters, `LeaveBagsAtHome`, `Motorcycle` and `AddChart` (beside
+  `Addchart`) included. Each module's `build.gradle.kts` pins `ravenIcons { artifact; commit }`
+  (with `repository` and `folder`, androidx's by default), and `updateRavenIconsManifest`, run by
+  hand, writes the manifest from them: the artifact's sources jar names the getters, a tree-only
+  git fetch lists the folder, each getter is matched to its file by the generator's naming, and the
+  fetched files must agree with the artifact on mirroring. The manifest is
+  `artifact`, `source <repository> <commit> <folder>` and `<style>/<stem> <blob id>` lines, and the
+  download fetches from its `source`. The generator gives a getter whose file name differs from
+  another's only in case a file of its own (`Addchart_addchart.kt`). The pins and the steps are in
+  [Material icons: the pins and regenerating the manifests](material-icons.md).- **Licence**: the drawables are Apache-2.0, with upstream's `LICENSE` (androidx's
+  `raw-icons/LICENSE.txt`) and a README of the pin beside the manifest and a row in the repository's `THIRD_PARTY.md`, among what the build
   fetches; `NOTICE` already points there.
 - **Proof**: the yardstick counts icons by name (the manifest's names present, upstream's extended names
   as the extended module's gap, an app's own names not at all), and the `samples/icons` gallery
@@ -4866,7 +4880,6 @@ each difference that map decides to keep.
 | Buttons, `Checkbox`, `RadioButton` and `Slider` colours take explicit hovered and pressed colours, an extra beside their `interactionSource`, which emits Raven's hover, press and focus | hover and press come from `interactionSource` and indication | [8](#phase-2-theming) |
 | `LocalContentColor` reads as the theme's text colour where nothing provides one, and `Text` and `Icon` follow Raven's text colour there (and a `Surface`'s or a button's content colour), with its hover, pressed and disabled states; only a colour an app provides is given them explicitly | the content colour is what is provided, and every `Text` and `Icon` takes it | [6](#drawing-and-colour-compose-parity) |
 | `Icon`'s `tint = Color.Unspecified` is the text colour where it sits; an untinted icon is an `Image` | `Unspecified` draws the icon untinted, and the default is `LocalContentColor.current` | [8](#images-and-resources-phase-3) |
-| The extended Material icons lack `LeaveBagsAtHome` and `Motorcycle`, which Google's Material Icons no longer have | `Icons.*` from material-icons-core and material-icons-extended | [6](#bundled-material-icons-compose-parity) |
 | No `PointerEventPass`: Raven only bubbles events, Compose's Main pass; a pass given is taken and ignored | Initial, Main and Final passes | [7](#gestures-phase-5) |
 | `clickable`'s and `combinedClickable`'s `onClickLabel` and `onLongClickLabel` are taken and ignored: Raven's press action has no label | labels read out for the actions | [6](#interaction-and-semantics-compose-parity) |
 | No `Indication` of the app's own, nor `IndicationNodeFactory` (the `Modifier.Node` API): compose-raven draws its default (Raven's hover and press shades) or none | any indication, ripples among them | [6](#interaction-and-semantics-compose-parity) |

@@ -15,7 +15,7 @@ import raven.compose.material.icons.twotone.*
 import raven.compose.ui.graphics.vector.ImageVector
 
 // Extended getters the tests draw, by name, written from the downloaded drawables when the module
-// was added. Each is referenced, so a missing one fails to compile. All 11,090 names were checked
+// was added. Each is referenced, so a missing one fails to compile. All 11,105 names were checked
 // against upstream's material-icons-extended 1.7.8 then; drawing them all would take too long.
 
 /** Every drawable with an even-odd path: 45, with their AutoMirrored getters. */
@@ -79,8 +79,20 @@ internal val oddAlphaGetters: List<Pair<String, () -> ImageVector>> = listOf(
     "Icons.TwoTone.VerticalShadesClosed" to { Icons.TwoTone.VerticalShadesClosed },
 )
 
-/** Digit-led names, AutoMirrored icons and names the yardstick's corpora use. */
+/** Digit-led names, names differing only in case (AddChart, Addchart), icons 1.7.8 has that
+ * Google's repository no longer does, icons Google has redrawn since, AutoMirrored icons and names the yardstick's corpora use. */
 internal val otherGetters: List<Pair<String, () -> ImageVector>> = listOf(
+    "Icons.Filled.AddChart" to { Icons.Filled.AddChart },
+    "Icons.Filled.Addchart" to { Icons.Filled.Addchart },
+    "Icons.TwoTone.AddChart" to { Icons.TwoTone.AddChart },
+    "Icons.TwoTone.Addchart" to { Icons.TwoTone.Addchart },
+    "Icons.Filled.LeaveBagsAtHome" to { Icons.Filled.LeaveBagsAtHome },
+    "Icons.Rounded.LeaveBagsAtHome" to { Icons.Rounded.LeaveBagsAtHome },
+    "Icons.Filled.Motorcycle" to { Icons.Filled.Motorcycle },
+    "Icons.Sharp.Motorcycle" to { Icons.Sharp.Motorcycle },
+    "Icons.Filled.Construction" to { Icons.Filled.Construction },
+    "Icons.Filled.Gavel" to { Icons.Filled.Gavel },
+    "Icons.Filled.Percent" to { Icons.Filled.Percent },
     "Icons.Filled._10k" to { Icons.Filled._10k },
     "Icons.AutoMirrored.TwoTone._360" to { Icons.AutoMirrored.TwoTone._360 },
     "Icons.TwoTone._360" to { Icons.TwoTone._360 },

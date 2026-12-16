@@ -3,6 +3,10 @@ status: closed
 blocked_by: [0523]
 ---
 
+
+> **Revised (2026-12-15)** by [Icons: manifests from an androidx version](0526-icons-manifests-from-an-androidx-version.md):
+> the drawables now come from androidx's `raw-icons`, and the manifests are written from a pinned
+> artifact version and commit.
 # Material Icons: the extended module
 
 Build `compose-raven-material-icons-extended`, the sibling of `compose-raven-material-icons-core`,

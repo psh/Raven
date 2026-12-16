@@ -141,4 +141,16 @@ class RavenIconsTest {
         }
         assertEquals(sources.size, golden.walkTopDown().count { it.isFile }, "no golden file left over")
     }
+
+    @Test
+    fun namesDifferingOnlyInCaseGetFilesOfTheirOwn() {
+        // Upstream has both add_chart (AddChart) and addchart (Addchart).
+        val search = File(fixtures, "filled/search.xml").readText()
+        File(scratch, "filled").mkdirs()
+        File(scratch, "filled/add_chart.xml").writeText(search)
+        File(scratch, "filled/addchart.xml").writeText(search)
+        val sources = iconSources(scratch, "app.icons", "app.icons.Icons")
+        assertEquals(listOf("app/icons/filled/AddChart.kt", "app/icons/filled/Addchart_addchart.kt"), sources.map { it.first })
+        assertTrue("public val Icons.Filled.Addchart: ImageVector" in sources[1].second)
+    }
 }

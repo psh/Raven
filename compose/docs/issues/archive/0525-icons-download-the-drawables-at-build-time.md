@@ -2,6 +2,10 @@
 status: closed
 ---
 
+
+> **Revised (2026-12-15)** by [Icons: manifests from an androidx version](0526-icons-manifests-from-an-androidx-version.md):
+> the drawables now come from androidx's `raw-icons`, and the manifests are written from a pinned
+> artifact version and commit.
 # Icons: download the drawables at build time
 
 > **Revised (2026-12-15)** by [Material Icons: the extended module](0517-material-icons-the-extended-module.md):

@@ -11,7 +11,14 @@ plugins {
 // The Icons objects they extend are compose-raven-material-icons-core's, as with upstream's
 // material-icons-extended.
 
-ravenIcons { drawables = layout.projectDirectory.file("icons/drawables.txt") }
+// The pin: Compose's material-icons-extended at this version, its drawables from androidx's raw-icons at this
+// commit (unchanged from February 2023 until androidx removed it in May 2024). To change it, edit
+// these and run updateRavenIconsManifest (see icons/README.md).
+ravenIcons {
+    drawables = layout.projectDirectory.file("icons/drawables.txt")
+    artifact = "androidx.compose.material:material-icons-extended:1.7.8"
+    commit = "b58645e43a2826b782b07dbb925ddd1586701366"
+}
 
 kotlin {
     sourceSets.nativeMain.dependencies {

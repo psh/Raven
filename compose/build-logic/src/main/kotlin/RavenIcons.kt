@@ -17,21 +17,31 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * `ravenIcons { }`: icon drawables, baked into Kotlin getters during the build. They are either a
- * folder of the module's own ([source]) or Google's, downloaded into the build folder as a
- * manifest lists them ([drawables]).
+ * folder of the module's own ([source]) or a git repository's, downloaded into the build folder as
+ * a manifest lists them ([drawables]).
  */
 abstract class RavenIconsExtension {
     /** The folder of drawables, one subfolder per style (`filled/search.xml`); by default `icons`. Unused with [drawables]. */
     abstract val source: DirectoryProperty
 
     /**
-     * A manifest of Google's drawables (see [readManifest]), fetched by their git blob ids by
-     * `downloadRavenIcons` into `build/ravenIcons/drawables`, which is then what is baked. Unset by default.
+     * A manifest of drawables in a git repository (see [readManifest]), fetched by their blob ids by
+     * `downloadRavenIcons` into `build/ravenIcons/drawables`, which is then what is baked. Unset by
+     * default. `updateRavenIconsManifest` writes it from [artifact] and [repository], [commit] and [folder].
      */
     abstract val drawables: RegularFileProperty
 
-    /** The git repository [drawables] come from: `google/material-design-icons` on GitHub, by default. */
-    abstract val upstream: Property<String>
+    /** The icons artifact whose getters [drawables] lists, `group:name:version`: its sources jar names them. */
+    abstract val artifact: Property<String>
+
+    /** The git repository holding the drawables; androidx on GitHub by default. */
+    abstract val repository: Property<String>
+
+    /** The commit of [repository] the drawables are taken at. */
+    abstract val commit: Property<String>
+
+    /** The folder of [repository] holding `<style>/<stem>.xml`; androidx's `raw-icons` by default. */
+    abstract val folder: Property<String>
 
     /** The package of the getters; each style is a subpackage (`<package>.filled`). */
     abstract val packageName: Property<String>
@@ -246,6 +256,9 @@ private fun pascal(snake: String): String =
 internal fun iconSources(root: File, packageName: String, namespace: String): List<Pair<String, String>> {
     val styles = root.listFiles()?.filter { it.isDirectory && !it.isHidden }?.sortedBy { it.name }.orEmpty()
     val sources = ArrayList<Pair<String, String>>()
+    // Paths in lower case: two names differing only in case (upstream's AddChart and Addchart) must
+    // not share a file on a case-insensitive disk, so the later one's file takes its stem too.
+    val used = HashSet<String>()
     val problems = ArrayList<String>()
     for (style in styles) {
         val files = style.listFiles()?.filter { it.isFile && it.extension == "xml" }?.sortedBy { it.name }.orEmpty()
@@ -253,7 +266,11 @@ internal fun iconSources(root: File, packageName: String, namespace: String): Li
             val relative = file.relativeTo(root).invariantSeparatorsPath
             try {
                 val drawing = readDrawable(relative, file.readText())
-                sources += iconFiles(relative, styleName(style.name), iconName(file.nameWithoutExtension), drawing, packageName, namespace)
+                for ((path, text) in iconFiles(relative, styleName(style.name), iconName(file.nameWithoutExtension), drawing, packageName, namespace)) {
+                    val unique = if (used.add(path.lowercase())) path else path.removeSuffix(".kt") + "_" + file.nameWithoutExtension + ".kt"
+                    if (unique != path && !used.add(unique.lowercase())) throw IconException(relative, "its getter's file $unique is taken")
+                    sources += unique to text
+                }
             } catch (e: IconException) {
                 problems += e.message!!
             }
