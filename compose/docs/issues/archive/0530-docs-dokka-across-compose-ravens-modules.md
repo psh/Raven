@@ -26,7 +26,7 @@ How Dokka produces one API reference for compose-raven, and what the KDoc alread
 - **Module and package docs**: where Dokka takes a module's overview page from, and whether the
   existing `README.md`s can serve.
 
-The answer feeds [Docs: pick the site generator](../0532-docs-pick-the-site-generator.md) and the fog's
+The answer feeds [Docs: pick the site generator](0532-docs-pick-the-site-generator.md) and the fog's
 "KDoc gaps".
 
 ## Resolution
@@ -75,4 +75,4 @@ Dokka setup as a patch (`compose/spikes/dokka/dokka.patch`, not applied) are on 
 - **Site size**: with the extended icons, 314 MB in 15,947 files, with an 8.1 MB `navigation.html`
   copied into all 17 module folders and loaded by every page. Without them, 89 MB, 4,830 files and a
   1.3 MB navigation file. Leaving the extended icons out of the reference, or giving them a page of
-  their own, is for [Docs: pick the site generator](../0532-docs-pick-the-site-generator.md).
+  their own, is for [Docs: pick the site generator](0532-docs-pick-the-site-generator.md).

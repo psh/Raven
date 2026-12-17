@@ -58,6 +58,11 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
   Dokka 2.3.1 builds one reference over 17 public modules, internal API hidden by annotation; 66%
   of public declarations have KDoc, every composable among them; the extended icons bloat it.
 
+- [Docs: pick the site generator](archive/0532-docs-pick-the-site-generator.md): Zensical over
+  `compose/docs/guide/`, Dokka without the extended icons under `api/`, one strict `docsSite` task,
+  deployed from a macOS runner; build tickets [Docs: the site build](0535-docs-the-site-build.md)
+  and [Docs: deploy to GitHub Pages](0536-docs-deploy-to-github-pages.md).
+
 ## Not yet specified
 
 - **The component catalogue**: written by hand, or generated from the code (KDoc, a sample per
@@ -69,9 +74,6 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
   and in what order (map, navigation3, xml and vulkan are below half).
 - **Module overview pages**: a `Module.md` for each of the 17 public modules, and the reference's
   landing page.
-- **The deploy workflow**: its shape once the generator is picked (triggers, caching the
-  Kotlin/Native build, Dokka's run time). The clash with upstream's `pages.yml` is settled, with the
-  steps and a skeleton in its ticket.
 - **The README's future**: what of `compose/README.md` moves into the guide, and what stays for
   contributors.
 - **Versioned docs**, once releases start, and Getting started's Maven coordinates.

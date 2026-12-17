@@ -25,7 +25,7 @@ Jekyll and Docusaurus (and any close rival the research turns up), on:
 - **How Kotlin projects do it**: what kotlinx, Ktor, Koin, Arrow, Compose Multiplatform libraries and
   similar use, and why.
 
-The answer feeds [Docs: pick the site generator](../0532-docs-pick-the-site-generator.md).
+The answer feeds [Docs: pick the site generator](0532-docs-pick-the-site-generator.md).
 
 ## Resolution
 
