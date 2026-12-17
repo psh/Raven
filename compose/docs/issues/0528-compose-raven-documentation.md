@@ -63,6 +63,10 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
   deployed from a macOS runner; build tickets [Docs: the site build](0535-docs-the-site-build.md)
   and [Docs: deploy to GitHub Pages](0536-docs-deploy-to-github-pages.md).
 
+- [Docs: prototype the layers page](archive/0533-docs-prototype-the-layers-page.md): the two-stack
+  diagram and its table, then the build files, who draws (side by side) and the trade-offs; both
+  diagrams as light and dark PNGs for GitHub; build ticket [Docs: the layers page](0537-docs-the-layers-page.md).
+
 ## Not yet specified
 
 - **The component catalogue**: written by hand, or generated from the code (KDoc, a sample per
