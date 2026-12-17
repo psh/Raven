@@ -17,6 +17,7 @@ macOS (arm64) against Raven 0.2.1 at `8b1e7d4`, unless a row gives its own date.
 | [`voyager/`](voyager/) | `./gradlew :spikes:voyager:allTests`, from `compose/` | Voyager 2.2.21's `Navigator`, `CurrentScreen` and `ScreenModel` under the host, and the window's back given to the navigator (ticket 0313) |
 | [`circuit/`](circuit/) | `./gradlew :spikes:circuit:allTests`, from `compose/` | Circuit 0.39.0's runtime, presenters and retained state under the host, with a back stack and navigable content of the spike's own in place of `circuit-backstack` and `circuit-foundation` (ticket 0313) |
 | [`maps/`](maps/) | `maps/launch-maps` (a real window, macOS; online, or `MAPS_OFFLINE=1` after `maps/fetch-data`; drawn by Raven's Map widget through compose-raven-map) and `./gradlew :spikes:maps:allTests` | OpenStreetMap vector tiles, styled by MapLibre's style JSON and fetched as the map needs them, drawn by Raven's Map widget. First drawn by compose-raven itself on a `Canvas` (the result below); that drawing moved into Raven's C and was retired from the spike ([ADR 0002](../docs/adr/0002-rendering-in-c-bindings-thin.md)) |
+| [`dokka/`](dokka/) | `git apply spikes/dokka/dokka.patch`, then `./gradlew :dokkaGenerate` from `compose/` (revert the patch after) | Dokka 2.3.1 over the public modules: one aggregated API reference, its run time and the KDoc coverage it reports (ticket 0530, 2026-12-16; findings in [`../docs/research/docs-dokka-modules.md`](../docs/research/docs-dokka-modules.md)) |
 
 ## Results
 
