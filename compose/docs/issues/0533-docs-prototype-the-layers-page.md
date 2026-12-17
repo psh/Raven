@@ -1,9 +1,9 @@
 ---
-status: open
+status: in-progress
 wayfinder: prototype
 parent: 0528
 blocked_by: []
-assignee: null
+assignee: paul
 ---
 
 # Docs: prototype the layers page
