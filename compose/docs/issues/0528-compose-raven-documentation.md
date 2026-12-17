@@ -77,6 +77,12 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
   page of grouped tables (composable, Compose equivalent, Raven widget, one sentence), kept in step by
   a build check; build ticket [Docs: the component catalogue page](0548-docs-the-component-catalogue-page.md).
 
+- [Docs: the API reference's KDoc and module pages](archive/0539-docs-the-api-references-kdoc-and-module-pages.md):
+  overrides, companions and icon getters exempt; properties as `@property`; each module guarded once
+  it reaches 100%, foundation first; four build tickets, from
+  [API: module pages and the landing page](0549-api-module-pages-and-the-landing-page.md) to
+  [API: KDoc for the other modules](0552-api-kdoc-for-the-other-modules.md).
+
 ## Not yet specified
 
 - **Versioned docs**, once releases start, and Getting started's Maven coordinates.
