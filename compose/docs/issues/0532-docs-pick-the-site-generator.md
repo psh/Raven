@@ -13,7 +13,7 @@ From [compose-raven documentation](0528-compose-raven-documentation.md).
 ## Question
 
 Which generator builds compose-raven's site, given the findings of
-[Docs: a site generator for markdown and Dokka](0529-docs-a-site-generator-for-markdown-and-dokka.md)
+[Docs: a site generator for markdown and Dokka](archive/0529-docs-a-site-generator-for-markdown-and-dokka.md)
 and [Docs: Dokka across compose-raven's modules](0530-docs-dokka-across-compose-ravens-modules.md):
 where its configuration lives, how the guide and Dokka's output are put together into one site, and
 how a writer previews the site locally.

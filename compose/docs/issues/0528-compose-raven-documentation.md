@@ -50,6 +50,10 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
   turned on; the docs deploy from their own workflow on `compose-raven`, and upstream's `pages.yml`
   stays untouched.
 
+- [Docs: a site generator for markdown and Dokka](archive/0529-docs-a-site-generator-for-markdown-and-dokka.md):
+  Zensical, configured by a plain `mkdocs.yml`, with Dokka's HTML copied under `api/`; MkDocs +
+  Material is the fallback. Writerside, Docusaurus and Jekyll are rejected.
+
 ## Not yet specified
 
 - **The component catalogue**: written by hand, or generated from the code (KDoc, a sample per
