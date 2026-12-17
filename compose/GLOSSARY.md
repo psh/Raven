@@ -152,3 +152,11 @@ _Avoid_: response (the protocol's word for its own messages), return value
 **Baked vector**:
 A vector picture whose drawing was written out as SVG text when the app was built, rather than described path by path while it runs. A baked icon, such as `Icons.Filled.Search`, is a baked vector that is an icon.
 _Avoid_: precompiled icon, prebuilt icon
+
+**Kotlin Multiplatform**:
+Kotlin's way of building one codebase for several targets; for compose-raven, the Gradle setup and Kotlin/Native toolchain an app builds with. It says nothing about UI.
+_Avoid_: KMP alone where it could be read as Compose Multiplatform, multiplatform Compose
+
+**Compose Multiplatform**:
+JetBrains' UI framework that brings compose-ui, foundation and Material, drawn with Skia, to desktop, iOS and the web. compose-raven sits beside it, sharing the Compose runtime but not its UI layers.
+_Avoid_: CMP alone, Compose (unqualified), Kotlin Multiplatform
