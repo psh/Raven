@@ -15,7 +15,7 @@ Write the guide's Reference pages, as [Docs: the guide's outline and pages](arch
 - [ ] `spec.md` section 12 becomes a pointer to the page; links to it across `compose/docs/` fixed.
 - [ ] `guide/reference/samples.md`: every sample, a line on what it shows, the modules it uses, its
       `launch-*` command. No screenshots yet
-      ([Docs: screenshots of the samples](0540-docs-screenshots-of-the-samples.md)).
+      ([Docs: screenshots of the samples](archive/0540-docs-screenshots-of-the-samples.md)).
 - [ ] The API reference in the nav, pointing at `api/`.
 
 ## Checks

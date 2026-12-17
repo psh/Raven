@@ -27,7 +27,7 @@ Resolved 2026-12-16 by grilling, with the user.
 - **An entry** is one row: the composable, linked to its API reference page; its **Compose
   equivalent**, or "Raven only" (`CodeEditor`, `TreeTable`, `NodeGraph`, `DiffView` and the like); the
   **Raven widget** under it; and **one sentence**. Pictures come later, once
-  [Docs: screenshots of the samples](../0540-docs-screenshots-of-the-samples.md) settles how they're
+  [Docs: screenshots of the samples](0540-docs-screenshots-of-the-samples.md) settles how they're
   captured.
 - **Grouped by what a reader looks for**, not by build phase: Layout and containers; Text and input;
   Buttons and toggles; Lists, tables and trees; Menus, tabs and toolbars; Dialogs and popups;

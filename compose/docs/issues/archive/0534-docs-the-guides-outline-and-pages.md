@@ -45,7 +45,7 @@ Resolved 2026-12-16 by grilling, with the user.
 - **The component catalogue** gets its own ticket:
   [Docs: the component catalogue](0538-docs-the-component-catalogue.md).
 - **Samples** starts as a list (what each shows, its modules, its `launch-*` command), without
-  screenshots: [Docs: screenshots of the samples](../0540-docs-screenshots-of-the-samples.md).
+  screenshots: [Docs: screenshots of the samples](0540-docs-screenshots-of-the-samples.md).
 - **The API reference's fog** became [Docs: the API reference's KDoc and module pages](0539-docs-the-api-references-kdoc-and-module-pages.md).
 - **Build tickets**, each built after [Docs: the site build](../0535-docs-the-site-build.md);
   Home and Get started, and Differences and Samples, first:

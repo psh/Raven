@@ -83,6 +83,10 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
   [API: module pages and the landing page](0549-api-module-pages-and-the-landing-page.md) to
   [API: KDoc for the other modules](0552-api-kdoc-for-the-other-modules.md).
 
+- [Docs: screenshots of the samples](archive/0540-docs-screenshots-of-the-samples.md): every
+  sample captures headless with Raven's `RAVEN_SNAP` on Metal at 2×, no code change, on a macOS
+  runner too; linking, not capturing, is the cost.
+
 ## Not yet specified
 
 - **Versioned docs**, once releases start, and Getting started's Maven coordinates.
