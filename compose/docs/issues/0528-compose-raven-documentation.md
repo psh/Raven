@@ -73,6 +73,10 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
   [Docs: Home and Get started](0541-docs-home-and-get-started.md) to
   [Docs: the README for contributors](0547-docs-the-readme-for-contributors.md).
 
+- [Docs: the component catalogue](archive/0538-docs-the-component-catalogue.md): one hand-written
+  page of grouped tables (composable, Compose equivalent, Raven widget, one sentence), kept in step by
+  a build check; build ticket [Docs: the component catalogue page](0548-docs-the-component-catalogue-page.md).
+
 ## Not yet specified
 
 - **Versioned docs**, once releases start, and Getting started's Maven coordinates.

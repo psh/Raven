@@ -5,7 +5,7 @@ status: open
 # Docs: Building UIs
 
 Write the guide's Building UIs section, except the Components page (see
-[Docs: the component catalogue](0538-docs-the-component-catalogue.md)), as [Docs: the guide's outline and pages](archive/0534-docs-the-guides-outline-and-pages.md) placed it, on [compose-raven documentation](0528-compose-raven-documentation.md).
+[Docs: the component catalogue page](0548-docs-the-component-catalogue-page.md)), as [Docs: the guide's outline and pages](archive/0534-docs-the-guides-outline-and-pages.md) placed it, on [compose-raven documentation](0528-compose-raven-documentation.md).
 Built after [Docs: the site build](0535-docs-the-site-build.md).
 
 ## Deliverables
