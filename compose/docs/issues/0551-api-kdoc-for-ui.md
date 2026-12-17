@@ -4,7 +4,7 @@ status: open
 
 # API: KDoc for ui
 
-Fill the API reference's KDoc for `compose-raven-ui`, as [Docs: the API reference's KDoc and module pages](archive/0539-docs-the-api-references-kdoc-and-module-pages.md) decided, on [compose-raven documentation](0528-compose-raven-documentation.md). Built after [Docs: the site build](0535-docs-the-site-build.md).
+Fill the API reference's KDoc for `compose-raven-ui`, as [Docs: the API reference's KDoc and module pages](archive/0539-docs-the-api-references-kdoc-and-module-pages.md) decided, on [compose-raven documentation](maps/0528-compose-raven-documentation.md). Built after [Docs: the site build](0535-docs-the-site-build.md).
 Exempt: overrides, companion objects, icon getters. Constructor properties: convert the class text
 to `@property` tags. Done means 100% of non-exempt declarations and no broken KDoc links (190 across
 the build today).

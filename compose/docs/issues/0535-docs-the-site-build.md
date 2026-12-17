@@ -6,7 +6,7 @@ status: open
 
 Build compose-raven's documentation site locally: Zensical for the guide, Dokka for the API reference,
 one Gradle task for both. Decided in [Docs: pick the site generator](archive/0532-docs-pick-the-site-generator.md),
-on [compose-raven documentation](0528-compose-raven-documentation.md), from the findings of
+on [compose-raven documentation](maps/0528-compose-raven-documentation.md), from the findings of
 [Docs: a site generator for markdown and Dokka](archive/0529-docs-a-site-generator-for-markdown-and-dokka.md)
 and [Docs: Dokka across compose-raven's modules](archive/0530-docs-dokka-across-compose-ravens-modules.md)
 (the spike's `compose/spikes/dokka/dokka.patch` on `research/docs-dokka-modules` is a starting point).

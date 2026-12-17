@@ -10,7 +10,7 @@ branch, leaving upstream's `.github/workflows/pages.yml` unchanged. Built after
 [Docs: pick the site generator](archive/0532-docs-pick-the-site-generator.md) and
 [Docs: the fork's Pages against upstream's workflow](archive/0531-docs-the-forks-pages-against-upstreams-workflow.md)
 (whose findings, on `research/docs-fork-pages`, hold the commands and a workflow skeleton), on
-[compose-raven documentation](0528-compose-raven-documentation.md).
+[compose-raven documentation](maps/0528-compose-raven-documentation.md).
 
 Docs on Pages are exempt from the hold on releases (the map's Notes).
 

@@ -4,7 +4,7 @@ status: open
 
 # API: module pages and the landing page
 
-Write the API reference's module pages and landing page, as [Docs: the API reference's KDoc and module pages](archive/0539-docs-the-api-references-kdoc-and-module-pages.md) decided, on [compose-raven documentation](0528-compose-raven-documentation.md). Built after [Docs: the site build](0535-docs-the-site-build.md).
+Write the API reference's module pages and landing page, as [Docs: the API reference's KDoc and module pages](archive/0539-docs-the-api-references-kdoc-and-module-pages.md) decided, on [compose-raven documentation](maps/0528-compose-raven-documentation.md). Built after [Docs: the site build](0535-docs-the-site-build.md).
 
 ## Deliverables
 

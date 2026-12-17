@@ -8,7 +8,7 @@ assignee: null
 
 # Docs: screenshots of the samples
 
-From [compose-raven documentation](../0528-compose-raven-documentation.md).
+From [compose-raven documentation](../maps/0528-compose-raven-documentation.md).
 
 ## Question
 
@@ -52,3 +52,9 @@ the spike's `capture-samples.sh` are on the branch `research/docs-sample-screens
   `snap NAME`), useful for the catalogue; `RAVEN_FRAMES=N` caps how long an animation gets to settle.
 - **Recommendation**: build the pictures in the docs CI job on the macOS runner, Metal at 2×, not
   checked in, from a per-sample list of settings (PDFium, scripts, exclusions).
+- **Decided with the user** (2026-12-16): the pictures are **built in the docs CI job** on the macOS
+  runner, from a per-sample list of settings, never checked in, with the samples' build cached;
+  `viewport-opengl` and `web-view` get hand-taken pictures, checked in. Build ticket:
+  [Docs: sample screenshots in the docs build](../0553-docs-sample-screenshots-in-the-docs-build.md).
+  The headless map's missing tiles are a bug of their own:
+  [Map: no tiles when headless](../0554-map-no-tiles-when-headless.md).

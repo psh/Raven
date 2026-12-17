@@ -8,7 +8,7 @@ assignee: paul
 
 # Docs: pick the site generator
 
-From [compose-raven documentation](../0528-compose-raven-documentation.md).
+From [compose-raven documentation](../maps/0528-compose-raven-documentation.md).
 
 ## Question
 

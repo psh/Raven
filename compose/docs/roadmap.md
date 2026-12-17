@@ -22,6 +22,7 @@ for a phase 5 map. The split between phases 2, 3 and 4 follows [ADR 0001](adr/00
 | [6. Phase 5](#6-phase-5) | eighteen batches: icons and resources, small widgets, lists at scale, pagers, charts, documents and the web, maps, specialist widgets, printing, gestures, popups and motion, windows, layout and direction, touch and pen, widget extras, opt-in modules (built 2026-12-02) | `effects` (built), `viewport_opengl` (built, macOS), `viewport_vulkan` (built), `carousel` (built), `plot` (built), `charts` (built), `diff_view` (built), `web_view` (built), `map` (built), `pdf` (built), `git-history` (built, compose-raven's own), `studio` (built), `blocks` (built, compose-raven's own), `browser` |
 | [7. After phase 5](#7-after-phase-5) | navigation adapters, Raven API coverage (built 2026-12-08) | `sqlite-browser` |
 | [8. Compose parity](#8-compose-parity) | what ordinary Compose code reaches for: modifiers that draw, drawing and colour, layout, scrolling, text, interaction, animation, measuring, platform shims, shapes; eight Raven changes (41 to 48) | corpus files lifted into samples, per stage |
+| [9. Documentation](#9-documentation) | compose-raven's own site on psh/Raven's GitHub Pages: a guide in seven sections and a Dokka API reference, deployed from `compose-raven` | sample screenshots on the Samples page |
 | [Later](#later) | what waits for an app that needs it | none |
 
 Not ported: `memory` (it demonstrates the C-level allocator), `languages` and `bevy_editor` (they
@@ -421,6 +422,46 @@ Each under 1%.
 | [x] | [Raven: a window's key filter](issues/archive/0493-raven-a-windows-key-filter.md) | Raven change 48 |
 | [x] | [Keys: onPreviewKeyEvent](issues/archive/0495-keys-onpreviewkeyevent.md) | Raven: a window's key filter |
 | [x] | [Tooltips: TooltipArea and BasicTooltipBox](issues/archive/0496-tooltips-tooltiparea-and-basictooltipbox.md) |  |
+
+## 9. Documentation
+
+Built from [compose-raven documentation](issues/maps/0528-compose-raven-documentation.md) (closed
+2026-12-16): Zensical over `compose/docs/guide/`, Dokka under `api/`, one strict `./gradlew docsSite`,
+deployed to `https://psh.github.io/Raven/` from a macOS runner. Docs on Pages are exempt from the hold
+on releases. Tick a ticket here when it closes and moves to `archive/`, and point its link there.
+
+### Stage 1: the site
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Docs: the site build](issues/0535-docs-the-site-build.md) |  |
+| [ ] | [Docs: deploy to GitHub Pages](issues/0536-docs-deploy-to-github-pages.md) | the site build |
+
+### Stage 2: the guide
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [Docs: Home and Get started](issues/0541-docs-home-and-get-started.md) | the site build |
+| [ ] | [Docs: the layers page](issues/0537-docs-the-layers-page.md) | the site build |
+| [ ] | [Docs: Differences from Compose and Samples](issues/0546-docs-differences-from-compose-and-samples.md) | the site build |
+| [ ] | [Docs: Concepts](issues/0542-docs-concepts.md) | the site build |
+| [ ] | [Docs: Building UIs](issues/0543-docs-building-uis.md) | the site build |
+| [ ] | [Docs: the component catalogue page](issues/0548-docs-the-component-catalogue-page.md) | the site build |
+| [ ] | [Docs: Testing](issues/0544-docs-testing.md) | the site build |
+| [ ] | [Docs: Optional modules](issues/0545-docs-optional-modules.md) | the site build |
+| [ ] | [Docs: the README for contributors](issues/0547-docs-the-readme-for-contributors.md) | Testing |
+| [ ] | [Docs: sample screenshots in the docs build](issues/0553-docs-sample-screenshots-in-the-docs-build.md) | the deploy; Differences and Samples |
+
+### Stage 3: the API reference
+
+| Done | Ticket | Built after |
+|:-:|---|---|
+| [ ] | [API: module pages and the landing page](issues/0549-api-module-pages-and-the-landing-page.md) | the site build |
+| [ ] | [API: KDoc for foundation](issues/0550-api-kdoc-for-foundation.md) | the site build |
+| [ ] | [API: KDoc for ui](issues/0551-api-kdoc-for-ui.md) | the site build |
+| [ ] | [API: KDoc for the other modules](issues/0552-api-kdoc-for-the-other-modules.md) | KDoc for ui |
+
+Waiting for releases: versioned docs, and Getting started's Maven coordinates.
 
 ## Later
 

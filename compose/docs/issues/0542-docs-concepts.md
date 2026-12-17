@@ -4,7 +4,7 @@ status: open
 
 # Docs: Concepts
 
-Write the guide's Concepts section, as [Docs: the guide's outline and pages](archive/0534-docs-the-guides-outline-and-pages.md) placed it, on [compose-raven documentation](0528-compose-raven-documentation.md). Built after [Docs: the site build](0535-docs-the-site-build.md).
+Write the guide's Concepts section, as [Docs: the guide's outline and pages](archive/0534-docs-the-guides-outline-and-pages.md) placed it, on [compose-raven documentation](maps/0528-compose-raven-documentation.md). Built after [Docs: the site build](0535-docs-the-site-build.md).
 
 ## Deliverables
 

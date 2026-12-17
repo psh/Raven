@@ -4,7 +4,7 @@ status: open
 
 # Docs: the README for contributors
 
-Turn `compose/README.md` into the contributors' document, as [Docs: the guide's outline and pages](archive/0534-docs-the-guides-outline-and-pages.md) decided, on [compose-raven documentation](0528-compose-raven-documentation.md). Built after
+Turn `compose/README.md` into the contributors' document, as [Docs: the guide's outline and pages](archive/0534-docs-the-guides-outline-and-pages.md) decided, on [compose-raven documentation](maps/0528-compose-raven-documentation.md). Built after
 [Docs: Testing](0544-docs-testing.md), which takes "Testing an app" out of it.
 
 ## Deliverables

@@ -8,7 +8,7 @@ assignee: paul
 
 # Docs: the guide's outline and pages
 
-From [compose-raven documentation](../0528-compose-raven-documentation.md).
+From [compose-raven documentation](../maps/0528-compose-raven-documentation.md).
 
 ## Question
 

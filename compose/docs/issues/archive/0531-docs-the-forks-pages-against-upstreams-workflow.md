@@ -8,7 +8,7 @@ assignee: null
 
 # Docs: the fork's Pages against upstream's workflow
 
-From [compose-raven documentation](../0528-compose-raven-documentation.md).
+From [compose-raven documentation](../maps/0528-compose-raven-documentation.md).
 
 ## Question
 
