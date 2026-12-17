@@ -45,6 +45,11 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
 
 ## Decisions so far
 
+- [Docs: the fork's Pages against upstream's workflow](archive/0531-docs-the-forks-pages-against-upstreams-workflow.md):
+  a branch rule on the `github-pages` environment allows only `compose-raven`, set before Pages is
+  turned on; the docs deploy from their own workflow on `compose-raven`, and upstream's `pages.yml`
+  stays untouched.
+
 ## Not yet specified
 
 - **The component catalogue**: written by hand, or generated from the code (KDoc, a sample per
@@ -53,8 +58,9 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
   golden images, a macOS runner) or checked in, and how they stay current.
 - **KDoc gaps**: how far the public API's missing KDoc must be filled before the reference counts as
   done, and in what order.
-- **The deploy workflow**: its shape once the generator and the clash with upstream's `pages.yml` are
-  settled (triggers, caching the Kotlin/Native build, Dokka's run time).
+- **The deploy workflow**: its shape once the generator is picked (triggers, caching the
+  Kotlin/Native build, Dokka's run time). The clash with upstream's `pages.yml` is settled, with the
+  steps and a skeleton in its ticket.
 - **The README's future**: what of `compose/README.md` moves into the guide, and what stays for
   contributors.
 - **Versioned docs**, once releases start, and Getting started's Maven coordinates.
