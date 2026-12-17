@@ -54,14 +54,21 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
   Zensical, configured by a plain `mkdocs.yml`, with Dokka's HTML copied under `api/`; MkDocs +
   Material is the fallback. Writerside, Docusaurus and Jekyll are rejected.
 
+- [Docs: Dokka across compose-raven's modules](archive/0530-docs-dokka-across-compose-ravens-modules.md):
+  Dokka 2.3.1 builds one reference over 17 public modules, internal API hidden by annotation; 66%
+  of public declarations have KDoc, every composable among them; the extended icons bloat it.
+
 ## Not yet specified
 
 - **The component catalogue**: written by hand, or generated from the code (KDoc, a sample per
   composable, a mapping table), and how it stays in step as composables are added.
 - **Screenshots and samples in CI**: whether the gallery's pictures are captured by a build (headless
   golden images, a macOS runner) or checked in, and how they stay current.
-- **KDoc gaps**: how far the public API's missing KDoc must be filled before the reference counts as
-  done, and in what order.
+- **KDoc gaps**: how far the 1,427 gaps (mostly constructor properties without `@property`, and
+  overrides) and the 190 unresolved KDoc links must be fixed before the reference counts as done,
+  and in what order (map, navigation3, xml and vulkan are below half).
+- **Module overview pages**: a `Module.md` for each of the 17 public modules, and the reference's
+  landing page.
 - **The deploy workflow**: its shape once the generator is picked (triggers, caching the
   Kotlin/Native build, Dokka's run time). The clash with upstream's `pages.yml` is settled, with the
   steps and a skeleton in its ticket.
