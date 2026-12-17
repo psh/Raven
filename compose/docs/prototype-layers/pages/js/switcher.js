@@ -1,13 +1,13 @@
 // PROTOTYPE switcher: cycles the three layers-page variants. Delete with the prototype.
 (function () {
-  const variants = [["A", "Two stacks", "layers-a"], ["B", "Follow a button down", "layers-b"], ["C", "Your build file, swapped", "layers-c"]];
+  const variants = [["A", "Two stacks", "layers-a"], ["B", "Follow a button down", "layers-b"], ["C", "Your build file, swapped", "layers-c"], ["D", "Merged: A + C", "layers-d"]];
   function current() {
-    const m = location.pathname.match(/layers-([abc])\/?$/);
-    return m ? "abc".indexOf(m[1]) : -1;
+    const m = location.pathname.match(/layers-([abcd])\/?$/);
+    return m ? "abcd".indexOf(m[1]) : -1;
   }
   function go(i) {
     const n = variants.length, v = variants[((i % n) + n) % n];
-    location.href = location.pathname.replace(/layers-[abc]\/?$/, v[2] + "/") + "?variant=" + v[0];
+    location.href = location.pathname.replace(/layers-[abcd]\/?$/, v[2] + "/") + "?variant=" + v[0];
   }
   function mount() {
     const i = current();
@@ -29,7 +29,7 @@
   });
   // Honour ?variant= on any layers page.
   const want = new URLSearchParams(location.search).get("variant");
-  const wi = want ? "ABC".indexOf(want.toUpperCase()) : -1;
+  const wi = want ? "ABCD".indexOf(want.toUpperCase()) : -1;
   if (wi >= 0 && current() >= 0 && wi !== current()) go(wi);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
   if (window.document$) window.document$.subscribe(() => { const b = document.getElementById("proto-switcher"); if (b) b.remove(); mount(); });
