@@ -67,19 +67,14 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
   diagram and its table, then the build files, who draws (side by side) and the trade-offs; both
   diagrams as light and dark PNGs for GitHub; build ticket [Docs: the layers page](0537-docs-the-layers-page.md).
 
+- [Docs: the guide's outline and pages](archive/0534-docs-the-guides-outline-and-pages.md): seven
+  sections, one folder each under `compose/docs/guide/`; Differences from Compose moves out of the
+  spec; the README goes to contributors; seven build tickets, from
+  [Docs: Home and Get started](0541-docs-home-and-get-started.md) to
+  [Docs: the README for contributors](0547-docs-the-readme-for-contributors.md).
+
 ## Not yet specified
 
-- **The component catalogue**: written by hand, or generated from the code (KDoc, a sample per
-  composable, a mapping table), and how it stays in step as composables are added.
-- **Screenshots and samples in CI**: whether the gallery's pictures are captured by a build (headless
-  golden images, a macOS runner) or checked in, and how they stay current.
-- **KDoc gaps**: how far the 1,427 gaps (mostly constructor properties without `@property`, and
-  overrides) and the 190 unresolved KDoc links must be fixed before the reference counts as done,
-  and in what order (map, navigation3, xml and vulkan are below half).
-- **Module overview pages**: a `Module.md` for each of the 17 public modules, and the reference's
-  landing page.
-- **The README's future**: what of `compose/README.md` moves into the guide, and what stays for
-  contributors.
 - **Versioned docs**, once releases start, and Getting started's Maven coordinates.
 
 ## Out of scope

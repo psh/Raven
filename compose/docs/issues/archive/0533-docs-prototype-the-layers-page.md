@@ -41,7 +41,7 @@ A, two stacks; B, following a button down; C, your build file swapped; and **D, 
   7. **Further reading**: Kotlin Multiplatform, Compose Multiplatform, the Compose mental model, Raven.
 - **Not taken**: B's walk down the stack, and C's keep/swap/drop table. The table may suit Getting
   started or a "Coming from Compose Multiplatform" page; that is for
-  [Docs: the guide's outline and pages](../0534-docs-the-guides-outline-and-pages.md).
+  [Docs: the guide's outline and pages](0534-docs-the-guides-outline-and-pages.md).
 - **Diagrams on GitHub**: neither renders right in GitHub's file view. The two-stack diagram is HTML
   and CSS, so it shows as unstyled boxes. The side-by-side Mermaid diagrams fall one above the other.
   So both diagrams are **PNG files, light and dark**, generated from their sources. The prototype's

@@ -31,7 +31,7 @@ Resolved 2026-12-16 by grilling, with the user.
   drop-in fallback while Zensical is in beta.
 - **Where things live**: `docs_dir` is a guide folder of its own, `compose/docs/guide/`, so
   `issues/`, `adr/` and `research/` can never reach the site and no `exclude_docs` list is needed.
-  Which pages go in it is for [Docs: the guide's outline and pages](../0534-docs-the-guides-outline-and-pages.md).
+  Which pages go in it is for [Docs: the guide's outline and pages](0534-docs-the-guides-outline-and-pages.md).
 - **The API reference**: Dokka's output is copied into the built site's `api/` at build time, never
   checked in. `compose-raven-material-icons-extended` is **left out** of Dokka (it made the reference
   314 MB, with an 8.1 MB navigation file on every page, and its getters have no KDoc); the guide's
