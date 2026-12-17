@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     implementation(libs.kotlin.gradle.plugin)
+    implementation(libs.dokka.gradle.plugin)
     testImplementation(kotlin("test"))
     testImplementation(gradleTestKit())
 }

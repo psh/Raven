@@ -6,7 +6,7 @@ status: open
 
 Write the guide's Components page as [Docs: the component catalogue](archive/0538-docs-the-component-catalogue.md)
 decided, on [compose-raven documentation](maps/0528-compose-raven-documentation.md). Built after
-[Docs: the site build](0535-docs-the-site-build.md).
+[Docs: the site build](archive/0535-docs-the-site-build.md).
 
 ## Deliverables
 

@@ -5,3 +5,6 @@
 build-logic/build/
 build-logic/.gradle/
 build-logic/.kotlin/
+
+# The documentation site's Python environment (requirements.txt).
+.venv/

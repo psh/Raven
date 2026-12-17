@@ -12,7 +12,7 @@ Turn `compose/README.md` into the contributors' document, as [Docs: the guide's 
 - [ ] The opening pitch ("Compose Bindings", "Compose UI", "Raven") replaced by one paragraph and a
       link to `https://psh.github.io/Raven/`.
 - [ ] It keeps Building, Running the samples, the tests and "Writing the docs" (from
-      [Docs: the site build](0535-docs-the-site-build.md)).
+      [Docs: the site build](archive/0535-docs-the-site-build.md)).
 
 ## Checks
 

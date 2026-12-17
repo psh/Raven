@@ -43,7 +43,7 @@ Resolved 2026-12-16 by grilling, with the user.
   it is, its dependency line, 3 to 5 links to its main entry points, and a link to its guide page. The
   reference's landing page groups the modules (core, testing, optional modules, Raven MCP) and links
   back to the guide.
-- **Build tickets**, each built after [Docs: the site build](../0535-docs-the-site-build.md):
+- **Build tickets**, each built after [Docs: the site build](0535-docs-the-site-build.md):
   [API: module pages and the landing page](../0549-api-module-pages-and-the-landing-page.md),
   [API: KDoc for foundation](../0550-api-kdoc-for-foundation.md),
   [API: KDoc for ui](../0551-api-kdoc-for-ui.md),

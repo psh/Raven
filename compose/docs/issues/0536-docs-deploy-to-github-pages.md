@@ -6,7 +6,7 @@ status: open
 
 Publish compose-raven's documentation site at `https://psh.github.io/Raven/` from the `compose-raven`
 branch, leaving upstream's `.github/workflows/pages.yml` unchanged. Built after
-[Docs: the site build](0535-docs-the-site-build.md). Decided in
+[Docs: the site build](archive/0535-docs-the-site-build.md). Decided in
 [Docs: pick the site generator](archive/0532-docs-pick-the-site-generator.md) and
 [Docs: the fork's Pages against upstream's workflow](archive/0531-docs-the-forks-pages-against-upstreams-workflow.md)
 (whose findings, on `research/docs-fork-pages`, hold the commands and a workflow skeleton), on

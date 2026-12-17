@@ -49,5 +49,5 @@ Resolved 2026-12-16 by grilling, with the user.
 - **When it deploys**: pushes to `compose-raven` that touch `compose/**` but not
   `compose/docs/issues/**` or `compose/docs/research/**`, or the workflow file; and manual runs with
   `gh workflow run`.
-- **Build tickets filed**: [Docs: the site build](../0535-docs-the-site-build.md), then
+- **Build tickets filed**: [Docs: the site build](0535-docs-the-site-build.md), then
   [Docs: deploy to GitHub Pages](../0536-docs-deploy-to-github-pages.md).

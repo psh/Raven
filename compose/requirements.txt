@@ -1,0 +1,2 @@
+# The documentation site's generator, pinned (Docs: pick the site generator, 0532).
+zensical==0.1.6

@@ -1,6 +1,7 @@
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
+    id("raven.dokka")
     id("raven.native-target")
     alias(libs.plugins.kotlin.compose)
 }

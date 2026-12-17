@@ -5,6 +5,7 @@ import java.net.URI
 import java.security.MessageDigest
 
 plugins {
+    id("raven.dokka")
     id("raven.native-target")
     alias(libs.plugins.kotlin.compose)
 }

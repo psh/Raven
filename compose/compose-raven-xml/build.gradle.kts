@@ -1,4 +1,5 @@
 plugins {
+    id("raven.dokka")
     id("raven.native-target")
 }
 

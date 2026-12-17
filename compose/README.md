@@ -249,3 +249,26 @@ Running an app (not the tests) needs a Vulkan driver:
   with no `DYLD_*` variable.
 - **Linux**: the Vulkan loader and a driver for the GPU (`libvulkan1` and Mesa on Debian and
   Ubuntu).
+
+## Writing the docs
+
+The documentation site is the guide in `docs/guide/`, built with [Zensical](https://zensical.org)
+from `mkdocs.yml`, and the API reference, built with Dokka from every module that applies
+`raven.dokka`. Set up Zensical once, in a virtual environment here (`.venv/` is ignored):
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+```
+
+Then:
+
+```sh
+.venv/bin/zensical serve      # the guide alone, reloading as you write, at http://127.0.0.1:8000/
+./gradlew docsSite            # the whole site, guide and API reference, into build/site/
+```
+
+`docsSite` builds in strict mode: a broken link or anchor fails it. The API reference lives under
+`api/`, so a guide page links into it by its path, such as
+`api/compose-raven-foundation/raven.compose.foundation/-button.html`. A module's overview page is its
+`Module.md`, headed exactly `# Module <name>`. Set `SITE_URL` to build for an address other than
+`http://127.0.0.1:8000/`, and `ZENSICAL` to use a Zensical from elsewhere.

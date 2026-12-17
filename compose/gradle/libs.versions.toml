@@ -25,6 +25,8 @@ kotlin-logging = "8.0.4"
 kotlinx-serialization = "1.11.0"
 # DatePicker and TimePicker take its LocalDate and LocalTime; apps see it (foundation's api).
 kotlinx-datetime = "0.8.0"
+# The API reference (raven.dokka, raven.docs-site in build-logic).
+dokka = "2.3.1"
 
 [libraries]
 compose-runtime = { module = "androidx.compose.runtime:runtime", version.ref = "compose-runtime" }
@@ -51,6 +53,7 @@ mcp-sdk-server = { module = "io.modelcontextprotocol:kotlin-sdk-server", version
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+dokka-gradle-plugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version.ref = "dokka" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

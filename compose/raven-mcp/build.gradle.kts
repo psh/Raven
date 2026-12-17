@@ -7,6 +7,7 @@ import org.jetbrains.kotlin.konan.target.KonanTarget
 // klib for compose-raven. The library calls the app's own shared libraven, never a copy of its own.
 
 plugins {
+    id("raven.dokka")
     id("raven.native-target")
     alias(libs.plugins.kotlin.serialization)
 }

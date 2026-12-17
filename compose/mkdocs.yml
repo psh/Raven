@@ -1,0 +1,53 @@
+# compose-raven's documentation site. Built by `./gradlew docsSite` (Zensical, then Dokka under
+# api/); preview the guide alone with `.venv/bin/zensical serve`. Only settings Material for MkDocs
+# also has, so it stays a drop-in fallback (Docs: pick the site generator, 0532).
+site_name: compose-raven
+site_description: Compose for Raven's native widgets, in Kotlin.
+site_url: !ENV [SITE_URL, "http://127.0.0.1:8000/"]
+repo_url: https://github.com/psh/Raven/tree/compose-raven/compose
+repo_name: psh/Raven
+edit_uri: edit/compose-raven/compose/docs/guide/
+docs_dir: docs/guide
+site_dir: build/site
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      toggle: {icon: material/brightness-7, name: Dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      toggle: {icon: material/brightness-4, name: Light mode}
+
+plugins:
+  - search
+  - callouts
+
+markdown_extensions:
+  - tables
+  - attr_list
+  - md_in_html
+  - admonition
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - API reference: api/index.html

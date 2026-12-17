@@ -434,7 +434,7 @@ on releases. Tick a ticket here when it closes and moves to `archive/`, and poin
 
 | Done | Ticket | Built after |
 |:-:|---|---|
-| [ ] | [Docs: the site build](issues/0535-docs-the-site-build.md) |  |
+| [x] | [Docs: the site build](issues/archive/0535-docs-the-site-build.md) |  |
 | [ ] | [Docs: deploy to GitHub Pages](issues/0536-docs-deploy-to-github-pages.md) | the site build |
 
 ### Stage 2: the guide

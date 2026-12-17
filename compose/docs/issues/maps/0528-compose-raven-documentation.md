@@ -63,7 +63,7 @@ step of the pipeline is filed as a build ticket, with nothing left to decide.
 
 - [Docs: pick the site generator](../archive/0532-docs-pick-the-site-generator.md): Zensical over
   `compose/docs/guide/`, Dokka without the extended icons under `api/`, one strict `docsSite` task,
-  deployed from a macOS runner; build tickets [Docs: the site build](../0535-docs-the-site-build.md)
+  deployed from a macOS runner; build tickets [Docs: the site build](../archive/0535-docs-the-site-build.md)
   and [Docs: deploy to GitHub Pages](../0536-docs-deploy-to-github-pages.md).
 
 - [Docs: prototype the layers page](../archive/0533-docs-prototype-the-layers-page.md): the two-stack

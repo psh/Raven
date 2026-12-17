@@ -7,7 +7,7 @@ status: open
 Write the guide's layers page as [Docs: prototype the layers page](archive/0533-docs-prototype-the-layers-page.md)
 settled (variant D on the branch `prototype/0533-layers-page`), on
 [compose-raven documentation](maps/0528-compose-raven-documentation.md). Built after
-[Docs: the site build](0535-docs-the-site-build.md) and
+[Docs: the site build](archive/0535-docs-the-site-build.md) and
 [Docs: the guide's outline and pages](archive/0534-docs-the-guides-outline-and-pages.md), which places the
 page at `compose/docs/guide/get-started/layers.md`.
 

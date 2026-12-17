@@ -47,7 +47,7 @@ Resolved 2026-12-16 by grilling, with the user.
 - **Samples** starts as a list (what each shows, its modules, its `launch-*` command), without
   screenshots: [Docs: screenshots of the samples](0540-docs-screenshots-of-the-samples.md).
 - **The API reference's fog** became [Docs: the API reference's KDoc and module pages](0539-docs-the-api-references-kdoc-and-module-pages.md).
-- **Build tickets**, each built after [Docs: the site build](../0535-docs-the-site-build.md);
+- **Build tickets**, each built after [Docs: the site build](0535-docs-the-site-build.md);
   Home and Get started, and Differences and Samples, first:
   [Docs: Home and Get started](../0541-docs-home-and-get-started.md),
   [Docs: Concepts](../0542-docs-concepts.md),

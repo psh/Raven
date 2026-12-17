@@ -1,4 +1,5 @@
 plugins {
+    id("raven.dokka")
     id("raven.native-target")
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)

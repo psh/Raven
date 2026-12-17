@@ -1,4 +1,5 @@
 plugins {
+    id("raven.dokka")
     id("raven.native-target")
     alias(libs.plugins.kotlin.compose)
     // The tests' configurations are @Serializable, as an app's are.
