@@ -1,9 +1,9 @@
 ---
-status: open
+status: in-progress
 wayfinder: grilling
 parent: 0528
 blocked_by: [0533]
-assignee: null
+assignee: paul
 ---
 
 # Docs: the guide's outline and pages
