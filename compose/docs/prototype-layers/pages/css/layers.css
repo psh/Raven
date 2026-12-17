@@ -36,3 +36,5 @@
 /* Variant D: the two "who draws" diagrams side by side. */
 .swap { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; align-items: start; }
 .swap .mermaid { display: flex; justify-content: center; }
+
+.diagram { padding: .4rem 0 1rem; }

@@ -5,6 +5,7 @@ you already know, driving Raven's native widgets instead of compose-ui's Skia ca
 Compose Multiplatform, most of what you write carries over. What changes is **who lays out and draws
 the UI**.
 
+<div class="diagram" id="diagram-stacks">
 <div class="legend">
   <span class="layer shared">Shared: the same artifact</span>
   <span class="layer replaced">Replaced: same API shape, new implementation</span>
@@ -35,6 +36,7 @@ the UI**.
 </div>
 <div class="stacks-base">
   <div class="layer base"><b>Kotlin Multiplatform</b>the Gradle plugin and toolchain both build with; compose-raven uses Kotlin/Native only, no JVM</div>
+</div>
 </div>
 
 ## Layer by layer
@@ -109,7 +111,7 @@ the UI**.
 
 ## Why the swap: who draws
 
-<div class="swap" markdown>
+<div class="swap" id="diagram-who-draws" markdown>
 <div markdown>
 
 ```mermaid
