@@ -1,9 +1,9 @@
 ---
-status: open
+status: in-progress
 wayfinder: grilling
 parent: 0528
 blocked_by: [0529, 0530]
-assignee: null
+assignee: paul
 ---
 
 # Docs: pick the site generator
